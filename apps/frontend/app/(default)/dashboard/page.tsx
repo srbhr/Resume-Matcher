@@ -215,13 +215,14 @@ export default function DashboardPage() {
         setProcessingStatus(status as ProcessingStatus);
       } catch (err: unknown) {
         if (!isCurrent()) return;
-        console.error('Failed to check resume status:', err);
-        // If resume not found (404), clear the stale localStorage
+        // A master deleted elsewhere (or a reset database) leaves its id in this
+        // browser: expected, not an error. Forget it and show the dashboard without it.
         if (err instanceof ApiError && err.status === 404) {
           localStorage.removeItem('master_resume_id');
           adoptMasterResume(null);
           return;
         }
+        console.error('Failed to check resume status:', err);
         setProcessingStatus('failed');
       } finally {
         if (isCurrent()) setStatusRevision((version) => version + 1);

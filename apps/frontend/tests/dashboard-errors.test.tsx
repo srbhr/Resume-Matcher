@@ -135,3 +135,36 @@ it('keeps existing master controls available when a list refresh fails', async (
   await screen.findByRole('alert');
   expect(screen.getByRole('button', { name: 'dashboard.deleteAndReupload' })).toBeInTheDocument();
 });
+
+it('forgets a stored master that no longer exists, quietly: it is not an error', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  localStorage.setItem('master_resume_id', 'gone');
+  list.mockResolvedValue([]);
+  get.mockRejectedValue(new ApiError('Resume not found', 404));
+  try {
+    render(<Dashboard />);
+    await act(async () => {});
+
+    expect(get).toHaveBeenCalledWith('gone');
+    expect(localStorage.getItem('master_resume_id')).toBeNull();
+    // Next echoes browser errors into the dev terminal; this one is expected.
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/Failed to check resume status/);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+it('still reports a status check that fails for another reason', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  localStorage.setItem('master_resume_id', 'master');
+  list.mockResolvedValue([row('master', true)]);
+  get.mockRejectedValue(new Error('offline'));
+  try {
+    render(<Dashboard />);
+    await act(async () => {});
+    expect(error.mock.calls.flat().join(' ')).toMatch(/Failed to check resume status/);
+  } finally {
+    error.mockRestore();
+  }
+});
