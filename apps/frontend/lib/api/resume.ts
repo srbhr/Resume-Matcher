@@ -159,6 +159,8 @@ interface ResumeResponse {
       content_type: string;
       created_at: string;
       processing_status: 'pending' | 'processing' | 'ready' | 'failed';
+      /** Why the last AI parse failed (lib/processing-errors), when it did. */
+      processing_error?: string | null;
     };
     processed_resume: ProcessedResume | null;
     cover_letter?: string | null;
@@ -179,6 +181,8 @@ export interface ResumeUploadResponse {
   request_id: string;
   resume_id: string;
   processing_status: 'pending' | 'processing' | 'ready' | 'failed';
+  /** Why the AI parse failed (lib/processing-errors), when it did. */
+  processing_error?: string | null;
   is_master: boolean;
   is_default_master?: boolean;
 }
@@ -579,12 +583,16 @@ export async function generateInterviewPrep(resumeId: string): Promise<Interview
 /** Retries AI processing for a failed resume */
 export async function retryProcessing(
   resumeId: string
-): Promise<Pick<ResumeUploadResponse, 'resume_id' | 'processing_status'>> {
+): Promise<Pick<ResumeUploadResponse, 'resume_id' | 'processing_status' | 'processing_error'>> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/retry-processing`, {});
   if (res.status === 409) {
     // Another attempt owns the row. Observe it instead of labeling it failed.
     const current = await fetchResume(resumeId);
-    return { resume_id: resumeId, processing_status: current.raw_resume.processing_status };
+    return {
+      resume_id: resumeId,
+      processing_status: current.raw_resume.processing_status,
+      processing_error: current.raw_resume.processing_error ?? null,
+    };
   }
   if (!res.ok) throw await apiError(res, `Failed to retry processing (status ${res.status}).`);
   return res.json();

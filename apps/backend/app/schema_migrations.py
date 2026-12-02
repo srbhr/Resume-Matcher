@@ -12,7 +12,7 @@ ran (create missing tables, add the columns older releases lacked, move to the
 single-default-master index). A database written by any earlier release, or a
 new one, runs it once and is then at version 1. Revision 2 deletes the improvement
 rows earlier releases left behind when they deleted a tailored resume. Revision 3
-adds ``resumes.photo``.
+adds ``resumes.photo``. Revision 4 adds ``resumes.processing_error``.
 
 Adding a revision:
 - add the next number to ``MIGRATIONS`` and raise ``SCHEMA_VERSION`` to it;
@@ -48,7 +48,7 @@ from app.models import Base, Improvement, Resume
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Advisory-lock namespace for startup ("RM" + 1, beside the writer lock's "RM").
 PG_INIT_LOCK_NAMESPACE = 0x524D + 1
@@ -174,10 +174,16 @@ def _add_resume_photo(conn: Connection, schema: str | None) -> None:
     _add_missing_column(conn, Resume.__table__.c.photo, schema)
 
 
+def _add_resume_processing_error(conn: Connection, schema: str | None) -> None:
+    """Revision 4: ``resumes.processing_error``, why the last AI parse failed."""
+    _add_missing_column(conn, Resume.__table__.c.processing_error, schema)
+
+
 MIGRATIONS: dict[int, Callable[[Connection, str | None], None]] = {
     1: _baseline,
     2: _delete_orphan_improvements,
     3: _add_resume_photo,
+    4: _add_resume_processing_error,
 }
 
 

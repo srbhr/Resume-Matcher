@@ -1742,5 +1742,13 @@
     "pasteFailed": "无法读取剪贴板。请使用 Cmd+V 或 Ctrl+V 粘贴。",
     "minimum": "至少 {min}",
     "pasteEmpty": "剪贴板中没有可粘贴的文本。"
+  },
+  "processingErrors": {
+    "model_output": "AI 模型的回答不是可用的简历。小型本地模型常常做不到这一点：请重试，或在设置中选择更大的模型。",
+    "model_unreachable": "无法连接 AI 模型。请确认它正在运行，在设置中使用“测试连接”，然后重试。",
+    "model_auth": "AI 提供商拒绝了 API 密钥。请在设置中检查密钥，然后重试。",
+    "model_timeout": "AI 模型响应时间过长。请重试，或在设置中选择更快的模型。",
+    "model_rate_limited": "已达到 AI 提供商的速率限制。请等待一分钟后重试。",
+    "model_setup": "AI 模型未为此进行设置。请在设置中检查模型及其密钥，然后重试。"
   }
 }

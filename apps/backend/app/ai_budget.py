@@ -33,6 +33,12 @@ def remaining_timeout(preferred: float | None = None) -> float:
     return min(float(limit), remaining)
 
 
+def deadline_passed() -> bool:
+    """Whether this operation's budget has run out (its cancellation was the deadline)."""
+    deadline = _deadline.get()
+    return deadline is not None and asyncio.get_running_loop().time() >= deadline
+
+
 @asynccontextmanager
 async def operation_budget(seconds: float) -> AsyncIterator[None]:
     """Nested operations inherit the earliest deadline, never a fresh budget."""

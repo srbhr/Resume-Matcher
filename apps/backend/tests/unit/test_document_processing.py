@@ -371,6 +371,11 @@ async def test_cancellation_logs_late_converter_failure(
         caplog.at_level("ERROR", logger="app.services.parser"),
         patch("app.services.parser.tempfile.tempdir", str(converter_dir)),
         patch("app.services.parser.MarkItDown.convert", new=failing_convert),
+        # A .docx falls back to reading its XML; fail that too, so the error stands.
+        patch(
+            "app.services.parser._docx_plain_text",
+            side_effect=RuntimeError("controlled late converter failure"),
+        ),
     ):
         task = asyncio.create_task(parse_document(document, "cancelled-error.docx"))
         assert await asyncio.to_thread(entered.wait, 5)
@@ -400,9 +405,16 @@ async def test_tempfile_cleanup_after_success_and_converter_error(
         assert await parse_document(document, "success.docx") == "cleanup paths"
         assert list(converter_dir.iterdir()) == []
 
-        with patch(
-            "app.services.parser.MarkItDown.convert",
-            side_effect=RuntimeError("controlled converter error"),
+        # A .docx falls back to reading its XML; fail that too, so the error stands.
+        with (
+            patch(
+                "app.services.parser.MarkItDown.convert",
+                side_effect=RuntimeError("controlled converter error"),
+            ),
+            patch(
+                "app.services.parser._docx_plain_text",
+                side_effect=RuntimeError("controlled converter error"),
+            ),
         ):
             with pytest.raises(RuntimeError, match="controlled converter error"):
                 await parse_document(document, "error.docx")

@@ -262,6 +262,7 @@ class Database:
             "parent_id": row.parent_id,
             "processed_data": row.processed_data,
             "processing_status": row.processing_status,
+            "processing_error": row.processing_error,
             "cover_letter": row.cover_letter,
             "outreach_message": row.outreach_message,
             "interview_prep": row.interview_prep,
@@ -648,13 +649,20 @@ class Database:
         *,
         processing_status: Literal["ready", "failed"],
         processed_data: dict[str, Any] | None = None,
+        processing_error: str | None = None,
     ) -> ProcessingFinishOutcome:
-        """Finish an owned attempt, or retire an unclaimed row with ``None``."""
+        """Finish an owned attempt, or retire an unclaimed row with ``None``.
+
+        ``processing_error`` says why a failed attempt failed; a ready one clears it.
+        """
         if token is None and processing_status != "failed":
             raise ValueError("Ready processing requires an ownership token")
         values: dict[str, Any] = {
             "processing_status": processing_status,
             "processing_token": None,
+            "processing_error": processing_error
+            if processing_status == "failed"
+            else None,
             "updated_at": _now(),
         }
         values["processed_data"] = (

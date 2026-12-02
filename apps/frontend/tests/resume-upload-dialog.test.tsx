@@ -541,3 +541,53 @@ describe('ResumeUploadDialog file types', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+it('says why the AI could not read the resume, when the backend knows', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        resume_id: 'failed',
+        processing_status: 'failed',
+        processing_error: 'model_output',
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    )
+  );
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  expect(await screen.findByText('processingErrors.model_output')).toBeVisible();
+  expect(screen.queryByText('dashboard.uploadDialog.parsingFailedKeepOpen')).toBeNull();
+});
+
+it('keeps the general failure message when there is no reason to give', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        resume_id: 'failed',
+        processing_status: 'failed',
+        processing_error: 'unknown',
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    )
+  );
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  expect(await screen.findByText('dashboard.uploadDialog.parsingFailedKeepOpen')).toBeVisible();
+});
+
+it('says why a retry failed too', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(JSON.stringify({ resume_id: 'failed', processing_status: 'failed' }), {
+      headers: { 'content-type': 'application/json' },
+    })
+  );
+  vi.mocked(retryProcessing).mockResolvedValueOnce({
+    resume_id: 'failed',
+    processing_status: 'failed',
+    processing_error: 'model_unreachable',
+  });
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  fireEvent.click(await screen.findByRole('button', { name: 'dashboard.retryProcessing' }));
+  expect(await screen.findByText('processingErrors.model_unreachable')).toBeVisible();
+});

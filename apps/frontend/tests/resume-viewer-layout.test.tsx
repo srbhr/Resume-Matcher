@@ -120,6 +120,19 @@ describe('resume viewer layout', () => {
     expect(input).toHaveAttribute('maxLength', '80');
   });
 
+  it('adds why the AI could not read the resume under the failure', async () => {
+    mockResume({
+      title: 'Broken',
+      processed_resume: null,
+      raw_resume: { content: '', processing_status: 'failed', processing_error: 'model_timeout' },
+    });
+    render(<ResumeViewerPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('resumeViewer.errors.processingFailed');
+    expect(alert).toHaveTextContent('processingErrors.model_timeout');
+  });
+
   it('shows the failed state as a framed warning alert with primary retry and outline delete', async () => {
     mockResume({
       title: 'Broken',

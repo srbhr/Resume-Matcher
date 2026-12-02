@@ -21,18 +21,13 @@ import { LlmSetupAlert } from '@/components/common/llm-setup-alert';
 import Link from 'next/link';
 import { useTranslations } from '@/lib/i18n';
 import { formatDate, formatTimeAgo } from '@/lib/format-date';
+import { processingErrorKey } from '@/lib/processing-errors';
 import { downloadBlobAsFile, sanitizeFilename } from '@/lib/utils/download';
 import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 import { cn } from '@/lib/utils';
 
 // Optimized Imports for Performance (No Barrel Imports)
-import {
-  SpinnerGap,
-  ArrowsClockwise,
-  Plus,
-  Gear,
-  Warning,
-} from '@phosphor-icons/react';
+import { SpinnerGap, ArrowsClockwise, Plus, Gear, Warning } from '@phosphor-icons/react';
 
 import {
   fetchResume,
@@ -518,6 +513,9 @@ export default function DashboardPage() {
         setProcessingStatus(result.processing_status);
       } else {
         setProcessingStatus('failed');
+        // Say why, when the backend knows: the tile only shows "Failed".
+        const reason = processingErrorKey(result.processing_error);
+        if (reason) toast.error(t(reason));
       }
     } catch (err) {
       if (!isCurrent()) return;

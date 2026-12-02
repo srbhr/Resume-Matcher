@@ -333,7 +333,7 @@ export const useFileUpload = (
         const contentType = response.headers.get('content-type');
 
         if (!response.ok) {
-          let errorDetail = `Upload failed for ${fileToUpload.file.name}. Status: ${response.status} ${response.statusText}`;
+          let errorDetail = `Upload failed for ${fileToUpload.file.name} (status ${response.status}).`;
           let conflictDetail: string | null = null;
           try {
             const errorText = await response.text();
@@ -348,9 +348,10 @@ export const useFileUpload = (
                 // Malformed error bodies retain the ordinary upload failure.
               }
             }
-            // The server's own words when it gave any, never the raw body: a proxy's
-            // HTML error page or a JSON envelope means nothing on an upload card.
-            if (serverDetail) errorDetail += ` - ${serverDetail}`;
+            // The server's own words when it gave any, alone: they say what went wrong
+            // and what to do, where "Status: 422 Unprocessable Content" says nothing.
+            // Never the raw body: a proxy's HTML error page means nothing here.
+            if (serverDetail) errorDetail = serverDetail;
           } catch (textError: unknown) {
             console.warn('Could not read error response text:', textError);
           }

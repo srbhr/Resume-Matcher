@@ -945,9 +945,18 @@ def _parse_document_sync(content: bytes, filename: str) -> str:
             _validate_doc_container(tmp_path)
         elif suffix == ".docx":
             _validate_docx_container(tmp_path)
-        md = MarkItDown()
-        result = md.convert(str(tmp_path))
-        text = result.text_content
+        try:
+            text = MarkItDown().convert(str(tmp_path)).text_content
+        except Exception:
+            if suffix != ".docx":
+                raise
+            # markitdown's Word converter fails on some files Word itself opens
+            # (reported on Discord). Their text is still in the package's XML.
+            logger.warning(
+                "markitdown could not convert a .docx; reading its text directly",
+                exc_info=True,
+            )
+            text = _docx_plain_text(content)
         if not isinstance(text, str):
             raise DocumentValidationError(
                 "The uploaded file is not a valid PDF, DOC, or DOCX document."
@@ -959,9 +968,72 @@ def _parse_document_sync(content: bytes, filename: str) -> str:
             tmp_path.unlink(missing_ok=True)
 
 
+def _docx_plain_text(content: bytes) -> str:
+    """The text of a Word file, for when markitdown can't convert it.
+
+    Headers come first (contact details often sit there), then the body's
+    paragraphs and tables in order, then text boxes. The container was already
+    validated, so the package is bounded.
+    """
+    # Imported here: the ATS extractor imports this module.
+    from app.services.ats_parse.extract import extract_docx
+
+    document = extract_docx(content)
+    return "\n\n".join(
+        part
+        for part in (document.header_footer_text, document.text, document.textbox_text)
+        if part.strip()
+    )
+
+
+def _has_text(value: Any) -> bool:
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, list):
+        return any(_has_text(item) for item in value)
+    return False
+
+
+def _drop_empty_custom_sections(parsed_data: dict[str, Any]) -> dict[str, Any]:
+    """Leave out custom-section entries, and whole sections, the model left empty.
+
+    A model sometimes adds a section the resume doesn't have (a "Publications"
+    section for someone with none), with nothing but nulls in it. Printed, that
+    is an empty heading. Only a parse drops them: a section the user adds in the
+    builder may be empty until they fill it in.
+    """
+    custom = parsed_data.get("customSections") or {}
+    dropped: set[str] = set()
+    for key, section in list(custom.items()):
+        items = [
+            item
+            for item in section.get("items") or []
+            if any(
+                _has_text(item.get(field))
+                for field in ("title", "subtitle", "location", "years", "description")
+            )
+        ]
+        if section.get("items") is not None:
+            section["items"] = items
+        if not (
+            items or _has_text(section.get("strings")) or _has_text(section.get("text"))
+        ):
+            del custom[key]
+            dropped.add(key)
+    if dropped:
+        parsed_data["sectionMeta"] = [
+            meta
+            for meta in parsed_data.get("sectionMeta") or []
+            if meta.get("isDefault") or meta.get("key") not in dropped
+        ]
+    return parsed_data
+
+
 def _validate_parsed_resume(result: dict[str, Any]) -> dict[str, Any]:
     """Validate that parsed output is a schema-valid, non-empty resume."""
-    parsed_data = ResumeData.model_validate(result).model_dump()
+    parsed_data = _drop_empty_custom_sections(
+        ResumeData.model_validate(result).model_dump()
+    )
     if not has_meaningful_resume_content(parsed_data):
         raise ValueError("LLM returned an empty structured resume.")
     return parsed_data

@@ -1742,5 +1742,13 @@
     "pasteFailed": "Couldn't read the clipboard. Paste with Cmd+V or Ctrl+V.",
     "minimum": "Min {min}",
     "pasteEmpty": "The clipboard has no text to paste."
+  },
+  "processingErrors": {
+    "model_output": "The AI model's answer wasn't a usable resume. Small local models often can't do this: retry, or choose a larger model in Settings.",
+    "model_unreachable": "Couldn't reach the AI model. Check that it's running, use Test connection in Settings, then retry.",
+    "model_auth": "The AI provider refused the API key. Check the key in Settings, then retry.",
+    "model_timeout": "The AI model took too long to answer. Retry, or choose a faster model in Settings.",
+    "model_rate_limited": "The AI provider's rate limit was reached. Wait a minute, then retry.",
+    "model_setup": "The AI model isn't set up for this. Check the model and its key in Settings, then retry."
   }
 }

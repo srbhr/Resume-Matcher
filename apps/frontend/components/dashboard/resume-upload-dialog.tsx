@@ -18,6 +18,7 @@ import { UploadSimple, SpinnerGap, FileIcon, X } from '@phosphor-icons/react';
 import { useFileUpload, formatBytes } from '@/hooks/use-file-upload';
 import { ApiError, getUploadUrl } from '@/lib/api/client';
 import { useTranslations } from '@/lib/i18n';
+import { processingErrorKey } from '@/lib/processing-errors';
 import { deleteResume, retryProcessing } from '@/lib/api/resume';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -136,6 +137,7 @@ export function ResumeUploadDialog({
       const data = response as {
         resume_id?: string;
         processing_status?: 'pending' | 'processing' | 'ready' | 'failed';
+        processing_error?: string | null;
         is_master?: boolean;
         is_default_master?: boolean;
       };
@@ -148,10 +150,13 @@ export function ResumeUploadDialog({
             ? t('dashboard.uploadDialog.successMasterTrack')
             : t('dashboard.uploadDialog.successMaster');
         if (processingFailed) {
-          // Keep dialog open on failure so users can retry processing.
+          // Keep dialog open on failure so users can retry processing. Say why it
+          // failed when the backend knows: a small model needs different advice
+          // from a refused API key.
+          const reason = processingErrorKey(data.processing_error);
           setUploadFeedback({
             type: 'error',
-            message: t('dashboard.uploadDialog.parsingFailedKeepOpen'),
+            message: reason ? t(reason) : t('dashboard.uploadDialog.parsingFailedKeepOpen'),
           });
           setFailedResumeId(data.resume_id);
           setFailedIsMaster(data.is_master === true);
@@ -242,9 +247,10 @@ export function ResumeUploadDialog({
       const result = await retryProcessing(resumeIdToRetry);
       if (owner !== recoveryOwnerRef.current) return;
       if (result.processing_status !== 'ready') {
+        const reason = processingErrorKey(result.processing_error);
         setUploadFeedback(
           result.processing_status === 'failed'
-            ? { type: 'error', message: t('dashboard.retryFailed') }
+            ? { type: 'error', message: reason ? t(reason) : t('dashboard.retryFailed') }
             : { type: 'pending', message: t(`dashboard.status.${result.processing_status}`) }
         );
         return;

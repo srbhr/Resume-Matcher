@@ -1742,5 +1742,13 @@
     "pasteFailed": "No se pudo leer el portapapeles. Pega con Cmd+V o Ctrl+V.",
     "minimum": "Mín. {min}",
     "pasteEmpty": "El portapapeles no tiene texto para pegar."
+  },
+  "processingErrors": {
+    "model_output": "La respuesta del modelo de IA no era un currículum utilizable. Los modelos locales pequeños a menudo no pueden hacerlo: vuelve a intentarlo o elige un modelo más grande en Configuración.",
+    "model_unreachable": "No se pudo contactar con el modelo de IA. Comprueba que está en marcha, usa Probar conexión en Configuración y vuelve a intentarlo.",
+    "model_auth": "El proveedor de IA rechazó la clave de API. Revisa la clave en Configuración y vuelve a intentarlo.",
+    "model_timeout": "El modelo de IA tardó demasiado en responder. Vuelve a intentarlo o elige un modelo más rápido en Configuración.",
+    "model_rate_limited": "Se alcanzó el límite de uso del proveedor de IA. Espera un minuto y vuelve a intentarlo.",
+    "model_setup": "El modelo de IA no está configurado para esto. Revisa el modelo y su clave en Configuración y vuelve a intentarlo."
   }
 }

@@ -1742,5 +1742,13 @@
     "pasteFailed": "Impossible de lire le presse-papiers. Collez avec Cmd+V ou Ctrl+V.",
     "minimum": "Min. {min}",
     "pasteEmpty": "Le presse-papiers ne contient aucun texte à coller."
+  },
+  "processingErrors": {
+    "model_output": "La réponse du modèle d'IA n'était pas un CV exploitable. Les petits modèles locaux en sont souvent incapables : réessayez, ou choisissez un modèle plus grand dans les Paramètres.",
+    "model_unreachable": "Impossible de joindre le modèle d'IA. Vérifiez qu'il est lancé, utilisez Tester la connexion dans les Paramètres, puis réessayez.",
+    "model_auth": "Le fournisseur d'IA a refusé la clé d'API. Vérifiez la clé dans les Paramètres, puis réessayez.",
+    "model_timeout": "Le modèle d'IA a mis trop de temps à répondre. Réessayez, ou choisissez un modèle plus rapide dans les Paramètres.",
+    "model_rate_limited": "La limite de requêtes du fournisseur d'IA est atteinte. Attendez une minute, puis réessayez.",
+    "model_setup": "Le modèle d'IA n'est pas configuré pour cela. Vérifiez le modèle et sa clé dans les Paramètres, puis réessayez."
   }
 }

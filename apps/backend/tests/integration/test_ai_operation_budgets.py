@@ -487,6 +487,9 @@ async def test_parse_deadline_marks_only_owned_processing_attempt_failed(
         )
         assert row is not None
         assert row.processing_token == newer_token
+        if not newer_token:
+            # The app can say the model took too long, not only that it failed.
+            assert row.processing_error == "model_timeout"
 
 
 async def test_deadline_during_claim_retires_committed_owner_before_returning(

@@ -4,9 +4,9 @@ import copy
 import math
 import re
 from enum import Enum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator, model_validator
 
 from app.ai_limits import validate_source_size
 from app.config import normalize_provider
@@ -135,6 +135,23 @@ def _extract_text_fragments(
     return []
 
 
+def _none_to_empty(value: Any) -> Any:
+    """JSON null means "not there", which for a text field is the empty string."""
+    return "" if value is None else value
+
+
+def _none_to_zero(value: Any) -> Any:
+    return 0 if value is None else value
+
+
+# A text field of the resume. Models, small local ones especially, answer null
+# for a detail the resume doesn't have (no address, a degree without dates);
+# that reads as "", never as a validation error that fails the upload.
+Text = Annotated[str, BeforeValidator(_none_to_empty)]
+# An entry's id, which a model may also leave null.
+EntryId = Annotated[int, BeforeValidator(_none_to_zero)]
+
+
 def _coerce_text(value: Any, joiner: str = " ") -> str:
     """Coerce nested values into a single text string."""
     return joiner.join(_extract_text_fragments(value)).strip()
@@ -245,11 +262,11 @@ class SectionType(str, Enum):
 class PersonalInfo(BaseModel):
     """Personal information section."""
 
-    name: str = ""
-    title: str = ""
-    email: str = ""
-    phone: str = ""
-    location: str = ""
+    name: Text = ""
+    title: Text = ""
+    email: Text = ""
+    phone: Text = ""
+    location: Text = ""
     website: str | None = None
     linkedin: str | None = None
     github: str | None = None
@@ -258,11 +275,11 @@ class PersonalInfo(BaseModel):
 class Experience(BaseModel):
     """Work experience entry."""
 
-    id: int = 0
-    title: str = ""
-    company: str = ""
+    id: EntryId = 0
+    title: Text = ""
+    company: Text = ""
     location: str | None = None
-    years: str = ""
+    years: Text = ""
     description: list[str] = Field(default_factory=list)
     descriptionStyles: list[Literal["bullet", "plain"]] = Field(default_factory=list)
     # Renders as one "Title, Company, years" line under "Earlier experience"; the
@@ -299,10 +316,10 @@ class Experience(BaseModel):
 class Education(BaseModel):
     """Education entry."""
 
-    id: int = 0
-    institution: str = ""
-    degree: str = ""
-    years: str = ""
+    id: EntryId = 0
+    institution: Text = ""
+    degree: Text = ""
+    years: Text = ""
     description: str | None = None
 
     @field_validator("description", mode="before")
@@ -314,10 +331,10 @@ class Education(BaseModel):
 class Project(BaseModel):
     """Personal project entry."""
 
-    id: int = 0
-    name: str = ""
-    role: str = ""
-    years: str = ""
+    id: EntryId = 0
+    name: Text = ""
+    role: Text = ""
+    years: Text = ""
     github: str | None = None
     website: str | None = None
     description: list[str] = Field(default_factory=list)
@@ -386,11 +403,11 @@ class SectionMeta(BaseModel):
 class CustomSectionItem(BaseModel):
     """Generic item for custom item-based sections."""
 
-    id: int = 0
-    title: str = ""  # Primary title
+    id: EntryId = 0
+    title: Text = ""  # Primary title
     subtitle: str | None = None  # Secondary info (company, institution, etc.)
     location: str | None = None
-    years: str = ""
+    years: Text = ""
     description: list[str] = Field(default_factory=list)
     descriptionStyles: list[Literal["bullet", "plain"]] = Field(default_factory=list)
 
@@ -627,6 +644,8 @@ class ResumeUploadResponse(BaseModel):
     request_id: str
     resume_id: str
     processing_status: Literal["pending", "processing", "ready", "failed"] = "pending"
+    # Why the AI parse failed, when it did (see app.services.processing_errors).
+    processing_error: str | None = None
     is_master: bool = False
     is_default_master: bool = False
 
@@ -639,6 +658,8 @@ class RawResume(BaseModel):
     content_type: str = "md"
     created_at: str
     processing_status: str = "pending"  # pending, processing, ready, failed
+    # Why the last AI parse failed (see app.services.processing_errors), else None.
+    processing_error: str | None = None
 
 
 class InterviewPrepQuestion(BaseModel):

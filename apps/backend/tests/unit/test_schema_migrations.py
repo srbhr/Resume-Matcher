@@ -186,6 +186,33 @@ async def test_revision_3_adds_the_photo_column_and_keeps_every_row(
     await db.close()
 
 
+async def test_revision_4_adds_the_processing_error_column_and_keeps_every_row(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "v3.db"
+    db = Database(db_path=path)
+    resume = await db.create_resume(content="# A", is_master=True)
+    await db.close()
+    engine = make_sync_engine(path)
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE resumes DROP COLUMN processing_error")
+            conn.exec_driver_sql("UPDATE schema_version SET version = 3")
+
+        assert migrate(engine) == SCHEMA_VERSION
+        with engine.connect() as conn:
+            columns = {c["name"] for c in inspect(conn).get_columns("resumes")}
+    finally:
+        engine.dispose()
+    assert "processing_error" in columns
+
+    db = Database(db_path=path)
+    stored = await db.get_resume(resume["resume_id"])
+    assert stored is not None
+    assert stored["processing_error"] is None
+    await db.close()
+
+
 async def test_a_newer_database_is_refused_and_left_untouched(tmp_path: Path) -> None:
     path = tmp_path / "newer.db"
     engine = make_sync_engine(path)

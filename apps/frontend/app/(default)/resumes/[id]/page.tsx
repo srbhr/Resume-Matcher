@@ -39,6 +39,7 @@ import {
 import { EnrichmentModal } from '@/components/enrichment/enrichment-modal';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { useTranslations } from '@/lib/i18n';
+import { processingErrorKey } from '@/lib/processing-errors';
 import { withLocalizedDefaultSections } from '@/lib/utils/section-helpers';
 import { isSameResumeData } from '@/lib/utils/resume-draft-storage';
 import { useAgentRefresh } from '@/hooks/use-agent-refresh';
@@ -71,6 +72,8 @@ export default function ResumeViewerPage() {
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Why the AI couldn't read this resume (lib/processing-errors), shown under the error.
+  const [failureReason, setFailureReason] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(null);
   const [isMasterResume, setIsMasterResume] = useState(false);
   const [isDefaultMaster, setIsDefaultMaster] = useState(false);
@@ -146,6 +149,7 @@ export default function ResumeViewerPage() {
       try {
         setLoading(true);
         setError(null);
+        setFailureReason(null);
         const data = await fetchResume(resumeId);
         if (!isCurrentResumeLoad(token)) return;
 
@@ -166,6 +170,7 @@ export default function ResumeViewerPage() {
           setError(null);
         } else if (status === 'failed') {
           setError(translationsRef.current('resumeViewer.errors.processingFailed'));
+          setFailureReason(processingErrorKey(data.raw_resume?.processing_error));
         } else if (status === 'processing') {
           setError(translationsRef.current('resumeViewer.errors.stillProcessing'));
         } else if (data.raw_resume?.content) {
@@ -222,6 +227,9 @@ export default function ResumeViewerPage() {
       const result = await retryProcessing(resumeId);
       if (!isCurrentRetry(token)) return;
       setProcessingStatus(result.processing_status);
+      setFailureReason(
+        result.processing_status === 'failed' ? processingErrorKey(result.processing_error) : null
+      );
       if (result.processing_status === 'ready') {
         // Reload the page to show the processed resume
         window.location.reload();
@@ -509,6 +517,7 @@ export default function ResumeViewerPage() {
           <div className="flex max-w-2xl flex-col gap-6 p-8 md:p-12">
             <Alert tone={isProcessing ? 'info' : isFailed ? 'warning' : 'error'}>
               {error || t('resumeViewer.resumeNotFound')}
+              {isFailed && failureReason && <p className="mt-2">{t(failureReason)}</p>}
             </Alert>
             <div className="flex flex-wrap gap-3">
               {isFailed && (

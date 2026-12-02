@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from app.ai_budget import (
     AIOperationDeadlineExceeded,
     AIOperationRoute,
+    deadline_passed,
     remaining_timeout,
 )
 from app.ai_limits import PromptSizeError, require_source_size
@@ -77,10 +78,12 @@ from app.services.parser import (
     DocumentPageLimitError,
     DocumentPasswordError,
     DocumentResourceLimitError,
+    DocumentValidationError,
     has_meaningful_resume_content,
     parse_document,
     parse_resume_to_json,
 )
+from app.services.processing_errors import classify_parse_failure
 from app.services.progress import progress_events, tracked_progress
 from app.services.refiner import (
     _extract_all_text,
@@ -180,6 +183,17 @@ UNPARSED_RESUME_PDF_DETAIL = (
 PASSWORD_PDF_DETAIL = (
     "This PDF is password-protected. Remove the password (or print it to a new "
     "PDF) and upload it again."
+)
+# The file isn't a PDF or Word document at all, or is damaged.
+UNREADABLE_FILE_DETAIL = (
+    "This file isn't a readable PDF or Word document; it may be damaged. Check "
+    "that it opens on your computer, then upload it again, or save it as a PDF "
+    "and upload that."
+)
+# A real document the converter couldn't turn into text.
+UNCONVERTIBLE_FILE_DETAIL = (
+    "We couldn't read the text in this file. Save it as a PDF (in Word: File, "
+    "Save As, PDF) and upload that."
 )
 # Browsers report "" or application/octet-stream when the OS has no MIME
 # mapping for the extension (e.g. .docx on Windows without Office).
@@ -285,14 +299,19 @@ async def _await_processing_cleanup(task: asyncio.Task[Any]) -> Any:
 
 
 async def _retire_processing_attempt(
-    resume_id: str, processing_token: str | None
+    resume_id: str,
+    processing_token: str | None,
+    processing_error: str | None = None,
 ) -> None:
     """Retire an attempt after bounded contention retries."""
     retry_delay = _PROCESSING_RETIREMENT_INITIAL_BACKOFF_SECONDS
     for attempt in range(1, _PROCESSING_RETIREMENT_MAX_ATTEMPTS + 1):
         try:
             await db.finish_resume_processing(
-                resume_id, processing_token, processing_status="failed"
+                resume_id,
+                processing_token,
+                processing_status="failed",
+                processing_error=processing_error,
             )
             return
         except DatabaseBusyError:
@@ -337,11 +356,22 @@ async def drain_processing_cleanup_tasks() -> None:
 
 
 async def _finish_cancelled_processing(
-    resume_id: str, processing_token: str | None
+    resume_id: str,
+    processing_token: str | None,
+    error: BaseException | None = None,
 ) -> None:
-    """Retire only this attempt, deferring a stalled cleanup after a bounded wait."""
+    """Retire only this attempt, deferring a stalled cleanup after a bounded wait.
+
+    An attempt that ran out of time records why, so the app can say so later.
+    """
+    # The budget cancels the work when it runs out, so a deadline arrives here as
+    # a CancelledError; a client that went away cancels it too, before the deadline.
+    timed_out = isinstance(error, AIOperationDeadlineExceeded) or (
+        isinstance(error, asyncio.CancelledError) and deadline_passed()
+    )
+    reason = "model_timeout" if timed_out else None
     cleanup = asyncio.create_task(
-        _retire_processing_attempt(resume_id, processing_token)
+        _retire_processing_attempt(resume_id, processing_token, reason)
     )
     try:
         await _await_processing_cleanup(cleanup)
@@ -430,12 +460,12 @@ async def upload_resume(
         ) from e
     except (DatabaseBusyError, PromptSizeError):
         raise
-    except Exception:
+    except DocumentValidationError as e:
+        logger.info("Upload refused as not a readable document: %s", e)
+        raise HTTPException(status_code=422, detail=UNREADABLE_FILE_DETAIL) from e
+    except Exception as e:
         logger.exception("Document parsing failed")
-        raise HTTPException(
-            status_code=422,
-            detail="Failed to parse document. Please upload a valid PDF or DOCX file.",
-        )
+        raise HTTPException(status_code=422, detail=UNCONVERTIBLE_FILE_DETAIL) from e
 
     # Validate extracted text is not empty (image-based PDFs / scanned documents)
     if not markdown_content or not markdown_content.strip():
@@ -497,17 +527,25 @@ async def upload_resume(
         except (DatabaseBusyError, AIOperationDeadlineExceeded, PromptSizeError):
             raise
         except Exception as e:
-            logger.warning(f"Resume parsing to JSON failed for {file.filename}: {e}")
+            failure = classify_parse_failure(e)
+            logger.warning(
+                "Resume parsing to JSON failed for %s (%s): %s",
+                file.filename,
+                failure,
+                e,
+            )
             outcome = await db.finish_resume_processing(
                 resume["resume_id"],
                 processing_token,
                 processing_status="failed",
+                processing_error=failure,
             )
             _require_processing_commit(
                 outcome,
                 deleted_detail="Resume was deleted during upload processing.",
             )
             resume["processing_status"] = "failed"
+            resume["processing_error"] = failure
         else:
             outcome = await db.finish_resume_processing(
                 resume["resume_id"],
@@ -532,6 +570,9 @@ async def upload_resume(
             request_id=str(uuid4()),
             resume_id=resume["resume_id"],
             processing_status=resume["processing_status"],
+            processing_error=resume.get("processing_error")
+            if resume["processing_status"] == "failed"
+            else None,
             is_master=resume.get("is_master", False),
             is_default_master=resume.get("is_default_master", False),
         )
@@ -540,8 +581,8 @@ async def upload_resume(
         AIOperationDeadlineExceeded,
         PromptSizeError,
         DatabaseBusyError,
-    ):
-        await _finish_cancelled_processing(resume["resume_id"], processing_token)
+    ) as e:
+        await _finish_cancelled_processing(resume["resume_id"], processing_token, e)
         raise
 
 
@@ -568,6 +609,9 @@ async def get_resume(resume_id: str = Query(...)) -> ResumeFetchResponse:
         content_type=resume["content_type"],
         created_at=resume["created_at"],
         processing_status=processing_status,
+        processing_error=resume.get("processing_error")
+        if processing_status == "failed"
+        else None,
     )
 
     # Get processed data if available (no more on-demand parsing)
@@ -1363,11 +1407,15 @@ async def retry_processing(resume_id: str) -> ResumeUploadResponse:
         except (DatabaseBusyError, AIOperationDeadlineExceeded, PromptSizeError):
             raise
         except Exception as e:
-            logger.warning(f"Retry processing failed for resume {resume_id}: {e}")
+            failure = classify_parse_failure(e)
+            logger.warning(
+                "Retry processing failed for resume %s (%s): %s", resume_id, failure, e
+            )
             outcome = await db.finish_resume_processing(
                 resume_id,
                 processing_token,
                 processing_status="failed",
+                processing_error=failure,
             )
             _require_processing_commit(
                 outcome,
@@ -1378,6 +1426,7 @@ async def retry_processing(resume_id: str) -> ResumeUploadResponse:
                 request_id=str(uuid4()),
                 resume_id=resume_id,
                 processing_status="failed",
+                processing_error=failure,
                 is_master=resume.get("is_master", False),
                 is_default_master=resume.get("is_default_master", False),
             )
@@ -1405,8 +1454,8 @@ async def retry_processing(resume_id: str) -> ResumeUploadResponse:
         AIOperationDeadlineExceeded,
         PromptSizeError,
         DatabaseBusyError,
-    ):
-        await _finish_cancelled_processing(resume_id, processing_token)
+    ) as e:
+        await _finish_cancelled_processing(resume_id, processing_token, e)
         raise
 
 

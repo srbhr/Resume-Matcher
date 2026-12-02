@@ -6,6 +6,8 @@ import Dashboard from '@/app/(default)/dashboard/page';
 const list = vi.fn();
 const get = vi.fn();
 const remove = vi.fn();
+const retry = vi.fn();
+const toastError = vi.hoisted(() => vi.fn());
 const translate = (key: string, params?: { status?: string }) =>
   params?.status ? `${key}:${params.status}` : key;
 
@@ -30,10 +32,11 @@ vi.mock('@/lib/api/resume', () => ({
   fetchResumeList: (...args: unknown[]) => list(...args),
   fetchResume: (...args: unknown[]) => get(...args),
   deleteResume: (...args: unknown[]) => remove(...args),
-  retryProcessing: vi.fn(),
+  retryProcessing: (...args: unknown[]) => retry(...args),
   fetchJobDescription: vi.fn().mockResolvedValue(null),
 }));
 vi.mock('@/components/dashboard/resume-upload-dialog', () => ({ ResumeUploadDialog: () => null }));
+vi.mock('@/components/ui/toast', () => ({ toast: { success: vi.fn(), error: toastError } }));
 vi.mock('@/components/dashboard/master-resume-choice-dialog', () => ({
   MasterResumeChoiceDialog: () => null,
 }));
@@ -167,4 +170,23 @@ it('still reports a status check that fails for another reason', async () => {
   } finally {
     error.mockRestore();
   }
+});
+
+it('says why a retry from the dashboard failed, since the tile only says Failed', async () => {
+  localStorage.setItem('master_resume_id', 'master');
+  list.mockResolvedValue([row('master', true)]);
+  get.mockResolvedValue({ processed_resume: null, raw_resume: { processing_status: 'failed' } });
+  retry.mockResolvedValue({
+    resume_id: 'master',
+    processing_status: 'failed',
+    processing_error: 'model_auth',
+  });
+  render(<Dashboard />);
+  const [button] = await screen.findAllByRole('button', { name: 'dashboard.retryProcessing' });
+  await act(async () => {
+    fireEvent.click(button);
+  });
+
+  expect(retry).toHaveBeenCalledWith('master');
+  expect(toastError).toHaveBeenCalledWith('processingErrors.model_auth');
 });
