@@ -9,7 +9,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import Image from 'next/image';
 import { AnimatePresence, m } from 'motion/react';
 import {
   fetchLlmConfig,
@@ -1584,7 +1583,8 @@ export default function SettingsPage() {
           <SettingsSupportStrip />
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-2">
-              <Image
+              {/* oxlint-disable-next-line nextjs/no-img-element -- an SVG, which next/image passes through unoptimised; it would only add its runtime to first load */}
+              <img
                 src="/logo.svg"
                 alt="Resume Matcher"
                 width={20}

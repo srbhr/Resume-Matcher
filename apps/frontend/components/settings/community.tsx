@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { Info } from '@phosphor-icons/react';
 import { CommunityLinks } from '@/components/common/community-links';
 import type { DatabaseStats } from '@/lib/api/config';
@@ -47,7 +46,8 @@ export function SettingsAbout({ stats }: { stats: DatabaseStats | null }) {
       </div>
 
       <div className="flex items-center gap-2 font-mono text-xs text-primary">
-        <Image src="/logo.svg" alt="" width={20} height={20} className="w-5 h-5" />
+        {/* oxlint-disable-next-line nextjs/no-img-element -- an SVG, which next/image passes through unoptimised; it would only add its runtime to first load */}
+        <img src="/logo.svg" alt="" width={20} height={20} className="w-5 h-5" />
         <span className="uppercase font-bold">Resume Matcher</span>
         <span className="text-steel">v{APP_VERSION}</span>
       </div>
