@@ -2,6 +2,9 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import DashboardPage from '@/app/(default)/dashboard/page';
+// The dashboard loads the upload dialog with next/dynamic. Loaded here first, the
+// dynamic import resolves from the module cache, so the fake-timer flush mounts it.
+import '@/components/dashboard/resume-upload-dialog';
 import { StatusCacheProvider, useStatusCache } from '@/lib/context/status-cache';
 import { fetchSystemStatus } from '@/lib/api/config';
 import {

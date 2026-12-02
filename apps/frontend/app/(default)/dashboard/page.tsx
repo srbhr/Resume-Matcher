@@ -1,7 +1,7 @@
 'use client';
 
 import { SwissGrid } from '@/components/home/swiss-grid';
-import { ResumeUploadDialog } from '@/components/dashboard/resume-upload-dialog';
+import dynamic from 'next/dynamic';
 import { AgentPromptDialog, type AgentTask } from '@/components/agent/agent-prompt-dialog';
 import { useAgentRefresh } from '@/hooks/use-agent-refresh';
 import { MasterResumeChoiceDialog } from '@/components/dashboard/master-resume-choice-dialog';
@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { withFallback } from '@/components/common/lazy-fallback';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Hatch } from '@/components/ui/hatch';
 import { Dropdown } from '@/components/ui/dropdown';
@@ -61,6 +62,39 @@ import { useStatusCache } from '@/lib/context/status-cache';
 import { hasMeaningfulResumeContent } from '@/lib/utils/resume-content';
 
 type ProcessingStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'loading';
+
+// The upload dialog loads after the page: nobody opens it before first paint, and it
+// would otherwise add itself and the upload hook to the dashboard's first-load JS.
+const ResumeUploadDialog = dynamic(() =>
+  withFallback(
+    import('@/components/dashboard/resume-upload-dialog').then((m) => m.ResumeUploadDialog),
+    'Upload dialog',
+    UploadDialogFailed
+  )
+);
+
+/** In place of an upload dialog whose code failed to load: opening it says so. */
+function UploadDialogFailed({
+  open = false,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => onOpenChange?.(next)}
+      title={t('common.error')}
+      description={t('common.partLoadFailed')}
+      confirmLabel={t('common.ok')}
+      onConfirm={() => onOpenChange?.(false)}
+      variant="danger"
+      showCancelButton={false}
+    />
+  );
+}
 
 // A group's label row spans the grid, on the canvas between the ink rules.
 const GROUP_ROW =
