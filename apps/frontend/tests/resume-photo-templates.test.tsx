@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import PrintResumePage from '@/app/print/resumes/[id]/page';
 import { TEMPLATE_OPTIONS } from '@/lib/types/template-settings';
+import { renderResume } from './support/resume';
 
 /** Every template shows a photo CV's photo in its header, and nothing without one. */
 
@@ -20,8 +21,8 @@ const photosIn = (container: HTMLElement) =>
   Array.from(container.querySelectorAll<HTMLImageElement>('img[data-resume-photo]'));
 
 describe.each(TEMPLATE_OPTIONS.map((option) => option.id))('the %s template', (template) => {
-  it('shows the photo once, in the header beside the name', () => {
-    const { container, getAllByText } = render(
+  it('shows the photo once, in the header beside the name', async () => {
+    const { container, getAllByText } = await renderResume(
       <Resume resumeData={DATA} template={template} photo={PHOTO} />
     );
 
@@ -35,8 +36,10 @@ describe.each(TEMPLATE_OPTIONS.map((option) => option.id))('the %s template', (t
     expect(names.some((name) => header?.contains(name))).toBe(true);
   });
 
-  it('shows no photo when the resume has none', () => {
-    const { container } = render(<Resume resumeData={DATA} template={template} photo={null} />);
+  it('shows no photo when the resume has none', async () => {
+    const { container } = await renderResume(
+      <Resume resumeData={DATA} template={template} photo={null} />
+    );
 
     expect(photosIn(container)).toHaveLength(0);
   });

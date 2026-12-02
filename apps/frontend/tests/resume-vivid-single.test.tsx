@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import Resume, { type ResumeData, type SectionMeta } from '@/components/dashboard/resume-component';
 import { ResumeVividSingle } from '@/components/resume/resume-vivid-single';
+import { renderResume } from './support/resume';
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (k: string) => k }) }));
 
@@ -114,8 +115,8 @@ describe('ResumeVividSingle', () => {
     expect(screen.getByText('Verweise')).toBeInTheDocument();
   });
 
-  it('is the layout the Resume wrapper picks for the vivid-single template', () => {
-    render(<Resume resumeData={data} template="vivid-single" />);
+  it('is the layout the Resume wrapper picks for the vivid-single template', async () => {
+    await renderResume(<Resume resumeData={data} template="vivid-single" />);
     expect(screen.getByText('Python • Go')).toBeInTheDocument();
   });
 });
