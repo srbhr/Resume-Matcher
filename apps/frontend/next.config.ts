@@ -14,6 +14,10 @@ const REQUEST_TIMEOUT_MS = Number.isFinite(parsedTimeoutMs)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // `npm run dev` serves its scripts only to pages opened at localhost; a page opened at
+  // http://127.0.0.1:3000 never hydrates, so it shows its loading spinners forever and no
+  // button works. Another host (a LAN address) needs adding here; the dev server's log names it.
+  allowedDevOrigins: ['127.0.0.1'],
   turbopack: {
     // The `motion/react` entry (`import * as fm`) makes Turbopack keep all of framer-motion
     // whenever `m` is imported, which also defeats LazyMotion's lazy features chunk (+43 KB gzip

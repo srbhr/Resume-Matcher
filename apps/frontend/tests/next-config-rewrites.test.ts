@@ -11,3 +11,11 @@ describe('next.config rewrites', () => {
     expect(callback?.destination).toMatch(/^https?:\/\/[^/]+\/auth\/callback$/);
   });
 });
+
+describe('next.config dev server', () => {
+  // Without it, a page opened at http://127.0.0.1:3000 under `npm run dev` never
+  // hydrates: its spinners turn forever and no button works.
+  it('serves its scripts to a page opened at 127.0.0.1, not only localhost', () => {
+    expect(nextConfig.allowedDevOrigins).toContain('127.0.0.1');
+  });
+});
