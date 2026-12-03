@@ -635,6 +635,21 @@ async def test_a_word_footer_reaches_the_text() -> None:
     assert "ada@example.com | London" in text
 
 
+async def test_a_word_header_reaches_the_text_when_the_converter_fails() -> None:
+    document = _docx_with_margins(
+        ["Experience"], header=["Grace Hopper", "grace@example.com"]
+    )
+
+    with patch(
+        "app.services.parser.MarkItDown.convert",
+        side_effect=RuntimeError("controlled converter error"),
+    ):
+        text = await parse_document(document, "resume.docx")
+
+    assert text.index("Grace Hopper") < text.index("Experience")
+    assert "grace@example.com" in text
+
+
 async def test_a_header_line_the_body_already_has_is_not_repeated() -> None:
     document = _docx_with_margins(
         ["Ada Lovelace", "ada@example.com", "Experience"],
