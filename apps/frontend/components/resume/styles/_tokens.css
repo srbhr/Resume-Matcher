@@ -5,8 +5,8 @@
      Chinese/Japanese/Korean text instead of falling through to the browser's
      last-resort font with different metrics in the same PDF. The bundled Noto
      Sans Mono comes first so the preview and the PDF use the same face. The
-     Arabic-subset face is appended the same way, so Arabic dates and contact
-     lines do not fall through to OS fonts either. */
+     Arabic-subset face follows it, ahead of the system families, so Arabic dates
+     and contact lines do not fall through to OS fonts. */
   --resume-font-mono:
     'Noto Sans Mono', var(--font-noto-sans-arabic), ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, var(--font-noto-sans-sc), var(--font-noto-sans-jp), var(--font-noto-sans-kr),
