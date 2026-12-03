@@ -188,7 +188,7 @@ def test_custom_meta_without_is_default_is_marked_custom() -> None:
 
 
 @pytest.mark.parametrize("bad_key", [["publications"], {"k": 1}])
-def test_a_malformed_meta_key_is_left_for_validation(bad_key) -> None:
+def test_a_malformed_meta_key_is_left_for_validation(bad_key: Any) -> None:
     data = _parsed_resume()
     data["sectionMeta"] = copy.deepcopy(DEFAULT_SECTION_META) + [
         {"id": "x", "key": bad_key, "isDefault": True, "order": 6}
