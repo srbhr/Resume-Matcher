@@ -49,6 +49,7 @@ from app.schemas import (
     ResumeDiffSummary,
     ResumeFieldDiff,
 )
+from app.schemas.models import BulletSelectionSummary
 from app.schemas.refinement import RefinementConfig
 from app.schemas.writing_report import WritingReport
 from app.services.ats import compute_ats_score
@@ -94,6 +95,7 @@ from app.services.safety_nets import (
 )
 from app.services.tailor_selection import (
     PAGE_FIT_FINAL_OVER_WARNING,
+    SelectionOutcome,
     final_page_check,
     run_bullet_selection,
 )
@@ -466,6 +468,89 @@ async def generate_auxiliary_messages(
     return cover_letter, outreach_message, title, interview_prep, warnings
 
 
+async def _select_source_bullets(
+    source_data: dict[str, Any] | None,
+    job: dict[str, Any],
+    job_keywords: dict[str, Any],
+    *,
+    resume_id: str,
+    max_bullets_per_entry: int | None,
+    page_fit: PageFitSettings | None,
+    max_pages: int,
+    progress: dict[str, str] | None = None,
+) -> SelectionOutcome | None:
+    """Condense the source to the chosen bullets, or None when no limit was asked for."""
+    if not source_data or (max_bullets_per_entry is None and page_fit is None):
+        return None
+    if progress is not None:
+        progress["stage"] = "select_bullets"
+    return await run_bullet_selection(
+        source_data=source_data,
+        job_description=job["content"],
+        job_keywords=job_keywords,
+        max_per_entry=max_bullets_per_entry,
+        page_fit=page_fit,
+        max_pages=max_pages,
+        # The tailored copy gets the source's photo, so measure with it.
+        photo_resume_id=resume_id,
+    )
+
+
+def _preserve_source_fields(
+    resume: dict[str, Any],
+    original_resume_data: dict[str, Any] | None,
+    improved_data: dict[str, Any],
+    warnings: list[str],
+) -> dict[str, Any]:
+    """Safety nets: put back what the model must not change. Adds to ``warnings``."""
+    improved_data, preserve_warnings = preserve_personal_info(
+        original_resume_data,
+        improved_data,
+    )
+    warnings.extend(preserve_warnings)
+
+    improved_data = restore_original_dates(original_resume_data, improved_data)
+    original_markdown = _get_original_markdown(resume)
+    if original_markdown:
+        improved_data = restore_dates_from_markdown(improved_data, original_markdown)
+    improved_data = preserve_original_skills(original_resume_data, improved_data)
+    return protect_custom_sections(original_resume_data, improved_data)
+
+
+async def _recheck_page_fit(
+    bullet_selection: BulletSelectionSummary | None,
+    improved_data: dict[str, Any],
+    warnings: list[str],
+    *,
+    resume_id: str,
+    page_fit: PageFitSettings | None,
+    max_pages: int,
+    progress: dict[str, str] | None = None,
+) -> None:
+    """Measure the rewritten result when the source fit; records it on the summary.
+
+    Rewriting can lengthen a draft that fit, so a result over the limit adds a
+    warning. Does nothing when page fit was not asked for or already failed.
+    """
+    if (
+        bullet_selection is None
+        or page_fit is None
+        or bullet_selection.page_fit not in ("fits", "trimmed")
+    ):
+        return
+    if progress is not None:
+        progress["stage"] = "final_page_check"
+    final_pages = await final_page_check(
+        improved_data, page_fit, photo_resume_id=resume_id
+    )
+    bullet_selection.final_check = "skipped" if final_pages is None else "ok"
+    if final_pages is not None:
+        bullet_selection.final_pages = final_pages
+        limit = page_limit(page_fit, max_pages)
+        if limit is not None and final_pages > limit:
+            warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
+
+
 async def improve_preview_flow(
     *,
     request: ImproveResumeRequest,
@@ -498,20 +583,17 @@ async def improve_preview_flow(
 
     source_content = resume["content"]
     bullet_selection = None
-    if original_resume_data and (
-        request.max_bullets_per_entry is not None or request.page_fit is not None
-    ):
-        progress["stage"] = "select_bullets"
-        selection = await run_bullet_selection(
-            source_data=original_resume_data,
-            job_description=job["content"],
-            job_keywords=job_keywords,
-            max_per_entry=request.max_bullets_per_entry,
-            page_fit=request.page_fit,
-            max_pages=request.max_pages,
-            # The tailored copy gets the source's photo, so measure with it.
-            photo_resume_id=request.resume_id,
-        )
+    selection = await _select_source_bullets(
+        original_resume_data,
+        job,
+        job_keywords,
+        resume_id=request.resume_id,
+        max_bullets_per_entry=request.max_bullets_per_entry,
+        page_fit=request.page_fit,
+        max_pages=request.max_pages,
+        progress=progress,
+    )
+    if selection is not None:
         # The condensed, fitted source replaces the full master for every
         # downstream step so preservation contracts hold at confirm time.
         original_resume_data = selection.data
@@ -617,19 +699,9 @@ async def improve_preview_flow(
         )
 
     progress["stage"] = "preserve_source_fields"
-    # Safety nets (defense in depth — should rarely activate with diff-based flow)
-    improved_data, preserve_warnings = preserve_personal_info(
-        original_resume_data,
-        improved_data,
+    improved_data = _preserve_source_fields(
+        resume, original_resume_data, improved_data, response_warnings
     )
-    response_warnings.extend(preserve_warnings)
-
-    improved_data = restore_original_dates(original_resume_data, improved_data)
-    original_markdown = _get_original_markdown(resume)
-    if original_markdown:
-        improved_data = restore_dates_from_markdown(improved_data, original_markdown)
-    improved_data = preserve_original_skills(original_resume_data, improved_data)
-    improved_data = protect_custom_sections(original_resume_data, improved_data)
 
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
     refinement_stats: RefinementStats | None = None
@@ -688,21 +760,15 @@ async def improve_preview_flow(
                 job_keywords,
             )
 
-    if (
-        bullet_selection is not None
-        and request.page_fit is not None
-        and bullet_selection.page_fit in ("fits", "trimmed")
-    ):
-        progress["stage"] = "final_page_check"
-        final_pages = await final_page_check(
-            improved_data, request.page_fit, photo_resume_id=request.resume_id
-        )
-        bullet_selection.final_check = "skipped" if final_pages is None else "ok"
-        if final_pages is not None:
-            bullet_selection.final_pages = final_pages
-            limit = page_limit(request.page_fit, request.max_pages)
-            if limit is not None and final_pages > limit:
-                response_warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
+    await _recheck_page_fit(
+        bullet_selection,
+        improved_data,
+        response_warnings,
+        resume_id=request.resume_id,
+        page_fit=request.page_fit,
+        max_pages=request.max_pages,
+        progress=progress,
+    )
 
     progress["stage"] = "register_preview"
     improved_text = json.dumps(improved_data, indent=2)
@@ -854,19 +920,16 @@ async def execute_tailoring_pipeline(
 
     source_content = resume["content"]
     bullet_selection = None
-    if original_resume_data and (
-        max_bullets_per_entry is not None or page_fit is not None
-    ):
-        selection = await run_bullet_selection(
-            source_data=original_resume_data,
-            job_description=job["content"],
-            job_keywords=job_keywords,
-            max_per_entry=max_bullets_per_entry,
-            page_fit=page_fit,
-            max_pages=max_pages,
-            # The tailored copy gets the source's photo, so measure with it.
-            photo_resume_id=resume_id,
-        )
+    selection = await _select_source_bullets(
+        original_resume_data,
+        job,
+        job_keywords,
+        resume_id=resume_id,
+        max_bullets_per_entry=max_bullets_per_entry,
+        page_fit=page_fit,
+        max_pages=max_pages,
+    )
+    if selection is not None:
         # As in the preview: the condensed source replaces the full master for
         # every later step, so no safety net restores the dropped bullets.
         original_resume_data = selection.data
@@ -935,19 +998,9 @@ async def execute_tailoring_pipeline(
             original_resume_data=original_resume_data,
         )
 
-    # Safety nets (defense in depth)
-    improved_data, preserve_warnings = preserve_personal_info(
-        original_resume_data,
-        improved_data,
+    improved_data = _preserve_source_fields(
+        resume, original_resume_data, improved_data, response_warnings
     )
-    response_warnings.extend(preserve_warnings)
-
-    improved_data = restore_original_dates(original_resume_data, improved_data)
-    original_markdown = _get_original_markdown(resume)
-    if original_markdown:
-        improved_data = restore_dates_from_markdown(improved_data, original_markdown)
-    improved_data = preserve_original_skills(original_resume_data, improved_data)
-    improved_data = protect_custom_sections(original_resume_data, improved_data)
 
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
     refinement_stats: RefinementStats | None = None
@@ -1005,20 +1058,14 @@ async def execute_tailoring_pipeline(
                 job_keywords,
             )
 
-    if (
-        bullet_selection is not None
-        and page_fit is not None
-        and bullet_selection.page_fit in ("fits", "trimmed")
-    ):
-        final_pages = await final_page_check(
-            improved_data, page_fit, photo_resume_id=resume_id
-        )
-        bullet_selection.final_check = "skipped" if final_pages is None else "ok"
-        if final_pages is not None:
-            bullet_selection.final_pages = final_pages
-            limit = page_limit(page_fit, max_pages)
-            if limit is not None and final_pages > limit:
-                response_warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
+    await _recheck_page_fit(
+        bullet_selection,
+        improved_data,
+        response_warnings,
+        resume_id=resume_id,
+        page_fit=page_fit,
+        max_pages=max_pages,
+    )
     if bullet_selection is not None:
         # The queue row shows this too; the one-step endpoint has only the log.
         logger.info(

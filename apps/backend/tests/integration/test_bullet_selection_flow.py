@@ -1201,3 +1201,64 @@ async def test_confirmed_score_matches_the_preview_score(
 
     assert saved.json()["score"]["overall_score"] == previewed["overall_score"]
     assert saved.json()["score"]["sub_scores"] == previewed["sub_scores"]
+
+
+class _Stages(dict[str, str]):
+    """A progress record that remembers every stage it was given."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: list[str] = []
+
+    def __setitem__(self, key: str, value: str) -> None:
+        if key == "stage":
+            self.seen.append(value)
+        super().__setitem__(key, value)
+
+
+@pytest.mark.parametrize(
+    ("options", "length_stages"),
+    [
+        (
+            {"max_bullets_per_entry": 3, "page_fit": {}},
+            ["select_bullets", "final_page_check"],
+        ),
+        ({}, []),
+    ],
+)
+async def test_the_preview_reports_the_length_steps_only_when_it_runs_them(
+    client: AsyncClient,
+    master: dict[str, Any],
+    job: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    options: dict[str, Any],
+    length_stages: list[str],
+) -> None:
+    from app.routers import resumes as resumes_router
+
+    stages = _Stages()
+    real_flow = resumes_router.improve_preview_flow
+
+    async def recorded(**kwargs: Any) -> Any:
+        return await real_flow(**{**kwargs, "progress": stages})
+
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
+        return 1
+
+    monkeypatch.setattr(resumes_router, "improve_preview_flow", recorded)
+    monkeypatch.setattr(tailor_selection, "measure_page_count", measure)
+    res = await client.post(
+        "/api/v1/resumes/improve/preview",
+        json={"resume_id": master["resume_id"], "job_id": job["job_id"], **options},
+    )
+    assert res.status_code == 200, res.text
+    seen = stages.seen
+    assert [s for s in seen if s in ("select_bullets", "final_page_check")] == (
+        length_stages
+    )
+    assert "preserve_source_fields" in seen
+    if length_stages:
+        assert seen.index("select_bullets") < seen.index("generate_resume_diffs")
+        assert seen.index("final_page_check") > seen.index("preserve_source_fields")
