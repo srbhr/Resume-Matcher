@@ -140,7 +140,10 @@
       "dropzoneTitle": "Clique ou Arraste o Arquivo",
       "dropzoneSubtitle": "PDF, DOCX (Máximo 4MB)",
       "tryDifferentFile": "Tentar outro arquivo",
-      "parsingFailedKeepOpen": "A análise de IA falhou. Tente outro arquivo ou feche este diálogo."
+      "parsingFailedKeepOpen": "A análise de IA falhou. Tente outro arquivo ou feche este diálogo.",
+      "fileTooLarge": "{name} tem mais de 4 MB. Envie um arquivo PDF ou DOCX menor.",
+      "legacyDoc": "{name} é um arquivo do Word em formato antigo (.doc). Abra-o no Word, salve como DOCX ou PDF e envie esse arquivo.",
+      "wrongFileType": "{name} não é um arquivo PDF nem DOCX. Salve seu currículo como PDF ou DOCX e envie esse arquivo."
     },
     "errors": {
       "loadFailed": "Não foi possível carregar os currículos. Tente novamente.",

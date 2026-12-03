@@ -140,7 +140,10 @@
       "dropzoneTitle": "点击或拖拽文件",
       "dropzoneSubtitle": "PDF、DOCX（最大 4MB）",
       "tryDifferentFile": "尝试其他文件",
-      "parsingFailedKeepOpen": "AI 解析失败。请尝试其他文件，或关闭此对话框。"
+      "parsingFailedKeepOpen": "AI 解析失败。请尝试其他文件，或关闭此对话框。",
+      "fileTooLarge": "{name} 超过 4MB。请上传更小的 PDF 或 DOCX 文件。",
+      "legacyDoc": "{name} 是旧格式的 Word 文件（.doc）。请在 Word 中打开，另存为 DOCX 或 PDF，然后上传该文件。",
+      "wrongFileType": "{name} 不是 PDF 或 DOCX 文件。请将简历保存为 PDF 或 DOCX，然后上传该文件。"
     },
     "errors": {
       "loadFailed": "无法加载简历，请重试。",

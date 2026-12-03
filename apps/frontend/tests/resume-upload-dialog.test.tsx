@@ -537,7 +537,39 @@ describe('ResumeUploadDialog file types', () => {
       target: { files: [new File(['synthetic resume'], 'resume.txt', { type: '' })] },
     });
 
-    await waitFor(() => expect(screen.getByText(/type not accepted/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.wrongFileType')).toBeInTheDocument()
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('tells the owner of an old Word .doc to save it as DOCX or PDF', async () => {
+    render(<ResumeUploadDialog open onOpenChange={vi.fn()} onUploadComplete={vi.fn()} />);
+
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, {
+      target: {
+        files: [new File(['synthetic resume'], 'Resume.DOC', { type: 'application/msword' })],
+      },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.legacyDoc')).toBeInTheDocument()
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('says a file over the limit is too large, in the app language', async () => {
+    render(<ResumeUploadDialog open onOpenChange={vi.fn()} onUploadComplete={vi.fn()} />);
+
+    const big = new File(['x'], 'resume.pdf', { type: 'application/pdf' });
+    Object.defineProperty(big, 'size', { value: 4 * 1024 * 1024 + 1 });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, { target: { files: [big] } });
+
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.fileTooLarge')).toBeInTheDocument()
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 });

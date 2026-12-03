@@ -140,7 +140,10 @@
       "dropzoneTitle": "클릭하거나 파일을 드래그하세요",
       "dropzoneSubtitle": "PDF, DOCX (최대 4MB)",
       "tryDifferentFile": "다른 파일 시도",
-      "parsingFailedKeepOpen": "AI 분석에 실패했습니다. 다른 파일을 시도하거나 이 대화상자를 닫으세요."
+      "parsingFailedKeepOpen": "AI 분석에 실패했습니다. 다른 파일을 시도하거나 이 대화상자를 닫으세요.",
+      "fileTooLarge": "{name} 파일이 4MB를 초과합니다. 더 작은 PDF 또는 DOCX 파일을 업로드하세요.",
+      "legacyDoc": "{name} 파일은 이전 형식의 Word 파일(.doc)입니다. Word에서 열어 DOCX 또는 PDF로 저장한 다음 그 파일을 업로드하세요.",
+      "wrongFileType": "{name} 파일은 PDF나 DOCX 파일이 아닙니다. 이력서를 PDF 또는 DOCX로 저장한 다음 그 파일을 업로드하세요."
     },
     "errors": {
       "loadFailed": "이력서를 불러오지 못했습니다. 다시 시도해 주세요.",

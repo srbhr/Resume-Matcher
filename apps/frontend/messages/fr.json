@@ -140,7 +140,10 @@
       "dropzoneTitle": "Cliquez ou déposez un fichier",
       "dropzoneSubtitle": "PDF, DOCX (Max 4 Mo)",
       "tryDifferentFile": "Essayer un autre fichier",
-      "parsingFailedKeepOpen": "L'analyse par IA a échoué. Essayez un autre fichier ou fermez cette boîte de dialogue."
+      "parsingFailedKeepOpen": "L'analyse par IA a échoué. Essayez un autre fichier ou fermez cette boîte de dialogue.",
+      "fileTooLarge": "{name} dépasse 4 Mo. Téléversez un fichier PDF ou DOCX plus léger.",
+      "legacyDoc": "{name} est un fichier Word à l'ancien format (.doc). Ouvrez-le dans Word, enregistrez-le en DOCX ou en PDF, puis téléversez ce fichier.",
+      "wrongFileType": "{name} n'est pas un fichier PDF ou DOCX. Enregistrez votre CV en PDF ou en DOCX, puis téléversez ce fichier."
     },
     "errors": {
       "loadFailed": "Impossible de charger les CV. Veuillez réessayer.",

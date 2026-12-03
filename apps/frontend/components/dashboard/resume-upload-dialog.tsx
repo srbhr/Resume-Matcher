@@ -119,6 +119,17 @@ export function ResumeUploadDialog({
     onUploadComplete?.(resumeId);
   };
 
+  const rejectionMessage = useCallback(
+    (file: File, reason: 'size' | 'type') => {
+      const params = { name: file.name };
+      if (reason === 'size') return t('dashboard.uploadDialog.fileTooLarge', params);
+      return file.name.toLowerCase().endsWith('.doc')
+        ? t('dashboard.uploadDialog.legacyDoc', params)
+        : t('dashboard.uploadDialog.wrongFileType', params);
+    },
+    [t]
+  );
+
   const [
     { files, isDragging, errors, isUploadingGlobal },
     {
@@ -134,6 +145,7 @@ export function ResumeUploadDialog({
   ] = useFileUpload({
     maxSize: MAX_FILE_SIZE,
     accept: ACCEPTED_FILE_TYPES.join(','),
+    rejectionMessage,
     multiple: false,
     uploadUrl: UPLOAD_URL,
     onUploadSuccess: (uploadedFile, response) => {

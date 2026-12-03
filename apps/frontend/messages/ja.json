@@ -140,7 +140,10 @@
       "dropzoneTitle": "クリックまたはファイルをドラッグ",
       "dropzoneSubtitle": "PDF、DOCX（最大 4MB）",
       "tryDifferentFile": "別のファイルを試す",
-      "parsingFailedKeepOpen": "AI 解析に失敗しました。別のファイルを試すか、このダイアログを閉じてください。"
+      "parsingFailedKeepOpen": "AI 解析に失敗しました。別のファイルを試すか、このダイアログを閉じてください。",
+      "fileTooLarge": "{name} は 4MB を超えています。より小さい PDF または DOCX ファイルをアップロードしてください。",
+      "legacyDoc": "{name} は旧形式の Word ファイル（.doc）です。Word で開いて DOCX または PDF として保存し、そのファイルをアップロードしてください。",
+      "wrongFileType": "{name} は PDF でも DOCX でもありません。履歴書を PDF または DOCX として保存し、そのファイルをアップロードしてください。"
     },
     "errors": {
       "loadFailed": "履歴書を読み込めませんでした。もう一度お試しください。",

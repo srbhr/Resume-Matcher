@@ -49,6 +49,8 @@ export type FileUploadOptions = {
   maxFiles?: number;
   maxSize?: number; // in bytes
   accept?: string; // Comma-separated string of accepted file types
+  /** The message for a file refused before upload, in place of the English default. */
+  rejectionMessage?: (file: File, reason: 'size' | 'type') => string;
   multiple?: boolean;
   initialFiles?: FileMetadata[]; // To initialize with already uploaded files
   onFilesChange?: (files: FileWithPreview[]) => void;
@@ -103,6 +105,7 @@ export const useFileUpload = (
     maxFiles = Infinity,
     maxSize = Infinity,
     accept = '*/*', // More common default
+    rejectionMessage,
     multiple = false,
     initialFiles = [],
     onFilesChange,
@@ -218,7 +221,10 @@ export const useFileUpload = (
     (file: File): string | null => {
       // Simplified: always validates a File object
       if (file.size > maxSize) {
-        return `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`;
+        return (
+          rejectionMessage?.(file, 'size') ??
+          `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`
+        );
       }
 
       if (accept !== '*/*' && accept !== '*') {
@@ -241,12 +247,15 @@ export const useFileUpload = (
         });
 
         if (!isAccepted) {
-          return `File "${file.name}" type not accepted. Accepted types: ${accept}`;
+          return (
+            rejectionMessage?.(file, 'type') ??
+            `File "${file.name}" type not accepted. Accepted types: ${accept}`
+          );
         }
       }
       return null;
     },
-    [accept, maxSize]
+    [accept, maxSize, rejectionMessage]
   );
 
   const createPreview = useCallback((file: File): string | undefined => {

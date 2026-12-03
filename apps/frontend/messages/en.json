@@ -140,7 +140,10 @@
       "dropzoneTitle": "Click or Drag File",
       "dropzoneSubtitle": "PDF, DOCX (Max 4MB)",
       "tryDifferentFile": "Try Different File",
-      "parsingFailedKeepOpen": "AI parsing failed. Try a different file or close this dialog."
+      "parsingFailedKeepOpen": "AI parsing failed. Try a different file or close this dialog.",
+      "fileTooLarge": "{name} is larger than 4 MB. Upload a smaller PDF or DOCX file.",
+      "legacyDoc": "{name} is an old-format Word file (.doc). Open it in Word, save it as DOCX or PDF, and upload that.",
+      "wrongFileType": "{name} is not a PDF or DOCX file. Save your resume as PDF or DOCX and upload that."
     },
     "errors": {
       "loadFailed": "Unable to load resumes. Please try again.",
