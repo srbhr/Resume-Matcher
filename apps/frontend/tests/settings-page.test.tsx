@@ -1185,6 +1185,13 @@ describe('settings page (round 2)', () => {
     expect(screen.getByText('settings.llmConfiguration.unsavedChanges')).toBeInTheDocument();
   });
 
+  it('says the saved settings could not be read, instead of showing defaults as if saved', async () => {
+    api.fetchLlmConfig.mockRejectedValue(new Error('offline'));
+    render(<SettingsPage />);
+    await screen.findByLabelText('settings.llmConfiguration.modelLabel');
+    expect(await screen.findByText('settings.errors.unableToConnectBackend')).toBeInTheDocument();
+  });
+
   it('keeps unsaved LLM edits when the UI language changes', async () => {
     const { rerender } = render(<SettingsPage />);
     await screen.findByRole('button', { name: 'settings.apiKeys.deleteAria' });

@@ -461,6 +461,8 @@ export default function SettingsPage() {
         if (!llmConfig) {
           // No saved config to compare with: measure changes from the form's starting values.
           setSavedLlm({ provider: 'openai', model: '', apiBase: '', reasoningEffort: 'auto' });
+          // The form stays usable, but what it shows is not what is saved: say so.
+          setError(describe('settings.errors.unableToConnectBackend'), 'page');
         }
 
         if (featureConfig) {
