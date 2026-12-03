@@ -1615,6 +1615,51 @@ async def duplicate_resume(resume_id: str) -> DuplicateResumeResponse:
     )
 
 
+async def _load_generation_sources(
+    resume_id: str, content_name: str
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """What a cover letter, outreach message or interview prep is written from.
+
+    Returns the tailored resume's data, its job and the improvement that links
+    them, or raises the HTTP error that says which one is missing.
+    """
+    resume = await db.get_resume(resume_id)
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    if not resume.get("parent_id"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"{content_name} can only be generated for tailored resumes. "
+            "Please tailor this resume to a job description first.",
+        )
+
+    improvement = await db.get_improvement_by_tailored_resume(resume_id)
+    if not improvement:
+        raise HTTPException(
+            status_code=400,
+            detail="No job context found for this resume. "
+            "The resume may have been created before job tracking was implemented.",
+        )
+
+    job = await db.get_job(improvement["job_id"])
+    if not job:
+        raise HTTPException(
+            status_code=404,
+            detail="The associated job description was not found.",
+        )
+
+    resume_data = resume.get("processed_data")
+    if not resume_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Resume has no processed data. Please re-upload the resume.",
+        )
+
+    validate_ai_sources(resume, job)
+    return resume_data, job, improvement
+
+
 @router.post(
     "/{resume_id}/generate-cover-letter", response_model=GenerateContentResponse
 )
@@ -1626,46 +1671,7 @@ async def generate_cover_letter_endpoint(resume_id: str) -> GenerateContentRespo
     - The resume must be a tailored resume (has parent_id)
     - The resume must have an associated job context in the improvements table
     """
-    # Get the resume
-    resume = await db.get_resume(resume_id)
-    if not resume:
-        raise HTTPException(status_code=404, detail="Resume not found")
-
-    # Check if it's a tailored resume (has parent_id)
-    if not resume.get("parent_id"):
-        raise HTTPException(
-            status_code=400,
-            detail="Cover letter can only be generated for tailored resumes. "
-            "Please tailor this resume to a job description first.",
-        )
-
-    # Get improvement record to find the job_id
-    improvement = await db.get_improvement_by_tailored_resume(resume_id)
-    if not improvement:
-        raise HTTPException(
-            status_code=400,
-            detail="No job context found for this resume. "
-            "The resume may have been created before job tracking was implemented.",
-        )
-
-    # Get the job description
-    job = await db.get_job(improvement["job_id"])
-    if not job:
-        raise HTTPException(
-            status_code=404,
-            detail="The associated job description was not found.",
-        )
-
-    # Get resume data
-    resume_data = resume.get("processed_data")
-    if not resume_data:
-        raise HTTPException(
-            status_code=400,
-            detail="Resume has no processed data. Please re-upload the resume.",
-        )
-
-    # Get language setting
-    validate_ai_sources(resume, job)
+    resume_data, job, _ = await _load_generation_sources(resume_id, "Cover letter")
     language = get_content_language()
 
     # Generate cover letter
@@ -1700,46 +1706,7 @@ async def generate_outreach_endpoint(resume_id: str) -> GenerateContentResponse:
     - The resume must be a tailored resume (has parent_id)
     - The resume must have an associated job context in the improvements table
     """
-    # Get the resume
-    resume = await db.get_resume(resume_id)
-    if not resume:
-        raise HTTPException(status_code=404, detail="Resume not found")
-
-    # Check if it's a tailored resume (has parent_id)
-    if not resume.get("parent_id"):
-        raise HTTPException(
-            status_code=400,
-            detail="Outreach message can only be generated for tailored resumes. "
-            "Please tailor this resume to a job description first.",
-        )
-
-    # Get improvement record to find the job_id
-    improvement = await db.get_improvement_by_tailored_resume(resume_id)
-    if not improvement:
-        raise HTTPException(
-            status_code=400,
-            detail="No job context found for this resume. "
-            "The resume may have been created before job tracking was implemented.",
-        )
-
-    # Get the job description
-    job = await db.get_job(improvement["job_id"])
-    if not job:
-        raise HTTPException(
-            status_code=404,
-            detail="The associated job description was not found.",
-        )
-
-    # Get resume data
-    resume_data = resume.get("processed_data")
-    if not resume_data:
-        raise HTTPException(
-            status_code=400,
-            detail="Resume has no processed data. Please re-upload the resume.",
-        )
-
-    # Get language setting
-    validate_ai_sources(resume, job)
+    resume_data, job, _ = await _load_generation_sources(resume_id, "Outreach message")
     language = get_content_language()
 
     # Generate outreach message
@@ -1773,40 +1740,9 @@ async def generate_interview_prep_endpoint(
     resume_id: str,
 ) -> GenerateInterviewPrepResponse:
     """Generate interview preparation on-demand for an existing tailored resume."""
-    resume = await db.get_resume(resume_id)
-    if not resume:
-        raise HTTPException(status_code=404, detail="Resume not found")
-
-    if not resume.get("parent_id"):
-        raise HTTPException(
-            status_code=400,
-            detail="Interview preparation can only be generated for tailored resumes. "
-            "Please tailor this resume to a job description first.",
-        )
-
-    improvement = await db.get_improvement_by_tailored_resume(resume_id)
-    if not improvement:
-        raise HTTPException(
-            status_code=400,
-            detail="No job context found for this resume. "
-            "The resume may have been created before job tracking was implemented.",
-        )
-
-    job = await db.get_job(improvement["job_id"])
-    if not job:
-        raise HTTPException(
-            status_code=404,
-            detail="The associated job description was not found.",
-        )
-
-    resume_data = resume.get("processed_data")
-    if not resume_data:
-        raise HTTPException(
-            status_code=400,
-            detail="Resume has no processed data. Please re-upload the resume.",
-        )
-
-    validate_ai_sources(resume, job)
+    resume_data, job, improvement = await _load_generation_sources(
+        resume_id, "Interview preparation"
+    )
     language = get_content_language()
 
     try:

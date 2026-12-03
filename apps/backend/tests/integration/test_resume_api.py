@@ -239,6 +239,95 @@ class TestUpdateOutreachMessage:
         assert resp.status_code == 200
 
 
+GENERATED = [
+    ("generate-cover-letter", "Cover letter"),
+    ("generate-outreach", "Outreach message"),
+    ("generate-interview-prep", "Interview preparation"),
+]
+
+
+@pytest.mark.parametrize(("route", "name"), GENERATED)
+class TestGenerationSources:
+    """What each generate endpoint says when it has nothing to write from."""
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_an_unknown_resume_is_404(self, mock_db, client, route, name):
+        mock_db.get_resume.return_value = None
+
+        async with client:
+            resp = await client.post(f"/api/v1/resumes/res-123/{route}")
+
+        assert (resp.status_code, resp.json()["detail"]) == (404, "Resume not found")
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_a_master_resume_is_refused_by_name(
+        self, mock_db, client, mock_resume_record, route, name
+    ):
+        mock_db.get_resume.return_value = mock_resume_record
+
+        async with client:
+            resp = await client.post(f"/api/v1/resumes/res-123/{route}")
+
+        assert resp.status_code == 400
+        assert resp.json()["detail"] == (
+            f"{name} can only be generated for tailored resumes. "
+            "Please tailor this resume to a job description first."
+        )
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_a_resume_with_no_job_link_is_400(
+        self, mock_db, client, mock_resume_record, route, name
+    ):
+        mock_db.get_resume.return_value = {**mock_resume_record, "parent_id": "m-1"}
+        mock_db.get_improvement_by_tailored_resume.return_value = None
+
+        async with client:
+            resp = await client.post(f"/api/v1/resumes/res-123/{route}")
+
+        assert resp.status_code == 400
+        assert resp.json()["detail"] == (
+            "No job context found for this resume. "
+            "The resume may have been created before job tracking was implemented."
+        )
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_a_deleted_job_is_404(
+        self, mock_db, client, mock_resume_record, route, name
+    ):
+        mock_db.get_resume.return_value = {**mock_resume_record, "parent_id": "m-1"}
+        mock_db.get_improvement_by_tailored_resume.return_value = {"job_id": "job-1"}
+        mock_db.get_job.return_value = None
+
+        async with client:
+            resp = await client.post(f"/api/v1/resumes/res-123/{route}")
+
+        assert (resp.status_code, resp.json()["detail"]) == (
+            404,
+            "The associated job description was not found.",
+        )
+        mock_db.get_job.assert_awaited_once_with("job-1")
+
+    @patch("app.routers.resumes.db", new_callable=AsyncMock)
+    async def test_a_resume_with_no_parsed_data_is_400(
+        self, mock_db, client, mock_resume_record, route, name
+    ):
+        mock_db.get_resume.return_value = {
+            **mock_resume_record,
+            "parent_id": "m-1",
+            "processed_data": None,
+        }
+        mock_db.get_improvement_by_tailored_resume.return_value = {"job_id": "job-1"}
+        mock_db.get_job.return_value = {"job_id": "job-1", "content": "Need FastAPI"}
+
+        async with client:
+            resp = await client.post(f"/api/v1/resumes/res-123/{route}")
+
+        assert (resp.status_code, resp.json()["detail"]) == (
+            400,
+            "Resume has no processed data. Please re-upload the resume.",
+        )
+
+
 class TestGenerateInterviewPrep:
     """POST /api/v1/resumes/{resume_id}/generate-interview-prep"""
 
