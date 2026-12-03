@@ -28,14 +28,12 @@ import {
 } from '@/lib/api/resume';
 import { ApiError } from '@/lib/api/client';
 import { useStatusCache } from '@/lib/context/status-cache';
-import {
-  NotePencil,
-  DownloadSimple,
-  SpinnerGap,
-  PencilSimple,
-  Chats,
-  Copy,
-} from '@phosphor-icons/react';
+import { NotePencil } from '@/components/ui/icons/note-pencil';
+import { DownloadSimple } from '@/components/ui/icons/download-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
+import { Chats } from '@/components/ui/icons/chats';
+import { Copy } from '@/components/ui/icons/copy';
 import { EnrichmentModal } from '@/components/enrichment/enrichment-modal';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { useTranslations } from '@/lib/i18n';

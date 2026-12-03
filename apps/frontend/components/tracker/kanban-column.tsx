@@ -3,7 +3,7 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus } from '@phosphor-icons/react';
+import { Plus } from '@/components/ui/icons/plus';
 import { AnimatePresence, FadeItem } from '@/components/common/presence';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';

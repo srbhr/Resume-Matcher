@@ -28,7 +28,11 @@ import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 import { cn } from '@/lib/utils';
 
 // Optimized Imports for Performance (No Barrel Imports)
-import { SpinnerGap, ArrowsClockwise, Plus, Gear, Warning } from '@phosphor-icons/react';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
+import { Plus } from '@/components/ui/icons/plus';
+import { Gear } from '@/components/ui/icons/gear';
+import { Warning } from '@/components/ui/icons/warning';
 
 import {
   fetchResume,

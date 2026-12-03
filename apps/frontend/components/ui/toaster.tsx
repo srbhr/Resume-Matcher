@@ -1,6 +1,10 @@
 'use client';
 
-import { CheckCircle, Info, Warning, WarningCircle, X } from '@phosphor-icons/react';
+import { CheckCircle } from '@/components/ui/icons/check-circle';
+import { Info } from '@/components/ui/icons/info';
+import { Warning } from '@/components/ui/icons/warning';
+import { WarningCircle } from '@/components/ui/icons/warning-circle';
+import { X } from '@/components/ui/icons/x';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { useTranslations } from '@/lib/i18n';
 import { buttonClass } from './button';

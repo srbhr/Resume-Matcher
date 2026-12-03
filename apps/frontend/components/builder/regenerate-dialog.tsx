@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Check, CaretDown, CaretRight } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { CaretRight } from '@/components/ui/icons/caret-right';
 import { useTranslations } from '@/lib/i18n';
 import type { RegenerateItemInput } from '@/lib/api/enrichment';
 

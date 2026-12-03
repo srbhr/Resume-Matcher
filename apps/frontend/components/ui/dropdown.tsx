@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, CaretDown } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { CaretDown } from '@/components/ui/icons/caret-down';
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { labelClass } from '@/components/ui/label';

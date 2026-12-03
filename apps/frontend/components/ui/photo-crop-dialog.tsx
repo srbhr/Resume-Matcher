@@ -2,7 +2,8 @@
 
 import './ui-sdk.css';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowClockwise, MagnifyingGlassPlus } from '@phosphor-icons/react';
+import { ArrowClockwise } from '@/components/ui/icons/arrow-clockwise';
+import { MagnifyingGlassPlus } from '@/components/ui/icons/magnifying-glass-plus';
 import {
   Dialog,
   DialogBackdrop,

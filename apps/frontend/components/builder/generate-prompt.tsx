@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SpinnerGap } from '@phosphor-icons/react';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { useTranslations } from '@/lib/i18n';
 
 export interface GeneratePromptProps {

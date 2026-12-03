@@ -1,6 +1,7 @@
 'use client';
 
-import { Check, SpinnerGap } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 

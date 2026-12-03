@@ -1,7 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { DiscordLogo, HandHeart, UserPlus, UsersThree } from '@phosphor-icons/react';
+import { DiscordLogo } from '@/components/ui/icons/discord-logo';
+import { HandHeart } from '@/components/ui/icons/hand-heart';
+import { UserPlus } from '@/components/ui/icons/user-plus';
+import { UsersThree } from '@/components/ui/icons/users-three';
 import { BrandIcon } from '@/components/ui/brand-icon';
 import { buttonClass } from '@/components/ui/button';
 import { COMMUNITY_LINKS, type CommunityLinkId } from '@/lib/constants/community-links';

@@ -12,7 +12,9 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useReducedMotion } from 'motion/react';
-import { Plus, Gear, SpinnerGap } from '@phosphor-icons/react';
+import { Plus } from '@/components/ui/icons/plus';
+import { Gear } from '@/components/ui/icons/gear';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Button, buttonClass } from '@/components/ui/button';
 import { BackLink } from '@/components/ui/back-link';
 import { Alert } from '@/components/ui/alert';

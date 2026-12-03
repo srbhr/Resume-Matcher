@@ -1,6 +1,6 @@
 'use client';
 
-import { Info } from '@phosphor-icons/react';
+import { Info } from '@/components/ui/icons/info';
 import { CommunityLinks } from '@/components/common/community-links';
 import type { DatabaseStats } from '@/lib/api/config';
 import { APP_VERSION } from '@/lib/config/version';

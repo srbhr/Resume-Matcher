@@ -17,13 +17,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Alert } from '@/components/ui/alert';
 import { ConfirmDialog, type ConfirmDialogProps } from '@/components/ui/confirm-dialog';
 import { toast } from '@/components/ui/toast';
-import {
-  DownloadSimple,
-  FloppyDisk,
-  ArrowLeft,
-  ArrowCounterClockwise,
-  SpinnerGap,
-} from '@phosphor-icons/react';
+import { DownloadSimple } from '@/components/ui/icons/download-simple';
+import { FloppyDisk } from '@/components/ui/icons/floppy-disk';
+import { ArrowLeft } from '@/components/ui/icons/arrow-left';
+import { ArrowCounterClockwise } from '@/components/ui/icons/arrow-counter-clockwise';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import {
   useResumePreview,
   type InterviewPrepData,

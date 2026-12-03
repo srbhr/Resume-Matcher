@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { CaretDown, Copy, Trash } from '@phosphor-icons/react';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { Copy } from '@/components/ui/icons/copy';
+import { Trash } from '@/components/ui/icons/trash';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';

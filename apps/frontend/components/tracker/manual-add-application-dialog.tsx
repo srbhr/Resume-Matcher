@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { SpinnerGap } from '@phosphor-icons/react';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import {
   Dialog,
   DialogBody,

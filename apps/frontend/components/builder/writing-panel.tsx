@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PencilSimpleLine, SpinnerGap } from '@phosphor-icons/react';
+import { PencilSimpleLine } from '@/components/ui/icons/pencil-simple-line';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ResumeData } from '@/components/dashboard/resume-component';

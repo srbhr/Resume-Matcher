@@ -4,7 +4,7 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'motion/react';
-import { DotsSixVertical } from '@phosphor-icons/react';
+import { DotsSixVertical } from '@/components/ui/icons/dots-six-vertical';
 
 interface DraggableSectionWrapperProps {
   id: string;

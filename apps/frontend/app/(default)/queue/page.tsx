@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
-import { ArrowsClockwise, SpinnerGap, Trash } from '@phosphor-icons/react';
+import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { Trash } from '@/components/ui/icons/trash';
 import {
   fetchResumeList,
   fetchJobQueue,

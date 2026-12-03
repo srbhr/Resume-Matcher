@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 
-import { Plus } from '@phosphor-icons/react';
+import { Plus } from '@/components/ui/icons/plus';
 import type { CustomSectionItem } from '@/components/dashboard/resume-component';
 import { useTranslations } from '@/lib/i18n';
 import { SortableItemList } from '../sortable-item-list';

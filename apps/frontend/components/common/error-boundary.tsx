@@ -1,7 +1,8 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Warning, ArrowsClockwise } from '@phosphor-icons/react';
+import { Warning } from '@/components/ui/icons/warning';
+import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';

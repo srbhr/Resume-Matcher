@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useRef, useState, useCallback, useEffect } from 'react';
-import {
-  MagnifyingGlassPlus,
-  MagnifyingGlassMinus,
-  Eye,
-  EyeSlash,
-  FileText,
-} from '@phosphor-icons/react';
+import { MagnifyingGlassPlus } from '@/components/ui/icons/magnifying-glass-plus';
+import { MagnifyingGlassMinus } from '@/components/ui/icons/magnifying-glass-minus';
+import { Eye } from '@/components/ui/icons/eye';
+import { EyeSlash } from '@/components/ui/icons/eye-slash';
+import { FileText } from '@/components/ui/icons/file-text';
 import { Button } from '@/components/ui/button';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { type TemplateSettings } from '@/lib/types/template-settings';

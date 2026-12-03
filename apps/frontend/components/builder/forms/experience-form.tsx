@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 
 import { Experience } from '@/components/dashboard/resume-component';
-import { Plus } from '@phosphor-icons/react';
+import { Plus } from '@/components/ui/icons/plus';
 import { useTranslations } from '@/lib/i18n';
 import { SortableItemList } from '../sortable-item-list';
 import { EntryCard, entrySummary } from './entry-card';

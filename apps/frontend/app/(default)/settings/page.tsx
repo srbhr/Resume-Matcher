@@ -75,19 +75,17 @@ import { LanguageSettings } from '@/components/settings/language-settings';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dropdown } from '@/components/ui/dropdown';
 import { cn } from '@/lib/utils';
-import {
-  CaretDown,
-  FloppyDisk,
-  Key,
-  Pulse,
-  SpinnerGap,
-  Check,
-  Info,
-  SlidersHorizontal,
-  Globe,
-  Warning,
-  ArrowSquareOut,
-} from '@phosphor-icons/react';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { FloppyDisk } from '@/components/ui/icons/floppy-disk';
+import { Key } from '@/components/ui/icons/key';
+import { Pulse } from '@/components/ui/icons/pulse';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { Check } from '@/components/ui/icons/check';
+import { Info } from '@/components/ui/icons/info';
+import { SlidersHorizontal } from '@/components/ui/icons/sliders-horizontal';
+import { Globe } from '@/components/ui/icons/globe';
+import { Warning } from '@/components/ui/icons/warning';
+import { ArrowSquareOut } from '@/components/ui/icons/arrow-square-out';
 import { useTranslations } from '@/lib/i18n';
 import { DURATION } from '@/lib/motion';
 import { ATTACHMENT_DRAFT_STORAGE_PREFIX } from '@/lib/utils/attachment-draft-storage';

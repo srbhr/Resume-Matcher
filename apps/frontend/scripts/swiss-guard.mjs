@@ -89,7 +89,7 @@ export const LINE_RULES = [
     id: 'lucide-import',
     re: /from\s*['"]lucide-react/g,
     skip: (file) => file.startsWith('components/resume/'),
-    hint: 'Use @phosphor-icons/react (@phosphor-icons/react/dist/ssr in server components). lucide-react stays only in the printed resume templates.',
+    hint: 'Import each icon from @/components/ui/icons/<name> (Phosphor, regular weight; npm run icons writes it). lucide-react stays only in the printed resume templates.',
   },
 ];
 
@@ -100,7 +100,7 @@ export const FILE_RULES = [
     find(text) {
       const found = [];
       for (const imp of text.matchAll(
-        /import\s*\{([^}]*)\}\s*from\s*['"](?:lucide-react|@phosphor-icons\/react(?:\/dist\/(?:ssr|csr))?)['"]/g
+        /import\s*\{([^}]*)\}\s*from\s*['"](?:lucide-react|@phosphor-icons\/react(?:\/dist\/(?:ssr|csr))?|@\/components\/ui\/icons\/[a-z0-9-]+)['"]/g
       )) {
         const start = imp.index + imp[0].indexOf(imp[1]);
         for (const name of imp[1].matchAll(DECORATIVE_ICONS)) {

@@ -1,6 +1,8 @@
 'use client';
 
-import { Key, Trash, Warning } from '@phosphor-icons/react';
+import { Key } from '@/components/ui/icons/key';
+import { Trash } from '@/components/ui/icons/trash';
+import { Warning } from '@/components/ui/icons/warning';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';

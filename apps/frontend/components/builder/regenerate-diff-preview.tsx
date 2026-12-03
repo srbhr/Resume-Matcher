@@ -12,7 +12,11 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { Check, ArrowsClockwise, CaretDown, CaretRight, SpinnerGap } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { CaretRight } from '@/components/ui/icons/caret-right';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { useTranslations } from '@/lib/i18n';
 import type { RegenerateItemError, RegeneratedItem } from '@/lib/api/enrichment';
 

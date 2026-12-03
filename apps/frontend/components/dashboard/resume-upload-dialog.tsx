@@ -14,7 +14,10 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { StatusIndicator } from '@/components/ui/status-indicator';
-import { UploadSimple, SpinnerGap, FileIcon, X } from '@phosphor-icons/react';
+import { UploadSimple } from '@/components/ui/icons/upload-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { FileIcon } from '@/components/ui/icons/file-icon';
+import { X } from '@/components/ui/icons/x';
 import { useFileUpload, formatBytes } from '@/hooks/use-file-upload';
 import { ApiError, getUploadUrl } from '@/lib/api/client';
 import { useTranslations } from '@/lib/i18n';

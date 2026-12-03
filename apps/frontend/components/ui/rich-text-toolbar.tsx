@@ -2,7 +2,10 @@
 
 import React from 'react';
 import { Editor } from '@tiptap/react';
-import { TextB, TextItalic, TextUnderline, Link } from '@phosphor-icons/react';
+import { TextB } from '@/components/ui/icons/text-b';
+import { TextItalic } from '@/components/ui/icons/text-italic';
+import { TextUnderline } from '@/components/ui/icons/text-underline';
+import { Link } from '@/components/ui/icons/link';
 import { Button } from './button';
 import { cn } from '@/lib/utils';
 

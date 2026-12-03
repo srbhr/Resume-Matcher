@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CaretDown } from '@phosphor-icons/react';
+import { CaretDown } from '@/components/ui/icons/caret-down';
 import { GeneratePrompt } from './generate-prompt';
 import type {
   InterviewPrepData,

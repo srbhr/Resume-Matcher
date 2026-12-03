@@ -1,7 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Warning, X, CaretDown, CaretRight, SpinnerGap } from '@phosphor-icons/react';
+import { Warning } from '@/components/ui/icons/warning';
+import { X } from '@/components/ui/icons/x';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { CaretRight } from '@/components/ui/icons/caret-right';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { PanelHeader } from '@/components/ui/panel-header';

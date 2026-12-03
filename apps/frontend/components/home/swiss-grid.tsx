@@ -2,7 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { GearSix, ListNumbers, SquaresFour } from '@phosphor-icons/react';
+import { GearSix } from '@/components/ui/icons/gear-six';
+import { ListNumbers } from '@/components/ui/icons/list-numbers';
+import { SquaresFour } from '@/components/ui/icons/squares-four';
 import { CommunityLinks } from '@/components/common/community-links';
 import { buttonClass } from '@/components/ui/button';
 import { PageFrame } from '@/components/ui/page-frame';

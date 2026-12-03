@@ -4,17 +4,15 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import {
-  CaretUp,
-  CaretDown,
-  Trash,
-  Eye,
-  EyeSlash,
-  PencilSimple,
-  Check,
-  X,
-  Copy,
-} from '@phosphor-icons/react';
+import { CaretUp } from '@/components/ui/icons/caret-up';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { Trash } from '@/components/ui/icons/trash';
+import { Eye } from '@/components/ui/icons/eye';
+import { EyeSlash } from '@/components/ui/icons/eye-slash';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
+import { Check } from '@/components/ui/icons/check';
+import { X } from '@/components/ui/icons/x';
+import { Copy } from '@/components/ui/icons/copy';
 import type { SectionMeta } from '@/components/dashboard/resume-component';
 import { useTranslations } from '@/lib/i18n';
 import { isImeComposing } from '@/lib/utils/keyboard';

@@ -4,7 +4,10 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { labelClass } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { TextAlignLeft, ListBullets, Plus, Trash } from '@phosphor-icons/react';
+import { TextAlignLeft } from '@/components/ui/icons/text-align-left';
+import { ListBullets } from '@/components/ui/icons/list-bullets';
+import { Plus } from '@/components/ui/icons/plus';
+import { Trash } from '@/components/ui/icons/trash';
 import { useTranslations } from '@/lib/i18n';
 import {
   alignDescriptionStyles,

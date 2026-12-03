@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ArrowsClockwise, SpinnerGap } from '@phosphor-icons/react';
+import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { StatusIndicator } from '@/components/ui/status-indicator';

@@ -6,7 +6,9 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { RangeSlider } from '@/components/ui/range-slider';
 import { cn } from '@/lib/utils';
-import { CaretDown, CaretUp, ArrowCounterClockwise } from '@phosphor-icons/react';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { CaretUp } from '@/components/ui/icons/caret-up';
+import { ArrowCounterClockwise } from '@/components/ui/icons/arrow-counter-clockwise';
 import {
   type TemplateSettings,
   type TemplateType,

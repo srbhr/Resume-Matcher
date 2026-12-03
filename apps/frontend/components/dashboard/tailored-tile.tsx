@@ -2,13 +2,11 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import {
-  ArrowRight,
-  DotsThree,
-  DownloadSimple,
-  PencilSimple,
-  SpinnerGap,
-} from '@phosphor-icons/react';
+import { ArrowRight } from '@/components/ui/icons/arrow-right';
+import { DotsThree } from '@/components/ui/icons/dots-three';
+import { DownloadSimple } from '@/components/ui/icons/download-simple';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { StatusIndicator } from '@/components/ui/status-indicator';

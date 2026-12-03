@@ -2,7 +2,8 @@
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Check, X } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { X } from '@/components/ui/icons/x';
 import type { EnhancedDescription, EnhancementItemError } from '@/lib/api/enrichment';
 import { useTranslations } from '@/lib/i18n';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe } from '@phosphor-icons/react';
+import { Globe } from '@/components/ui/icons/globe';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { Locale } from '@/i18n/config';
 import type { SupportedLanguage } from '@/lib/api/config';

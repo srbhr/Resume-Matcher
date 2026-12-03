@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';
+import { ArrowLeft } from '@/components/ui/icons/arrow-left';
 import { buttonClass } from './button';
 
 /**
