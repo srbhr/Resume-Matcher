@@ -209,6 +209,8 @@ const DialogContent: React.FC<DialogContentProps> = ({
       if (e.key !== 'Escape' || !open || openDialogs[openDialogs.length - 1] !== idRef.current) {
         return;
       }
+      // Something inside already closed on this Escape (a confirm, a select's list).
+      if (e.defaultPrevented) return;
       // The browser's own Escape would close the dialog behind React's back.
       e.preventDefault();
       // An Escape that cancels an IME candidate belongs to the text being typed.

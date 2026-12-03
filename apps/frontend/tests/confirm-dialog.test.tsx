@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 // vitest.setup.ts gives ConfirmDialog its loaded dialog (ui-sdk's AlertDialog), so it
 // opens in the same render; tests/confirm-dialog-loading.test.tsx covers the loading.
@@ -88,6 +89,52 @@ describe('ConfirmDialog', () => {
   it('shows an error under the question', () => {
     renderDialog({ errorMessage: 'Could not delete.' });
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Could not delete.');
+  });
+
+  // Dialog is a native modal <dialog>: anything outside it is inert in a browser.
+  describe('over an open Dialog', () => {
+    const renderOverDialog = () => {
+      const onDialogChange = vi.fn();
+      const onConfirmChange = vi.fn();
+      const ui = (confirmOpen: boolean, dialogOpen = true) => (
+        <Dialog open={dialogOpen} onOpenChange={onDialogChange}>
+          <DialogContent>
+            <DialogTitle>Upload resume</DialogTitle>
+          </DialogContent>
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={onConfirmChange}
+            title="Delete resume?"
+            description="It goes for good."
+            onConfirm={vi.fn()}
+          />
+        </Dialog>
+      );
+      const { rerender } = render(ui(false));
+      rerender(ui(true));
+      return { onDialogChange, onConfirmChange, closeDialog: () => rerender(ui(true, false)) };
+    };
+
+    it('renders inside the dialog, so it can be used', () => {
+      renderOverDialog();
+      const dialog = screen.getByRole('dialog', { name: 'Upload resume' });
+      expect(dialog).toContainElement(screen.getByRole('alertdialog'));
+    });
+
+    it('stays when the dialog closes under it, moved out to the page', async () => {
+      const { closeDialog } = renderOverDialog();
+      closeDialog();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      const confirm = screen.getByRole('alertdialog', { name: 'Delete resume?' });
+      expect(confirm.closest('dialog')).toBeNull();
+    });
+
+    it('closes alone on Escape', () => {
+      const { onDialogChange, onConfirmChange } = renderOverDialog();
+      fireEvent.keyDown(screen.getByRole('button', { name: 'common.cancel' }), { key: 'Escape' });
+      expect(onConfirmChange).toHaveBeenCalledWith(false);
+      expect(onDialogChange).not.toHaveBeenCalled();
+    });
   });
 
   describe('dismissal', () => {

@@ -26,6 +26,14 @@ const CONFIRM_VARIANT = {
 // Dialogs fade, and the box scales up from 0.98, over 200ms (reduced motion: none).
 const FADE = 'duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0';
 
+// Dialog is a native modal <dialog>, and the browser makes everything outside the top
+// one inert, so a confirm opened over it has to render inside it. The latest open one
+// is last: each Dialog portals into the body as it opens.
+function openModalDialog(): Element | null {
+  const open = document.querySelectorAll('dialog[open][aria-modal="true"]');
+  return open.length > 0 ? open[open.length - 1] : null;
+}
+
 /**
  * ConfirmDialog drawn with ui-sdk's AlertDialog: the alertdialog role, focus on the
  * first answer (Cancel), and the page inert behind it. Loaded by ConfirmDialog the
@@ -54,9 +62,33 @@ export function AlertConfirm({
   const canDismiss = dismissible && !cancelDisabled;
   const confirmClass = buttonClass({ variant: CONFIRM_VARIANT[variant] });
   const confirmText = confirmLabel ?? t('common.confirm');
+  // Found again on each open, and kept while it closes so it can animate out in place.
+  const [host, setHost] = React.useState(() => (open ? openModalDialog() : null));
+  const [wasOpen, setWasOpen] = React.useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setHost(openModalDialog());
+  }
+  // That dialog can close as the confirm opens (the upload dialog as its error appears),
+  // or while it is open: then the confirm moves to the next one open, or to the page.
+  React.useEffect(() => {
+    if (!host) return;
+    const rehome = () => {
+      if (!host.hasAttribute('open')) setHost(openModalDialog());
+    };
+    rehome();
+    const observer = new MutationObserver(rehome);
+    observer.observe(host, { attributes: true, attributeFilter: ['open'] });
+    return () => observer.disconnect();
+  }, [host]);
 
   return (
-    <AlertDialog open={open} onOpenChange={(next) => onOpenChange(next)} dismissible={canDismiss}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => onOpenChange(next)}
+      dismissible={canDismiss}
+      container={host}
+    >
       <AlertDialogBackdrop className={`${FADE} transition-opacity`} />
       {/* Mounted already open on the first confirm, ui-sdk would focus the box itself;
           APG starts an alert dialog on its least destructive answer. */}

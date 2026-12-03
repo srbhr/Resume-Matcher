@@ -176,6 +176,17 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('leaves an Escape that a part inside already handled (a confirm, a list) open', () => {
+    openDialog();
+    const field = screen.getByLabelText('first');
+    field.addEventListener('keydown', (e) => e.preventDefault());
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('does not steal focus back when the close handler moved it elsewhere', () => {
     render(<ClaimingHarness />);
     const opener = screen.getByText('open');
