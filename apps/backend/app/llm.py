@@ -272,15 +272,10 @@ def _normalize_api_base(
     if provider == "anthropic" and base.endswith("/v1"):
         base = base[: -len("/v1")].rstrip("/")
 
-    # Gemini handler appends '/v1/models/...'. If base already ends with '/v1',
-    # strip it to avoid '/v1/v1/models/...'.
-    if provider == "gemini" and base.endswith("/v1"):
-        base = base[: -len("/v1")].rstrip("/")
-
-    # OpenRouter base is https://openrouter.ai/api/v1. LiteLLM appends /v1
-    # internally, so strip it to avoid /v1/v1.
-    if provider == "openrouter" and base.endswith("/v1"):
-        base = base[: -len("/v1")].rstrip("/")
+    # OpenRouter and Gemini keep the version segment. LiteLLM adds only the
+    # endpoint to their base ("/chat/completions", "/models/<model>:..."), so
+    # https://openrouter.ai/api/v1 without its /v1 was called at
+    # /api/chat/completions, which does not exist (#1104).
 
     # Ollama doesn't use /v1 paths. Strip common suffixes users might paste:
     # /v1, /api/chat, /api/generate

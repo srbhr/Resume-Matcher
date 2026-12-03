@@ -175,13 +175,25 @@ class TestNormalizeApiBase:
             == "https://api.anthropic.com"
         )
 
-    def test_gemini_strips_v1(self):
-        assert _normalize_api_base("gemini", "https://host/v1") == "https://host"
+    @pytest.mark.parametrize("version", ["v1", "v1beta"])
+    def test_gemini_preserves_the_version(self, version: str) -> None:
+        # LiteLLM appends /models/<model>:generateContent, not the version.
+        assert (
+            _normalize_api_base("gemini", f"https://host/{version}")
+            == f"https://host/{version}"
+        )
 
-    def test_openrouter_strips_v1(self):
+    def test_openrouter_preserves_v1(self) -> None:
+        # LiteLLM's OpenRouter handler appends /chat/completions, not /v1.
         assert (
             _normalize_api_base("openrouter", "https://openrouter.ai/api/v1")
-            == "https://openrouter.ai/api"
+            == "https://openrouter.ai/api/v1"
+        )
+
+    def test_openrouter_strips_only_trailing_slash(self) -> None:
+        assert (
+            _normalize_api_base("openrouter", "https://openrouter.ai/api/v1/")
+            == "https://openrouter.ai/api/v1"
         )
 
     @pytest.mark.parametrize(

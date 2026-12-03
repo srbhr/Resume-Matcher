@@ -367,6 +367,68 @@ class TestOpenAICompatibleTransport:
 
 
 # ---------------------------------------------------------------------------
+# A pasted Base URL — the path the request is sent to
+# ---------------------------------------------------------------------------
+
+
+class TestPastedBaseUrl:
+    """LiteLLM adds only the endpoint to an OpenRouter or Gemini base, so the
+    version segment a user pastes has to reach it."""
+
+    @pytest.mark.parametrize(
+        "pasted",
+        ["http://openrouter.test/api/v1", "http://openrouter.test/api/v1/"],
+    )
+    @respx.mock
+    async def test_openrouter_is_called_under_v1(self, pasted: str):
+        route = respx.post("http://openrouter.test/api/v1/chat/completions").mock(
+            return_value=httpx.Response(200, json=_openai_chat_completion("hello"))
+        )
+        cfg = LLMConfig(
+            provider="openrouter",
+            model="anthropic/claude-haiku-4.5",
+            api_key="sk-or-test",
+            api_base=pasted,
+        )
+
+        assert await complete("Say hello", config=cfg) == "hello"
+        assert route.call_count == 1
+
+    @pytest.mark.parametrize("version", ["v1", "v1beta"])
+    @respx.mock
+    async def test_gemini_is_called_under_the_pasted_version(self, version: str):
+        route = respx.post(
+            f"http://gemini.test/{version}/models/gemini-2.5-flash:generateContent"
+        ).mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {
+                            "content": {"role": "model", "parts": [{"text": "hello"}]},
+                            "finishReason": "STOP",
+                        }
+                    ],
+                    "usageMetadata": {
+                        "promptTokenCount": 1,
+                        "candidatesTokenCount": 1,
+                        "totalTokenCount": 2,
+                    },
+                },
+            )
+        )
+        cfg = LLMConfig(
+            provider="gemini",
+            model="gemini-2.5-flash",
+            api_key="test-key",
+            api_base=f"http://gemini.test/{version}",
+        )
+
+        assert await complete("Say hello", config=cfg) == "hello"
+        assert route.call_count == 1
+
+
+# ---------------------------------------------------------------------------
 # ollama — TRUE respx HTTP
 # ---------------------------------------------------------------------------
 
