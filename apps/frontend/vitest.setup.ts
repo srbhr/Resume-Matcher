@@ -85,6 +85,14 @@ vi.mock('@/components/ui/dropdown', async (importOriginal) => {
   return { ...actual, Dropdown: SwissSelect };
 });
 
+// Hint paints a native title and becomes ui-sdk's Tooltip after paint. Pages' specs get
+// the Tooltip from the first render; tests/hint-loading.test.tsx covers the swap.
+vi.mock('@/components/ui/hint', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/hint')>();
+  const { SwissTooltip } = await import('@/components/ui/tooltip');
+  return { ...actual, Hint: SwissTooltip };
+});
+
 // jsdom hides every [popover] element but has no showPopover()/hidePopover().
 // ui-sdk opens its dialogs, menus and popovers in the top layer through the
 // popover API; here showing one only lifts the hide, so Testing Library sees it.

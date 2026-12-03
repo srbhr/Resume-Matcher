@@ -29,7 +29,8 @@ vi.mock('@/components/ui/rich-text-editor', () => ({
   RichTextEditor: ({ value }: { value: string }) => <div data-testid="rte">{value}</div>,
 }));
 
-const handles = () => screen.getAllByTitle('Drag to reorder');
+// A handle is named by its hint (the native title before the Tooltip loads).
+const handles = () => screen.getAllByRole('button', { name: 'Drag to reorder' });
 
 describe('builder item-level drag handles', () => {
   it('renders one handle per project entry', () => {
@@ -90,6 +91,6 @@ describe('builder item-level drag handles', () => {
   it('renders no handles for an empty section', () => {
     render(<ProjectsForm data={[]} onChange={vi.fn()} />);
 
-    expect(screen.queryByTitle('Drag to reorder')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Drag to reorder' })).toBeNull();
   });
 });

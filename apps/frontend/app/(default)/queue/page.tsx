@@ -25,6 +25,7 @@ import { useJobDetails } from '@/hooks/use-job-details';
 import { JobInput, MIN_JOB_DESCRIPTION_LENGTH } from '@/components/jobs/job-input';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonClass } from '@/components/ui/button';
+import { Hint } from '@/components/ui/hint';
 import { BackLink } from '@/components/ui/back-link';
 import { Dropdown } from '@/components/ui/dropdown';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -514,19 +515,20 @@ export default function QueuePage() {
             </h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {updatedLabel && <span className="font-mono text-xs text-steel">{updatedLabel}</span>}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={handleRefresh}
-                disabled={isRefreshingQueue}
-                aria-label={t('queue.monitor.refresh')}
-                title={t('queue.monitor.refresh')}
-              >
-                <ArrowsClockwise
-                  className={isRefreshingQueue ? 'animate-spin' : undefined}
-                  aria-hidden="true"
-                />
-              </Button>
+              <Hint label={t('queue.monitor.refresh')}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={handleRefresh}
+                  disabled={isRefreshingQueue}
+                  aria-label={t('queue.monitor.refresh')}
+                >
+                  <ArrowsClockwise
+                    className={isRefreshingQueue ? 'animate-spin' : undefined}
+                    aria-hidden="true"
+                  />
+                </Button>
+              </Hint>
               {queueItems.some((i) => i.status === 'completed') && (
                 <Button variant="link" size="sm" onClick={handleClearCompleted}>
                   {t('queue.monitor.clearCompleted')}
@@ -661,15 +663,16 @@ function QueueRow({
           </Link>
         )}
         {item.status !== 'processing' && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onDelete}
-            aria-label={t('queue.monitor.remove')}
-            title={t('queue.monitor.remove')}
-          >
-            <Trash aria-hidden="true" />
-          </Button>
+          <Hint label={t('queue.monitor.remove')}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={onDelete}
+              aria-label={t('queue.monitor.remove')}
+            >
+              <Trash aria-hidden="true" />
+            </Button>
+          </Hint>
         )}
       </div>
     </li>

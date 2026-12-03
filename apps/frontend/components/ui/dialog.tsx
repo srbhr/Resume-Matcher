@@ -211,6 +211,9 @@ const DialogContent: React.FC<DialogContentProps> = ({
       }
       // Something inside already closed on this Escape (a confirm, a select's list).
       if (e.defaultPrevented) return;
+      // An open tooltip inside takes this Escape. ui-sdk listens from when the tooltip
+      // opened, so after this listener, and skips an Escape that is already prevented.
+      if (panelRef.current?.querySelector('[role="tooltip"][data-open]')) return;
       // The browser's own Escape would close the dialog behind React's back.
       e.preventDefault();
       // An Escape that cancels an IME candidate belongs to the text being typed.
