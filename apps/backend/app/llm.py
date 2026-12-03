@@ -1031,9 +1031,9 @@ def get_llm_config() -> LLMConfig:
 
 
 def _compatible_server_model_name(config: LLMConfig) -> str | None:
-    """The LiteLLM name for an OpenAI-compatible server's model, else None.
+    """The LiteLLM name for a model on a server the user runs, else None.
 
-    A compatible server's model is its own id and goes out whole. LM Studio and
+    Such a server's model is its own id and goes out whole. LM Studio and
     vLLM serve ids such as "openai/gpt-oss-20b", and gateways serve
     "anthropic/claude-...": taken as LiteLLM's provider prefix, the first lost
     its publisher and the second was sent as Anthropic's API to the server.
@@ -1047,6 +1047,12 @@ def _compatible_server_model_name(config: LLMConfig) -> str | None:
         if config.model.startswith("openai/"):
             return config.model
         return f"openai/{config.model}"
+    # Ollama ids are namespaced too ("anthropic/claude-haiku-4.5" on its cloud,
+    # "openai/gpt-oss:20b"). ollama_chat/ is /api/chat, which takes messages.
+    if config.provider == "ollama":
+        if config.model.startswith(("ollama/", "ollama_chat/")):
+            return config.model
+        return f"ollama_chat/{config.model}"
     return None
 
 

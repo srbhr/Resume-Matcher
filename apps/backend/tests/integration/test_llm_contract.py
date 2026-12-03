@@ -421,6 +421,36 @@ class TestOllamaTransport:
         sent = json.loads(chat_route.calls.last.request.content)
         assert sent["think"] is False
 
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "anthropic/claude-haiku-4.5",
+            "openai/gpt-oss:20b",
+            "claude-haiku-4.5:cloud",
+            "opus-next",
+        ],
+    )
+    @respx.mock
+    async def test_any_model_id_goes_to_the_ollama_server_whole(self, model: str):
+        """An id whose namespace is also a LiteLLM provider name (Ollama's
+        cloud models, community uploads) still goes to the Ollama server."""
+        respx.post("http://localhost:11434/api/show").mock(
+            return_value=httpx.Response(200, json=_ollama_show_response())
+        )
+        chat_route = respx.post("http://ollama.test:11434/api/chat").mock(
+            return_value=httpx.Response(200, json=_ollama_chat_response("hi"))
+        )
+
+        cfg = LLMConfig(
+            provider="ollama",
+            model=model,
+            api_key="",
+            api_base="http://ollama.test:11434",
+        )
+
+        assert await complete("Hello", config=cfg) == "hi"
+        assert json.loads(chat_route.calls.last.request.content)["model"] == model
+
 
 # ---------------------------------------------------------------------------
 # check_llm_health — TRUE respx HTTP (calls litellm.acompletion directly)

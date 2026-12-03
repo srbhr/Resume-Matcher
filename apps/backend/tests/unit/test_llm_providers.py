@@ -96,6 +96,31 @@ class TestGetModelName:
             == "groq/openai/gpt-oss-120b"
         )
 
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "llama3.2",
+            "opus-next",
+            "claude-haiku-4.5:cloud",
+            # Ollama ids carry a namespace. One that matches a LiteLLM provider
+            # prefix was sent to that vendor's API instead of the Ollama server.
+            "anthropic/claude-haiku-4.5",
+            "openai/gpt-oss:20b",
+            "deepseek/deepseek-r1:8b",
+            "gemini/gemma3",
+            "groq/compound",
+            "openrouter/auto",
+            "azure/phi-4",
+            "hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M",
+        ],
+    )
+    def test_ollama_sends_any_model_id_to_the_ollama_server(self, model: str):
+        assert get_model_name(_cfg("ollama", model)) == f"ollama_chat/{model}"
+
+    @pytest.mark.parametrize("model", ["ollama/llama3.2", "ollama_chat/llama3.2"])
+    def test_ollama_keeps_a_saved_ollama_prefix(self, model: str):
+        assert get_model_name(_cfg("ollama", model)) == model
+
     def test_existing_known_prefix_is_preserved(self):
         # Model already carries a known prefix → don't add the provider's.
         assert (
