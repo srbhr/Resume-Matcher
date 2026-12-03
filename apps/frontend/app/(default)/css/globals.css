@@ -67,6 +67,23 @@
     font-family: var(--default-mono-font-family);
     font-size: 1em;
   }
+  /* A collapsible takes its look from where it's used: a plain button and panel,
+     with no chevron of ui-sdk's own. */
+  [data-slot='collapsible-trigger'] {
+    display: inline-block;
+    gap: 0;
+    min-height: 0;
+    color: inherit;
+    font: inherit;
+  }
+  [data-slot='collapsible-trigger']::after {
+    content: none;
+  }
+  [data-slot='collapsible-panel'] {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
 }
 
 @source "../../../{app,components,hooks,lib,messages}/**/*.{js,ts,jsx,tsx,mdx}";

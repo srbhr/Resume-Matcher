@@ -10,6 +10,7 @@ import type {
 } from '@/components/common/resume_previewer_context';
 import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
@@ -111,18 +112,21 @@ export function InterviewBrief({ title, keywords, jobDescription, prep }: Interv
             </ul>
           )}
           {jobDescription && (
-            <details className="group border border-ink bg-white">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+            <Collapsible className="border border-ink bg-white">
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 px-3 py-2 text-left font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                 {t('interviewPrep.brief.fullDescription')}
                 <CaretDown
                   aria-hidden="true"
-                  className="size-4 text-steel transition-transform group-open:rotate-180"
+                  className="size-4 text-steel transition-transform group-data-open:rotate-180"
                 />
-              </summary>
-              <div className="max-h-80 overflow-y-auto border-t border-ink p-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
-                {jobDescription}
-              </div>
-            </details>
+              </CollapsibleTrigger>
+              {/* The box is drawn inside: a closed until-found panel keeps its own box. */}
+              <CollapsiblePanel hiddenUntilFound>
+                <div className="max-h-80 overflow-y-auto border-t border-ink p-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
+                  {jobDescription}
+                </div>
+              </CollapsiblePanel>
+            </Collapsible>
           )}
         </BriefSection>
       )}
@@ -207,57 +211,51 @@ function QuestionRow({
         </label>
       </div>
 
+      {/* Both buttons share a row, so each disclosure's box is display: contents and its
+          panel is ordered after the buttons, at full width. */}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {item.suggested_answer_points.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={showPoints}
-            aria-controls={`${id}-points`}
+          <Collapsible open={showPoints} onOpenChange={setShowPoints} className="contents">
+            <CollapsibleTrigger
+              aria-describedby={`${id}-question`}
+              className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {showPoints
+                ? t('interviewPrep.practice.hidePoints')
+                : t('interviewPrep.practice.showPoints')}
+            </CollapsibleTrigger>
+            <CollapsiblePanel className="order-last mt-2 basis-full border-l-2 border-ink pl-3">
+              <p className="mb-2 font-mono text-xs font-bold uppercase text-steel">
+                {t('interviewPrep.suggestedAnswerPoints')}
+              </p>
+              <StringList items={item.suggested_answer_points} />
+            </CollapsiblePanel>
+          </Collapsible>
+        )}
+        <Collapsible open={showNotes} onOpenChange={setNotesOpen} className="contents">
+          <CollapsibleTrigger
             aria-describedby={`${id}-question`}
-            onClick={() => setShowPoints((open) => !open)}
             className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            {showPoints
-              ? t('interviewPrep.practice.hidePoints')
-              : t('interviewPrep.practice.showPoints')}
-          </button>
-        )}
-        <button
-          type="button"
-          aria-expanded={showNotes}
-          aria-controls={`${id}-notes`}
-          aria-describedby={`${id}-question`}
-          onClick={() => setNotesOpen(!showNotes)}
-          className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {t('interviewPrep.practice.notes')}
-        </button>
+            {t('interviewPrep.practice.notes')}
+          </CollapsibleTrigger>
+          <CollapsiblePanel className="order-last mt-2 basis-full">
+            <Textarea
+              aria-label={`${t('interviewPrep.practice.notesLabel')}: ${item.question}`}
+              value={note}
+              onChange={(e) => {
+                // Keep the field open while its text is cleared.
+                setNotesOpen(true);
+                onNote(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.stopPropagation();
+              }}
+              className="min-h-20 text-sm"
+            />
+          </CollapsiblePanel>
+        </Collapsible>
       </div>
-
-      {showPoints && (
-        <div id={`${id}-points`} className="border-l-2 border-ink pl-3">
-          <p className="mb-2 font-mono text-xs font-bold uppercase text-steel">
-            {t('interviewPrep.suggestedAnswerPoints')}
-          </p>
-          <StringList items={item.suggested_answer_points} />
-        </div>
-      )}
-      {showNotes && (
-        <Textarea
-          id={`${id}-notes`}
-          aria-label={`${t('interviewPrep.practice.notesLabel')}: ${item.question}`}
-          value={note}
-          onChange={(e) => {
-            // Keep the field open while its text is cleared.
-            setNotesOpen(true);
-            onNote(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.stopPropagation();
-          }}
-          className="min-h-20 text-sm"
-        />
-      )}
     </li>
   );
 }

@@ -816,6 +816,33 @@ describe('settings page (Swiss sweep)', () => {
       expect(block).toHaveClass('font-mono');
     }
   });
+  it('keeps the reasoning trace closed until asked for', async () => {
+    api.testLlmConnection.mockResolvedValue({
+      healthy: true,
+      provider: 'openai',
+      model: 'gpt-5-nano',
+      test_prompt: 'ping prompt',
+      model_output: 'pong output',
+      reasoning_content: 'thinking trace',
+    });
+    await renderLoaded();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'settings.llmConfiguration.testConnection' })
+      );
+    });
+
+    const toggle = await screen.findByRole('button', {
+      name: 'settings.llmConfiguration.reasoningContentLabel',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('thinking trace')).not.toBeVisible();
+    expect(screen.getByText('pong output')).toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('thinking trace')).toBeVisible();
+  });
 });
 
 describe('settings page (accessibility)', () => {

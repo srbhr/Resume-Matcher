@@ -371,7 +371,7 @@ describe('InterviewPrepView', () => {
 
 describe('InterviewBrief', () => {
   it('names the job, lists its keywords and keeps the description closed', () => {
-    const { container } = render(
+    render(
       <InterviewBrief
         title="Backend Engineer @ Acme"
         keywords={['Python', 'Kubernetes']}
@@ -383,9 +383,11 @@ describe('InterviewBrief', () => {
       screen.getByRole('heading', { level: 2, name: 'Backend Engineer @ Acme' })
     ).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
-    const details = container.querySelector('details') as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    expect(within(details).getByText('We build APIs.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'interviewPrep.brief.fullDescription' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    // In the page while closed, so the browser's find can reach it.
+    expect(screen.getByText('We build APIs.')).not.toBeVisible();
     // Before generation the brief says what generating adds.
     expect(screen.getByText('interviewPrep.brief.pending')).toBeInTheDocument();
   });

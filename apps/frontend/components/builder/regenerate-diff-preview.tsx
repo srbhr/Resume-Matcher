@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Alert } from '@/components/ui/alert';
 import { Check } from '@/components/ui/icons/check';
 import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
@@ -128,12 +129,14 @@ export const RegenerateDiffPreview: React.FC<RegenerateDiffPreviewProps> = ({
           {/* Diff Content */}
           <div className="space-y-4">
             {regeneratedItems.map((item) => (
-              <div key={item.item_id} className="border border-ink">
+              <Collapsible
+                key={item.item_id}
+                open={expandedItems.has(item.item_id)}
+                onOpenChange={() => toggleItem(item.item_id)}
+                className="border border-ink"
+              >
                 {/* Item Header */}
-                <button
-                  type="button"
-                  onClick={() => toggleItem(item.item_id)}
-                  aria-expanded={expandedItems.has(item.item_id)}
+                <CollapsibleTrigger
                   aria-label={
                     expandedItems.has(item.item_id)
                       ? t('builder.regenerate.diffPreview.collapseItem', {
@@ -151,67 +154,65 @@ export const RegenerateDiffPreview: React.FC<RegenerateDiffPreviewProps> = ({
                   ) : (
                     <CaretRight aria-hidden="true" className="size-4" />
                   )}
-                </button>
+                </CollapsibleTrigger>
 
                 {/* Item Diff Content */}
-                {expandedItems.has(item.item_id) && (
-                  <div className="border-t border-ink">
-                    {/* Change Summary */}
-                    {item.diff_summary && (
-                      <div className="p-3 border-b border-ink">
-                        <p className="font-mono text-xs text-ink">{item.diff_summary}</p>
-                      </div>
-                    )}
-
-                    {/* Original Content */}
-                    <div className="p-4 border-b border-ink">
-                      <div className="font-mono text-xs uppercase tracking-wider text-steel mb-2 flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="size-3 bg-destructive border border-ink"
-                        />
-                        {t('builder.regenerate.diffPreview.originalLabel')}
-                      </div>
-                      <div className="border-2 border-ink bg-white p-3 space-y-1">
-                        {item.original_content.length > 0 ? (
-                          item.original_content.map((content, idx) => (
-                            <p key={idx} className="text-sm text-destructive line-through">
-                              <span className="font-mono mr-2">−</span>
-                              {content}
-                            </p>
-                          ))
-                        ) : (
-                          <p className="text-sm text-steel italic">
-                            {t('builder.regenerate.diffPreview.noContent')}
-                          </p>
-                        )}
-                      </div>
+                <CollapsiblePanel className="border-t border-ink">
+                  {/* Change Summary */}
+                  {item.diff_summary && (
+                    <div className="p-3 border-b border-ink">
+                      <p className="font-mono text-xs text-ink">{item.diff_summary}</p>
                     </div>
+                  )}
 
-                    {/* New Content */}
-                    <div className="p-4">
-                      <div className="font-mono text-xs uppercase tracking-wider text-steel mb-2 flex items-center gap-2">
-                        <span aria-hidden="true" className="size-3 bg-success border border-ink" />
-                        {t('builder.regenerate.diffPreview.newLabel')}
-                      </div>
-                      <div className="border-2 border-ink bg-white p-3 space-y-1">
-                        {item.new_content.length > 0 ? (
-                          item.new_content.map((content, idx) => (
-                            <p key={idx} className="text-sm text-success">
-                              <span className="font-mono mr-2">+</span>
-                              {content}
-                            </p>
-                          ))
-                        ) : (
-                          <p className="text-sm text-steel italic">
-                            {t('builder.regenerate.diffPreview.noContent')}
+                  {/* Original Content */}
+                  <div className="p-4 border-b border-ink">
+                    <div className="font-mono text-xs uppercase tracking-wider text-steel mb-2 flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="size-3 bg-destructive border border-ink"
+                      />
+                      {t('builder.regenerate.diffPreview.originalLabel')}
+                    </div>
+                    <div className="border-2 border-ink bg-white p-3 space-y-1">
+                      {item.original_content.length > 0 ? (
+                        item.original_content.map((content, idx) => (
+                          <p key={idx} className="text-sm text-destructive line-through">
+                            <span className="font-mono mr-2">−</span>
+                            {content}
                           </p>
-                        )}
-                      </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-steel italic">
+                          {t('builder.regenerate.diffPreview.noContent')}
+                        </p>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
+
+                  {/* New Content */}
+                  <div className="p-4">
+                    <div className="font-mono text-xs uppercase tracking-wider text-steel mb-2 flex items-center gap-2">
+                      <span aria-hidden="true" className="size-3 bg-success border border-ink" />
+                      {t('builder.regenerate.diffPreview.newLabel')}
+                    </div>
+                    <div className="border-2 border-ink bg-white p-3 space-y-1">
+                      {item.new_content.length > 0 ? (
+                        item.new_content.map((content, idx) => (
+                          <p key={idx} className="text-sm text-success">
+                            <span className="font-mono mr-2">+</span>
+                            {content}
+                          </p>
+                        ))
+                      ) : (
+                        <p className="text-sm text-steel italic">
+                          {t('builder.regenerate.diffPreview.noContent')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </CollapsiblePanel>
+              </Collapsible>
             ))}
           </div>
         </DialogBody>

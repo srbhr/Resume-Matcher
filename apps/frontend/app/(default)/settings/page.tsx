@@ -73,6 +73,7 @@ import { DangerZone } from '@/components/settings/danger-zone';
 import { FeaturePromptEditor } from '@/components/settings/feature-prompt-editor';
 import { LanguageSettings } from '@/components/settings/language-settings';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dropdown } from '@/components/ui/dropdown';
 import { cn } from '@/lib/utils';
 import { CaretDown } from '@/components/ui/icons/caret-down';
@@ -1192,28 +1193,26 @@ export default function SettingsPage() {
 
                       {!usesLocalCli && !usesChatGptSignIn && !usesAgent && (
                         // A gap, not space-y: it skips the hidden panel, so a closed block ends at its rule.
-                        <div className="flex flex-col gap-6">
+                        <Collapsible
+                          open={showAdvanced}
+                          onOpenChange={setAdvancedOpen}
+                          className="flex flex-col gap-6"
+                        >
                           {requiresApiBase ? (
                             <h3 className="border-y border-ink py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
                               {t('settings.llmConfiguration.advanced')}
                             </h3>
                           ) : (
-                            <button
-                              type="button"
-                              aria-expanded={showAdvanced}
-                              aria-controls="llm-advanced"
-                              onClick={() => setAdvancedOpen(!advancedOpen)}
-                              className="flex w-full items-center justify-between gap-4 border-y border-ink py-2 text-left font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-                            >
+                            <CollapsibleTrigger className="flex w-full items-center justify-between gap-4 border-y border-ink py-2 text-left font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
                               {t('settings.llmConfiguration.advanced')}
                               <CaretDown
                                 aria-hidden="true"
                                 className={cn('size-4 text-steel', showAdvanced && 'rotate-180')}
                               />
-                            </button>
+                            </CollapsibleTrigger>
                           )}
-                          {/* Hidden, not unmounted, so typed values survive closing it. */}
-                          <div id="llm-advanced" hidden={!showAdvanced} className="space-y-6">
+                          {/* Kept mounted, so typed values survive closing it. */}
+                          <CollapsiblePanel keepMounted className="space-y-6">
                             {/* API Base URL (optional, for proxies/aggregators/custom endpoints) */}
                             <div className="space-y-2">
                               <Label htmlFor="apiBase">
@@ -1273,8 +1272,8 @@ export default function SettingsPage() {
                                 {t('settings.llmConfiguration.reasoningEffortDescription')}
                               </p>
                             </div>
-                          </div>
-                        </div>
+                          </CollapsiblePanel>
+                        </Collapsible>
                       )}
 
                       {/* The outcome of Save or Test connection, scrolled into view above the bar
@@ -1323,14 +1322,20 @@ export default function SettingsPage() {
                               <div className="mt-3 space-y-3">
                                 {healthDetailItems.map((item) =>
                                   item.key === 'reasoningContent' ? (
-                                    <details key={item.key} className="group">
-                                      <summary className="cursor-pointer font-mono text-xs uppercase tracking-wider text-ink-soft hover:text-ink">
+                                    <Collapsible key={item.key}>
+                                      <CollapsibleTrigger className="group flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-ink-soft hover:text-ink">
                                         {item.label}
-                                      </summary>
-                                      <pre className="mt-1 whitespace-pre-wrap break-words rounded-none border border-ink bg-white p-3 font-mono text-xs text-ink-soft shadow-sw-nested">
-                                        {item.value}
-                                      </pre>
-                                    </details>
+                                        <CaretDown
+                                          aria-hidden="true"
+                                          className="size-3.5 text-steel group-data-open:rotate-180"
+                                        />
+                                      </CollapsibleTrigger>
+                                      <CollapsiblePanel hiddenUntilFound>
+                                        <pre className="mt-1 whitespace-pre-wrap break-words rounded-none border border-ink bg-white p-3 font-mono text-xs text-ink-soft shadow-sw-nested">
+                                          {item.value}
+                                        </pre>
+                                      </CollapsiblePanel>
+                                    </Collapsible>
                                   ) : (
                                     <div key={item.key}>
                                       <p className="font-mono text-xs uppercase tracking-wider text-ink-soft">
