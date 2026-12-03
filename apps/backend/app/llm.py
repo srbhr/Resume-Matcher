@@ -432,7 +432,10 @@ _OPENROUTER_CLAUDE_MIN_THINKING_BUDGET = 1024
 
 def _is_claude_on_openrouter(config: LLMConfig) -> bool:
     """Claude behind OpenRouter: OpenAI's request shape, Anthropic's thinking rules."""
-    return config.provider == "openrouter" and "claude" in _model_basename(config)
+    if config.provider != "openrouter":
+        return False
+    # The publisher says it when the name does not ("anthropic/opus-next").
+    return "claude" in _model_basename(config) or "anthropic/" in config.model.lower()
 
 
 def _thinking_budget_floor(config: LLMConfig, reasoning_effort: str) -> int:
@@ -548,6 +551,40 @@ def _is_max_tokens_unsupported(error: Exception) -> bool:
     return "max_completion_tokens" in msg and bool(_MAX_TOKENS_REJECTED_RE.search(msg))
 
 
+#: Words a server uses for the reasoning effort it was sent. LiteLLM sends it as
+#: ``thinking`` to Anthropic, ``think`` to Ollama, ``thinkingConfig`` to Gemini.
+_REASONING_REJECTION_WORDS = ("reasoning", "think", "effort")
+
+
+def _without_refused_parameter(
+    kwargs: dict[str, Any], error: Exception
+) -> dict[str, Any] | None:
+    """The request without the optional parameter a 400 refused, else None.
+
+    Which parameters a model takes is known from its name only when LiteLLM
+    lists it. A preview model, a renamed deployment or a local id is not
+    listed, and the server is the one that knows. Each match removes or
+    replaces the parameter it names, so a request is repeated at most once
+    per parameter.
+
+    A message that names the temperature gives up the temperature, also when
+    it names thinking ("`temperature` may only be set to 1 when thinking is
+    enabled"): the thinking was asked for, the temperature is a default.
+    """
+    msg = str(error).lower()
+    if "max_tokens" in kwargs and _is_max_tokens_unsupported(error):
+        retry = {k: v for k, v in kwargs.items() if k != "max_tokens"}
+        retry["max_completion_tokens"] = kwargs["max_tokens"]
+        return retry
+    if "temperature" in kwargs and "temperature" in msg:
+        return {k: v for k, v in kwargs.items() if k != "temperature"}
+    if "reasoning_effort" in kwargs and any(
+        word in msg for word in _REASONING_REJECTION_WORDS
+    ):
+        return {k: v for k, v in kwargs.items() if k != "reasoning_effort"}
+    return None
+
+
 async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -> Any:
     """Route a completion to the local Claude Code CLI or to LiteLLM.
 
@@ -556,10 +593,11 @@ async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -
     itself still calls Anthropic); otherwise it goes through ``transport`` — the LiteLLM ``Router`` for
     completions, or the ``litellm`` module for the health check.
 
-    Providers other than native OpenAI send ``max_tokens`` (see
-    ``_output_token_kwarg``), but an OpenAI-style one fronting a reasoning model
-    rejects it. When the 400 says exactly that, retry once with
-    ``max_completion_tokens``; every other error propagates unchanged.
+    A 400 that refuses a parameter this module chose to send is answered by
+    asking again without it (see ``_without_refused_parameter``): ``max_tokens``
+    becomes ``max_completion_tokens`` (providers other than native OpenAI send
+    the former, see ``_output_token_kwarg``), and a refused temperature or
+    reasoning effort is left out. Every other error propagates unchanged.
     """
     if not config.endpoint_confirmed:
         raise ValueError(
@@ -572,18 +610,19 @@ async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -
         # Signed-in ChatGPT plan: the Responses API with the sign-in token.
         # ``kwargs["model"]`` is the Router alias here, so pass the real slug.
         return await chatgpt_acompletion(config.model, **kwargs)
-    try:
-        return await transport.acompletion(**kwargs)
-    except _litellm().BadRequestError as e:
-        if "max_tokens" not in kwargs or not _is_max_tokens_unsupported(e):
-            raise
-        logging.warning(
-            "Provider %s rejected max_tokens; retrying once with max_completion_tokens",
-            config.provider,
-        )
-        retry_kwargs = {k: v for k, v in kwargs.items() if k != "max_tokens"}
-        retry_kwargs["max_completion_tokens"] = kwargs["max_tokens"]
-        return await transport.acompletion(**retry_kwargs)
+    while True:
+        try:
+            return await transport.acompletion(**kwargs)
+        except _litellm().BadRequestError as e:
+            retry_kwargs = _without_refused_parameter(kwargs, e)
+            if retry_kwargs is None:
+                raise
+            logging.warning(
+                "Provider %s refused %s; asking again without it",
+                config.provider,
+                ", ".join(sorted(kwargs.keys() - retry_kwargs.keys())),
+            )
+            kwargs = retry_kwargs
 
 
 def _extract_text_parts(
@@ -823,6 +862,24 @@ def _reasoning_tokens(response: Any) -> int:
     return count if isinstance(count, int) else 0
 
 
+def _thinking_used_the_budget(response: Any) -> bool:
+    """Whether a length-stopped response spent its output on reasoning.
+
+    Reasoning tokens say so where the provider counts them. Ollama does not:
+    there the answer is empty and the thinking came back in its own field.
+    """
+    if _reasoning_tokens(response) > 0:
+        return True
+    choice = response.choices[0]
+    if _extract_choice_primary_text(choice):
+        return False
+    message = _safe_get(choice, "message")
+    return any(
+        isinstance(_safe_get(message, field), str) and _safe_get(message, field).strip()
+        for field in ("reasoning_content", "thinking")
+    )
+
+
 def _budget_exhausted_error(max_tokens: int, response: Any) -> ValueError:
     """Name the exhausted output budget as the cause of an unusable answer."""
     return ValueError(
@@ -1030,6 +1087,22 @@ def get_llm_config() -> LLMConfig:
     )
 
 
+@cache
+def _litellm_places_bare_name(model: str) -> bool:
+    """Whether LiteLLM finds a provider for a model name without a prefix."""
+    litellm = _litellm()
+    quiet = litellm.suppress_debug_info
+    # A miss prints a provider list to stdout unless this is set.
+    litellm.suppress_debug_info = True
+    try:
+        litellm.get_llm_provider(model=model)
+    except Exception:
+        return False
+    finally:
+        litellm.suppress_debug_info = quiet
+    return True
+
+
 def _compatible_server_model_name(config: LLMConfig) -> str | None:
     """The LiteLLM name for a model on a server the user runs, else None.
 
@@ -1112,6 +1185,13 @@ def get_model_name(config: LLMConfig) -> str:
         if config.model.startswith("groq/"):
             return config.model
         return f"groq/{config.model}"
+
+    # LiteLLM places a bare OpenAI name only from its own model list. A model
+    # released after this LiteLLM, or named off the pattern, has no route
+    # without the prefix. Listed names stay bare: a few of them are listed
+    # with different capabilities under the prefix.
+    if config.provider == "openai" and not _litellm_places_bare_name(config.model):
+        return f"openai/{config.model}"
 
     # For other providers, don't add prefix if model already has a known prefix
     known_prefixes = [
@@ -2153,12 +2233,21 @@ async def _complete_json(
             # the budget, retry at low effort: LiteLLM sends it as
             # output_config.effort on adaptive-thinking models. Only lower the
             # effort: an explicitly configured minimal or low stays as set.
-            if (
-                thinking_exhausted_budget
-                and config.provider == "anthropic"
-                and reasoning_effort not in ("minimal", "low")
-            ):
-                reasoning_effort = "low"
+            #
+            # The same model behind OpenRouter, Foundry or a gateway fails the
+            # same way, and so does any model that reasons unasked (gpt-oss on
+            # Ollama). There the retry asks for low only when no effort went
+            # out at all: an effort the user set for another provider is kept,
+            # and Ollama's "none" is not raised.
+            if thinking_exhausted_budget:
+                if config.provider == "anthropic":
+                    lower = reasoning_effort not in ("minimal", "low")
+                else:
+                    lower = not reasoning_effort and not _reasoning_effort_kwarg(
+                        config, None, max_tokens
+                    )
+                if lower:
+                    reasoning_effort = "low"
             # HY3-Free on OpenCode Zen otherwise spends much of its output
             # allocation in ``reasoning_content`` and truncates large resume
             # JSON. LiteLLM filters unknown top-level parameters, so use its
@@ -2187,7 +2276,7 @@ async def _complete_json(
             budget_exhausted = _output_budget_exhausted(response)
             # Sticky: a later length stop without reasoning tokens must not
             # send the next attempt back to the default effort.
-            if budget_exhausted and _reasoning_tokens(response) > 0:
+            if budget_exhausted and _thinking_used_the_budget(response):
                 thinking_exhausted_budget = True
 
             try:

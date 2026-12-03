@@ -332,6 +332,39 @@ class TestOpenAICompatibleTransport:
 
         assert json.loads(route.calls.last.request.content)["model"] == sent_model
 
+    @respx.mock
+    async def test_a_refused_temperature_is_left_out_of_the_next_request(self):
+        """A model the registry does not list is sent a temperature once the
+        Router is built. A server that refuses it is asked again without."""
+
+        def gateway(request: httpx.Request) -> httpx.Response:
+            if "temperature" in json.loads(request.content):
+                return httpx.Response(
+                    400,
+                    json={
+                        "error": {
+                            "message": "`temperature` is deprecated for this model.",
+                            "type": "invalid_request_error",
+                        }
+                    },
+                )
+            return httpx.Response(200, json=_openai_chat_completion("hello"))
+
+        route = respx.post("http://lm-studio.test:1234/v1/chat/completions").mock(
+            side_effect=gateway
+        )
+        cfg = LLMConfig(
+            provider="openai_compatible",
+            model="opus-next",
+            api_key="lm-studio",
+            api_base="http://lm-studio.test:1234/v1",
+        )
+
+        assert await complete("Say hello", config=cfg) == "hello"
+
+        sent = [json.loads(call.request.content) for call in route.calls]
+        assert ["temperature" in body for body in sent] == [True, False]
+
 
 # ---------------------------------------------------------------------------
 # ollama — TRUE respx HTTP
@@ -450,6 +483,35 @@ class TestOllamaTransport:
 
         assert await complete("Hello", config=cfg) == "hi"
         assert json.loads(chat_route.calls.last.request.content)["model"] == model
+
+    @respx.mock
+    async def test_a_model_that_refuses_think_is_asked_again_without_it(self):
+        """The refusal has to arrive as the error class the retry catches."""
+        respx.post("http://localhost:11434/api/show").mock(
+            return_value=httpx.Response(200, json=_ollama_show_response())
+        )
+
+        def ollama(request: httpx.Request) -> httpx.Response:
+            if "think" in json.loads(request.content):
+                return httpx.Response(
+                    400, json={"error": '"opus-next" does not support thinking'}
+                )
+            return httpx.Response(200, json=_ollama_chat_response("hi"))
+
+        chat_route = respx.post("http://ollama.test:11434/api/chat").mock(
+            side_effect=ollama
+        )
+        cfg = LLMConfig(
+            provider="ollama",
+            model="opus-next",
+            api_key="",
+            api_base="http://ollama.test:11434",
+        )
+
+        assert await complete("Hello", config=cfg) == "hi"
+
+        sent = [json.loads(call.request.content) for call in chat_route.calls]
+        assert ["think" in body for body in sent] == [True, False]
 
 
 # ---------------------------------------------------------------------------
