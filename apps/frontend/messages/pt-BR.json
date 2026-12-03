@@ -256,6 +256,7 @@
       "moveDown": "Mover para baixo",
       "deleteSection": "Excluir seção",
       "duplicateSection": "Duplicar seção",
+      "dragSection": "Arraste para reordenar a seção",
       "deleteTitle": "Excluir Seção",
       "deleteDescription": "Tem certeza que deseja excluir \"{name}\"? Esta ação não pode ser desfeita."
     },

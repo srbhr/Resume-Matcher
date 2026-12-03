@@ -256,6 +256,7 @@
       "moveDown": "Mover abajo",
       "deleteSection": "Eliminar sección",
       "duplicateSection": "Duplicar sección",
+      "dragSection": "Arrastra para reordenar la sección",
       "deleteTitle": "Eliminar sección",
       "deleteDescription": "¿Seguro que quieres eliminar \"{name}\"? Esta acción no se puede deshacer."
     },

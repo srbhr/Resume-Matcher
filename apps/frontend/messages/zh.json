@@ -256,6 +256,7 @@
       "moveDown": "下移",
       "deleteSection": "删除板块",
       "duplicateSection": "复制板块",
+      "dragSection": "拖动以重新排序板块",
       "deleteTitle": "删除板块",
       "deleteDescription": "确定要删除“{name}”吗？此操作无法撤销。"
     },

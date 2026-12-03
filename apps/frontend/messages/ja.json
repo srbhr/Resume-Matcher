@@ -256,6 +256,7 @@
       "moveDown": "下へ移動",
       "deleteSection": "セクションを削除",
       "duplicateSection": "セクションを複製",
+      "dragSection": "ドラッグしてセクションを並べ替え",
       "deleteTitle": "セクションを削除",
       "deleteDescription": "「{name}」を削除しますか？この操作は元に戻せません。"
     },

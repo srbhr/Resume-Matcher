@@ -256,6 +256,7 @@
       "moveDown": "Move down",
       "deleteSection": "Delete section",
       "duplicateSection": "Duplicate section",
+      "dragSection": "Drag to reorder section",
       "deleteTitle": "Delete Section",
       "deleteDescription": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
     },

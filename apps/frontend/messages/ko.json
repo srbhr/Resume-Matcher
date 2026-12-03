@@ -226,6 +226,7 @@
       "moveDown": "아래로 이동",
       "deleteSection": "섹션 삭제",
       "duplicateSection": "섹션 복제",
+      "dragSection": "드래그하여 섹션 순서 변경",
       "deleteTitle": "섹션 삭제",
       "deleteDescription": "\"{name}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
     },

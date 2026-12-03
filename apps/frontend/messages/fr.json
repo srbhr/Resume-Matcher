@@ -256,6 +256,7 @@
       "moveDown": "Déplacer vers le bas",
       "deleteSection": "Supprimer la section",
       "duplicateSection": "Dupliquer la section",
+      "dragSection": "Faites glisser pour réordonner la section",
       "deleteTitle": "Supprimer la section",
       "deleteDescription": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action est irréversible."
     },
