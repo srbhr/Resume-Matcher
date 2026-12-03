@@ -1092,6 +1092,7 @@ def _litellm_places_bare_name(model: str) -> bool:
     try:
         litellm.get_llm_provider(model=model)
     except Exception:
+        # A miss, however LiteLLM reports it: the caller names the provider.
         return False
     finally:
         litellm.suppress_debug_info = quiet
