@@ -174,6 +174,28 @@ async def test_a_job_queued_without_options_keeps_every_bullet(
     model_calls.assert_not_called()
 
 
+async def test_the_one_step_endpoint_honours_the_same_options(
+    client: AsyncClient, isolated_db: Database, master: dict[str, Any]
+) -> None:
+    job = await isolated_db.create_job(
+        content="Backend Engineer at Example: Python and Kubernetes",
+        resume_id=master["resume_id"],
+    )
+
+    res = await client.post(
+        "/api/v1/resumes/improve",
+        json={
+            "resume_id": master["resume_id"],
+            "job_id": job["job_id"],
+            "max_bullets_per_entry": 3,
+        },
+    )
+
+    assert res.status_code == 200, res.text
+    saved = await isolated_db.get_resume(res.json()["data"]["resume_id"])
+    assert saved is not None and _bullets(saved) == TOP_THREE
+
+
 @pytest.mark.parametrize(
     "options",
     [{"max_bullets_per_entry": 11}, {"max_bullets_per_entry": 0}, {"max_pages": 6}],

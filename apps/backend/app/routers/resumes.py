@@ -1186,6 +1186,9 @@ async def improve_resume_endpoint(
             resume_id=request.resume_id,
             job_id=request.job_id,
             prompt_id=request.prompt_id,
+            max_bullets_per_entry=request.max_bullets_per_entry,
+            page_fit=request.page_fit,
+            max_pages=request.max_pages,
         )
 
         return ImproveResumeResponse(
