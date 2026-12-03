@@ -278,7 +278,7 @@ describe('dashboard duplicate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.duplicate' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('resumeViewer.duplicateError');
     expect(dialog).not.toHaveTextContent(/status 503|busy/);
   });
@@ -291,7 +291,7 @@ describe('dashboard duplicate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.duplicate' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent(detail);
     expect(dialog).not.toHaveTextContent('resumeViewer.duplicateError');
   });

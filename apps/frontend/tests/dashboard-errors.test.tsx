@@ -74,7 +74,7 @@ describe('dashboard recoverable errors', () => {
     render(<Dashboard />);
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.deleteAndReupload' }));
     await act(async () =>
-      within(screen.getByRole('dialog'))
+      within(screen.getByRole('alertdialog'))
         .getByRole('button', { name: 'dashboard.deleteAndReupload' })
         .click()
     );
@@ -117,7 +117,7 @@ describe('dashboard recoverable errors', () => {
     });
     fireEvent.click(deleteButton);
     await act(async () =>
-      within(screen.getByRole('dialog'))
+      within(screen.getByRole('alertdialog'))
         .getByRole('button', { name: 'dashboard.deleteAndReupload' })
         .click()
     );

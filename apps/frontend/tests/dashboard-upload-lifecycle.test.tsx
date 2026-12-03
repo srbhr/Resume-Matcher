@@ -279,7 +279,7 @@ describe('dashboard re-upload default failure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'dashboard.deleteAndReupload' }));
     vi.mocked(fetchResumeList).mockResolvedValue([other]);
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
+      within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'dashboard.deleteAndReupload',
       })
     );
@@ -305,21 +305,23 @@ describe('dashboard re-upload default failure', () => {
     await flush();
 
     expect(setDefaultMasterResume).toHaveBeenCalledExactlyOnceWith('uploaded');
-    const [dialog] = screen.getAllByRole('dialog');
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(dialog).toHaveTextContent('resumeViewer.setDefaultError');
-    expect(document.body.style.overflow).toBe('hidden');
+    // The upload dialog has closed; the error (an alert dialog) is the only one open.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('resumeViewer.setDefaultError');
 
-    // The upload dialog's own close delay passes; the error stays and keeps the lock.
+    // The upload dialog's own close delay passes; the error stays.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
     });
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.getByRole('dialog')).toHaveTextContent('resumeViewer.setDefaultError');
-    expect(document.body.style.overflow).toBe('hidden');
-
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'common.ok' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('resumeViewer.setDefaultError');
+
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'common.ok' })
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    // No scroll lock is left behind (the error's own lock needs a real browser).
     expect(document.body.style.overflow).toBe('');
   });
 });

@@ -323,7 +323,7 @@ describe('builder attachment actions, per part', () => {
       await screen.findByDisplayValue('SERVER');
       fireEvent.click(screen.getByRole('button', { name: regenerate }));
 
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('alertdialog');
       expect(within(dialog).getByRole('button', { name: regenerate })).toBeInTheDocument();
       expect(generations).toBe(0);
     }
@@ -398,7 +398,7 @@ describe('builder interview practice', () => {
     const regenerate = screen.getByRole('button', { name: en.interviewPrep.regenerate });
     await waitFor(() => expect(regenerate).toBeEnabled());
     fireEvent.click(regenerate);
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(en.interviewPrep.regenerateDescription)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: en.interviewPrep.regenerate }));
     await waitFor(() => expect(held.started()).toBe(true));
@@ -433,7 +433,7 @@ describe('builder interview practice', () => {
     const regenerate = screen.getByRole('button', { name: en.interviewPrep.regenerate });
     await waitFor(() => expect(regenerate).toBeEnabled());
     fireEvent.click(regenerate);
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: en.interviewPrep.regenerate }));
     await waitFor(() => expect(held.started()).toBe(true));
 
@@ -769,7 +769,7 @@ describe('builder attachment save ordering', () => {
     tab === 'cover-letter' ? en.coverLetter.regenerate : en.outreach.regenerate;
   const regenerate = async (tab: 'cover-letter' | 'outreach') => {
     fireEvent.click(screen.getByRole('button', { name: regenerateLabel(tab) }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: regenerateLabel(tab) }));
   };
   const leaveIsGuarded = () => {

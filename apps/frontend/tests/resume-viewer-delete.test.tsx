@@ -71,7 +71,7 @@ describe('ResumeViewerPage — delete from the processing-failed error state', (
     // The success dialog appears and routes back to the dashboard. Scope to the
     // dialog because the error card also carries a "return to dashboard" button.
     await screen.findByText('resumeViewer.deletedTitle');
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'resumeViewer.returnToDashboard' }));
     expect(push).toHaveBeenCalledWith('/dashboard');
   });

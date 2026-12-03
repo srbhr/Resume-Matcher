@@ -52,12 +52,12 @@ describe('dashboard upload dialog whose code failed to load', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'resumeWizard.entry.upload.action' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('common.partLoadFailed');
     expect(warn).toHaveBeenCalledWith('Upload dialog failed to load.', expect.anything());
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'common.ok' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'dashboard.initializeMasterResume' })
     ).toBeInTheDocument();

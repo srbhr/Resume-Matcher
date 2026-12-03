@@ -29,7 +29,7 @@ describe('BulkActionBar', () => {
     const { onDelete } = renderBar();
 
     fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
-    const confirm = within(screen.getByRole('dialog')).getByRole('button', {
+    const confirm = within(screen.getByRole('alertdialog')).getByRole('button', {
       name: 'common.delete',
     });
     expect(confirm).toHaveClass('bg-destructive');

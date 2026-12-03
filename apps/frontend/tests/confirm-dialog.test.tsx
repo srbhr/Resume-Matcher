@@ -1,16 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
-/**
- * A click on the backdrop: the browser targets the dialog itself, at a point outside its
- * box (jsdom's boxes are all zero, so any negative point is outside).
- */
-function clickOutside() {
-  const dialog = screen.getByRole('dialog');
-  fireEvent.pointerDown(dialog, { clientX: -1, clientY: -1 });
-  fireEvent.click(dialog, { clientX: -1, clientY: -1 });
-}
+// vitest.setup.ts gives ConfirmDialog its loaded dialog (ui-sdk's AlertDialog), so it
+// opens in the same render; tests/confirm-dialog-loading.test.tsx covers the loading.
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({
@@ -18,19 +11,24 @@ vi.mock('@/lib/i18n', () => ({
   }),
 }));
 
+const renderDialog = (props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) => {
+  const handlers = { onOpenChange: vi.fn(), onConfirm: vi.fn(), onCancel: vi.fn() };
+  render(
+    <ConfirmDialog
+      open
+      title="Delete resume?"
+      description="It goes for good."
+      {...handlers}
+      {...props}
+    />
+  );
+  return handlers;
+};
+
 describe('ConfirmDialog', () => {
   it('contains long descriptions within a scrollable flex column', () => {
     const description = `Download failed: ${'unbroken-error-token-'.repeat(30)}`;
-
-    render(
-      <ConfirmDialog
-        open
-        onOpenChange={vi.fn()}
-        title="Download failed"
-        description={description}
-        onConfirm={vi.fn()}
-      />
-    );
+    renderDialog({ description });
 
     const descriptionElement = screen.getByText(description);
     expect(descriptionElement).toHaveClass(
@@ -42,27 +40,81 @@ describe('ConfirmDialog', () => {
     expect(descriptionElement.parentElement).toHaveClass('min-w-0', 'flex-1');
   });
 
-  describe('dismissal', () => {
-    const renderDialog = (props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) =>
-      render(
-        <ConfirmDialog
-          open
-          onOpenChange={vi.fn()}
-          title="Confirm"
-          description="Sure?"
-          onConfirm={vi.fn()}
-          {...props}
-        />
-      );
+  it('is an alert dialog named by its question and described by its consequence', () => {
+    renderDialog();
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete resume?' });
+    expect(dialog).toHaveAccessibleDescription('It goes for good.');
+  });
 
-    it('shows the Close button by default', () => {
-      renderDialog();
-      expect(screen.getByRole('button', { name: 'common.close' })).toBeInTheDocument();
+  it('starts on Cancel, the least destructive answer', async () => {
+    renderDialog({ variant: 'danger', confirmLabel: 'Delete' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'common.cancel' })).toHaveFocus()
+    );
+  });
+
+  it('starts on the answer when there is only one', async () => {
+    renderDialog({ showCancelButton: false, confirmLabel: 'OK' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus());
+  });
+
+  it('confirms, then closes', () => {
+    const { onConfirm, onOpenChange, onCancel } = renderDialog({ confirmLabel: 'Delete' });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('leaves closing to the caller when closeOnConfirm is false', () => {
+    const { onConfirm, onOpenChange } = renderDialog({
+      confirmLabel: 'Delete',
+      closeOnConfirm: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('cancels, then closes', () => {
+    const { onConfirm, onOpenChange, onCancel } = renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('shows an error under the question', () => {
+    renderDialog({ errorMessage: 'Could not delete.' });
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Could not delete.');
+  });
+
+  describe('dismissal', () => {
+    it('shows the Close button by default, and it closes without cancelling', () => {
+      const { onOpenChange, onCancel } = renderDialog();
+      fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('closes on Escape', () => {
+      const { onOpenChange } = renderDialog();
+      fireEvent.keyDown(screen.getByRole('button', { name: 'common.cancel' }), { key: 'Escape' });
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('never closes on a press outside, as an alert dialog', () => {
+      const { onOpenChange } = renderDialog();
+      fireEvent.pointerDown(document.body);
+      fireEvent.click(document.body);
+      expect(onOpenChange).not.toHaveBeenCalled();
     });
 
     it('hides the Close button while cancel is disabled', () => {
       renderDialog({ cancelDisabled: true });
       expect(screen.queryByRole('button', { name: 'common.close' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'common.cancel' })).toBeDisabled();
     });
 
     it('hides the Close button when dismissible is false', () => {
@@ -70,12 +122,11 @@ describe('ConfirmDialog', () => {
       expect(screen.queryByRole('button', { name: 'common.close' })).not.toBeInTheDocument();
     });
 
-    it('ignores Escape and a backdrop click when dismissible is false', () => {
-      const onOpenChange = vi.fn();
-      renderDialog({ dismissible: false, onOpenChange });
-      fireEvent.keyDown(document, { key: 'Escape' });
-      clickOutside();
+    it('ignores Escape when dismissible is false', () => {
+      const { onOpenChange } = renderDialog({ dismissible: false });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'common.cancel' }), { key: 'Escape' });
       expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     });
   });
 });

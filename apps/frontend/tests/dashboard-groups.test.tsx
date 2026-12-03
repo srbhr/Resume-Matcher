@@ -336,7 +336,7 @@ describe('dashboard tile quick actions', () => {
     );
     fireEvent.click(await screen.findByRole('menuitem', { name: 'common.delete' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('confirmations.deleteResume');
     expect(api.remove).not.toHaveBeenCalled();
     await act(async () => {

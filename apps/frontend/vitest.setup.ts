@@ -68,6 +68,15 @@ vi.mock('motion/react', async () => {
   };
 });
 
+// ConfirmDialog loads ui-sdk's AlertDialog the first time one opens (next/dynamic), so
+// a confirm would appear a tick after the click. Pages' specs get the dialog itself,
+// opened in the same render; tests/confirm-dialog-loading.test.tsx covers the loading.
+vi.mock('@/components/ui/confirm-dialog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/confirm-dialog')>();
+  const { AlertConfirm } = await import('@/components/ui/alert-confirm');
+  return { ...actual, ConfirmDialog: AlertConfirm };
+});
+
 // jsdom hides every [popover] element but has no showPopover()/hidePopover().
 // ui-sdk opens its dialogs, menus and popovers in the top layer through the
 // popover API; here showing one only lifts the hide, so Testing Library sees it.

@@ -640,7 +640,7 @@ describe('ResumeWizardPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'resumeWizard.actions.backToDashboard' }));
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog')).toHaveTextContent(
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
       'resumeWizard.leaveWithoutDraft.description'
     );
 

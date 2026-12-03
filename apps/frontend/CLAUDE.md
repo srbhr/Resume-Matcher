@@ -226,7 +226,7 @@ Backend must run separately on :8000 (see root CLAUDE.md). Frontend proxies `/ap
 
 ## Testing
 
-`vitest` (jsdom) + Testing Library. Config `vitest.config.ts`, setup `vitest.setup.ts` (auto-cleanup, and a global mock of `motion/react` that renders `m.*` as plain DOM and presence as a passthrough, so tests see the final state immediately). Run `npm run test` (or `./node_modules/.bin/vitest run`). **Tests are in scope** (see [testing-strategy.md](../../docs/agent/testing-strategy.md)); keep them deterministic and anti-theater (a test must fail when its target breaks).
+`vitest` (jsdom) + Testing Library. Config `vitest.config.ts`, setup `vitest.setup.ts` (auto-cleanup; a global mock of `motion/react` that renders `m.*` as plain DOM and presence as a passthrough, so tests see the final state immediately; and `ConfirmDialog` swapped for its loaded dialog, so a confirm opens in the same render as the click. A confirm is ui-sdk's AlertDialog: query it with `getByRole('alertdialog')`. `tests/confirm-dialog-loading.test.tsx` covers the real lazy shell). Run `npm run test` (or `./node_modules/.bin/vitest run`). **Tests are in scope** (see [testing-strategy.md](../../docs/agent/testing-strategy.md)); keep them deterministic and anti-theater (a test must fail when its target breaks).
 
 Specs (`tests/`):
 - **i18n** — `i18n-utils.test.ts` (`getNestedValue` dot-path + `applyParams` substitution), `i18n-locale-parity.test.ts` (every `messages/*.json` must structurally match `en.json` — the in-suite guard for the build break).
