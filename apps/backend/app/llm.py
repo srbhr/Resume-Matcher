@@ -411,6 +411,18 @@ def _model_basename(config: LLMConfig) -> str:
     return config.model.rsplit("/", 1)[-1].lower()
 
 
+def _speaks_anthropic_api(config: LLMConfig) -> bool:
+    """Whether the request goes out in Anthropic's own API shape.
+
+    True for the Anthropic provider and for Claude on Azure AI Foundry, which
+    LiteLLM sends to Foundry's ``/anthropic/v1/messages``. Extended thinking's
+    rules (a budget below ``max_tokens``, no temperature) apply to both.
+    """
+    return config.provider == "anthropic" or (
+        config.provider == "azure_foundry" and "claude" in _model_basename(config)
+    )
+
+
 def _effort_level_supported(config: LLMConfig, level: str) -> bool | None:
     """The model map's answer for an effort level on an OpenAI-model host.
 
@@ -463,7 +475,7 @@ def _reasoning_effort_kwarg(
             config.model,
         )
         return {}
-    if config.provider == "anthropic" and max_tokens <= (
+    if _speaks_anthropic_api(config) and max_tokens <= (
         _ANTHROPIC_THINKING_BUDGETS.get(reasoning_effort, 0)
     ):
         logging.info(
@@ -489,7 +501,7 @@ def _apply_reasoning_effort(
     """
     effort_kwarg = _reasoning_effort_kwarg(config, reasoning_effort, max_tokens)
     kwargs.update(effort_kwarg)
-    if effort_kwarg and config.provider == "anthropic":
+    if effort_kwarg and _speaks_anthropic_api(config):
         kwargs.pop("temperature", None)
 
 
@@ -1018,6 +1030,20 @@ def get_model_name(config: LLMConfig) -> str:
 
     prefix = provider_prefixes.get(config.provider, "")
 
+    # A compatible server's model is its own id and goes out whole. LM Studio
+    # and vLLM serve ids such as "openai/gpt-oss-20b", and gateways serve
+    # "anthropic/claude-...": taken as LiteLLM's provider prefix, the first lost
+    # its publisher and the second was sent as Anthropic's API to the server.
+    if config.provider == "openai_compatible":
+        return f"openai/{config.model}"
+    # The OpenAI provider with a Base URL is the same kind of server (#751). A
+    # bare local name has no route in LiteLLM without the prefix; a saved
+    # "openai/" prefix keeps meaning what it did.
+    if config.provider == "openai" and not _is_native_openai(config):
+        if config.model.startswith("openai/"):
+            return config.model
+        return f"openai/{config.model}"
+
     if config.provider == "azure_foundry" and _is_azure_openai_foundry_endpoint(
         config.api_base, config.model
     ):
@@ -1518,6 +1544,20 @@ def _is_response_format_unsupported(error: Exception) -> bool:
         return False
     rejection_cues = ("must be", "not support", "unsupported", "not allowed", "invalid")
     return any(cue in msg for cue in rejection_cues)
+
+
+_UNEXPLAINED_400_RE = re.compile(r"Error code: 400\s*$")
+
+
+def _is_unexplained_bad_request(error: Exception) -> bool:
+    """Return True for a 400 whose body gave no reason.
+
+    LM Studio refuses JSON mode this way: the OpenAI client can only report
+    "Error code: 400", so ``_is_response_format_unsupported`` has no text to
+    recognise. A 400 that carries a body reads "Error code: 400 - {...}" and
+    does not match.
+    """
+    return bool(_UNEXPLAINED_400_RE.search(str(error).split("\n", 1)[0]))
 
 
 FALLBACK_MAX_TOKENS = 4096
@@ -2206,12 +2246,16 @@ async def _complete_json(
             # response_format support via the registry but reject
             # {"type": "json_object"} with a 400 (issue #857). The Router does
             # not retry bad requests, so recover here by disabling JSON mode and
-            # retrying prompt-only. Unrelated 400s (e.g. context length) still
-            # propagate.
+            # retrying prompt-only. A 400 with no body at all is treated the
+            # same way: JSON mode is the one thing here a server may refuse
+            # without a word. 400s that give another reason (e.g. context
+            # length) still propagate.
             if (
                 use_json_mode
                 and not json_mode_failed
-                and _is_response_format_unsupported(e)
+                and (
+                    _is_response_format_unsupported(e) or _is_unexplained_bad_request(e)
+                )
             ):
                 json_mode_failed = True
                 logging.warning(

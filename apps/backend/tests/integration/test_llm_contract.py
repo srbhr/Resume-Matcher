@@ -237,6 +237,101 @@ class TestOpenAICompatibleTransport:
         sent = [json.loads(call.request.content) for call in route.calls]
         assert ["response_format" in body for body in sent] == [False]
 
+    @respx.mock
+    async def test_a_400_that_gives_no_reason_is_retried_without_json_mode(self):
+        """The OpenAI provider pointed at a local server gets JSON mode (the
+        registry lists it once the Router is built). A server that refuses it
+        without saying why is asked again with the prompt alone.
+        """
+
+        def lm_studio(request: httpx.Request) -> httpx.Response:
+            if "response_format" in json.loads(request.content):
+                return httpx.Response(400)
+            return httpx.Response(
+                200, json=_openai_chat_completion('{"keywords": ["fastapi"]}')
+            )
+
+        route = respx.post("http://lm-studio.test:1234/v1/chat/completions").mock(
+            side_effect=lm_studio
+        )
+        cfg = LLMConfig(
+            provider="openai",
+            model="openai/gpt-oss-20b",
+            api_key="lm-studio",
+            api_base="http://lm-studio.test:1234/v1",
+        )
+
+        out = await complete_json(
+            "Extract keywords", config=cfg, schema_type="keywords"
+        )
+
+        assert out == {"keywords": ["fastapi"]}
+        sent = [json.loads(call.request.content) for call in route.calls]
+        assert ["response_format" in body for body in sent] == [True, False]
+
+    @respx.mock
+    async def test_a_400_that_gives_a_reason_is_not_retried(self):
+        route = respx.post("http://lm-studio.test:1234/v1/chat/completions").mock(
+            return_value=httpx.Response(
+                400,
+                json={"error": {"message": "context length exceeded: 9000 > 4096"}},
+            )
+        )
+        cfg = LLMConfig(
+            provider="openai",
+            model="openai/gpt-oss-20b",
+            api_key="lm-studio",
+            api_base="http://lm-studio.test:1234/v1",
+        )
+
+        with pytest.raises(Exception, match="context length exceeded"):
+            await complete_json("Extract keywords", config=cfg, schema_type="keywords")
+
+        assert route.call_count == 1
+
+    @pytest.mark.parametrize(
+        ("provider", "model", "sent_model"),
+        [
+            # The server's own id goes out whole, even when it starts with a
+            # name LiteLLM uses as a provider prefix.
+            ("openai_compatible", "openai/gpt-oss-20b", "openai/gpt-oss-20b"),
+            (
+                "openai_compatible",
+                "deepseek/deepseek-r1-0528-qwen3-8b",
+                "deepseek/deepseek-r1-0528-qwen3-8b",
+            ),
+            (
+                "openai_compatible",
+                "anthropic/claude-sonnet-4.5",
+                "anthropic/claude-sonnet-4.5",
+            ),
+            ("openai_compatible", "claude-sonnet-4-5", "claude-sonnet-4-5"),
+            # The OpenAI provider with a Base URL: a local name routes at all,
+            # and a saved "openai/" prefix still means what it did.
+            ("openai", "qwen3-8b", "qwen3-8b"),
+            ("openai", "qwen/qwen3-8b", "qwen/qwen3-8b"),
+            ("openai", "claude-sonnet-4-5", "claude-sonnet-4-5"),
+            ("openai", "openai/gpt-oss-20b", "gpt-oss-20b"),
+        ],
+    )
+    @respx.mock
+    async def test_a_compatible_server_gets_openai_chat_with_its_own_model_id(
+        self, provider: str, model: str, sent_model: str
+    ):
+        route = respx.post("http://lm-studio.test:1234/v1/chat/completions").mock(
+            return_value=httpx.Response(200, json=_openai_chat_completion("hello"))
+        )
+        cfg = LLMConfig(
+            provider=provider,
+            model=model,
+            api_key="lm-studio",
+            api_base="http://lm-studio.test:1234/v1",
+        )
+
+        assert await complete("Say hello", config=cfg) == "hello"
+
+        assert json.loads(route.calls.last.request.content)["model"] == sent_model
+
 
 # ---------------------------------------------------------------------------
 # ollama — TRUE respx HTTP
@@ -454,6 +549,56 @@ class TestAzureFoundryTransport:
         url = str(route.calls.last.request.url)
         # H-03: exactly one /openai/v1 segment.
         assert url.count("/openai/v1") == 1, url
+
+    @pytest.mark.parametrize(
+        ("max_tokens", "thinks"),
+        [
+            # A medium effort is a 2048-token thinking budget, and Anthropic
+            # refuses a call whose max_tokens is not above it.
+            (1500, False),
+            (4096, True),
+        ],
+    )
+    @respx.mock
+    async def test_claude_on_foundry_follows_anthropic_thinking_rules(
+        self, max_tokens: int, thinks: bool
+    ):
+        """Foundry serves Claude over Anthropic's own API, so the same two rules
+        hold as for the Anthropic provider: no thinking a call can't hold, and
+        no temperature beside thinking."""
+        route = respx.post(
+            "https://example.services.ai.azure.com/anthropic/v1/messages"
+        ).mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "id": "msg_1",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": "claude-sonnet-4-5",
+                    "content": [{"type": "text", "text": "hello"}],
+                    "stop_reason": "end_turn",
+                    "usage": {"input_tokens": 3, "output_tokens": 2},
+                },
+            )
+        )
+        cfg = LLMConfig(
+            provider="azure_foundry",
+            model="claude-sonnet-4-5",
+            api_key="azure-key",
+            api_base="https://example.services.ai.azure.com/anthropic",
+            reasoning_effort="medium",
+        )
+
+        out = await complete(
+            "Say hello", config=cfg, max_tokens=max_tokens, temperature=0.2
+        )
+
+        assert out == "hello"
+        body = json.loads(route.calls.last.request.content)
+        assert ("thinking" in body) is thinks
+        # Thinking and a temperature never go out together.
+        assert ("temperature" in body) is not thinks
 
     async def test_model_name_stays_in_the_litellm_registry(self):
         """B-03: the routed model string must resolve capabilities correctly.
