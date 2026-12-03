@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { useReducedMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startMsw } from './support/msw';
 import { installDomShims, removeDomShims } from './support/dom-shims';
@@ -16,8 +17,8 @@ import {
 } from './support/builder-page';
 
 /**
- * The resume editor's two views (Content, Design), the Save button that shows only while
- * there is something to save, and the preview's sections as links into the editor.
+ * The resume editor's two views (Content, Design), the Save button that is there to use
+ * only while there is something to save, and the preview's sections as links into the editor.
  * Real page, layout and toaster; MSW answers the network.
  */
 
@@ -53,6 +54,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(useReducedMotion).mockReturnValue(false);
   vi.restoreAllMocks();
   removeDomShims();
   delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
@@ -106,13 +108,14 @@ describe('builder editor views', () => {
 });
 
 describe('builder Save button', () => {
-  it('shows only while there is something to save', async () => {
+  it('is there to use only while there is something to save', async () => {
     renderBuilder();
     await loaded();
-    expect(screen.queryByRole('button', { name: en.builder.autoSave.saveNow })).toBeNull();
+    const save = screen.getByRole('button', { name: en.builder.autoSave.saveNow });
+    expect(save).toBeDisabled();
 
     typeName('Ada Byron');
-    expect(screen.getByRole('button', { name: en.builder.autoSave.saveNow })).toBeEnabled();
+    expect(save).toBeEnabled();
   });
 
   it('hands focus on to Download once a pressed Save is done', async () => {
@@ -126,7 +129,7 @@ describe('builder Save button', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: en.common.download })).toHaveFocus()
     );
-    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    expect(screen.getByRole('button', { name: en.builder.autoSave.saveNow })).toBeDisabled();
   });
 });
 
@@ -150,8 +153,62 @@ describe('builder preview sections', () => {
     const pane = document.getElementById('editor-panel-content')?.parentElement?.parentElement;
     expect(pane).toContainElement(section as HTMLElement);
     expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
     // The editor pane scrolls, not the page around it.
     expect(scrollTo.mock.contexts[0]).toBe(pane);
+  });
+
+  it('jumps instead of gliding when the user asks for reduced motion', async () => {
+    vi.mocked(useReducedMotion).mockReturnValue(true);
+    renderBuilder();
+    await loaded();
+
+    fireEvent.click(await summaryInPreview(en.builder.previewTabs.resume));
+
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+  });
+
+  it('leaves a click on a link in the preview to the link', async () => {
+    server.use(
+      http.get(`${API}/resumes`, () =>
+        HttpResponse.json(
+          resumeBody({
+            ...SERVER_RESUME,
+            personalProjects: [{ id: 1, name: 'promptdiff', website: 'promptdiff.dev' }],
+          })
+        )
+      )
+    );
+    // jsdom can't follow a link; the click itself is what's under test.
+    const noNavigation = (e: Event) => e.preventDefault();
+    document.addEventListener('click', noNavigation, { capture: true });
+    renderBuilder();
+    await loaded();
+    fireEvent.click(tab(DESIGN));
+    await screen.findByRole('radiogroup', { name: en.builder.formatting.template });
+
+    const panel = screen.getByRole('tabpanel', { name: en.builder.previewTabs.resume });
+    const links = await within(panel).findAllByRole('link');
+    fireEvent.click(
+      links.filter((a) => a.getAttribute('href') === 'https://promptdiff.dev').at(-1)!
+    );
+    document.removeEventListener('click', noNavigation, { capture: true });
+
+    expect(tab(DESIGN)).toHaveAttribute('aria-selected', 'true');
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('leaves a click that ends a text selection to the selection', async () => {
+    renderBuilder();
+    await loaded();
+    fireEvent.click(tab(DESIGN));
+    await screen.findByRole('radiogroup', { name: en.builder.formatting.template });
+    vi.spyOn(window, 'getSelection').mockReturnValue({ isCollapsed: false } as Selection);
+
+    fireEvent.click(await summaryInPreview(en.builder.previewTabs.resume));
+
+    expect(tab(DESIGN)).toHaveAttribute('aria-selected', 'true');
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('does nothing on the Writing tab, which shows the same preview', async () => {

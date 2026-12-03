@@ -369,8 +369,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
   const isAutoSaving = sync.autoSaving;
   const loadingState = sync.load;
   const autoSaveError = sync.saveFailed ? t('builder.alerts.autoSaveFailed') : null;
-  // Save shows only while there is something to save, and is disabled while it saves.
-  const showSave = hasUnsavedChanges || isSaving || Boolean(autoSaveError);
+  const canSave = hasUnsavedChanges || Boolean(autoSaveError);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
   const downloadButtonRef = useRef<HTMLButtonElement>(null);
   const savePressed = useRef(false);
@@ -976,14 +975,16 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
     ]
   );
 
-  // A pressed Save loses focus while it saves, and leaves when the save is done. Focus
-  // then goes back to it if it stays (a failed save), else on to Download.
+  // A pressed Save is disabled while it saves; Chrome then drops its focus, and a
+  // focused button left disabled can't be used. When the save ends, focus goes back
+  // to Save if there is still something to save (a failed save), else on to Download.
   useEffect(() => {
     if (isSaving || !savePressed.current) return;
     savePressed.current = false;
-    if (document.activeElement && document.activeElement !== document.body) return;
-    (showSave ? saveButtonRef : downloadButtonRef).current?.focus();
-  }, [isSaving, showSave]);
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && focused !== saveButtonRef.current) return;
+    (canSave ? saveButtonRef : downloadButtonRef).current?.focus();
+  }, [isSaving, canSave]);
 
   const handleSave = async () => {
     if (!resumeId) {
@@ -1584,27 +1585,27 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                   <ArrowCounterClockwise aria-hidden="true" />
                   {t('common.reset')}
                 </Button>
-                {/* Saved is a status beside the title; Save shows only while there is
-                    something to save. Download is the one primary. */}
-                {showSave && (
-                  <Button
-                    ref={saveButtonRef}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      savePressed.current = true;
-                      void handleSave();
-                    }}
-                    disabled={!resumeId || isSaving || loadingState !== 'loaded'}
-                  >
-                    <FloppyDisk aria-hidden="true" />
-                    {isSaving
-                      ? t('common.saving')
-                      : autoSaveError
-                        ? t('builder.autoSave.retrySave')
-                        : t('builder.autoSave.saveNow')}
-                  </Button>
-                )}
+                {/* Saved is a status beside the title, and Save, like Reset, is there to
+                    use only when there is something to save: it stays in place, so the
+                    toolbar's rows don't change while the user types. Download is the one
+                    primary. */}
+                <Button
+                  ref={saveButtonRef}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    savePressed.current = true;
+                    void handleSave();
+                  }}
+                  disabled={!resumeId || isSaving || loadingState !== 'loaded' || !canSave}
+                >
+                  <FloppyDisk aria-hidden="true" />
+                  {isSaving
+                    ? t('common.saving')
+                    : autoSaveError
+                      ? t('builder.autoSave.retrySave')
+                      : t('builder.autoSave.saveNow')}
+                </Button>
                 <Button
                   ref={downloadButtonRef}
                   size="sm"
