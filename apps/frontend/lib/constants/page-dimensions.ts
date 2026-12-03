@@ -16,13 +16,6 @@ export function mmToPx(mm: number): number {
 }
 
 /**
- * Convert pixels to millimeters at 96 DPI
- */
-export function pxToMm(px: number): number {
-  return (px * 25.4) / 96;
-}
-
-/**
  * Get the printable content area dimensions after accounting for margins
  */
 export function getContentArea(
@@ -47,27 +40,5 @@ export function getContentAreaPx(
   return {
     width: mmToPx(area.width),
     height: mmToPx(area.height),
-  };
-}
-
-/**
- * Calculate the scale factor to fit a page within a container
- * @param pageWidthMm - Page width in millimeters
- * @param containerWidthPx - Available container width in pixels
- * @returns Scale factor (0.0 - 1.0+)
- */
-export function calculatePreviewScale(pageWidthMm: number, containerWidthPx: number): number {
-  const pageWidthPx = mmToPx(pageWidthMm);
-  return containerWidthPx / pageWidthPx;
-}
-
-/**
- * Get page dimensions in pixels
- */
-export function getPageDimensionsPx(pageSize: PageSize): { width: number; height: number } {
-  const dims = PAGE_DIMENSIONS[pageSize];
-  return {
-    width: mmToPx(dims.width),
-    height: mmToPx(dims.height),
   };
 }

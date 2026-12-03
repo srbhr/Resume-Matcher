@@ -5,7 +5,6 @@ import { fetchLlmConfig, fetchSystemStatus, type SystemStatus } from '@/lib/api/
 
 // Cache duration constants
 const LLM_HEALTH_CHECK_INTERVAL = 30 * 60 * 1000; // 30 minutes
-const STATUS_STALE_THRESHOLD = 5 * 60 * 1000; // 5 minutes for DB stats
 // The coding agent can switch agent mode on or off through the config API while
 // a page is open. This check reads the saved provider only (no model call).
 const PROVIDER_CHECK_INTERVAL = 10 * 1000;
@@ -262,31 +261,4 @@ export function useStatusCache() {
 /** The status cache, or null outside a StatusCacheProvider (for optional UI hints). */
 export function useOptionalStatusCache() {
   return useContext(StatusCacheContext);
-}
-
-/**
- * Hook to check if status data is stale (older than threshold)
- */
-export function useIsStatusStale(thresholdMs: number = STATUS_STALE_THRESHOLD): boolean {
-  const { lastFetched } = useStatusCache();
-  const [isStale, setIsStale] = useState(false);
-
-  useEffect(() => {
-    if (!lastFetched) {
-      setIsStale(true);
-      return;
-    }
-
-    const checkStale = () => {
-      const elapsed = Date.now() - lastFetched.getTime();
-      setIsStale(elapsed > thresholdMs);
-    };
-
-    checkStale();
-    const interval = setInterval(checkStale, 60000); // Check every minute
-
-    return () => clearInterval(interval);
-  }, [lastFetched, thresholdMs]);
-
-  return isStale;
 }

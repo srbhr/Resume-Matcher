@@ -213,8 +213,7 @@ const cjkVars = (locale?: string): string => {
   return stack.map((v) => `var(${v})`).join(', ');
 };
 
-// Header font family mapping. Exported as functions of the locale; the eager
-// maps below preserve the previous default-ordering API for existing callers.
+// Header font family mapping, as a function of the locale.
 // Each stack starts with a face the app ships (loaded by components/dashboard/
 // resume-component.tsx), so the preview and the PDF renderer use the same font file
 // whatever fonts their machines have.
@@ -226,9 +225,6 @@ export const buildHeaderFontMap = (locale?: string): Record<HeaderFontFamily, st
 
 export const buildBodyFontMap = (locale?: string): Record<BodyFontFamily, string> =>
   buildHeaderFontMap(locale);
-
-export const HEADER_FONT_MAP: Record<HeaderFontFamily, string> = buildHeaderFontMap();
-export const BODY_FONT_MAP: Record<BodyFontFamily, string> = buildBodyFontMap();
 
 /**
  * Accent color mapping for Modern template

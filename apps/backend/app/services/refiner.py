@@ -35,7 +35,6 @@ logger = logging.getLogger(__name__)
 
 # LLM-012: Job description truncation limits
 MAX_JD_LENGTH = 2000
-MIN_TRUNCATION_WARNING_LENGTH = 1500
 
 
 def count_retained_keywords(keywords: list[str], resume: dict[str, Any]) -> int:
