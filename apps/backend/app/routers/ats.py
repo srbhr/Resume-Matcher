@@ -12,6 +12,7 @@ from app.pdf import PDFRenderError, PDFRenderTimeoutError
 from app.routers.resumes import (
     PASSWORD_PDF_DETAIL,
     _read_upload_content,
+    _refuse_compound_word_file,
     _validate_upload_type,
 )
 from app.schemas.models import PageFitSettings
@@ -49,6 +50,7 @@ async def parse_check_upload(file: UploadFile = File(...)) -> ParseCheckReport:
     content = await _read_upload_content(file)
     if not content:
         raise HTTPException(status_code=400, detail="Empty file")
+    _refuse_compound_word_file(file, content)
     try:
         return await parse_check_bytes(content, file.filename or "resume.pdf")
     except DocumentPageLimitError as e:

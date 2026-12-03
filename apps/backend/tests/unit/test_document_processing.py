@@ -589,3 +589,111 @@ async def test_pdf_over_page_budget_is_rejected_before_conversion(
         with pytest.raises(DocumentResourceLimitError, match="more than 3 pages"):
             await parse_document(_pdf(4), "many.pdf")
         converter.assert_not_called()
+
+
+def _docx_with_margins(
+    body: list[str], *, header: list[str] = (), footer: list[str] = ()
+) -> bytes:
+    document = Document()
+    section = document.sections[0]
+    for part, lines in ((section.header, header), (section.footer, footer)):
+        for index, line in enumerate(lines):
+            if index == 0:
+                part.paragraphs[0].text = line
+            else:
+                part.add_paragraph(line)
+    for line in body:
+        document.add_paragraph(line)
+    stream = io.BytesIO()
+    document.save(stream)
+    return stream.getvalue()
+
+
+async def test_a_word_header_reaches_the_text() -> None:
+    """Word templates put the name and contact line in the page header, which
+    the converter leaves out: the resume arrived with no name, email or phone."""
+    document = _docx_with_margins(
+        ["Experience", "Senior Engineer, Analytical Engines"],
+        header=["Grace Hopper", "grace@example.com | +1 212 555 0147"],
+    )
+
+    text = await parse_document(document, "resume.docx")
+
+    assert "Grace Hopper" in text
+    assert "grace@example.com | +1 212 555 0147" in text
+    assert text.index("Grace Hopper") < text.index("Experience")
+    assert "Senior Engineer, Analytical Engines" in text
+
+
+async def test_a_word_footer_reaches_the_text() -> None:
+    document = _docx_with_margins(
+        ["Ada Lovelace", "Experience"], footer=["ada@example.com | London"]
+    )
+
+    text = await parse_document(document, "resume.docx")
+
+    assert "ada@example.com | London" in text
+
+
+async def test_a_header_line_the_body_already_has_is_not_repeated() -> None:
+    document = _docx_with_margins(
+        ["Ada Lovelace", "ada@example.com", "Experience"],
+        header=["Ada  Lovelace", "ada@example.com"],
+    )
+
+    text = await parse_document(document, "resume.docx")
+
+    assert text.count("ada@example.com") == 1
+    assert text.count("Lovelace") == 1
+
+
+async def test_a_word_file_without_margin_text_is_unchanged() -> None:
+    document = _docx_bytes("Ada Lovelace, Python engineer")
+
+    assert await parse_document(document, "resume.docx") == (
+        "Ada Lovelace, Python engineer"
+    )
+
+
+@pytest.mark.parametrize(
+    ("extracted", "expected"),
+    [
+        # Ligature glyphs a PDF font substitutes for letter pairs.
+        ("efﬁcient ofﬂine workﬂow", "efficient offline workflow"),
+        ("Oﬃce staﬀ baﬄe", "Office staff baffle"),
+        ("Artiﬁcial Intelligence, Airﬂow", "Artificial Intelligence, Airflow"),
+        # Kangxi radicals a PDF font maps in place of the ideographs they
+        # look like: 山田太郎 came out with two radical code points.
+        ("⼭⽥太郎", "山田太郎"),
+        ("運⽤", "運用"),
+    ],
+)
+def test_look_alike_characters_become_the_ones_they_stand_for(
+    extracted: str, expected: str
+) -> None:
+    assert parser._plain_characters(extracted) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Café Olé — março 2019 – presente",
+        "C++ ™ m² ½ 30 % …",
+        "ｶﾀｶﾅ ＡＢＣ",
+        "データパイプライン 東京",
+        "مهندس",
+    ],
+)
+def test_other_characters_are_left_as_written(text: str) -> None:
+    assert parser._plain_characters(text) == text
+
+
+async def test_converted_text_has_its_look_alike_characters_replaced() -> None:
+    converted = SimpleNamespace(text_content="Certiﬁed Snowﬂake engineer")
+
+    with patch("app.services.parser.MarkItDown.convert", return_value=converted):
+        text = await parse_document(
+            _pdf_bytes(b"BT /F1 12 Tf 72 720 Td (Certified) Tj ET"), "resume.pdf"
+        )
+
+    assert text == "Certified Snowflake engineer"

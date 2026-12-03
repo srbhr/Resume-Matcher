@@ -7,6 +7,7 @@ import io
 import logging
 import re
 import tempfile
+import unicodedata
 import zipfile
 import zlib
 from collections.abc import Callable
@@ -90,7 +91,7 @@ class DocumentPageLimitError(DocumentResourceLimitError):
     """Raised when a PDF has more pages than ``MAX_PDF_PREFLIGHT_PAGES``."""
 
 
-_COMPOUND_FILE_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
+COMPOUND_FILE_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
 
 
 class _PDFDecodeBudget:
@@ -470,7 +471,7 @@ def _validate_doc_container(path: Path) -> None:
     )
     if (
         len(header) != 512
-        or header[:8] != _COMPOUND_FILE_SIGNATURE
+        or header[:8] != COMPOUND_FILE_SIGNATURE
         or header[28:30] != b"\xfe\xff"
         or sector_shift not in (9, 12)
         or mini_sector_shift != 6
@@ -957,15 +958,69 @@ def _parse_document_sync(content: bytes, filename: str) -> str:
                 exc_info=True,
             )
             text = _docx_plain_text(content)
+        else:
+            if suffix == ".docx":
+                text = _with_docx_margin_text(text, content)
         if not isinstance(text, str):
             raise DocumentValidationError(
                 "The uploaded file is not a valid PDF, DOC, or DOCX document."
             )
+        text = _plain_characters(text)
         _validate_extracted_text(text)
         return text
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)
+
+
+# Latin ligatures (U+FB00-FB06), and the Kangxi and supplementary CJK radicals
+# (U+2E80-2FDF) a PDF font can map in place of the ideographs they look like.
+_LOOK_ALIKE_RE = re.compile("[\ufb00-\ufb06\u2e80-\u2fdf]")
+
+
+def _plain_characters(text: str) -> str:
+    """Replace characters that print like others but do not compare equal.
+
+    A PDF's fonts decide which characters its text extracts as. "officers" can
+    come out with one ligature character for "ffi", and 山田 as two radical code
+    points: they read the same and match nothing, so a skill or a name written
+    with them is missed by every keyword check. Only those two blocks are
+    replaced; the rest of the text is left as written.
+    """
+    return _LOOK_ALIKE_RE.sub(
+        lambda match: unicodedata.normalize("NFKC", match.group()), text
+    )
+
+
+def _with_docx_margin_text(text: Any, content: bytes) -> Any:
+    """Add the header and footer lines the converter left out of a Word file.
+
+    Word templates put the name and the contact line in the page header (some
+    put them in the footer), and markitdown converts the body only. A line the
+    text already has is not added again. Reading the margins is extra: if it
+    fails, the converted text stands.
+    """
+    if not isinstance(text, str):
+        return text
+    # Imported here: the ATS extractor imports this module.
+    from app.services.ats_parse.extract import extract_docx
+
+    try:
+        margin_text = extract_docx(content).header_footer_text
+    except Exception:
+        logger.warning("Could not read a .docx header or footer", exc_info=True)
+        return text
+    present = " ".join(text.split())
+    missing: list[str] = []
+    for line in margin_text.splitlines():
+        line = " ".join(line.split())
+        if line and line not in present and line not in missing:
+            missing.append(line)
+    if not missing:
+        return text
+    return (
+        "\n\n".join(["\n".join(missing), text]) if text.strip() else "\n".join(missing)
+    )
 
 
 def _docx_plain_text(content: bytes) -> str:

@@ -646,3 +646,71 @@ async def test_a_pdf_the_converter_fails_on_asks_for_a_new_pdf(
         "We couldn't read the text in this file."
     )
     assert await isolated_db.list_resumes() == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "content_type"),
+    [
+        # The type is the browser's guess from the file's name, and systems
+        # guess differently: a .docx is a zip, and Word's old type is still
+        # mapped to it on some. None of them says the file is not a resume.
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/zip"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/x-zip-compressed"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/msword"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "binary/octet-stream"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/pdf"),
+        ("resume.pdf", _pdf_bytes("Ada Lovelace"), "application/x-pdf"),
+        ("resume.pdf", _pdf_bytes("Ada Lovelace"), "binary/octet-stream"),
+        ("RESUME.PDF", _pdf_bytes("Ada Lovelace"), "application/acrobat"),
+    ],
+)
+async def test_a_real_document_is_accepted_whatever_type_the_browser_declares(
+    client: AsyncClient,
+    isolated_db: Database,
+    sample_resume: dict[str, object],
+    filename: str,
+    content: bytes,
+    content_type: str,
+) -> None:
+    with patch(
+        "app.routers.resumes.parse_resume_to_json",
+        new_callable=AsyncMock,
+        return_value=sample_resume,
+    ):
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": (filename, content, content_type)},
+            )
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["processing_status"] == "ready"
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/octet-stream",
+        "",
+    ],
+)
+async def test_an_old_format_or_locked_word_file_named_docx_is_told_what_to_do(
+    client: AsyncClient, isolated_db: Database, content_type: str
+) -> None:
+    """A .doc renamed to .docx, and a password-protected .docx, are both the
+    old compound file inside. "It may be damaged" sends the user the wrong way."""
+    with patch("app.routers.resumes.parse_document", new_callable=AsyncMock) as convert:
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": ("resume.docx", _OLE_DOC_HEADER, content_type)},
+            )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "This Word file is password-protected or in the old .doc format. Open it "
+        "in Word, save a copy as DOCX or PDF with no password, and upload that."
+    )
+    convert.assert_not_awaited()
+    assert await isolated_db.list_resumes() == []

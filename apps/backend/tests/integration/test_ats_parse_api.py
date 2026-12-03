@@ -17,7 +17,7 @@ from app.main import app
 from app.pdf import PDFRenderError, PDFRenderTimeoutError
 from app.routers import resumes as resumes_router
 from app.routers.ats import TOO_LARGE_DETAIL
-from app.routers.resumes import MAX_FILE_SIZE
+from app.routers.resumes import LOCKED_OR_LEGACY_WORD_DETAIL, MAX_FILE_SIZE
 from app.schemas import normalize_resume_data
 from app.services.parser import DocumentResourceLimitError
 from tests.ats_fixtures import fixture, john_doe, render
@@ -89,6 +89,23 @@ async def test_upload_rejections(
         "/api/v1/ats/parse-check", files={"file": (name, content, mime)}
     )
     assert res.status_code == status
+
+
+async def test_a_locked_or_old_format_word_file_named_docx_is_told_what_to_do(
+    client: AsyncClient,
+) -> None:
+    res = await client.post(
+        "/api/v1/ats/parse-check",
+        files={
+            "file": (
+                "cv.docx",
+                b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 504,
+                DOCX,
+            )
+        },
+    )
+    assert res.status_code == 400
+    assert res.json()["detail"] == LOCKED_OR_LEGACY_WORD_DETAIL
 
 
 async def test_upload_failure_log_escapes_filename(

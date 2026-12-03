@@ -72,6 +72,7 @@ from app.services.interview_prep import generate_interview_prep
 from app.services.keyword_forcing import force_keywords, keyword_placements
 from app.services.page_fit import render_drafts, resume_print_url
 from app.services.parser import (
+    COMPOUND_FILE_SIGNATURE,
     MAX_EXTRACTED_TEXT_BYTES,
     MAX_PDF_PREFLIGHT_PAGES,
     MAX_UNPACKED_DOCUMENT_BYTES,
@@ -168,13 +169,16 @@ ALLOWED_TYPES = {
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
-DOCUMENT_TYPES_BY_EXTENSION = {
-    ".pdf": "application/pdf",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-}
+DOCUMENT_EXTENSIONS = {".pdf", ".docx"}
 LEGACY_DOC_DETAIL = (
     "Legacy Word .doc files are not supported. Save the file as DOCX or PDF "
     "and upload it again."
+)
+# A .docx whose bytes are Word's old compound file: a .doc that was renamed, or
+# a password-protected .docx (Word wraps an encrypted document in one).
+LOCKED_OR_LEGACY_WORD_DETAIL = (
+    "This Word file is password-protected or in the old .doc format. Open it "
+    "in Word, save a copy as DOCX or PDF with no password, and upload that."
 )
 UNPARSED_RESUME_PDF_DETAIL = (
     "This resume has not been processed yet, so there is nothing to put in a PDF. "
@@ -195,9 +199,6 @@ UNCONVERTIBLE_FILE_DETAIL = (
     "We couldn't read the text in this file. Save it as a PDF (in Word: File, "
     "Save As, PDF) and upload that."
 )
-# Browsers report "" or application/octet-stream when the OS has no MIME
-# mapping for the extension (e.g. .docx on Windows without Office).
-UNKNOWN_CONTENT_TYPES = {None, "", "application/octet-stream"}
 MAX_FILE_SIZE = 4 * 1024 * 1024  # 4MB
 UPLOAD_READ_CHUNK_SIZE = 64 * 1024
 MASTER_LIMIT_DETAIL = (
@@ -217,25 +218,42 @@ def _has_renderable_resume_data(resume: dict[str, Any]) -> bool:
 
 
 def _validate_upload_type(file: UploadFile) -> None:
-    """Require the declared MIME type to match a supported filename extension."""
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix == ".doc" or file.content_type == "application/msword":
-        raise HTTPException(status_code=400, detail=LEGACY_DOC_DETAIL)
-    content_type = file.content_type
-    if content_type in UNKNOWN_CONTENT_TYPES and suffix in DOCUMENT_TYPES_BY_EXTENSION:
-        # The container preflight still validates the bytes by this suffix.
-        content_type = DOCUMENT_TYPES_BY_EXTENSION[suffix]
-    if content_type not in ALLOWED_TYPES:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid file type: {content_type}. Allowed: PDF, DOCX",
-        )
+    """Refuse a file whose name is not a PDF or DOCX.
 
-    if DOCUMENT_TYPES_BY_EXTENSION.get(suffix) != content_type:
+    The name picks the checks the bytes then have to pass. The type a browser
+    declares is its guess from that same name, and systems guess differently: a
+    .docx arrives as "", application/octet-stream, application/zip or
+    application/msword. So the declared type never refuses a .pdf or .docx.
+    """
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix == ".doc":
+        raise HTTPException(status_code=400, detail=LEGACY_DOC_DETAIL)
+    if suffix in DOCUMENT_EXTENSIONS:
+        return
+    if file.content_type == "application/msword":
+        raise HTTPException(status_code=400, detail=LEGACY_DOC_DETAIL)
+    if file.content_type in ALLOWED_TYPES:
         raise HTTPException(
             status_code=400,
             detail="Upload a valid PDF or DOCX file.",
         )
+    raise HTTPException(
+        status_code=400,
+        detail=f"Invalid file type: {file.content_type}. Allowed: PDF, DOCX",
+    )
+
+
+def _refuse_compound_word_file(file: UploadFile, content: bytes) -> None:
+    """Say what to do with a .docx that is Word's old compound file inside."""
+    if Path(file.filename or "").suffix.lower() != ".docx":
+        return
+    if not content.startswith(COMPOUND_FILE_SIGNATURE):
+        return
+    declared_legacy = file.content_type == "application/msword"
+    raise HTTPException(
+        status_code=400,
+        detail=LEGACY_DOC_DETAIL if declared_legacy else LOCKED_OR_LEGACY_WORD_DETAIL,
+    )
 
 
 async def _read_upload_content(file: UploadFile, limit: int = MAX_FILE_SIZE) -> bytes:
@@ -426,6 +444,7 @@ async def upload_resume(
 
     if len(content) == 0:
         raise HTTPException(status_code=400, detail="Empty file")
+    _refuse_compound_word_file(file, content)
 
     # Convert to markdown
     try:
