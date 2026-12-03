@@ -317,3 +317,31 @@ async def test_revision_5_adds_the_queue_length_options_and_keeps_waiting_jobs(
         None,
     )
     await db.close()
+
+
+async def test_revision_6_adds_the_queue_outcome_and_keeps_finished_jobs(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "v5.db"
+    db = Database(db_path=path)
+    await db.create_queue_item("q1", "r1", "A job finished before the upgrade")
+    await db.update_queue_item("q1", {"status": "completed"})
+    await db.close()
+    engine = make_sync_engine(path)
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE queue_items DROP COLUMN bullet_selection")
+            conn.exec_driver_sql("UPDATE schema_version SET version = 5")
+
+        assert migrate(engine) == SCHEMA_VERSION
+        with engine.connect() as conn:
+            columns = {c["name"] for c in inspect(conn).get_columns("queue_items")}
+    finally:
+        engine.dispose()
+    assert "bullet_selection" in columns
+
+    db = Database(db_path=path)
+    item = await db.get_queue_item("q1")
+    assert item is not None
+    assert (item["status"], item["bullet_selection"]) == ("completed", None)
+    await db.close()

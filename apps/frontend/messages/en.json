@@ -1677,12 +1677,13 @@
       "item": {
         "not_found": "The master resume or job was deleted.",
         "too_large": "The job description or resume is too long to tailor.",
-        "timeout": "Tailoring timed out. Add the job again to retry.",
-        "failed": "Tailoring failed. Check your AI provider in Settings, then add the job again."
+        "timeout": "Tailoring timed out. Retry to run it again.",
+        "failed": "Tailoring failed. Check your AI provider in Settings, then retry."
       },
       "loadFailed": "Couldn't load the queue.",
       "deleteFailed": "Couldn't remove the job. Please try again.",
       "deleteInProgress": "This job is being tailored. Remove it once it finishes.",
+      "retryFailed": "Couldn't retry the job. Please try again.",
       "clearFailed": "Couldn't clear the queue. Please try again.",
       "resumesLoadFailed": "Couldn't load your master resumes. Refresh the page to try again."
     }

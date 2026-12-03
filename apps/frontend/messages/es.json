@@ -1677,12 +1677,13 @@
       "item": {
         "not_found": "Se eliminó el currículum maestro o la oferta.",
         "too_large": "La descripción del puesto o el currículum es demasiado largo para adaptarlo.",
-        "timeout": "Se agotó el tiempo de adaptación. Vuelve a añadir la oferta para reintentarlo.",
-        "failed": "La adaptación falló. Revisa tu proveedor de IA en Ajustes y vuelve a añadir la oferta."
+        "timeout": "Se agotó el tiempo de adaptación. Reinténtalo para volver a ejecutarla.",
+        "failed": "La adaptación falló. Revisa tu proveedor de IA en Ajustes y reinténtalo."
       },
       "loadFailed": "No se pudo cargar la cola.",
       "deleteFailed": "No se pudo quitar la oferta. Inténtalo de nuevo.",
       "deleteInProgress": "Esta oferta se está adaptando. Quítala cuando termine.",
+      "retryFailed": "No se pudo reintentar la oferta. Inténtalo de nuevo.",
       "clearFailed": "No se pudo vaciar la cola. Inténtalo de nuevo.",
       "resumesLoadFailed": "No se pudieron cargar tus currículums maestros. Actualiza la página para volver a intentarlo."
     }

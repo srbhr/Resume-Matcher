@@ -1677,12 +1677,13 @@
       "item": {
         "not_found": "Le CV principal ou l'offre a été supprimé.",
         "too_large": "La description du poste ou le CV est trop long pour être adapté.",
-        "timeout": "L'adaptation a expiré. Ajoutez de nouveau l'offre pour réessayer.",
-        "failed": "L'adaptation a échoué. Vérifiez votre fournisseur d'IA dans les Paramètres, puis ajoutez de nouveau l'offre."
+        "timeout": "L'adaptation a expiré. Réessayez pour la relancer.",
+        "failed": "L'adaptation a échoué. Vérifiez votre fournisseur d'IA dans les Paramètres, puis réessayez."
       },
       "loadFailed": "Impossible de charger la file.",
       "deleteFailed": "Impossible de retirer l'offre. Veuillez réessayer.",
       "deleteInProgress": "Cette offre est en cours d'adaptation. Retirez-la une fois terminée.",
+      "retryFailed": "Impossible de relancer l'offre. Veuillez réessayer.",
       "clearFailed": "Impossible de vider la file. Veuillez réessayer.",
       "resumesLoadFailed": "Impossible de charger vos CV maîtres. Actualisez la page pour réessayer."
     }

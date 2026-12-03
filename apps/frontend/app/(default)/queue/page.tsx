@@ -12,6 +12,7 @@ import {
   addJobToQueue,
   deleteQueueItem,
   clearQueueItems,
+  retryQueueItem,
   QueueItemInProgressError,
   toPageFitSettings,
   type QueueItem,
@@ -34,6 +35,8 @@ import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 import { useStatusCache } from '@/lib/context/status-cache';
 import { useTranslations } from '@/lib/i18n';
 import { formatDate, formatTimeAgo } from '@/lib/format-date';
+import { processingErrorKey } from '@/lib/processing-errors';
+import { formatSelectionSummary } from '@/lib/tailor/selection-summary';
 import { useJobDetails } from '@/hooks/use-job-details';
 import { JobInput, MIN_JOB_DESCRIPTION_LENGTH } from '@/components/jobs/job-input';
 import { Alert } from '@/components/ui/alert';
@@ -301,6 +304,22 @@ export default function QueuePage() {
       } else {
         setActionError(t('queue.errors.deleteFailed'));
       }
+    }
+  };
+
+  const handleRetryItem = async (itemId: string) => {
+    const resumeId = selectedResumeId;
+    setActionError(null);
+    try {
+      const requeued = await retryQueueItem(itemId);
+      if (activeMaster.current !== resumeId) return;
+      queueRequest.current++;
+      setQueueItems((prev) => prev.map((i) => (i.item_id === itemId ? requeued : i)));
+    } catch (err) {
+      console.error('Failed to retry queue item', err);
+      setActionError(t('queue.errors.retryFailed'));
+      // The row may no longer be a failed one; show what it is now.
+      void loadQueue();
     }
   };
 
@@ -657,6 +676,7 @@ export default function QueuePage() {
                   locale={locale}
                   t={t}
                   onDelete={() => handleDeleteItem(item.item_id)}
+                  onRetry={() => handleRetryItem(item.item_id)}
                 />
               ))}
             </ul>
@@ -674,6 +694,7 @@ function QueueRow({
   locale,
   t,
   onDelete,
+  onRetry,
 }: {
   item: QueueItem;
   /** Its place in line, counted from the oldest waiting job; only while waiting. */
@@ -681,9 +702,26 @@ function QueueRow({
   locale: string;
   t: (key: string, params?: Record<string, string | number>) => string;
   onDelete: () => void;
+  onRetry: () => Promise<void>;
 }) {
+  const [isRetrying, setIsRetrying] = useState(false);
   const title = item.title || item.role || t('queue.monitor.untitled');
-  const failure = item.error && FAILURE_CODES.has(item.error) ? item.error : 'failed';
+  const failureKey =
+    item.error && FAILURE_CODES.has(item.error)
+      ? `queue.errors.item.${item.error}`
+      : (processingErrorKey(item.error) ?? 'queue.errors.item.failed');
+  const outcome =
+    item.status === 'completed' && item.bullet_selection
+      ? formatSelectionSummary(item.bullet_selection, t)
+      : null;
+  const retry = async () => {
+    setIsRetrying(true);
+    try {
+      await onRetry();
+    } finally {
+      setIsRetrying(false);
+    }
+  };
   const meta = [
     item.company,
     item.job_req_id && t('queue.monitor.jobId', { id: item.job_req_id }),
@@ -703,9 +741,8 @@ function QueueRow({
         {!item.role && !item.title && (
           <p className="truncate text-sm text-ink-soft">{item.job_description_snippet}</p>
         )}
-        {item.status === 'failed' && (
-          <p className="text-sm text-destructive">{t(`queue.errors.item.${failure}`)}</p>
-        )}
+        {item.status === 'failed' && <p className="text-sm text-destructive">{t(failureKey)}</p>}
+        {outcome && <p className="text-sm text-ink-soft">{outcome}</p>}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-3 sm:row-start-1 sm:justify-end">
         <StatusIndicator tone={STATUS_TONE[item.status]}>
@@ -726,6 +763,11 @@ function QueueRow({
           >
             {t('queue.monitor.viewResume')}
           </Link>
+        )}
+        {item.status === 'failed' && (
+          <Button variant="outline" size="sm" onClick={retry} disabled={isRetrying}>
+            {t('common.retry')}
+          </Button>
         )}
         {item.status !== 'processing' && (
           <Hint label={t('queue.monitor.remove')}>

@@ -661,8 +661,13 @@ export interface QueueItem {
   tailored_resume_id: string | null;
   title: string | null;
   job_id: string | null;
-  /** Failure code when status is 'failed': not_found, too_large, timeout or failed. */
+  /**
+   * Failure code when status is 'failed': not_found, too_large, timeout, failed,
+   * or a `model_*` code from lib/processing-errors.ts.
+   */
   error: string | null;
+  /** How the bullets were chosen and whether the result fits; null without length options. */
+  bullet_selection?: BulletSelectionSummary | null;
   rate_limit_seconds: number;
   created_at: string;
   updated_at: string;
@@ -717,6 +722,13 @@ export async function deleteQueueItem(itemId: string): Promise<void> {
     throw new QueueItemInProgressError('Queue item is being tailored');
   }
   if (!res.ok) throw await apiError(res, `Failed to delete queue item (${res.status})`);
+}
+
+/** Put a failed item back in line; it keeps its job, options and place. */
+export async function retryQueueItem(itemId: string): Promise<QueueItem> {
+  const res = await apiPost(`/jobs/queue/${encodeURIComponent(itemId)}/retry`, {});
+  if (!res.ok) throw await apiError(res, `Failed to retry queue item (${res.status})`);
+  return res.json();
 }
 
 /** Clear one master resume's queue items, optionally only those in one status */

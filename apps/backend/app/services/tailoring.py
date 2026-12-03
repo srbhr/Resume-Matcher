@@ -1020,7 +1020,7 @@ async def execute_tailoring_pipeline(
             if limit is not None and final_pages > limit:
                 response_warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
     if bullet_selection is not None:
-        # A queued job has no review step to show this, so it goes to the log.
+        # The queue row shows this too; the one-step endpoint has only the log.
         logger.info(
             "Bullet selection for job %s: %d of %d bullets, page fit %s, "
             "final pages %s",
@@ -1118,6 +1118,7 @@ async def execute_tailoring_pipeline(
         "refinement_stats": refinement_stats,
         "ats_score": ats_score,
         "response_warnings": response_warnings,
+        "bullet_selection": bullet_selection,
         "refinement_attempted": refinement_attempted,
         "refinement_successful": refinement_successful,
         "improved_text": improved_text,

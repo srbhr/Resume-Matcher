@@ -11,6 +11,7 @@ const fetchQueue = vi.fn();
 const addJob = vi.fn();
 const removeItem = vi.fn();
 const clearItems = vi.fn();
+const retryItem = vi.fn();
 const parseMetadata = vi.fn();
 
 const translate = (key: string, params?: Record<string, string | number>) =>
@@ -37,6 +38,7 @@ vi.mock('@/lib/api/resume', () => ({
   addJobToQueue: (...args: unknown[]) => addJob(...args),
   deleteQueueItem: (...args: unknown[]) => removeItem(...args),
   clearQueueItems: (...args: unknown[]) => clearItems(...args),
+  retryQueueItem: (...args: unknown[]) => retryItem(...args),
   parseJobMetadata: (...args: unknown[]) => parseMetadata(...args),
   toPageFitSettings: (settings: { template: string; pageSize: string }) => ({
     template: settings.template,
@@ -70,7 +72,15 @@ const item = (id: string, status: QueueItem['status'], extra: Partial<QueueItem>
 beforeEach(() => {
   vi.clearAllMocks();
   // Drop queued one-off results a failed test may leave behind.
-  for (const fn of [listResumes, fetchQueue, addJob, removeItem, clearItems, parseMetadata]) {
+  for (const fn of [
+    listResumes,
+    fetchQueue,
+    addJob,
+    removeItem,
+    clearItems,
+    retryItem,
+    parseMetadata,
+  ]) {
     fn.mockReset();
   }
   localStorage.clear();
@@ -490,6 +500,106 @@ describe('queue actions', () => {
     });
     expect(screen.getByText('queue.errors.clearFailed')).toBeTruthy();
     expect(screen.getByText('a role')).toBeTruthy();
+  });
+});
+
+describe('a failed job', () => {
+  it.each([
+    'model_output',
+    'model_unreachable',
+    'model_auth',
+    'model_rate_limited',
+    'model_rejected',
+    'model_setup',
+  ])('says why the model failed (%s), in the words the upload page uses', async (code) => {
+    fetchQueue.mockResolvedValue([item('a', 'failed', { error: code })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(within(row).getByText(`processingErrors.${code}`)).toBeTruthy();
+  });
+
+  it('goes back in line on Retry, and the page polls it again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fetchQueue.mockResolvedValue([item('a', 'failed', { error: 'timeout' })]);
+      retryItem.mockResolvedValue(item('a', 'pending'));
+      render(<QueuePage />);
+      const row = (await screen.findByText('a role')).closest('li')!;
+      const reads = fetchQueue.mock.calls.length;
+      await act(async () => {
+        fireEvent.click(within(row).getByRole('button', { name: 'common.retry' }));
+      });
+      expect(retryItem).toHaveBeenCalledWith('a');
+      const waiting = screen.getByText('a role').closest('li')!;
+      expect(within(waiting).getByText('queue.status.pending')).toBeTruthy();
+      expect(within(waiting).queryByText('queue.errors.item.timeout')).toBeNull();
+      expect(within(waiting).queryByRole('button', { name: 'common.retry' })).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2600);
+      });
+      expect(fetchQueue.mock.calls.length).toBeGreaterThan(reads);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says a retry failed, and reads the queue again for what the row is now', async () => {
+    fetchQueue
+      .mockResolvedValueOnce([item('a', 'failed')])
+      .mockResolvedValue([item('a', 'completed')]);
+    retryItem.mockRejectedValue(new Error('Only a failed item can be retried.'));
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    await act(async () => {
+      fireEvent.click(within(row).getByRole('button', { name: 'common.retry' }));
+    });
+    expect(screen.getByText('queue.errors.retryFailed')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        within(screen.getByText('a role').closest('li')!).getByText('queue.status.completed')
+      ).toBeTruthy()
+    );
+  });
+
+  it('offers no Retry on a job that is waiting, running or done', async () => {
+    fetchQueue.mockResolvedValue([
+      item('w', 'pending'),
+      item('r', 'processing'),
+      item('d', 'completed'),
+    ]);
+    render(<QueuePage />);
+    await screen.findByText('w role');
+    expect(screen.queryByRole('button', { name: 'common.retry' })).toBeNull();
+  });
+});
+
+describe('a finished job', () => {
+  const selection = {
+    max_per_entry: 3,
+    max_pages: 1,
+    bullets_before: 14,
+    bullets_after: 9,
+    trimmed_for_fit: 0,
+    scoring: 'llm' as const,
+    page_fit: 'over' as const,
+    final_pages: 2,
+    final_check: 'ok' as const,
+  };
+
+  it('says how many bullets it kept and that it still ran over the page limit', async () => {
+    fetchQueue.mockResolvedValue([item('a', 'completed', { bullet_selection: selection })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(
+      within(row).getByText('tailor.selectionSummary:9,14,3 · tailor.pageFit.over')
+    ).toBeTruthy();
+  });
+
+  it('says nothing about length when the job was queued without a limit', async () => {
+    fetchQueue.mockResolvedValue([item('a', 'completed', { bullet_selection: null })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(within(row).queryByText(/tailor\./)).toBeNull();
   });
 });
 

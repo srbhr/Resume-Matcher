@@ -1412,6 +1412,8 @@ class JobQueueItemResponse(BaseModel):
     job_id: str | None = None
     error: str | None = None
     rate_limit_seconds: float
+    # What the length options did to a finished job; None when it had none.
+    bullet_selection: BulletSelectionSummary | None = None
     created_at: str
     updated_at: str
 

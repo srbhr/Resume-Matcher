@@ -351,3 +351,61 @@ async def test_clear_is_scoped_to_one_master_resume(
     assert [item["item_id"] for item in await isolated_db.get_queue()] == [
         "theirs-done"
     ]
+
+
+async def _queued(client: AsyncClient, database: Database) -> str:
+    resp = await client.post(
+        "/api/v1/jobs/queue",
+        json={"resume_id": await _master(database), "job_description": JOB_DESCRIPTION},
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["item_id"]
+
+
+async def test_retry_puts_a_failed_job_back_in_line_as_it_was_queued(
+    client: AsyncClient, isolated_db: Database, enqueue: MagicMock
+) -> None:
+    async with client:
+        item_id = await _queued(client, isolated_db)
+        await isolated_db.update_queue_item(
+            item_id, {"status": "failed", "error": "model_auth", "job_id": "job-1"}
+        )
+        enqueue.reset_mock()
+
+        resp = await client.post(f"/api/v1/jobs/queue/{item_id}/retry")
+
+    assert resp.status_code == 200, resp.text
+    assert (resp.json()["status"], resp.json()["error"]) == ("pending", None)
+    item = await isolated_db.get_queue_item(item_id)
+    assert item is not None
+    # The job already saved for it is reused, so a retry never tailors twice.
+    assert (item["status"], item["error"], item["job_id"]) == ("pending", None, "job-1")
+    assert item["job_description"] == JOB_DESCRIPTION
+    enqueue.assert_called_once()
+
+
+@pytest.mark.parametrize("status", ["pending", "processing", "completed"])
+async def test_retry_refuses_a_job_that_has_not_failed(
+    client: AsyncClient, isolated_db: Database, enqueue: MagicMock, status: str
+) -> None:
+    async with client:
+        item_id = await _queued(client, isolated_db)
+        await isolated_db.update_queue_item(item_id, {"status": status})
+        enqueue.reset_mock()
+
+        resp = await client.post(f"/api/v1/jobs/queue/{item_id}/retry")
+
+    assert resp.status_code == 409
+    item = await isolated_db.get_queue_item(item_id)
+    assert item is not None and item["status"] == status
+    enqueue.assert_not_called()
+
+
+async def test_retry_of_a_removed_job_is_not_found(
+    client: AsyncClient, isolated_db: Database, enqueue: MagicMock
+) -> None:
+    async with client:
+        resp = await client.post("/api/v1/jobs/queue/gone/retry")
+
+    assert resp.status_code == 404
+    enqueue.assert_not_called()

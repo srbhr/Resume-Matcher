@@ -1677,12 +1677,13 @@
       "item": {
         "not_found": "主简历或职位已被删除。",
         "too_large": "职位描述或简历过长，无法定制。",
-        "timeout": "定制超时。请重新添加该职位以重试。",
-        "failed": "定制失败。请在设置中检查 AI 服务商，然后重新添加该职位。"
+        "timeout": "定制超时。请重试以再次运行。",
+        "failed": "定制失败。请在设置中检查 AI 服务商，然后重试。"
       },
       "loadFailed": "无法加载队列。",
       "deleteFailed": "无法移除该职位，请重试。",
       "deleteInProgress": "该职位正在定制中，请在完成后再移除。",
+      "retryFailed": "无法重试该职位，请重试。",
       "clearFailed": "无法清空队列，请重试。",
       "resumesLoadFailed": "无法加载你的主简历。请刷新页面后重试。"
     }

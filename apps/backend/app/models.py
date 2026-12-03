@@ -226,5 +226,7 @@ class QueueItem(Base):
     # Print settings to measure pages with; max_pages applies only with them.
     page_fit: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     max_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # What those options did to the finished job (a BulletSelectionSummary).
+    bullet_selection: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[str] = mapped_column(String, default=_utcnow_iso)
     updated_at: Mapped[str] = mapped_column(String, default=_utcnow_iso)

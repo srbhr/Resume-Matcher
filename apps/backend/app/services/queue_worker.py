@@ -14,6 +14,7 @@ from app.ai_limits import PromptSizeError
 from app.config import settings
 from app.database import DatabaseBusyError, db, set_reset_guard
 from app.schemas.models import PageFitSettings
+from app.services.processing_errors import classify_parse_failure
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +143,14 @@ def failure_code(error: Exception) -> str:
         return "too_large"
     if isinstance(error, TimeoutError):
         return "timeout"
-    return "failed"
+    # A model failure gets the reason an upload gives: a refused key needs
+    # different advice from a server that isn't running. The text helper wraps
+    # provider errors in a ValueError, so the cause is the one to read.
+    cause = error.__cause__ if isinstance(error, ValueError) else None
+    code = classify_parse_failure(cause or error)
+    if code == "model_timeout":
+        return "timeout"
+    return "failed" if code == "unknown" else code
 
 
 class QueueManager:
@@ -240,7 +248,7 @@ class QueueManager:
         """Tailor one claimed item and record the outcome on its row."""
         item_id = item["item_id"]
         try:
-            tailored_resume = await self._tailor(item)
+            tailored_resume, bullet_selection = await self._tailor(item)
         except asyncio.CancelledError:
             # Shutdown: hand the item back so the next start resumes it.
             await self._requeue(item_id)
@@ -259,6 +267,7 @@ class QueueManager:
                 "tailored_resume_id": tailored_resume["resume_id"],
                 "title": tailored_resume.get("title"),
                 "error": None,
+                "bullet_selection": bullet_selection,
             },
         )
         logger.info(
@@ -289,7 +298,10 @@ class QueueManager:
                     return
                 await asyncio.sleep(_FINAL_WRITE_BACKOFF_SECONDS * attempt)
 
-    async def _tailor(self, item: dict[str, Any]) -> dict[str, Any]:
+    async def _tailor(
+        self, item: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """The tailored resume, and what the length options did to it."""
         from app.services import tailoring
 
         job_id = item.get("job_id")
@@ -302,7 +314,8 @@ class QueueManager:
                 else None
             )
             if saved is not None:
-                return saved
+                # Tailored by an interrupted run, whose summary went with it.
+                return saved, None
         else:
             job = await db.create_job(
                 content=item["job_description"], resume_id=item["resume_id"]
@@ -311,7 +324,7 @@ class QueueManager:
             await db.update_queue_item(item["item_id"], {"job_id": job_id})
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(settings.request_timeout_seconds):
-            tailored_resume, *_ = await tailoring.execute_tailoring_pipeline(
+            tailored_resume, *_, extra = await tailoring.execute_tailoring_pipeline(
                 resume_id=item["resume_id"],
                 job_id=job_id,
                 prompt_id=item.get("prompt_id"),
@@ -323,7 +336,8 @@ class QueueManager:
                 ),
                 max_pages=item.get("max_pages") or 1,
             )
-        return tailored_resume
+        selection = extra.get("bullet_selection")
+        return tailored_resume, selection.model_dump() if selection else None
 
     @staticmethod
     async def _requeue(item_id: str) -> None:

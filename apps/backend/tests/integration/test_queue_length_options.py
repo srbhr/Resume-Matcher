@@ -174,6 +174,39 @@ async def test_a_job_queued_without_options_keeps_every_bullet(
     model_calls.assert_not_called()
 
 
+async def test_a_job_that_cannot_fit_says_so_on_its_queue_row(
+    client: AsyncClient,
+    isolated_db: Database,
+    master: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def two_pages(*_args: Any, **_kwargs: Any) -> int:
+        return 2
+
+    monkeypatch.setattr(tailor_selection, "measure_page_count", two_pages)
+    await _queue_and_run(
+        client,
+        isolated_db,
+        master,
+        page_fit={"template": "swiss-single", "pageSize": "A4"},
+        max_pages=1,
+    )
+
+    [row] = (await client.get("/api/v1/jobs/queue")).json()
+    outcome = row["bullet_selection"]
+    assert (outcome["page_fit"], outcome["max_pages"]) == ("over", 1)
+    assert outcome["bullets_before"] == len(WORK_BULLETS)
+
+
+async def test_a_job_queued_without_options_has_no_outcome_to_show(
+    client: AsyncClient, isolated_db: Database, master: dict[str, Any]
+) -> None:
+    await _queue_and_run(client, isolated_db, master)
+
+    [row] = (await client.get("/api/v1/jobs/queue")).json()
+    assert row["bullet_selection"] is None
+
+
 async def test_the_one_step_endpoint_honours_the_same_options(
     client: AsyncClient, isolated_db: Database, master: dict[str, Any]
 ) -> None:

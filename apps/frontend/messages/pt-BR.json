@@ -1677,12 +1677,13 @@
       "item": {
         "not_found": "O currículo principal ou a vaga foi excluído.",
         "too_large": "A descrição da vaga ou o currículo é longo demais para personalizar.",
-        "timeout": "A personalização excedeu o tempo limite. Adicione a vaga de novo para tentar outra vez.",
-        "failed": "A personalização falhou. Verifique seu provedor de IA nas Configurações e adicione a vaga de novo."
+        "timeout": "A personalização excedeu o tempo limite. Tente novamente para executá-la de novo.",
+        "failed": "A personalização falhou. Verifique seu provedor de IA nas Configurações e tente novamente."
       },
       "loadFailed": "Não foi possível carregar a fila.",
       "deleteFailed": "Não foi possível remover a vaga. Tente novamente.",
       "deleteInProgress": "Esta vaga está sendo personalizada. Remova-a quando terminar.",
+      "retryFailed": "Não foi possível tentar a vaga de novo. Tente novamente.",
       "clearFailed": "Não foi possível limpar a fila. Tente novamente.",
       "resumesLoadFailed": "Não foi possível carregar seus currículos mestres. Atualize a página para tentar novamente."
     }

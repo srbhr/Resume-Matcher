@@ -108,6 +108,7 @@ def _format_queue_item(item: dict) -> JobQueueItemResponse:
         job_id=item.get("job_id"),
         error=item.get("error"),
         rate_limit_seconds=float(item.get("rate_limit_seconds", 5.0)),
+        bullet_selection=item.get("bullet_selection"),
         created_at=item.get("created_at", ""),
         updated_at=item.get("updated_at", ""),
     )
@@ -185,6 +186,21 @@ async def delete_queue_item(item_id: str) -> dict:
             detail="This item is being tailored. Try again when it finishes.",
         )
     return {"deleted": True, "item_id": item_id}
+
+
+@router.post("/queue/{item_id}/retry", response_model=JobQueueItemResponse)
+async def retry_queue_item(item_id: str) -> JobQueueItemResponse:
+    """Put a failed item back in line, with the options it was queued with."""
+    outcome = await db.retry_queue_item(item_id)
+    item = await db.get_queue_item(item_id) if outcome == "requeued" else None
+    if outcome == "missing" or (outcome == "requeued" and item is None):
+        raise HTTPException(status_code=404, detail="Queue item not found")
+    if item is None:
+        raise HTTPException(
+            status_code=409, detail="Only a failed item can be retried."
+        )
+    queue_manager.notify()
+    return _format_queue_item(item)
 
 
 @router.delete("/queue")

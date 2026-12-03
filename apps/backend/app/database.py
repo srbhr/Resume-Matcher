@@ -65,6 +65,7 @@ _JOB_CORE_FIELDS = frozenset({"job_id", "content", "resume_id", "created_at"})
 
 ProcessingFinishOutcome = Literal["committed", "stale", "missing"]
 QueueDeleteOutcome = Literal["deleted", "missing", "in_progress"]
+QueueRetryOutcome = Literal["requeued", "missing", "not_failed"]
 
 # A user keeps at most this many master resumes (career tracks).
 MAX_MASTER_RESUMES = 5
@@ -338,6 +339,7 @@ class Database:
             "max_bullets_per_entry": row.max_bullets_per_entry,
             "page_fit": copy.deepcopy(row.page_fit),
             "max_pages": row.max_pages,
+            "bullet_selection": copy.deepcopy(row.bullet_selection),
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -1729,6 +1731,23 @@ class Database:
             await session.delete(row)
             await session.commit()
             return "deleted"
+
+    async def retry_queue_item(self, item_id: str) -> QueueRetryOutcome:
+        """Put a failed item back in line as it was queued.
+
+        Its ``job_id`` stays, so the worker reuses the job it already saved.
+        """
+        async with self._write_session() as session:
+            row = await session.get(QueueItem, item_id)
+            if row is None:
+                return "missing"
+            if row.status != "failed":
+                return "not_failed"
+            row.status = "pending"
+            row.error = None
+            row.updated_at = _now()
+            await session.commit()
+            return "requeued"
 
     async def claim_next_queue_item(self) -> dict[str, Any] | None:
         """Mark the oldest pending item ``processing`` and return it; None when idle."""
