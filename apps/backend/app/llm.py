@@ -423,6 +423,27 @@ def _speaks_anthropic_api(config: LLMConfig) -> bool:
     )
 
 
+#: OpenRouter sizes a Claude model's thinking budget as a share of the call's
+#: ``max_tokens``, never below this many tokens, and requires ``max_tokens`` to
+#: be above the budget (openrouter.ai/docs, "Reasoning Max Tokens for Anthropic
+#: Models"). A call at or below it cannot think.
+_OPENROUTER_CLAUDE_MIN_THINKING_BUDGET = 1024
+
+
+def _is_claude_on_openrouter(config: LLMConfig) -> bool:
+    """Claude behind OpenRouter: OpenAI's request shape, Anthropic's thinking rules."""
+    return config.provider == "openrouter" and "claude" in _model_basename(config)
+
+
+def _thinking_budget_floor(config: LLMConfig, reasoning_effort: str) -> int:
+    """The ``max_tokens`` a call must exceed for this effort to be accepted, or 0."""
+    if _speaks_anthropic_api(config):
+        return _ANTHROPIC_THINKING_BUDGETS.get(reasoning_effort, 0)
+    if _is_claude_on_openrouter(config):
+        return _OPENROUTER_CLAUDE_MIN_THINKING_BUDGET
+    return 0
+
+
 def _effort_level_supported(config: LLMConfig, level: str) -> bool | None:
     """The model map's answer for an effort level on an OpenAI-model host.
 
@@ -449,7 +470,8 @@ def _reasoning_effort_kwarg(
     1024 tokens, so a call capped at or below that budget (the 64-token health
     probe, short cover-letter calls) is rejected with "`max_tokens` must be
     greater than `thinking.budget_tokens`". Such a call cannot hold the thinking
-    anyway, so it runs without it. Other providers pass the effort through.
+    anyway, so it runs without it. Claude on OpenRouter has the same rule with a
+    1024-token floor. Other providers pass the effort through.
 
     With no effort set, Ollama still gets one: it turns thinking on for every
     model that supports it unless asked not to, and the thinking spends the
@@ -475,12 +497,10 @@ def _reasoning_effort_kwarg(
             config.model,
         )
         return {}
-    if _speaks_anthropic_api(config) and max_tokens <= (
-        _ANTHROPIC_THINKING_BUDGETS.get(reasoning_effort, 0)
-    ):
+    if max_tokens <= _thinking_budget_floor(config, reasoning_effort):
         logging.info(
             "Omitting reasoning_effort=%s: max_tokens=%d is not above the "
-            "Anthropic thinking budget",
+            "Claude thinking budget",
             reasoning_effort,
             max_tokens,
         )
@@ -497,11 +517,15 @@ def _apply_reasoning_effort(
     """Add ``reasoning_effort`` to ``kwargs`` and drop what it conflicts with.
 
     Anthropic rejects extended thinking alongside a temperature other than 1,
-    so a request that carries the effort there goes out without ``temperature``.
+    so a request that carries the effort to Claude goes out without
+    ``temperature``. That includes Claude on OpenRouter, which forwards the
+    sampling parameters it is sent.
     """
     effort_kwarg = _reasoning_effort_kwarg(config, reasoning_effort, max_tokens)
     kwargs.update(effort_kwarg)
-    if effort_kwarg and _speaks_anthropic_api(config):
+    if effort_kwarg and (
+        _speaks_anthropic_api(config) or _is_claude_on_openrouter(config)
+    ):
         kwargs.pop("temperature", None)
 
 

@@ -1512,6 +1512,55 @@ class TestReasoningEffortThinkingBudget:
             "reasoning_effort": "minimal"
         }
 
+    @pytest.mark.parametrize(
+        ("effort", "max_tokens", "sent"),
+        [
+            ("minimal", 64, False),
+            ("high", 1024, False),
+            ("high", 1025, True),
+            ("medium", 4096, True),
+        ],
+    )
+    def test_claude_on_openrouter_sends_effort_only_above_its_smallest_budget(
+        self, effort, max_tokens, sent
+    ):
+        """OpenRouter sizes Claude's thinking budget from max_tokens, never
+        below 1024, and max_tokens must be above the budget."""
+        from app.llm import _reasoning_effort_kwarg
+
+        config = LLMConfig(
+            provider="openrouter", model="anthropic/claude-sonnet-4.5", api_key="k"
+        )
+
+        result = _reasoning_effort_kwarg(config, effort, max_tokens)
+
+        assert result == ({"reasoning_effort": effort} if sent else {})
+
+    def test_claude_on_openrouter_thinks_without_a_temperature(self):
+        from app.llm import _apply_reasoning_effort
+
+        claude = LLMConfig(
+            provider="openrouter", model="anthropic/claude-sonnet-4.5", api_key="k"
+        )
+        thinking: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(claude, thinking, "medium", 4096)
+        assert thinking == {"reasoning_effort": "medium"}
+
+        # Too short to think: the effort is left out and the temperature stays.
+        probe: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(claude, probe, "medium", 64)
+        assert probe == {"temperature": 0.2}
+
+    def test_other_models_on_openrouter_are_sent_as_before(self):
+        from app.llm import _apply_reasoning_effort
+
+        gemini = LLMConfig(
+            provider="openrouter", model="google/gemini-2.5-pro", api_key="k"
+        )
+        kwargs: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(gemini, kwargs, "low", 64)
+        assert kwargs == {"temperature": 0.2, "reasoning_effort": "low"}
+
     @pytest.mark.asyncio
     @patch("app.llm._supports_temperature", return_value=True)
     @patch("app.llm.get_router")
