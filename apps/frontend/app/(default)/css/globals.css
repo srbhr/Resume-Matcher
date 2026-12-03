@@ -67,7 +67,7 @@
   --shadow-sw-nested: 4px 4px 0px 0px rgb(0 0 0 / 0.15);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
-  --font-sans: Helvetica, Arial, sans-serif;
+  --font-sans: Helvetica, Arial, var(--font-noto-sans-arabic), sans-serif;
   --font-mono: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
 
   /* Motion (spec §7): one curve; the 100ms press tier is the default transition. */

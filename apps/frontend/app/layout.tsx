@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import {
   Lato,
+  Noto_Sans_Arabic,
   Noto_Sans_JP,
   Noto_Sans_KR,
   Noto_Sans_SC,
@@ -72,6 +73,15 @@ const notoSansJP = Noto_Sans_JP({
   preload: false,
 });
 
+// Arabic fallback for resume content and the Arabic UI. Latin-only faces above
+// have no Arabic glyphs, so without this the Arabic text falls back to OS fonts,
+// which differ per machine and break preview/PDF parity. Loaded like the CJK faces.
+const notoSansArabic = Noto_Sans_Arabic({
+  variable: '--font-noto-sans-arabic',
+  display: 'swap',
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: 'Resume Matcher',
   description: 'Build your resume with Resume Matcher',
@@ -85,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-US" className="h-full" suppressHydrationWarning>
       <body
-        className={`${spaceGrotesk.variable} ${lato.variable} ${raleway.variable} ${notoSansSC.variable} ${notoSansKR.variable} ${notoSansJP.variable} antialiased bg-canvas text-ink-soft min-h-full`}
+        className={`${spaceGrotesk.variable} ${lato.variable} ${raleway.variable} ${notoSansSC.variable} ${notoSansKR.variable} ${notoSansJP.variable} ${notoSansArabic.variable} antialiased bg-canvas text-ink-soft min-h-full`}
       >
         {children}
       </body>

@@ -163,6 +163,13 @@ const CJK_FONT_STACKS: Record<string, string[]> = {
   zh: ['--font-noto-sans-sc', '--font-noto-sans-jp', '--font-noto-sans-kr'],
   ja: ['--font-noto-sans-jp', '--font-noto-sans-kr', '--font-noto-sans-sc'],
   ko: ['--font-noto-sans-kr', '--font-noto-sans-jp', '--font-noto-sans-sc'],
+  // Arabic script has no CJK coverage; the bundled Arabic face comes first.
+  ar: [
+    '--font-noto-sans-arabic',
+    '--font-noto-sans-sc',
+    '--font-noto-sans-jp',
+    '--font-noto-sans-kr',
+  ],
 };
 
 const DEFAULT_CJK_STACK = CJK_FONT_STACKS.zh;
