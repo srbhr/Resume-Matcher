@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "먼저 채용 공고를 붙여넣으세요",
       "noMaster": "마스터 이력서를 불러오는 중"
-    },
-    "queueIgnoresLength": "대기열에 추가하면 페이지 수와 글머리 기호 수 제한 없이 맞춤화됩니다."
+    }
   },
   "settings": {
     "title": "설정",

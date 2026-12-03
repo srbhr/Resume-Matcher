@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "Cole primeiro a descrição da vaga",
       "noMaster": "Carregando seu currículo mestre"
-    },
-    "queueIgnoresLength": "Adicionar à fila adapta sem o limite de páginas e de marcadores."
+    }
   },
   "settings": {
     "title": "Configurações",

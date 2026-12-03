@@ -288,15 +288,30 @@ export async function improveResume(
   });
 }
 
+/** How long a tailored resume may be: bullets kept per entry, and pages to fit. */
+export interface TailorLengthOptions {
+  maxBulletsPerEntry?: number;
+  pageFit?: PageFitSettings;
+  maxPages?: number;
+}
+
+/** The request fields for length options, the same for a preview and a queued job. */
+function lengthFields(options?: TailorLengthOptions) {
+  return {
+    ...(options?.maxBulletsPerEntry !== undefined
+      ? { max_bullets_per_entry: options.maxBulletsPerEntry }
+      : {}),
+    ...(options?.pageFit !== undefined ? { page_fit: options.pageFit } : {}),
+    ...(options?.maxPages !== undefined ? { max_pages: options.maxPages } : {}),
+  };
+}
+
 /** Previews the resume improvement without saving */
 export async function previewImproveResume(
   resumeId: string,
   jobId: string,
   promptId?: string,
-  options?: {
-    maxBulletsPerEntry?: number;
-    pageFit?: PageFitSettings;
-    maxPages?: number;
+  options?: TailorLengthOptions & {
     /** Id to follow the live stages with subscribeToProgress. */
     progressId?: string;
   }
@@ -306,11 +321,7 @@ export async function previewImproveResume(
     job_id: jobId,
     prompt_id: promptId ?? null,
     ...(options?.progressId ? { progress_id: options.progressId } : {}),
-    ...(options?.maxBulletsPerEntry !== undefined
-      ? { max_bullets_per_entry: options.maxBulletsPerEntry }
-      : {}),
-    ...(options?.pageFit !== undefined ? { page_fit: options.pageFit } : {}),
-    ...(options?.maxPages !== undefined ? { max_pages: options.maxPages } : {}),
+    ...lengthFields(options),
   });
 }
 
@@ -671,7 +682,8 @@ export async function addJobToQueue(
   role?: string,
   company?: string,
   jobReqId?: string,
-  promptId?: string
+  promptId?: string,
+  length?: TailorLengthOptions
 ): Promise<QueueItem> {
   const res = await apiPost('/jobs/queue', {
     resume_id: resumeId,
@@ -681,6 +693,7 @@ export async function addJobToQueue(
     company: company || undefined,
     job_req_id: jobReqId || undefined,
     prompt_id: promptId || undefined,
+    ...lengthFields(length),
   });
   if (!res.ok) throw await apiError(res, `Failed to queue job (status ${res.status}).`);
   return res.json();

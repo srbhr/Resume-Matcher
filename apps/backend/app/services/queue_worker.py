@@ -13,6 +13,7 @@ from app.ai_budget import operation_budget
 from app.ai_limits import PromptSizeError
 from app.config import settings
 from app.database import DatabaseBusyError, db, set_reset_guard
+from app.schemas.models import PageFitSettings
 
 logger = logging.getLogger(__name__)
 
@@ -314,6 +315,13 @@ class QueueManager:
                 resume_id=item["resume_id"],
                 job_id=job_id,
                 prompt_id=item.get("prompt_id"),
+                max_bullets_per_entry=item.get("max_bullets_per_entry"),
+                page_fit=(
+                    PageFitSettings.model_validate(item["page_fit"])
+                    if item.get("page_fit")
+                    else None
+                ),
+                max_pages=item.get("max_pages") or 1,
             )
         return tailored_resume
 

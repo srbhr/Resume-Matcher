@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QueuePage from '@/app/(default)/queue/page';
 import { QueueItemInProgressError, type QueueItem } from '@/lib/api/resume';
+import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
+import { readTailorLength, writeTailorLength } from '@/lib/utils/tailor-length-settings';
 
 const listResumes = vi.fn();
 const fetchQueue = vi.fn();
@@ -36,6 +38,10 @@ vi.mock('@/lib/api/resume', () => ({
   deleteQueueItem: (...args: unknown[]) => removeItem(...args),
   clearQueueItems: (...args: unknown[]) => clearItems(...args),
   parseJobMetadata: (...args: unknown[]) => parseMetadata(...args),
+  toPageFitSettings: (settings: { template: string; pageSize: string }) => ({
+    template: settings.template,
+    pageSize: settings.pageSize,
+  }),
   QueueItemInProgressError: class QueueItemInProgressError extends Error {},
 }));
 
@@ -135,7 +141,8 @@ describe('queue page', () => {
       'Staff Engineer',
       'Acme',
       'REQ-1',
-      'keywords'
+      'keywords',
+      { pageFit: { template: 'swiss-single', pageSize: 'A4' }, maxPages: 2 }
     );
     expect(await screen.findByText('queue.form.added')).toBeTruthy();
     expect(screen.getByText('new role')).toBeTruthy();
@@ -607,6 +614,62 @@ describe('the queue at a glance', () => {
     expect(screen.queryByLabelText('queue.form.cooldownLabel')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'tailor.changeOptions' }));
     expect(screen.getByLabelText('queue.form.cooldownLabel')).toBeInTheDocument();
+  });
+
+  async function addTheJob() {
+    addJob.mockResolvedValue(item('new', 'pending'));
+    fireEvent.change(screen.getByLabelText('queue.form.jobDescriptionLabel'), {
+      target: { value: JOB_DESCRIPTION },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'queue.form.submit' }));
+    });
+    return addJob.mock.calls[0][7];
+  }
+
+  it('queues the job with the page limit and bullets per role chosen under Change', async () => {
+    render(<QueuePage />);
+    const summary = await screen.findByText(/Backend track/);
+    openSettings();
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.pageLimitLabel/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'tailor.length.pageLimitOptions.1' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.bulletsLabel/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'tailor.length.bulletOptions.3' }));
+
+    expect(summary).toHaveTextContent('tailor.length.pageLimitOptions.1');
+    expect(summary).toHaveTextContent('tailor.length.bulletsLabel: tailor.length.bulletOptions.3');
+    expect(await addTheJob()).toEqual({
+      maxBulletsPerEntry: 3,
+      pageFit: { template: 'swiss-single', pageSize: 'A4' },
+      maxPages: 1,
+    });
+    // The Tailor page starts from the same choice.
+    expect(readTailorLength()).toEqual({ maxPages: 1, maxBulletsPerEntry: 3 });
+  });
+
+  it('starts from the Tailor page choice and fits pages the way the master is formatted', async () => {
+    writeTailorLength({ maxPages: 3, maxBulletsPerEntry: null });
+    listResumes.mockResolvedValue([
+      {
+        ...masterRow('m1', 'Backend track', true),
+        template_settings: { ...DEFAULT_TEMPLATE_SETTINGS, pageSize: 'LETTER' },
+      },
+    ]);
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+
+    expect(await addTheJob()).toEqual({
+      pageFit: { template: 'swiss-single', pageSize: 'LETTER' },
+      maxPages: 3,
+    });
+  });
+
+  it('queues the job with no length options when no limit or cap is chosen', async () => {
+    writeTailorLength({ maxPages: null, maxBulletsPerEntry: null });
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+
+    expect(await addTheJob()).toEqual({});
   });
 
   it('teaches the empty queue on the cross field', async () => {

@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "Collez d'abord une fiche de poste",
       "noMaster": "Chargement de votre CV principal"
-    },
-    "queueIgnoresLength": "Ajouter à la file adapte sans la limite de pages ni celle de puces."
+    }
   },
   "settings": {
     "title": "Paramètres",

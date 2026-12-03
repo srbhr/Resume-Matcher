@@ -335,6 +335,9 @@ class Database:
             "error": row.error,
             "rate_limit_seconds": row.rate_limit_seconds,
             "prompt_id": row.prompt_id,
+            "max_bullets_per_entry": row.max_bullets_per_entry,
+            "page_fit": copy.deepcopy(row.page_fit),
+            "max_pages": row.max_pages,
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -1639,6 +1642,9 @@ class Database:
         job_req_id: str = "",
         rate_limit_seconds: float = 5.0,
         prompt_id: str | None = None,
+        max_bullets_per_entry: int | None = None,
+        page_fit: dict[str, Any] | None = None,
+        max_pages: int | None = None,
     ) -> dict[str, Any]:
         """Persist one pending tailoring request."""
         now = _now()
@@ -1652,6 +1658,9 @@ class Database:
             status="pending",
             rate_limit_seconds=rate_limit_seconds,
             prompt_id=prompt_id,
+            max_bullets_per_entry=max_bullets_per_entry,
+            page_fit=copy.deepcopy(page_fit),
+            max_pages=max_pages,
             created_at=now,
             updated_at=now,
         )

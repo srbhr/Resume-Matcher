@@ -157,6 +157,9 @@ async def add_to_queue(request: JobQueueAddRequest) -> JobQueueItemResponse:
         job_req_id=job_req_id,
         rate_limit_seconds=request.rate_limit_seconds,
         prompt_id=request.prompt_id,
+        max_bullets_per_entry=request.max_bullets_per_entry,
+        page_fit=request.page_fit.model_dump() if request.page_fit else None,
+        max_pages=request.max_pages if request.page_fit else None,
     )
 
     queue_manager.notify()

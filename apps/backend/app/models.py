@@ -221,5 +221,10 @@ class QueueItem(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     rate_limit_seconds: Mapped[float] = mapped_column(Float, default=5.0)
     prompt_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The Tailor page's length options; None keeps every bullet, unfitted.
+    max_bullets_per_entry: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Print settings to measure pages with; max_pages applies only with them.
+    page_fit: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    max_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[str] = mapped_column(String, default=_utcnow_iso)
     updated_at: Mapped[str] = mapped_column(String, default=_utcnow_iso)

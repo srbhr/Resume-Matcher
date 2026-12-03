@@ -332,6 +332,12 @@ export default function TailorPage() {
     return { resumeId: masterResumeId, description };
   };
 
+  // Fit pages the way the source resume is formatted.
+  const masterTemplate = (resumeId: string) =>
+    masters.find((m) => m.resume_id === resumeId)?.template_settings ?? DEFAULT_TEMPLATE_SETTINGS;
+  const lengthOptions = (resumeId: string) =>
+    buildPreviewLengthOptions(tailorLength, toPageFitSettings(masterTemplate(resumeId), locale));
+
   const runGenerate = async (resumeId: string, description: string, token: number) => {
     setAtsResult(null);
     setWritingResult(null);
@@ -358,12 +364,9 @@ export default function TailorPage() {
       incrementJobs(); // Update cached counter
 
       // 2. Preview Resume
-      // Fit pages the way the source resume is formatted.
-      const templateSettings =
-        masters.find((m) => m.resume_id === resumeId)?.template_settings ??
-        DEFAULT_TEMPLATE_SETTINGS;
+      const templateSettings = masterTemplate(resumeId);
       const result = await previewImproveResume(resumeId, jobId, selectedPromptId, {
-        ...buildPreviewLengthOptions(tailorLength, toPageFitSettings(templateSettings, locale)),
+        ...lengthOptions(resumeId),
         progressId,
       });
       if (!isCurrent(token)) return;
@@ -593,7 +596,8 @@ export default function TailorPage() {
         details.role || undefined,
         details.company || undefined,
         details.jobReqId || undefined,
-        selectedPromptId
+        selectedPromptId,
+        lengthOptions(job.resumeId)
       );
       incrementJobs();
       setJobDescription('');
@@ -628,10 +632,6 @@ export default function TailorPage() {
       : block === 'noJob'
         ? t('tailor.blocked.noJob')
         : null;
-  // A queued job is tailored without the page limit and bullet cap (the queue
-  // doesn't carry them), so say so rather than drop them silently.
-  const queueIgnoresLength =
-    !agentMode && (tailorLength.maxPages != null || tailorLength.maxBulletsPerEntry != null);
   const hasResults = Boolean(atsResult || writingResult);
   const showOptions = !isGenerating && (!hasResults || optionsOpen);
   const masterName = masters.find((m) => m.resume_id === masterResumeId);
@@ -834,12 +834,8 @@ export default function TailorPage() {
           <Alert tone="error">{error}</Alert>
         </FadePresence>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {blockedReason ? (
+          {blockedReason && (
             <p className="mr-auto font-mono text-xs text-ink-soft">{blockedReason}</p>
-          ) : (
-            queueIgnoresLength && (
-              <p className="mr-auto text-xs text-ink-soft">{t('tailor.queueIgnoresLength')}</p>
-            )
           )}
           {!agentMode && (
             <Button

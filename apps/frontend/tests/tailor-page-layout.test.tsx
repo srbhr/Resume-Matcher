@@ -183,7 +183,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       'Platform Engineer',
       'Acme',
       undefined,
-      'keywords'
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
     );
   });
 
@@ -208,26 +209,31 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       undefined,
-      'keywords'
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
     );
   });
 
-  it('says a queued job is tailored without the page limit while one is chosen', async () => {
+  async function queueJob() {
+    api.addToQueue.mockResolvedValue({});
     await renderPage();
     fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
       target: { value: JOB },
     });
-    // The default is a 2-page limit, which the queue doesn't carry.
-    expect(screen.getByText('tailor.queueIgnoresLength')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    return api.addToQueue.mock.calls[0][7];
+  }
+
+  it('queues the job with the page limit and bullets per role chosen here', async () => {
+    writeTailorLength({ maxPages: 1, maxBulletsPerEntry: 3 });
+    expect(await queueJob()).toEqual({ maxBulletsPerEntry: 3, pageFit: {}, maxPages: 1 });
   });
 
-  it('says nothing about the queue when no page limit or bullet cap is chosen', async () => {
+  it('queues the job with no length options when no limit or cap is chosen', async () => {
     writeTailorLength({ maxPages: null, maxBulletsPerEntry: null });
-    await renderPage();
-    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
-      target: { value: JOB },
-    });
-    expect(screen.queryByText('tailor.queueIgnoresLength')).toBeNull();
+    expect(await queueJob()).toEqual({});
   });
 
   it('leaves out the master row, instead of "Loading" for good, when the list fails', async () => {
@@ -265,7 +271,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       undefined,
-      'keywords'
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
     );
     expect(field).toHaveValue('');
   });

@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "Primero pega una descripción del puesto",
       "noMaster": "Cargando tu currículum maestro"
-    },
-    "queueIgnoresLength": "Añadir a la cola adapta sin el límite de páginas ni el de viñetas."
+    }
   },
   "settings": {
     "title": "Configuración",

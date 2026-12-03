@@ -43,6 +43,7 @@ from app.schemas import (
     ImproveResumeRequest,
     ImproveResumeResponse,
     InterviewPrepData,
+    PageFitSettings,
     RefinementStats,
     ResumeData,
     ResumeDiffSummary,
@@ -804,8 +805,15 @@ async def execute_tailoring_pipeline(
     resume_id: str,
     job_id: str,
     prompt_id: str | None = None,
+    *,
+    max_bullets_per_entry: int | None = None,
+    page_fit: PageFitSettings | None = None,
+    max_pages: int = 1,
 ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]], str, dict[str, Any]]:
     """Core tailoring pipeline for a single resume and job description.
+
+    ``max_bullets_per_entry``, ``page_fit`` and ``max_pages`` condense the source
+    before tailoring, as ``improve_preview_flow`` does for the Tailor page.
 
     Returns:
         (tailored_resume, improved_data, improvements, request_id, extra_meta)
@@ -844,20 +852,46 @@ async def execute_tailoring_pipeline(
     response_warnings: list[str] = []
     allow_appended_rows = False
 
+    source_content = resume["content"]
+    bullet_selection = None
+    if original_resume_data and (
+        max_bullets_per_entry is not None or page_fit is not None
+    ):
+        selection = await run_bullet_selection(
+            source_data=original_resume_data,
+            job_description=job["content"],
+            job_keywords=job_keywords,
+            max_per_entry=max_bullets_per_entry,
+            page_fit=page_fit,
+            max_pages=max_pages,
+            # The tailored copy gets the source's photo, so measure with it.
+            photo_resume_id=resume_id,
+        )
+        # As in the preview: the condensed source replaces the full master for
+        # every later step, so no safety net restores the dropped bullets.
+        original_resume_data = selection.data
+        source_content = json.dumps(original_resume_data, ensure_ascii=False)
+        bullet_selection = selection.summary
+        response_warnings.extend(selection.warnings)
+    # Rewriting must not add bullets to the entries whose bullet set was chosen.
+    fixed_row_sections = SELECTABLE_SECTIONS if bullet_selection is not None else ()
+
     # Diff-based improvement: generate targeted changes, apply with verification
     if original_resume_data:
         diff_result = await generate_resume_diffs(
-            original_resume=resume["content"],
+            original_resume=source_content,
             job_description=job["content"],
             job_keywords=job_keywords,
             language=language,
             prompt_id=effective_prompt_id,
             original_resume_data=original_resume_data,
+            fixed_row_sections=fixed_row_sections,
         )
 
         improved_data, applied_changes, rejected_changes = apply_diffs(
             original=original_resume_data,
             changes=diff_result.changes,
+            fixed_row_sections=fixed_row_sections,
             allow_bullet_reorder=effective_prompt_id == "heavy",
         )
         allow_appended_rows = any(
@@ -872,9 +906,16 @@ async def execute_tailoring_pipeline(
         )
         response_warnings.extend(diff_warnings)
 
-        if rejected_changes:
+        # An append refused on a harness-chosen bullet set is expected; only
+        # other rejections are worth a warning.
+        unexpected_rejections = [
+            change
+            for change in rejected_changes
+            if not is_fixed_row_append(change, fixed_row_sections)
+        ]
+        if unexpected_rejections:
             response_warnings.append(
-                f"{len(rejected_changes)} change(s) rejected during verification"
+                f"{len(unexpected_rejections)} change(s) rejected during verification"
             )
 
         logger.info(
@@ -924,6 +965,7 @@ async def execute_tailoring_pipeline(
                 job_description=job["content"],
                 job_keywords=job_keywords,
                 config=RefinementConfig(),
+                fixed_row_sections=fixed_row_sections,
             )
             improved_data = refinement_result.refined_data
             refinement_stats = refinement_result.to_stats(initial_match)
@@ -950,6 +992,7 @@ async def execute_tailoring_pipeline(
             improved_data,
             allow_review_claims=False,
             allow_appended_rows=allow_appended_rows,
+            fixed_row_sections=fixed_row_sections,
         )
         response_warnings.extend(
             grounding_review_warnings(original_resume_data, improved_data)
@@ -962,11 +1005,38 @@ async def execute_tailoring_pipeline(
                 job_keywords,
             )
 
+    if (
+        bullet_selection is not None
+        and page_fit is not None
+        and bullet_selection.page_fit in ("fits", "trimmed")
+    ):
+        final_pages = await final_page_check(
+            improved_data, page_fit, photo_resume_id=resume_id
+        )
+        bullet_selection.final_check = "skipped" if final_pages is None else "ok"
+        if final_pages is not None:
+            bullet_selection.final_pages = final_pages
+            limit = page_limit(page_fit, max_pages)
+            if limit is not None and final_pages > limit:
+                response_warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
+    if bullet_selection is not None:
+        # A queued job has no review step to show this, so it goes to the log.
+        logger.info(
+            "Bullet selection for job %s: %d of %d bullets, page fit %s, "
+            "final pages %s",
+            job_id,
+            bullet_selection.bullets_after,
+            bullet_selection.bullets_before,
+            bullet_selection.page_fit,
+            bullet_selection.final_pages,
+        )
+
     improved_text = json.dumps(improved_data, indent=2)
 
     diff_summary, detailed_changes, diff_error = calculate_diff_from_resume(
         resume,
         improved_data,
+        original_resume_data,
     )
     if diff_error:
         response_warnings.append(DIFF_UNAVAILABLE_WARNING)

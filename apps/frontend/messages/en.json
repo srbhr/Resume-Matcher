@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "Paste a job description first",
       "noMaster": "Loading your master resume"
-    },
-    "queueIgnoresLength": "Add to queue tailors without the page limit and bullet cap."
+    }
   },
   "settings": {
     "title": "Settings",

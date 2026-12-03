@@ -1008,8 +1008,7 @@
     "blocked": {
       "noJob": "请先粘贴职位描述",
       "noMaster": "正在加载主简历"
-    },
-    "queueIgnoresLength": "加入队列时，会在不限制页数和要点数量的情况下定制。"
+    }
   },
   "settings": {
     "title": "设置",

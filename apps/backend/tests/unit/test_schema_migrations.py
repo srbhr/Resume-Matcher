@@ -283,3 +283,37 @@ def test_stored_timestamps_sort_in_time_order() -> None:
     assert sorted(m.isoformat() for m in moments) == [
         m.isoformat() for m in sorted(moments)
     ]
+
+
+async def test_revision_5_adds_the_queue_length_options_and_keeps_waiting_jobs(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "v4.db"
+    db = Database(db_path=path)
+    await db.create_queue_item("q1", "r1", "A job queued before the upgrade")
+    await db.close()
+    options = ("max_bullets_per_entry", "page_fit", "max_pages")
+    engine = make_sync_engine(path)
+    try:
+        with engine.begin() as conn:
+            for name in options:
+                conn.exec_driver_sql(f"ALTER TABLE queue_items DROP COLUMN {name}")
+            conn.exec_driver_sql("UPDATE schema_version SET version = 4")
+
+        assert migrate(engine) == SCHEMA_VERSION
+        with engine.connect() as conn:
+            columns = {c["name"] for c in inspect(conn).get_columns("queue_items")}
+    finally:
+        engine.dispose()
+    assert set(options) <= columns
+
+    db = Database(db_path=path)
+    item = await db.get_queue_item("q1")
+    assert item is not None
+    assert (item["status"], *(item[name] for name in options)) == (
+        "pending",
+        None,
+        None,
+        None,
+    )
+    await db.close()

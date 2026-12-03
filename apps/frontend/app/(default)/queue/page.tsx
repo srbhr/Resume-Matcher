@@ -13,11 +13,24 @@ import {
   deleteQueueItem,
   clearQueueItems,
   QueueItemInProgressError,
+  toPageFitSettings,
   type QueueItem,
   type QueueItemStatus,
   type ResumeListItem,
 } from '@/lib/api/resume';
 import { fetchPromptConfig, type PromptOption } from '@/lib/api/config';
+import {
+  DEFAULT_TAILOR_LENGTH,
+  TAILOR_BULLET_CAPS,
+  TAILOR_PAGE_LIMITS,
+  buildPreviewLengthOptions,
+  readTailorLength,
+  writeTailorLength,
+  type TailorBulletCap,
+  type TailorLengthSettings,
+  type TailorPageLimit,
+} from '@/lib/utils/tailor-length-settings';
+import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 import { useStatusCache } from '@/lib/context/status-cache';
 import { useTranslations } from '@/lib/i18n';
 import { formatDate, formatTimeAgo } from '@/lib/format-date';
@@ -72,6 +85,17 @@ export default function QueuePage() {
   const [selectedPromptId, setSelectedPromptId] = useState('keywords');
   const [promptLoading, setPromptLoading] = useState(true);
   const hasUserSelectedPrompt = useRef(false);
+
+  // Page limit and bullets per role: the Tailor page's saved choice, shared with it.
+  const [tailorLength, setTailorLength] = useState<TailorLengthSettings>(DEFAULT_TAILOR_LENGTH);
+  useEffect(() => {
+    setTailorLength(readTailorLength());
+  }, []);
+  const updateTailorLength = (patch: Partial<TailorLengthSettings>) => {
+    const next = { ...tailorLength, ...patch };
+    setTailorLength(next);
+    writeTailorLength(next);
+  };
 
   // Queue state
   const [queueItems, setQueueItems] = useState<QueueItem[]>([]);
@@ -229,6 +253,10 @@ export default function QueuePage() {
       // Details detected for an earlier version of the text are left out; the
       // server reads them from this description instead.
       const details = jobDetails.current();
+      // Pages are fitted the way the master is formatted, as on the Tailor page.
+      const templateSettings =
+        masters.find((m) => m.resume_id === selectedResumeId)?.template_settings ??
+        DEFAULT_TEMPLATE_SETTINGS;
       const newItem = await addJobToQueue(
         selectedResumeId,
         trimmed,
@@ -236,7 +264,8 @@ export default function QueuePage() {
         details.role || undefined,
         details.company || undefined,
         details.jobReqId || undefined,
-        selectedPromptId
+        selectedPromptId,
+        buildPreviewLengthOptions(tailorLength, toPageFitSettings(templateSettings, locale))
       );
       queueRequest.current++;
       setQueueItems((prev) => [newItem, ...prev.filter((i) => i.item_id !== newItem.item_id)]);
@@ -330,6 +359,10 @@ export default function QueuePage() {
   const settingsSummary = [
     resumesLoading ? t('common.loading') : master ? masterLabel(master) : t('queue.form.noMaster'),
     t(`tailor.promptOptions.${selectedPromptId}.label`),
+    t(`tailor.length.pageLimitOptions.${tailorLength.maxPages ?? 'none'}`),
+    tailorLength.maxBulletsPerEntry != null
+      ? `${t('tailor.length.bulletsLabel')}: ${t(`tailor.length.bulletOptions.${tailorLength.maxBulletsPerEntry}`)}`
+      : null,
     rateLimitSeconds > 0 ? t('queue.monitor.cooldown', { seconds: rateLimitSeconds }) : null,
   ]
     .filter(Boolean)
@@ -440,6 +473,38 @@ export default function QueuePage() {
                   }}
                   label={t('tailor.promptLabel')}
                   disabled={isAddingToQueue || promptLoading}
+                />
+                <Dropdown
+                  label={t('tailor.length.pageLimitLabel')}
+                  description={t('tailor.length.pageLimitDescription')}
+                  options={TAILOR_PAGE_LIMITS.map((limit) => ({
+                    id: String(limit ?? 'none'),
+                    label: t(`tailor.length.pageLimitOptions.${limit ?? 'none'}`),
+                  }))}
+                  value={String(tailorLength.maxPages ?? 'none')}
+                  onChange={(value) =>
+                    updateTailorLength({
+                      maxPages: (value === 'none' ? null : Number(value)) as TailorPageLimit,
+                    })
+                  }
+                  disabled={isAddingToQueue}
+                />
+                <Dropdown
+                  label={t('tailor.length.bulletsLabel')}
+                  description={t('tailor.length.bulletsDescription')}
+                  options={TAILOR_BULLET_CAPS.map((cap) => ({
+                    id: String(cap ?? 'all'),
+                    label: t(`tailor.length.bulletOptions.${cap ?? 'all'}`),
+                  }))}
+                  value={String(tailorLength.maxBulletsPerEntry ?? 'all')}
+                  onChange={(value) =>
+                    updateTailorLength({
+                      maxBulletsPerEntry: (value === 'all'
+                        ? null
+                        : Number(value)) as TailorBulletCap,
+                    })
+                  }
+                  disabled={isAddingToQueue}
                 />
                 <div className="space-y-1">
                   <Label htmlFor="queue-cooldown">{t('queue.form.cooldownLabel')}</Label>

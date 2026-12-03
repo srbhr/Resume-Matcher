@@ -1390,6 +1390,11 @@ class JobQueueAddRequest(BaseModel):
         default=5.0, ge=0, le=MAX_QUEUE_COOLDOWN_SECONDS, allow_inf_nan=False
     )
     prompt_id: str | None = None
+    # The same length options as ImproveResumeRequest.
+    max_bullets_per_entry: int | None = Field(None, ge=1, le=10)
+    page_fit: PageFitSettings | None = None
+    # Page budget for page_fit; ignored without page_fit.
+    max_pages: int = Field(1, ge=1, le=5)
 
 
 class JobQueueItemResponse(BaseModel):
