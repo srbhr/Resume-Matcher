@@ -754,6 +754,7 @@
       "checkError": "No se pudo puntuar la redacción."
     },
     "resizePanels": "Redimensionar el editor y la vista previa",
+    "dragEntry": "Arrastra para reordenar",
     "entry": {
       "untitled": "Entrada sin título",
       "collapse": "Contraer {item}",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "Se alcanzó el límite de uso del proveedor de IA. Espera un minuto y vuelve a intentarlo.",
     "model_rejected": "El servidor del modelo de IA rechazó la solicitud. Comprueba que el modelo de Configuración sea uno que ese servidor ofrece y vuelve a intentarlo. El registro del propio servidor indica el motivo.",
     "model_setup": "El modelo de IA no está configurado para esto. Revisa el modelo y su clave en Configuración y vuelve a intentarlo."
+  },
+  "richText": {
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "underline": "Subrayado",
+    "link": "Enlace",
+    "linkDialog": {
+      "addTitle": "Añadir enlace",
+      "editTitle": "Editar enlace",
+      "textLabel": "Texto visible",
+      "textPlaceholder": "Texto del enlace",
+      "urlLabel": "URL",
+      "remove": "Quitar enlace",
+      "add": "Añadir enlace",
+      "update": "Actualizar enlace"
+    }
   }
 }

@@ -754,6 +754,7 @@
       "checkError": "Impossible de noter la rédaction."
     },
     "resizePanels": "Redimensionner l’éditeur et l’aperçu",
+    "dragEntry": "Faites glisser pour réordonner",
     "entry": {
       "untitled": "Entrée sans titre",
       "collapse": "Réduire {item}",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "La limite de requêtes du fournisseur d'IA est atteinte. Attendez une minute, puis réessayez.",
     "model_rejected": "Le serveur du modèle d'IA a refusé la requête. Vérifiez que le modèle choisi dans les Paramètres est bien servi par ce serveur, puis réessayez. Le journal du serveur en donne la raison.",
     "model_setup": "Le modèle d'IA n'est pas configuré pour cela. Vérifiez le modèle et sa clé dans les Paramètres, puis réessayez."
+  },
+  "richText": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "link": "Lien",
+    "linkDialog": {
+      "addTitle": "Ajouter un lien",
+      "editTitle": "Modifier le lien",
+      "textLabel": "Texte affiché",
+      "textPlaceholder": "Texte du lien",
+      "urlLabel": "URL",
+      "remove": "Supprimer le lien",
+      "add": "Ajouter le lien",
+      "update": "Mettre à jour le lien"
+    }
   }
 }

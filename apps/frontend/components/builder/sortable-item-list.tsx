@@ -30,7 +30,7 @@ interface SortableItemListProps<T extends ReorderableItem> {
   onReorder: (items: T[]) => void;
   /** Spacing wrapper for the list; matches the per-section rhythm. */
   className?: string;
-  /** Accessible name for each row's drag handle; omitted, DraggableListItem uses "Drag to reorder". */
+  /** Accessible name for each row's drag handle; omitted, DraggableListItem names it "Drag to reorder". */
   handleLabel?: string;
   /**
    * Fade rows in and out as they are added or removed. Only for lists keyed by a

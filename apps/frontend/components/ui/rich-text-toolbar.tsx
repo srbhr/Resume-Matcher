@@ -8,6 +8,7 @@ import { TextUnderline } from '@/components/ui/icons/text-underline';
 import { Link } from '@/components/ui/icons/link';
 import { Button } from './button';
 import { cn } from '@/lib/utils';
+import { useTranslations } from '@/lib/i18n';
 
 interface RichTextToolbarProps {
   editor: Editor;
@@ -21,31 +22,32 @@ interface RichTextToolbarProps {
  * Active states shown with an ink fill (selection = ink; blue is for actions).
  */
 export const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ editor, onLinkClick }) => {
+  const { t } = useTranslations();
   const tools = [
     {
       icon: TextB,
-      label: 'Bold',
+      label: t('richText.bold'),
       action: () => editor.chain().focus().toggleBold().run(),
       isActive: editor.isActive('bold'),
       shortcut: 'Ctrl+B',
     },
     {
       icon: TextItalic,
-      label: 'Italic',
+      label: t('richText.italic'),
       action: () => editor.chain().focus().toggleItalic().run(),
       isActive: editor.isActive('italic'),
       shortcut: 'Ctrl+I',
     },
     {
       icon: TextUnderline,
-      label: 'Underline',
+      label: t('richText.underline'),
       action: () => editor.chain().focus().toggleUnderline().run(),
       isActive: editor.isActive('underline'),
       shortcut: 'Ctrl+U',
     },
     {
       icon: Link,
-      label: 'Link',
+      label: t('richText.link'),
       action: onLinkClick,
       isActive: editor.isActive('link'),
       shortcut: 'Ctrl+K',
@@ -56,7 +58,7 @@ export const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ editor, onLink
     <div className="flex items-center gap-3 border-b border-ink bg-panel p-1">
       {tools.map((tool) => (
         <Button
-          key={tool.label}
+          key={tool.shortcut}
           type="button"
           variant="ghost"
           size="icon-sm"

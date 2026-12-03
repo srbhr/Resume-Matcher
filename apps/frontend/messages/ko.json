@@ -754,6 +754,7 @@
       "checkError": "문장을 채점하지 못했습니다."
     },
     "resizePanels": "편집기와 미리보기 크기 조절",
+    "dragEntry": "드래그하여 순서 변경",
     "entry": {
       "untitled": "제목 없는 항목",
       "collapse": "{item} 접기",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "AI 제공자의 사용량 제한에 도달했습니다. 1분 정도 기다린 뒤 다시 시도하세요.",
     "model_rejected": "AI 모델 서버가 요청을 거부했습니다. 설정의 모델이 그 서버에서 제공되는 모델인지 확인한 뒤 다시 시도하세요. 이유는 서버 로그에 있습니다.",
     "model_setup": "AI 모델이 이 작업에 맞게 설정되지 않았습니다. 설정에서 모델과 키를 확인한 뒤 다시 시도하세요."
+  },
+  "richText": {
+    "bold": "굵게",
+    "italic": "기울임꼴",
+    "underline": "밑줄",
+    "link": "링크",
+    "linkDialog": {
+      "addTitle": "링크 추가",
+      "editTitle": "링크 편집",
+      "textLabel": "표시 텍스트",
+      "textPlaceholder": "링크 텍스트",
+      "urlLabel": "URL",
+      "remove": "링크 제거",
+      "add": "링크 추가",
+      "update": "링크 업데이트"
+    }
   }
 }

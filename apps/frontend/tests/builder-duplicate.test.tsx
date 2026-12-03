@@ -198,7 +198,7 @@ describe('entry header row', () => {
       const row = toggle.parentElement!;
 
       expect(toggle).toHaveTextContent(title);
-      expect(row).toContainElement(screen.getByRole('button', { name: 'Drag to reorder' }));
+      expect(row).toContainElement(screen.getByRole('button', { name: 'builder.dragEntry' }));
       expect(row).toContainElement(duplicateButtons()[0]);
       expect(row).toContainElement(removeButtons()[0]);
       // The fields are below the row, not beside it.

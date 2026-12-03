@@ -754,6 +754,7 @@
       "checkError": "Could not score the writing."
     },
     "resizePanels": "Resize editor and preview",
+    "dragEntry": "Drag to reorder",
     "entry": {
       "untitled": "Untitled entry",
       "collapse": "Collapse {item}",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "The AI provider's rate limit was reached. Wait a minute, then retry.",
     "model_rejected": "The AI model's server refused the request. Check that the model in Settings is one that server serves, then retry. The server's own log has the reason.",
     "model_setup": "The AI model isn't set up for this. Check the model and its key in Settings, then retry."
+  },
+  "richText": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "link": "Link",
+    "linkDialog": {
+      "addTitle": "Add link",
+      "editTitle": "Edit link",
+      "textLabel": "Display text",
+      "textPlaceholder": "Link text",
+      "urlLabel": "URL",
+      "remove": "Remove link",
+      "add": "Add link",
+      "update": "Update link"
+    }
   }
 }

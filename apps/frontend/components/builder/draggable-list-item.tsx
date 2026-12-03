@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'motion/react';
 import { DotsSixVertical } from '@/components/ui/icons/dots-six-vertical';
 import { Hint } from '@/components/ui/hint';
+import { useTranslations } from '@/lib/i18n';
 
 interface DraggableListItemProps {
   id: number;
@@ -31,8 +32,10 @@ interface DraggableListItemProps {
 export const DraggableListItem: React.FC<DraggableListItemProps> = ({
   id,
   children,
-  handleLabel = 'Drag to reorder',
+  handleLabel: handleLabelProp,
 }) => {
+  const { t } = useTranslations();
+  const handleLabel = handleLabelProp ?? t('builder.dragEntry');
   const reducedMotion = useReducedMotion();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,

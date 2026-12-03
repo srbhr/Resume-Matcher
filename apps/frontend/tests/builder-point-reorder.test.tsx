@@ -114,7 +114,7 @@ describe('description point reordering', () => {
     render(<ExperienceForm data={jobs} onChange={vi.fn()} />);
 
     // 2 entries, 5 points across them. The i18n mock returns the key itself.
-    expect(screen.getAllByRole('button', { name: 'Drag to reorder' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'builder.dragEntry' })).toHaveLength(2);
     expect(
       screen.getAllByRole('button', { name: 'builder.genericItemForm.actions.reorderPoint' })
     ).toHaveLength(5);

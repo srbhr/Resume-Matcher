@@ -754,6 +754,7 @@
       "checkError": "文章を採点できませんでした。"
     },
     "resizePanels": "エディターとプレビューのサイズを変更",
+    "dragEntry": "ドラッグして並べ替え",
     "entry": {
       "untitled": "無題の項目",
       "collapse": "{item}を折りたたむ",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "AI プロバイダーのレート制限に達しました。1 分ほど待ってから再試行してください。",
     "model_rejected": "AI モデルのサーバーがリクエストを拒否しました。設定のモデルがそのサーバーで提供されているか確認してから再試行してください。理由はサーバーのログに記録されています。",
     "model_setup": "AI モデルがこの処理用に設定されていません。設定でモデルとキーを確認してから再試行してください。"
+  },
+  "richText": {
+    "bold": "太字",
+    "italic": "斜体",
+    "underline": "下線",
+    "link": "リンク",
+    "linkDialog": {
+      "addTitle": "リンクを追加",
+      "editTitle": "リンクを編集",
+      "textLabel": "表示テキスト",
+      "textPlaceholder": "リンクのテキスト",
+      "urlLabel": "URL",
+      "remove": "リンクを削除",
+      "add": "リンクを追加",
+      "update": "リンクを更新"
+    }
   }
 }

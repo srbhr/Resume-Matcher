@@ -754,6 +754,7 @@
       "checkError": "无法为文字评分。"
     },
     "resizePanels": "调整编辑器与预览的大小",
+    "dragEntry": "拖动以重新排序",
     "entry": {
       "untitled": "未命名条目",
       "collapse": "收起{item}",
@@ -1753,5 +1754,21 @@
     "model_rate_limited": "已达到 AI 提供商的速率限制。请等待一分钟后重试。",
     "model_rejected": "AI 模型的服务器拒绝了该请求。请确认设置中的模型是该服务器提供的模型，然后重试。服务器自己的日志中记录了原因。",
     "model_setup": "AI 模型未为此进行设置。请在设置中检查模型及其密钥，然后重试。"
+  },
+  "richText": {
+    "bold": "加粗",
+    "italic": "斜体",
+    "underline": "下划线",
+    "link": "链接",
+    "linkDialog": {
+      "addTitle": "添加链接",
+      "editTitle": "编辑链接",
+      "textLabel": "显示文本",
+      "textPlaceholder": "链接文本",
+      "urlLabel": "URL",
+      "remove": "移除链接",
+      "add": "添加链接",
+      "update": "更新链接"
+    }
   }
 }
