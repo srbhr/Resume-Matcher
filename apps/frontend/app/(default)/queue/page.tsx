@@ -68,6 +68,12 @@ const STATUS_TONE: Record<QueueItemStatus, StatusTone> = {
 
 const FAILURE_CODES = new Set(['not_found', 'too_large', 'timeout', 'failed']);
 
+/** The sentence for a failed job: the queue's own reasons, then the model's, then "failed". */
+const failureTextKey = (code: string | null) =>
+  code && FAILURE_CODES.has(code)
+    ? `queue.errors.item.${code}`
+    : (processingErrorKey(code) ?? 'queue.errors.item.failed');
+
 const masterLabel = (m: ResumeListItem) => m.title || m.filename || m.resume_id;
 
 export default function QueuePage() {
@@ -706,10 +712,6 @@ function QueueRow({
 }) {
   const [isRetrying, setIsRetrying] = useState(false);
   const title = item.title || item.role || t('queue.monitor.untitled');
-  const failureKey =
-    item.error && FAILURE_CODES.has(item.error)
-      ? `queue.errors.item.${item.error}`
-      : (processingErrorKey(item.error) ?? 'queue.errors.item.failed');
   const outcome =
     item.status === 'completed' && item.bullet_selection
       ? formatSelectionSummary(item.bullet_selection, t)
@@ -741,7 +743,9 @@ function QueueRow({
         {!item.role && !item.title && (
           <p className="truncate text-sm text-ink-soft">{item.job_description_snippet}</p>
         )}
-        {item.status === 'failed' && <p className="text-sm text-destructive">{t(failureKey)}</p>}
+        {item.status === 'failed' && (
+          <p className="text-sm text-destructive">{t(failureTextKey(item.error))}</p>
+        )}
         {outcome && <p className="text-sm text-ink-soft">{outcome}</p>}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-3 sm:row-start-1 sm:justify-end">

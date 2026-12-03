@@ -1006,6 +1006,26 @@ def get_llm_config() -> LLMConfig:
     )
 
 
+def _compatible_server_model_name(config: LLMConfig) -> str | None:
+    """The LiteLLM name for an OpenAI-compatible server's model, else None.
+
+    A compatible server's model is its own id and goes out whole. LM Studio and
+    vLLM serve ids such as "openai/gpt-oss-20b", and gateways serve
+    "anthropic/claude-...": taken as LiteLLM's provider prefix, the first lost
+    its publisher and the second was sent as Anthropic's API to the server.
+    """
+    if config.provider == "openai_compatible":
+        return f"openai/{config.model}"
+    # The OpenAI provider with a Base URL is the same kind of server (#751). A
+    # bare local name has no route in LiteLLM without the prefix; a saved
+    # "openai/" prefix keeps meaning what it did.
+    if config.provider == "openai" and not _is_native_openai(config):
+        if config.model.startswith("openai/"):
+            return config.model
+        return f"openai/{config.model}"
+    return None
+
+
 def get_model_name(config: LLMConfig) -> str:
     """Convert provider/model to LiteLLM format.
 
@@ -1030,19 +1050,9 @@ def get_model_name(config: LLMConfig) -> str:
 
     prefix = provider_prefixes.get(config.provider, "")
 
-    # A compatible server's model is its own id and goes out whole. LM Studio
-    # and vLLM serve ids such as "openai/gpt-oss-20b", and gateways serve
-    # "anthropic/claude-...": taken as LiteLLM's provider prefix, the first lost
-    # its publisher and the second was sent as Anthropic's API to the server.
-    if config.provider == "openai_compatible":
-        return f"openai/{config.model}"
-    # The OpenAI provider with a Base URL is the same kind of server (#751). A
-    # bare local name has no route in LiteLLM without the prefix; a saved
-    # "openai/" prefix keeps meaning what it did.
-    if config.provider == "openai" and not _is_native_openai(config):
-        if config.model.startswith("openai/"):
-            return config.model
-        return f"openai/{config.model}"
+    compatible = _compatible_server_model_name(config)
+    if compatible is not None:
+        return compatible
 
     if config.provider == "azure_foundry" and _is_azure_openai_foundry_endpoint(
         config.api_base, config.model

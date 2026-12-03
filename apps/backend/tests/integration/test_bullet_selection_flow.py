@@ -1216,14 +1216,19 @@ class _Stages(dict[str, str]):
         super().__setitem__(key, value)
 
 
+_STAGES_WATCHED = (
+    "select_bullets",
+    "generate_resume_diffs",
+    "preserve_source_fields",
+    "final_page_check",
+)
+
+
 @pytest.mark.parametrize(
-    ("options", "length_stages"),
+    ("options", "expected"),
     [
-        (
-            {"max_bullets_per_entry": 3, "page_fit": {}},
-            ["select_bullets", "final_page_check"],
-        ),
-        ({}, []),
+        ({"max_bullets_per_entry": 3, "page_fit": {}}, list(_STAGES_WATCHED)),
+        ({}, ["generate_resume_diffs", "preserve_source_fields"]),
     ],
 )
 async def test_the_preview_reports_the_length_steps_only_when_it_runs_them(
@@ -1232,7 +1237,7 @@ async def test_the_preview_reports_the_length_steps_only_when_it_runs_them(
     job: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     options: dict[str, Any],
-    length_stages: list[str],
+    expected: list[str],
 ) -> None:
     from app.routers import resumes as resumes_router
 
@@ -1254,11 +1259,4 @@ async def test_the_preview_reports_the_length_steps_only_when_it_runs_them(
         json={"resume_id": master["resume_id"], "job_id": job["job_id"], **options},
     )
     assert res.status_code == 200, res.text
-    seen = stages.seen
-    assert [s for s in seen if s in ("select_bullets", "final_page_check")] == (
-        length_stages
-    )
-    assert "preserve_source_fields" in seen
-    if length_stages:
-        assert seen.index("select_bullets") < seen.index("generate_resume_diffs")
-        assert seen.index("final_page_check") > seen.index("preserve_source_fields")
+    assert [s for s in stages.seen if s in _STAGES_WATCHED] == expected
