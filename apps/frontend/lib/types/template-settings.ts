@@ -163,16 +163,18 @@ const CJK_FONT_STACKS: Record<string, string[]> = {
   zh: ['--font-noto-sans-sc', '--font-noto-sans-jp', '--font-noto-sans-kr'],
   ja: ['--font-noto-sans-jp', '--font-noto-sans-kr', '--font-noto-sans-sc'],
   ko: ['--font-noto-sans-kr', '--font-noto-sans-jp', '--font-noto-sans-sc'],
-  // Arabic script has no CJK coverage; the bundled Arabic face comes first.
-  ar: [
-    '--font-noto-sans-arabic',
-    '--font-noto-sans-sc',
-    '--font-noto-sans-jp',
-    '--font-noto-sans-kr',
-  ],
 };
 
 const DEFAULT_CJK_STACK = CJK_FONT_STACKS.zh;
+
+// Arabic is served by the bundled Noto Sans Arabic face (subset-scoped, so it only
+// supplies Arabic code points). It sits right after the primary family, ahead of
+// the system generic families, so Windows/macOS system Arabic faces never win.
+const isArabicLocale = (locale?: string): boolean =>
+  (locale ?? '').toLowerCase().split('-')[0] === 'ar';
+
+const arabicVar = (locale?: string): string =>
+  isArabicLocale(locale) ? 'var(--font-noto-sans-arabic), ' : '';
 
 const cjkVars = (locale?: string): string => {
   const key = (locale ?? '').toLowerCase().split('-')[0];
@@ -186,9 +188,9 @@ const cjkVars = (locale?: string): string => {
 // resume-component.tsx), so the preview and the PDF renderer use the same font file
 // whatever fonts their machines have.
 export const buildHeaderFontMap = (locale?: string): Record<HeaderFontFamily, string> => ({
-  serif: `"Noto Serif", ui-serif, Georgia, Cambria, "Times New Roman", ${cjkVars(locale)}, Times, serif`,
-  'sans-serif': `"Noto Sans", ui-sans-serif, system-ui, ${cjkVars(locale)}, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"`,
-  mono: `"Noto Sans Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, ${cjkVars(locale)}, monospace`,
+  serif: `"Noto Serif", ${arabicVar(locale)}ui-serif, Georgia, Cambria, "Times New Roman", ${cjkVars(locale)}, Times, serif`,
+  'sans-serif': `"Noto Sans", ${arabicVar(locale)}ui-sans-serif, system-ui, ${cjkVars(locale)}, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"`,
+  mono: `"Noto Sans Mono", ${arabicVar(locale)}ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, ${cjkVars(locale)}, monospace`,
 });
 
 export const buildBodyFontMap = (locale?: string): Record<BodyFontFamily, string> =>

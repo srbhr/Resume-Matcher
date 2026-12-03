@@ -77,6 +77,7 @@ const notoSansJP = Noto_Sans_JP({
 // have no Arabic glyphs, so without this the Arabic text falls back to OS fonts,
 // which differ per machine and break preview/PDF parity. Loaded like the CJK faces.
 const notoSansArabic = Noto_Sans_Arabic({
+  subsets: ['arabic'],
   variable: '--font-noto-sans-arabic',
   display: 'swap',
   preload: false,
