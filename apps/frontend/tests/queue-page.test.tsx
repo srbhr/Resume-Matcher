@@ -273,7 +273,7 @@ const openSettings = () => {
 
 const chooseMaster = (title: string) => {
   openSettings();
-  fireEvent.click(screen.getByRole('button', { name: /tailor\.selectResume/ }));
+  fireEvent.click(screen.getByRole('combobox', { name: /tailor\.selectResume/ }));
   fireEvent.click(screen.getByRole('option', { name: new RegExp(title) }));
 };
 

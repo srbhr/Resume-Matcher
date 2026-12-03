@@ -15,7 +15,7 @@ describe('BulkActionBar', () => {
   it('shows "Move to" as a placeholder that is never a selected option', () => {
     const { onMove } = renderBar();
 
-    fireEvent.click(screen.getByRole('button', { name: 'tracker.bulk.moveTo' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'tracker.bulk.moveTo' }));
     const options = screen.getAllByRole('option');
     expect(options.filter((o) => o.getAttribute('aria-selected') === 'true')).toHaveLength(0);
     // Only real stages are offered: no blank "Move to" row to pick.

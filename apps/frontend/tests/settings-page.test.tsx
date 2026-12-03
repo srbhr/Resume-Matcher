@@ -232,7 +232,7 @@ describe('settings page (Swiss sweep)', () => {
     // The model is a picker of Claude Code aliases, not a free-text field.
     expect(document.getElementById('model')).toBeNull();
     expect(
-      screen.getByRole('button', { name: /settings\.llmConfiguration\.modelLabel/ })
+      screen.getByRole('combobox', { name: /settings\.llmConfiguration\.modelLabel/ })
     ).toHaveTextContent('settings.llmConfiguration.claudeCliDefaultModel');
     expect(screen.queryByText('settings.llmConfiguration.reasoningEffortLabel')).toBeNull();
     expect(
@@ -420,7 +420,9 @@ describe('settings page (Swiss sweep)', () => {
     const providers = screen.getByRole('radiogroup', { name: 'settings.providerLabel' });
     chooseSubscription(providers, CLAUDE_CLI_LABEL);
 
-    fireEvent.click(screen.getByRole('button', { name: /settings\.llmConfiguration\.modelLabel/ }));
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /settings\.llmConfiguration\.modelLabel/ })
+    );
     fireEvent.click(screen.getByRole('option', { name: 'Sonnet' }));
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
 
@@ -439,7 +441,7 @@ describe('settings page (Swiss sweep)', () => {
       reasoning_effort: null,
     });
     const { unmount } = render(<SettingsPage />);
-    const picker = await screen.findByRole('button', {
+    const picker = await screen.findByRole('combobox', {
       name: /settings\.llmConfiguration\.modelLabel/,
     });
     await waitFor(() => expect(picker).toHaveTextContent('claude-sonnet-5-5'));
@@ -453,7 +455,7 @@ describe('settings page (Swiss sweep)', () => {
       reasoning_effort: null,
     });
     render(<SettingsPage />);
-    const fallback = await screen.findByRole('button', {
+    const fallback = await screen.findByRole('combobox', {
       name: /settings\.llmConfiguration\.modelLabel/,
     });
     await waitFor(() =>
@@ -469,7 +471,7 @@ describe('settings page (Swiss sweep)', () => {
       reasoning_effort: null,
     });
     render(<SettingsPage />);
-    const picker = await screen.findByRole('button', {
+    const picker = await screen.findByRole('combobox', {
       name: /settings\.llmConfiguration\.modelLabel/,
     });
     await waitFor(() => expect(picker).toHaveTextContent('claude-sonnet-5-5'));
@@ -496,7 +498,7 @@ describe('settings page (Swiss sweep)', () => {
     });
     render(<SettingsPage />);
 
-    const picker = await screen.findByRole('button', {
+    const picker = await screen.findByRole('combobox', {
       name: /settings\.llmConfiguration\.modelLabel/,
     });
     await waitFor(() => expect(picker).toHaveTextContent('Opus'));

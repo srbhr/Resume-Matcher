@@ -77,6 +77,14 @@ vi.mock('@/components/ui/confirm-dialog', async (importOriginal) => {
   return { ...actual, ConfirmDialog: AlertConfirm };
 });
 
+// Dropdown paints a native select and becomes ui-sdk's Select after paint. Pages' specs
+// get the Select from the first render; tests/dropdown-loading.test.tsx covers the swap.
+vi.mock('@/components/ui/dropdown', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/dropdown')>();
+  const { SwissSelect } = await import('@/components/ui/select');
+  return { ...actual, Dropdown: SwissSelect };
+});
+
 // jsdom hides every [popover] element but has no showPopover()/hidePopover().
 // ui-sdk opens its dialogs, menus and popovers in the top layer through the
 // popover API; here showing one only lifts the hide, so Testing Library sees it.

@@ -1,9 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useIsPresent } from 'motion/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Dropdown } from '@/components/ui/dropdown';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+
+// vitest.setup.ts gives Dropdown its loaded form (ui-sdk's Select);
+// tests/dropdown-loading.test.tsx covers the native select it paints first.
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
 
@@ -13,117 +15,122 @@ const OPTIONS = [
   { id: 'c', label: 'Gamma' },
 ];
 
-function Harness({ initial = 'a', placeholder }: { initial?: string; placeholder?: string }) {
+function Harness({
+  initial = 'a',
+  placeholder,
+  onChange,
+}: {
+  initial?: string;
+  placeholder?: string;
+  onChange?: (value: string) => void;
+}) {
   const [value, setValue] = useState(initial);
   return (
     <Dropdown
       label="Stage"
       options={OPTIONS}
       value={value}
-      onChange={setValue}
+      onChange={(next) => {
+        setValue(next);
+        onChange?.(next);
+      }}
       placeholder={placeholder}
     />
   );
 }
 
-describe('Dropdown', () => {
-  it('announces the label and the current value on the trigger', () => {
-    render(<Harness />);
-    expect(screen.getByRole('button', { name: 'Stage Alpha' })).toHaveAttribute(
-      'aria-haspopup',
-      'listbox'
-    );
-  });
+const trigger = () => screen.getByRole('combobox', { name: 'Stage' });
+const open = () => {
+  trigger().focus();
+  fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+  return screen.getByRole('listbox');
+};
 
-  it('styles its label like the Label primitive (steel mono, medium weight)', () => {
-    render(<Harness />);
-    const label = screen.getByText('Stage');
-    expect(label).toHaveClass(
-      'block',
-      'font-mono',
-      'text-xs',
-      'font-medium',
-      'uppercase',
-      'tracking-wider',
-      'text-steel'
-    );
-    expect(label).not.toHaveClass('font-bold');
-    expect(label).not.toHaveClass('text-ink-soft');
+describe('Dropdown', () => {
+  it('is a combobox named by its label that shows the chosen option, closed', () => {
+    render(<Harness initial="b" />);
+    expect(trigger()).toHaveTextContent('Beta');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('shows the placeholder and selects nothing when the value matches no option', () => {
     render(<Harness initial="" placeholder="Move to…" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stage Move to…' }));
+    expect(trigger()).toHaveTextContent('Move to…');
+    open();
     const selected = screen
       .getAllByRole('option')
-      .filter((o) => o.getAttribute('aria-selected') === 'true');
+      .filter((option) => option.getAttribute('aria-selected') === 'true');
     expect(selected).toHaveLength(0);
   });
 
-  it('opens with ArrowDown, moves with arrows, and returns focus after a choice', () => {
-    render(<Harness />);
-    const trigger = screen.getByRole('button', { name: 'Stage Alpha' });
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-    expect(screen.getAllByRole('option')[0]).toHaveFocus();
-    fireEvent.keyDown(screen.getAllByRole('option')[0], { key: 'ArrowDown' });
-    expect(screen.getAllByRole('option')[1]).toHaveFocus();
-    fireEvent.click(screen.getAllByRole('option')[1]);
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Stage Beta' })).toHaveFocus();
-  });
-
-  it('closes on Escape and returns focus to the trigger', () => {
-    render(<Harness />);
-    const trigger = screen.getByRole('button', { name: 'Stage Alpha' });
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-    fireEvent.keyDown(screen.getAllByRole('option')[0], { key: 'Escape' });
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it('gives a focused option a ring so it differs from the selected fill', () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
-    for (const option of screen.getAllByRole('option')) {
-      expect(option).toHaveClass(
-        'focus-visible:ring-2',
-        'focus-visible:ring-inset',
-        'focus-visible:ring-primary'
-      );
-      expect(option).not.toHaveClass('focus-visible:bg-panel');
-    }
-  });
-
-  it('marks the selected option without the success colour or a glyph', () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
+  it('opens on the chosen option, moves with the arrows, and chooses with Enter', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
     const alpha = screen.getByRole('option', { name: 'Alpha' });
+    await waitFor(() => expect(alpha).toHaveFocus());
     expect(alpha).toHaveAttribute('aria-selected', 'true');
-    expect(alpha).toHaveClass('bg-panel');
-    expect(alpha.textContent).not.toContain('✓');
+
+    fireEvent.keyDown(alpha, { key: 'ArrowDown' });
+    const beta = screen.getByRole('option', { name: 'Beta' });
+    await waitFor(() => expect(beta).toHaveFocus());
+    fireEvent.keyDown(beta, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('b');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(trigger()).toHaveTextContent('Beta');
+    expect(trigger()).toHaveFocus();
   });
 
-  it('keeps Escape inside the listbox when the dropdown sits in a dialog', () => {
+  it('chooses an option clicked', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
+    fireEvent.click(screen.getByRole('option', { name: 'Gamma' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('c');
+    await waitFor(() => expect(trigger()).toHaveTextContent('Gamma'));
+  });
+
+  it('closes on Escape without choosing, and returns focus to the trigger', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
+    const alpha = screen.getByRole('option', { name: 'Alpha' });
+    await waitFor(() => expect(alpha).toHaveFocus());
+    fireEvent.keyDown(alpha, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(trigger()).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('chooses by typing on the closed trigger, like a native select', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    trigger().focus();
+    fireEvent.keyDown(trigger(), { key: 'g' });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('c');
+  });
+
+  it('closes only the list on Escape inside a dialog', async () => {
     const onOpenChange = vi.fn();
     render(
       <Dialog open onOpenChange={onOpenChange}>
         <DialogContent>
+          <DialogTitle>Add application</DialogTitle>
           <Harness />
         </DialogContent>
       </Dialog>
     );
-    const trigger = screen.getByRole('button', { name: 'Stage Alpha' });
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-    fireEvent.keyDown(screen.getAllByRole('option')[0], { key: 'Escape' });
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    open();
+    const alpha = screen.getByRole('option', { name: 'Alpha' });
+    await waitFor(() => expect(alpha).toHaveFocus());
+    fireEvent.keyDown(alpha, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Add application' })).toBeInTheDocument();
   });
 
-  it('renders option descriptions in ink-soft so they stay AA on the panel fill', () => {
+  it('lists option descriptions, keeping them out of the chosen label', () => {
     render(
       <Dropdown
         label="Stage"
@@ -132,85 +139,41 @@ describe('Dropdown', () => {
         onChange={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /Stage/ }));
-    const description = screen.getByText('First stage');
-    expect(description).toHaveClass('text-ink-soft');
-    expect(description).not.toHaveClass('text-steel');
+    expect(trigger()).toHaveTextContent(/^Alpha$/);
+    open();
+    expect(within(screen.getByRole('option')).getByText('First stage')).toBeInTheDocument();
   });
 
-  describe('while AnimatePresence keeps the menu mounted to exit', () => {
-    afterEach(() => {
-      vi.mocked(useIsPresent).mockReturnValue(true);
-    });
-
-    it('makes the listbox inert and click-through so an option cannot be chosen twice', () => {
-      vi.mocked(useIsPresent).mockReturnValue(false);
-      render(<Harness />);
-      fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
-      const listbox = screen.getByRole('listbox');
-      expect(listbox).toHaveAttribute('inert');
-      expect(listbox).toHaveClass('pointer-events-none');
-    });
-
-    it('stays interactive while present', () => {
-      render(<Harness />);
-      fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
-      const listbox = screen.getByRole('listbox');
-      expect(listbox).not.toHaveAttribute('inert');
-      expect(listbox).not.toHaveClass('pointer-events-none');
-    });
+  it('is described by its description', () => {
+    render(
+      <Dropdown
+        label="Stage"
+        description="Where the application stands."
+        options={OPTIONS}
+        value="a"
+        onChange={vi.fn()}
+      />
+    );
+    expect(trigger()).toHaveAccessibleDescription('Where the application stands.');
   });
 
-  describe('placement', () => {
-    const rect = (top: number, bottom: number) =>
-      ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top }) as DOMRect;
+  it('keeps a hidden label as the name', () => {
+    render(<Dropdown label="Stage" hideLabel options={OPTIONS} value="a" onChange={vi.fn()} />);
+    expect(screen.getByText('Stage')).toHaveClass('sr-only');
+    expect(trigger()).toBeInTheDocument();
+  });
 
-    function openInScroller(triggerRect: DOMRect, scrollerRect: DOMRect) {
-      render(
-        <div data-testid="scroller" style={{ overflowY: 'auto' }}>
-          <Harness />
-        </div>
-      );
-      const trigger = screen.getByRole('button', { name: 'Stage Alpha' });
-      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(triggerRect);
-      vi.spyOn(screen.getByTestId('scroller'), 'getBoundingClientRect').mockReturnValue(
-        scrollerRect
-      );
-      fireEvent.click(trigger);
-      return screen.getByRole('listbox');
-    }
+  it('without a label, is named by its placeholder', () => {
+    render(<Dropdown options={OPTIONS} value="" placeholder="Move to" onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Move to' })).toBeInTheDocument();
+  });
 
-    it('opens downward by default (no layout, zero rects)', () => {
-      render(<Harness />);
-      fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
-      const listbox = screen.getByRole('listbox');
-      expect(listbox).toHaveClass('top-full', 'mt-1');
-      expect(listbox).not.toHaveClass('bottom-full');
-    });
-
-    it('flips up when the trigger sits near the bottom of its scroll container', () => {
-      const listbox = openInScroller(rect(380, 420), rect(0, 450));
-      expect(listbox).toHaveClass('bottom-full', 'mb-1');
-      expect(listbox).not.toHaveClass('top-full');
-    });
-
-    it('stays down when the scroll container leaves room for the menu', () => {
-      const listbox = openInScroller(rect(40, 80), rect(0, 600));
-      expect(listbox).toHaveClass('top-full');
-      expect(listbox).not.toHaveClass('bottom-full');
-    });
-
-    it('stays down when there is even less room above than below', () => {
-      const listbox = openInScroller(rect(20, 60), rect(0, 200));
-      expect(listbox).toHaveClass('top-full');
-    });
-
-    it('scales from the top edge when opening down and from the bottom edge when flipped up', () => {
-      const down = openInScroller(rect(40, 80), rect(0, 600));
-      expect(down.style.transformOrigin).toBe('top');
-      cleanup();
-      const up = openInScroller(rect(380, 420), rect(0, 450));
-      expect(up.style.transformOrigin).toBe('bottom');
-    });
+  it('cannot be opened or changed while disabled', () => {
+    const onChange = vi.fn();
+    render(<Dropdown label="Stage" options={OPTIONS} value="a" onChange={onChange} disabled />);
+    expect(trigger()).toBeDisabled();
+    fireEvent.click(trigger());
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

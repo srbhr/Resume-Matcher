@@ -291,13 +291,13 @@ describe('tailor page: a portrait card on the cross field', () => {
     await renderPage();
     const line = screen.getByText('tailor.tailoringLabel').parentElement as HTMLElement;
     expect(within(line).getByText('DevRel')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PICKER_NAME })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: PICKER_NAME })).toBeNull();
   });
 
   it('uses the picker instead of a name line when there are several masters', async () => {
     api.list.mockResolvedValue([master('m1', false, 'DevRel'), master('m2', true, 'SWE')]);
     await renderPage();
-    expect(screen.getByRole('button', { name: PICKER_NAME })).toHaveTextContent('SWE');
+    expect(screen.getByRole('combobox', { name: PICKER_NAME })).toHaveTextContent('SWE');
     expect(screen.queryByText('tailor.tailoringLabel')).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CardDetailModal } from '@/components/tracker/card-detail-modal';
 import { ManualAddApplicationDialog } from '@/components/tracker/manual-add-application-dialog';
@@ -51,16 +51,22 @@ const detail: ApplicationDetail = {
   resume: null,
 };
 
+/** The resume select shows the first master once the list has loaded. */
+const resumesLoaded = () =>
+  waitFor(() =>
+    expect(screen.getByRole('combobox', { name: 'tracker.manualAdd.resume' })).toHaveTextContent(
+      'Main CV'
+    )
+  );
+
 describe('ManualAddApplicationDialog', () => {
-  it('names each select by its own label plus the current value', async () => {
+  it('names each select by its own label and shows its value', async () => {
     render(<ManualAddApplicationDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />);
 
-    expect(
-      await screen.findByRole('button', { name: 'tracker.manualAdd.resume Main CV' })
-    ).toHaveAttribute('aria-haspopup', 'listbox');
-    expect(
-      screen.getByRole('button', { name: 'tracker.manualAdd.status tracker.columns.applied' })
-    ).toHaveAttribute('aria-haspopup', 'listbox');
+    await resumesLoaded();
+    expect(screen.getByRole('combobox', { name: 'tracker.manualAdd.status' })).toHaveTextContent(
+      'tracker.columns.applied'
+    );
   });
 
   it('opens on the stage of the column whose Add was pressed', async () => {
@@ -74,17 +80,15 @@ describe('ManualAddApplicationDialog', () => {
     );
 
     expect(
-      await screen.findByRole('button', {
-        name: 'tracker.manualAdd.status tracker.columns.interview',
-      })
-    ).toBeInTheDocument();
+      await screen.findByRole('combobox', { name: 'tracker.manualAdd.status' })
+    ).toHaveTextContent('tracker.columns.interview');
   });
 });
 
 describe('ManualAddApplicationDialog feedback', () => {
   it('ties the validation error to the job description field', async () => {
     render(<ManualAddApplicationDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />);
-    await screen.findByRole('button', { name: 'tracker.manualAdd.resume Main CV' });
+    await resumesLoaded();
     const field = screen.getByRole('textbox', { name: 'tracker.manualAdd.jobDescription' });
     expect(field).not.toHaveAttribute('aria-invalid', 'true');
 
@@ -98,7 +102,7 @@ describe('ManualAddApplicationDialog feedback', () => {
   it('does not tie an unrelated failure to the job description field', async () => {
     vi.mocked(createApplication).mockRejectedValue(new Error('offline'));
     render(<ManualAddApplicationDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />);
-    await screen.findByRole('button', { name: 'tracker.manualAdd.resume Main CV' });
+    await resumesLoaded();
     const field = screen.getByRole('textbox', { name: 'tracker.manualAdd.jobDescription' });
     fireEvent.change(field, { target: { value: 'Build things.' } });
 
@@ -112,7 +116,7 @@ describe('ManualAddApplicationDialog feedback', () => {
   it('keeps the submit button named while it is saving', async () => {
     vi.mocked(createApplication).mockReturnValue(new Promise(() => {}));
     render(<ManualAddApplicationDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />);
-    await screen.findByRole('button', { name: 'tracker.manualAdd.resume Main CV' });
+    await resumesLoaded();
     fireEvent.change(screen.getByRole('textbox', { name: 'tracker.manualAdd.jobDescription' }), {
       target: { value: 'Build things.' },
     });
