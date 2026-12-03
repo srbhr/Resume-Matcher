@@ -1,0 +1,1640 @@
+{
+  "common": {
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "saved": "تم الحفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "download": "تنزيل",
+    "loading": "جارٍ التحميل...",
+    "uploading": "جارٍ الرفع...",
+    "checking": "جارٍ التحقق...",
+    "processing": "جارٍ المعالجة...",
+    "generating": "جارٍ الإنشاء...",
+    "error": "خطأ",
+    "success": "نجاح",
+    "confirm": "تأكيد",
+    "back": "رجوع",
+    "retry": "إعادة المحاولة",
+    "next": "التالي",
+    "continue": "متابعة",
+    "finish": "إنهاء",
+    "optional": "اختياري",
+    "close": "إغلاق",
+    "notifications": "الإشعارات",
+    "dismissNotification": "إخفاء الإشعار",
+    "ok": "حسنًا",
+    "search": "بحث",
+    "filter": "تصفية",
+    "reset": "إعادة ضبط",
+    "apply": "تطبيق",
+    "selectOption": "اختر خيارًا...",
+    "unknown": "غير معروف",
+    "keysCleared": "تم مسح مفاتيح API بنجاح",
+    "databaseReset": "تمت إعادة ضبط قاعدة البيانات بنجاح",
+    "popupBlocked": "تم حظر النافذة المنبثقة. يُرجى السماح بالنوافذ المنبثقة أو فتح هذا الرابط يدويًا: {url}",
+    "resumeDeleted": "تم حذف هذه السيرة الذاتية. ارفع سيرة أخرى أو اختر سيرة مختلفة."
+  },
+  "home": {
+    "brandLine1": "Resume",
+    "brandLine2": "Matcher",
+    "docs": "الوثائق",
+    "launchApp": "تشغيل التطبيق"
+  },
+  "community": {
+    "follow": "تابع @srbhr",
+    "star": "أضف نجمة",
+    "starOnGithub": "أضف نجمة على GitHub",
+    "sponsor": "رعاية",
+    "discord": "Discord",
+    "joinDiscord": "انضم إلى Discord",
+    "contributors": "المساهمون",
+    "settingsPrompt": "هل تستمتع بـ Resume Matcher؟",
+    "sponsorProject": "كن من الرعاة لهذا المشروع",
+    "joinTheDiscord": "انضم إلى خادم Discord",
+    "aboutTitle": "حول"
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "builder": "منشئ السيرة الذاتية",
+    "tailor": "تخصيص السيرة الذاتية",
+    "settings": "الإعدادات",
+    "backToDashboard": "العودة إلى لوحة التحكم",
+    "goToSettings": "الانتقال إلى الإعدادات",
+    "applicationTracker": "متتبع الطلبات",
+    "queue": "قائمة التخصيص"
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "subtitle": "أدِر سيرك الذاتية وطلبات التوظيف",
+    "myResumes": "سيرك الذاتية",
+    "noResumes": "لا توجد سير ذاتية بعد",
+    "noResumesDescription": "ارفع سيرتك الذاتية الأولى للبدء",
+    "uploadResume": "رفع سيرة ذاتية",
+    "createNew": "إنشاء جديد",
+    "lastModified": "آخر تعديل",
+    "actions": "الإجراءات",
+    "preview": "معاينة",
+    "viewResume": "عرض السيرة الذاتية",
+    "editResume": "تعديل السيرة الذاتية",
+    "deleteResume": "حذف السيرة الذاتية",
+    "downloadPdf": "تنزيل PDF",
+    "tailorResume": "تخصيص للوظيفة",
+    "selectModule": "اختيار الوحدة",
+    "modulesHeading": "وحدات السيرة الذاتية",
+    "masterResume": "السيرة الأساسية",
+    "tailoredResume": "السيرة المخصّصة",
+    "initializeMasterResume": "تهيئة السيرة الأساسية",
+    "initializeSequence": "بدء التهيئة",
+    "refreshStatus": "تحديث الحالة",
+    "retryProcessing": "إعادة المعالجة",
+    "retryingProcessing": "جارٍ إعادة المحاولة...",
+    "deleteAndReupload": "حذف وإعادة الرفع",
+    "processingFailedHint": "تعذّرت قراءة هذا الملف. أعد المحاولة أو ارفع ملفًا مختلفًا.",
+    "retrySuccess": "نجحت المعالجة!",
+    "retryFailed": "فشلت إعادة المحاولة. جرّب رفع ملف مختلف.",
+    "createResume": "إنشاء سيرة ذاتية",
+    "edited": "عُدّلت في {date}",
+    "statusLine": "الحالة: {status}",
+    "status": {
+      "checking": "جارٍ التحقق...",
+      "processing": "جارٍ المعالجة...",
+      "ready": "جاهزة",
+      "failed": "فشلت المعالجة",
+      "pending": "قيد الانتظار"
+    },
+    "llmNotConfiguredTitle": "[ لم يتم إعداد نموذج اللغة ]",
+    "llmNotConfiguredMessage": "> مفاتيح API غير موجودة. يتعطّل تخصيص السيرة الذاتية حتى يتم إعدادها في الإعدادات.",
+    "setupRequiredTitle": "[ الإعداد مطلوب ]",
+    "setupRequiredMessage": "> اضبط مفتاح API في الإعدادات لتفعيل تخصيص السيرة الذاتية.",
+    "uploadDialog": {
+      "success": "تم رفع السيرة الذاتية بنجاح.",
+      "successMaster": "تم رفع السيرة الذاتية وتعيينها كسيرة أساسية.",
+      "successMasterTrack": "تم رفع السيرة الذاتية كمسار أساسي جديد.",
+      "successMissingId": "نجح الرفع، لكن لم يُرجَع معرّف للسيرة الذاتية.",
+      "parsingFailed": "تم رفع السيرة الذاتية لكن فشل التحليل بالذكاء الاصطناعي. ما زال بإمكانك تخصيصها يدويًا.",
+      "failed": "فشل الرفع.",
+      "dropzoneTitle": "انقر أو اسحب الملف",
+      "dropzoneSubtitle": "PDF أو DOCX (بحد أقصى 4 ميغابايت)",
+      "tryDifferentFile": "جرّب ملفًا آخر",
+      "parsingFailedKeepOpen": "فشل التحليل بالذكاء الاصطناعي. جرّب ملفًا مختلفًا أو أغلق هذه النافذة."
+    },
+    "errors": {
+      "loadFailed": "تعذّر تحميل السير الذاتية. يُرجى المحاولة مرة أخرى.",
+      "deleteFailed": "تعذّر حذف السيرة الذاتية. ما زالت سيرتك الحالية متاحة."
+    },
+    "defaultBadge": "افتراضية",
+    "masterTrack": "المسار الأساسي",
+    "setDefault": "تعيين كافتراضية",
+    "duplicate": "نسخ",
+    "addMasterTrack": "إضافة مسار أساسي",
+    "masterLimitReached": "حتى {max} من السير الأساسية"
+  },
+  "builder": {
+    "panels": {
+      "nothingYet": "لم يُنشأ شيء بعد",
+      "preview": "معاينة"
+    },
+    "title": "منشئ السيرة الذاتية",
+    "copySuffix": "(نسخة)",
+    "editMode": "وضع التعديل",
+    "previewMode": "وضع المعاينة",
+    "createAndPreview": "إنشاء ومعاينة",
+    "unsavedDraft": "مسودة غير محفوظة",
+    "autoSave": {
+      "saving": "جارٍ المزامنة...",
+      "saved": "تم حفظ جميع التغييرات",
+      "localDraft": "تم حفظ المسودة محليًا",
+      "saveNow": "احفظ الآن",
+      "retrySave": "إعادة الحفظ",
+      "savedButton": "محفوظ",
+      "localDraftUnavailable": "المسودة المحلية غير متاحة"
+    },
+    "agentUpdate": {
+      "applied": "تم التحديث بواسطة وكيل البرمجة الخاص بك",
+      "conflictTitle": "غيّر وكيل البرمجة الخاص بك هذه السيرة الذاتية",
+      "conflictBody": "لديك تعديلات غير محفوظة على الجزء نفسه، لذلك أُوقف الحفظ التلقائي. استخدم نسخة الوكيل لتجاهل تعديلاتك غير المحفوظة، أو احتفظ بتعديلاتك لحفظها فوق تغييرات الوكيل.",
+      "useAgent": "استخدم نسخة الوكيل",
+      "keepMine": "احتفظ بتعديلاتي",
+      "chooseFirst": "غيّر وكيل البرمجة الخاص بك هذه السيرة الذاتية. اختر نسخته، أو احتفظ بتعديلاتك من الشريط أعلى الصفحة، ثم أعد المحاولة."
+    },
+    "draftRecovery": {
+      "title": "استعادة المسودة المحلية؟",
+      "description": "تختلف المسودة المحلية في المتصفح عن النسخة المحفوظة على الخادم. استعدها لمتابعة التعديل، أو استخدم نسخة الخادم وتجاهل المسودة المحلية.",
+      "newDescription": "يحتوي هذا المتصفح على مسودة سيرة ذاتية غير محفوظة. استعدها لمتابعة التعديل، أو تجاهلها وابدأ من جديد.",
+      "restoreDraft": "استعادة المسودة",
+      "useServer": "استخدام نسخة الخادم"
+    },
+    "leaveWithLocalDraft": {
+      "title": "المغادرة دون المزامنة؟",
+      "description": "لم تتم مزامنة آخر التعديلات مع الخادم بعد. المسودة المحلية في المتصفح ما زالت محفوظة، لكنها قد لا تكون متاحة من متصفح أو جهاز آخر.",
+      "leave": "مغادرة لوحة التحكم",
+      "stay": "متابعة التعديل"
+    },
+    "personalInfo": "المعلومات الشخصية",
+    "summary": "الملخص",
+    "experience": "الخبرة",
+    "education": "التعليم",
+    "skills": "المهارات",
+    "projects": "المشاريع",
+    "certifications": "الشهادات",
+    "languages": "اللغات",
+    "awards": "الجوائز",
+    "addSection": "إضافة قسم",
+    "removeSection": "إزالة القسم",
+    "saveChanges": "حفظ التغييرات",
+    "discardChanges": "تجاهل التغييرات",
+    "placeholders": {
+      "summary": "صِف خلفيتك المهنية باختصار..."
+    },
+    "contentStats": {
+      "wordsChars": "{wordCount} كلمة / {charCount} حرف"
+    },
+    "additionalForm": {
+      "instructions": "أدخل العناصر مفصولة بأسطر جديدة (اضغط Enter لكل عنصر).",
+      "technicalSkillsHint": "اجمع المهارات في سطر واحد، مثل “المختبر: PCR, qPCR”. السطر الذي يحتوي على --- فقط يبدأ صفًا جديدًا.",
+      "placeholders": {
+        "technicalSkills": "React\nTypeScript\nNode.js",
+        "languages": "الإنجليزية\nالإسبانية",
+        "certifications": "AWS Solution Architect\nGoogle Analytics",
+        "awards": "موظف الشهر\nالفائز في الهاكاثون"
+      }
+    },
+    "customSections": {
+      "dialogTitle": "إضافة قسم مخصص",
+      "dialogDescription": "أنشئ قسمًا جديدًا في سيرتك الذاتية باسم ونوع مخصصين.",
+      "sectionNameLabel": "اسم القسم",
+      "sectionNamePlaceholder": "مثال: المنشورات، العمل التطوعي، الشهادات",
+      "sectionTypeLabel": "نوع القسم",
+      "addCustomSectionButton": "إضافة قسم مخصص",
+      "sectionTypes": {
+        "textBlockLabel": "كتلة نصية",
+        "textBlockDescription": "منطقة نص واحدة (مثل الملخص)",
+        "itemListLabel": "قائمة عناصر",
+        "itemListDescription": "عدة إدخالات مع تفاصيل (مثل الخبرة)",
+        "stringListLabel": "قائمة مهارات",
+        "stringListDescription": "قائمة بسيطة من العناصر (مثل المهارات)"
+      },
+      "contentLabel": "المحتوى",
+      "contentPlaceholder": "أدخل محتوى {name}...",
+      "defaultTextPlaceholder": "أدخل المحتوى النصي...",
+      "entryLabel": "إدخال",
+      "addEntryLabel": "إضافة إدخال",
+      "itemsLabel": "العناصر",
+      "itemsPlaceholder": "أدخل العناصر، عنصرًا في كل سطر",
+      "unknownSectionType": "نوع قسم غير معروف: {type}",
+      "unknownDefaultSection": "قسم افتراضي غير معروف: {section}"
+    },
+    "sectionHeader": {
+      "renameSection": "إعادة تسمية القسم",
+      "customTag": "مخصص",
+      "hiddenFromPdfTag": "مخفي من PDF",
+      "hideSection": "إخفاء القسم",
+      "showSection": "إظهار القسم",
+      "moveUp": "نقل لأعلى",
+      "moveDown": "نقل لأسفل",
+      "deleteSection": "حذف القسم",
+      "duplicateSection": "نسخ القسم",
+      "deleteTitle": "حذف القسم",
+      "deleteDescription": "هل أنت متأكد أنك تريد حذف \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء."
+    },
+    "previewTabs": {
+      "resume": "السيرة الذاتية",
+      "coverLetter": "خطاب التقديم",
+      "outreach": "رسالة التواصل",
+      "jdMatch": "مطابقة الوصف الوظيفي",
+      "interviewPrep": "تحضير المقابلة",
+      "atsCheck": "فحص ATS",
+      "writing": "الكتابة"
+    },
+    "pageSize": {
+      "usLetter": "US Letter"
+    },
+    "generatePrompt": {
+      "notAvailableTitle": "{title} غير متاح",
+      "notAvailableDescription": "لإنشاء {title}، خصّص سيرتك الذاتية أولًا بوصف وظيفي.",
+      "goToDashboard": "الانتقال إلى لوحة التحكم",
+      "generateTitle": "إنشاء {title}",
+      "coverLetterDescription": "أنشئ خطاب تقديم مخصصًا بناءً على سيرتك الذاتية والوصف الوظيفي.",
+      "outreachDescription": "أنشئ رسالة تواصل موجزة عبر LinkedIn أو البريد الإلكتروني بناءً على سيرتك الذاتية والوصف الوظيفي.",
+      "generateButton": "إنشاء {title}",
+      "coverLetterFooter": "نصيحة: خصّص السيرة أولًا للحصول على أفضل النتائج.",
+      "outreachFooter": "نصيحة: اجعلها قصيرة وشخصية.",
+      "interviewPrepDescription": "أنشئ تحضيرًا خاصًا بالوظيفة للمقابلة بناءً على سيرتك الذاتية المخصصة والوصف الوظيفي.",
+      "interviewPrepFooter": "نصيحة: استخدم هذه الأداة بعد التخصيص لتحضير إجابات صادقة مستندة إلى سيرتك الذاتية."
+    },
+    "regenerateDialog": {
+      "title": "إعادة إنشاء {title}؟",
+      "description": "سيحل هذا الإجراء محل {title} الحالي بنسخة جديدة. ستفقد أي تعديلات أجريتها."
+    },
+    "regenerate": {
+      "buttonLabel": "إعادة إنشاء بالذكاء الاصطناعي",
+      "selectDialog": {
+        "title": "اختر العناصر لإعادة إنشائها",
+        "subtitle": "اختر الأجزاء من سيرتك الذاتية التي تريد تحسينها",
+        "experience": "الخبرة المهنية",
+        "projects": "المشاريع",
+        "skills": "المهارات التقنية",
+        "noItemsSelected": "يُرجى اختيار عنصر واحد على الأقل",
+        "noItemsAvailable": "لا توجد عناصر لإعادة إنشائها. أضف خبرة أو مشاريع أو مهارات أولًا.",
+        "itemCount": {
+          "one": "{count} عنصر",
+          "other": "عدد العناصر: {count}"
+        },
+        "continueButton": "متابعة"
+      },
+      "instructionDialog": {
+        "title": "ما الذي تريد تحسينه؟",
+        "subtitle": "قدّم ملاحظات محددة لتوجيه الذكاء الاصطناعي",
+        "defaultInstruction": "حسّن المحتوى باستخدام أفعال قوية ونتائج قابلة للقياس حيثما أمكن.",
+        "selectedItems": "العناصر المختارة",
+        "placeholder": "مثال: أضف مؤشرات قابلة للقياس، وأبرز مهارات القيادة، واستخدم أفعالًا أقوى...",
+        "hint": "كن محددًا فيما لا يعجبك",
+        "backButton": "رجوع",
+        "generateButton": "إنشاء"
+      },
+      "diffPreview": {
+        "title": "معاينة التغييرات",
+        "subtitle": "راجع المحتوى المُعاد إنشاؤه قبل تطبيقه",
+        "expandItem": "توسيع {item}",
+        "collapseItem": "طي {item}",
+        "partialFailures": "تعذّرت إعادة إنشاء بعض العناصر ({count}). ما زال بإمكانك مراجعة العناصر الناجحة وتطبيقها.",
+        "changesCount": "تم تعديل {count} عنصر",
+        "rejectButton": "رفض وإعادة الإنشاء",
+        "acceptButton": "قبول التغييرات",
+        "originalLabel": "الأصلي",
+        "newLabel": "الجديد",
+        "noContent": "لا يوجد محتوى",
+        "applying": "جارٍ التطبيق...",
+        "loading": "جارٍ إنشاء محتوى محسّن...",
+        "retryRefresh": "إعادة التحديث",
+        "refreshing": "جارٍ التحديث..."
+      },
+      "errors": {
+        "generationFailed": "تعذّر إنشاء المحتوى. يُرجى المحاولة مرة أخرى.",
+        "applyFailed": "تعذّر تطبيق التغييرات. يُرجى المحاولة مرة أخرى.",
+        "resumeChanged": "تغيّر محتوى السيرة الذاتية منذ إعادة الإنشاء. يُرجى إعادة الإنشاء والمحاولة مرة أخرى.",
+        "noChangesToApply": "لا توجد تغييرات لتطبيقها.",
+        "networkError": "خطأ في الشبكة. يُرجى التحقق من اتصالك.",
+        "refreshFailed": "تم حفظ التغييرات، لكن تعذّر تحديث السيرة الذاتية. أعد محاولة التحديث."
+      }
+    },
+    "jdMatch": {
+      "yourResume": "سيرتك الذاتية",
+      "matchingKeywordsHighlighted": "(الكلمات المفتاحية المطابقة مُظللة)",
+      "jobDescriptionTitle": "الوصف الوظيفي",
+      "at": "في",
+      "atSeparator": " في ",
+      "roleSeparator": "-",
+      "aboutTitle": "حول مطابقة الوصف الوظيفي",
+      "aboutDescription": "يوضح هذا العرض مدى تطابق سيرتك الذاتية مع الوصف الوظيفي. تُظلَّل الكلمات المفتاحية من الوصف باللون الأصفر في سيرتك الذاتية، لتعرف المهارات والمصطلحات التي تغطيها بالفعل.",
+      "highlightedKeywordsTitle": "الكلمات المفتاحية المُظللة",
+      "highlightedKeywordsDescriptionTemplate": "الكلمات المُظللة باللون __COLOR__ تظهر في الوصف الوظيفي وفي سيرتك الذاتية. كلما ارتفعت نسبة التطابق كان ذلك دليلًا على توافق أفضل مع متطلبات الوظيفة.",
+      "highlightedKeywordsDescriptionPrefix": "الكلمات المُظللة باللون",
+      "highlightColor": "الأصفر",
+      "highlightedKeywordsDescriptionSuffix": "تظهر في الوصف الوظيفي وفي سيرتك الذاتية. كلما ارتفعت نسبة التطابق كان ذلك دليلًا على توافق أفضل مع متطلبات الوظيفة.",
+      "tipsTitle": "نصائح",
+      "tips": {
+        "items": {
+          "addMissingKeywords": "استخدم تبويب السيرة الذاتية لإضافة الكلمات المفتاحية الناقصة",
+          "focusTechnicalSkills": "ركّز على المهارات والأدوات التقنية المذكورة في الوصف الوظيفي",
+          "matchActionVerbs": "طابِق أفعال الإنجاز الواردة في متطلبات الوظيفة"
+        }
+      },
+      "stats": {
+        "keywordsExtracted": "تم استخراج {count} كلمة مفتاحية",
+        "jobKeywords": "{count} كلمة مفتاحية للوظيفة",
+        "matchesFound": "تم العثور على {count} تطابق",
+        "keywordMatchLabel": "تطابق الكلمات المفتاحية:",
+        "wordOverlapLabel": "تداخل الكلمات:"
+      },
+      "atsScore": {
+        "description": "يقيّم السيرة الذاتية المحفوظة مقابل هذا الوصف الوظيفي. يختبر تبويب فحص ATS طريقة قراءة ملف PDF نفسه.",
+        "loading": "جارٍ تحميل درجة ATS…",
+        "notCalculated": "لم تُحسب درجة ATS لهذه السيرة الذاتية بعد.",
+        "noKeywords": "لا تحتوي هذه الوظيفة على كلمات مفتاحية محفوظة، لذلك لا يوجد ما يُقاس عليه. خصّص السيرة الذاتية مرة أخرى بعد ضبط مزوّد الذكاء الاصطناعي، أو اطلب من وكيل البرمجة تشغيل set_job_keywords لهذه الوظيفة.",
+        "loadFailed": "تعذّر تحميل درجة ATS المحفوظة. جرّب إعادة الحساب، أو أعد تحميل الصفحة.",
+        "lastCalculated": "آخر حساب في {date}",
+        "recalculate": "إعادة الحساب",
+        "recalculating": "جارٍ الحساب…",
+        "saveFirst": "احفظ تغييراتك، ثم أعد الحساب.",
+        "recalculateFailed": "تعذّر حساب درجة ATS. إذا خُصّصت هذه السيرة قبل حفظ الدرجات، فخصّصها مرة أخرى من صفحة تخصيص السيرة الذاتية."
+      },
+      "forcedColor": "أزرق",
+      "forcedLegend": "يُعلِّم الكلمات المفتاحية التي أضفتها بنفسك. كن مستعدًا للحديث عنها."
+    },
+    "genericItemForm": {
+      "itemLabel": "عنصر",
+      "addItemLabel": "إضافة {label}",
+      "fields": {
+        "title": "العنوان",
+        "organization": "الجهة",
+        "location": "الموقع",
+        "years": "السنوات",
+        "descriptionPoints": "نقاط الوصف"
+      },
+      "actions": {
+        "addPoint": "إضافة نقطة",
+        "togglePointStyle": "تبديل علامة النقطة",
+        "reorderPoint": "اسحب لإعادة ترتيب النقطة"
+      },
+      "placeholders": {
+        "title": "العنوان",
+        "organization": "الجهة",
+        "location": "الموقع",
+        "years": "يناير 2020 - الحاضر",
+        "description": "صِف مساهمتك..."
+      },
+      "noEntries": "// لا توجد إدخالات {label}",
+      "addFirstItem": "إضافة أول {label}"
+    },
+    "forms": {
+      "experience": {
+        "addJob": "إضافة وظيفة",
+        "addFirstJob": "إضافة أول وظيفة",
+        "condense": {
+          "label": "تكثيف (دور سابق)",
+          "description": "يُعرض في سطر واحد ضمن الخبرة السابقة. النقاط مخفية."
+        },
+        "fields": {
+          "jobTitle": "المسمى الوظيفي",
+          "company": "الشركة"
+        },
+        "placeholders": {
+          "jobTitle": "مطور أول",
+          "company": "شركة تقنية",
+          "location": "عن بُعد / المدينة",
+          "years": "يناير 2020 - الحاضر",
+          "description": "صِف إنجازك..."
+        }
+      },
+      "education": {
+        "addSchool": "إضافة مؤسسة تعليمية",
+        "addFirstSchool": "إضافة أول مؤسسة تعليمية",
+        "fields": {
+          "institution": "المؤسسة",
+          "degree": "الدرجة العلمية",
+          "description": "الوصف",
+          "descriptionOptional": "الوصف (اختياري)"
+        },
+        "placeholders": {
+          "institution": "اسم الجامعة",
+          "degree": "بكالوريوس علوم",
+          "years": "أغسطس 2016 - مايو 2020",
+          "description": "تفاصيل إضافية..."
+        }
+      },
+      "projects": {
+        "addProject": "إضافة مشروع",
+        "addFirstProject": "إضافة أول مشروع",
+        "fields": {
+          "projectName": "اسم المشروع",
+          "role": "الدور",
+          "website": "الموقع الإلكتروني"
+        },
+        "placeholders": {
+          "projectName": "Resume Matcher",
+          "role": "المنشئ",
+          "years": "مارس 2023",
+          "github": "github.com/username/project",
+          "website": "https://project-demo.com",
+          "description": "تفاصيل المشروع..."
+        }
+      }
+    },
+    "formatting": {
+      "panelTitle": "القالب والتنسيق",
+      "template": "القالب",
+      "templates": {
+        "swissSingle": {
+          "name": "عمود واحد",
+          "description": "تخطيط تقليدي بعرض كامل وكثافة محتوى عالية"
+        },
+        "swissTwoColumn": {
+          "name": "عمودان",
+          "description": "عمود رئيسي يركّز على الخبرة مع شريط جانبي للمهارات"
+        },
+        "modern": {
+          "name": "حديث",
+          "description": "لمسات ملونة مع ألوان سمة قابلة للتخصيص"
+        },
+        "modernTwoColumn": {
+          "name": "حديث بعمودين",
+          "description": "تخطيط بعمودين مع لمسات ملونة حديثة وسمات متعددة"
+        },
+        "latex": {
+          "name": "LaTeX",
+          "description": "تخطيط أكاديمي كلاسيكي بخط Serif وعناوين أقسام مع خطوط فاصلة"
+        },
+        "clean": {
+          "name": "نظيف",
+          "description": "تخطيط بسيط بخط Sans مع عناوين أقسام كبيرة وهادئة"
+        },
+        "vivid": {
+          "name": "حيوي",
+          "description": "تخطيط ملون بعمودين مع عناوين مميزة ونقاط على شكل أسهم"
+        },
+        "vividSingle": {
+          "name": "حيوي بعمود واحد",
+          "description": "تخطيط ملون بعمود واحد مع عناوين مميزة ونقاط على شكل أسهم"
+        },
+        "modernDeedy": {
+          "name": "Modern Deedy",
+          "description": "تخطيط كثيف في صفحة واحدة بخط Lato وعناوين أقسام رمادية فاتحة بأحرف كبيرة"
+        },
+        "deedy": {
+          "name": "Deedy",
+          "description": "تخطيط بعمودين مع اسم بخط رفيع وعمود أيسر ضيق وعناوين رمادية فاتحة"
+        }
+      },
+      "accentColor": "لون التمييز",
+      "accentColors": {
+        "blue": "أزرق",
+        "green": "أخضر",
+        "orange": "برتقالي",
+        "red": "أحمر"
+      },
+      "pageSize": "حجم الصفحة",
+      "margins": "الهوامش (مم)",
+      "margin": {
+        "top": "أعلى",
+        "bottom": "أسفل",
+        "left": "يسار",
+        "right": "يمين"
+      },
+      "spacing": "المسافات",
+      "spacingSection": "بين الأقسام",
+      "spacingItems": "بين العناصر",
+      "spacingLines": "بين الأسطر",
+      "fontSize": "حجم الخط",
+      "baseFontSize": "الأساسي",
+      "headerScale": "العناوين",
+      "headerFontFamily": "العناوين",
+      "bodyFontFamily": "النص",
+      "fontNames": {
+        "serif": "Serif",
+        "sans": "Sans",
+        "mono": "Mono"
+      },
+      "options": "الخيارات",
+      "compactMode": "الوضع المضغوط",
+      "contactIcons": "أيقونات التواصل",
+      "effectiveOutput": "المخرجات الفعلية",
+      "effectiveMargins": "الهوامش (مم): أعلى {top} أسفل {bottom} يسار {left} يمين {right}",
+      "effectiveSectionGap": "المسافة بين الأقسام",
+      "effectiveItemGap": "المسافة بين العناصر",
+      "effectiveLineHeight": "ارتفاع السطر",
+      "effectiveBaseFont": "الخط الأساسي",
+      "effectiveHeaderScale": "حجم العناوين",
+      "effectiveHeaderFont": "خط العناوين",
+      "effectiveBodyFont": "خط النص",
+      "compactHint": "يُقلّص الوضع المضغوط المسافات وارتفاع السطر. تبقى الهوامش وحجم الخط الأساسي كما هي.",
+      "resetDefaults": "استعادة الإعدادات الافتراضية"
+    },
+    "personalInfoForm": {
+      "placeholders": {
+        "name": "محمد أحمد",
+        "title": "مهندس برمجيات",
+        "email": "name@example.com",
+        "phone": "+20 100 000 0000",
+        "location": "المدينة، الدولة",
+        "website": "portfolio.com",
+        "linkedin": "linkedin.com/in/name",
+        "github": "github.com/name"
+      }
+    },
+    "leftPanel": {
+      "editorPanel": "لوحة المحرر",
+      "coverLetterEditor": "محرر خطاب التقديم",
+      "outreachEditor": "محرر رسالة التواصل",
+      "jdMatchAnalysis": "تحليل مطابقة الوصف الوظيفي",
+      "interviewPrep": "تحضير المقابلة",
+      "atsCheck": "فحص تحليل ATS",
+      "writing": "الكتابة"
+    },
+    "alerts": {
+      "saveNotAvailable": "الحفظ متاح فقط عند تعديل سيرة ذاتية موجودة.",
+      "saveFailed": "تعذّر حفظ السيرة الذاتية. يُرجى المحاولة مرة أخرى.",
+      "autoSaveFailed": "تعذّرت المزامنة. المسودة محفوظة محليًا.",
+      "formattingSaveFailed": "تعذّر حفظ التنسيق. غيّره مرة أخرى لإعادة المحاولة.",
+      "loadFailed": "تعذّر تحميل هذه السيرة الذاتية من الخادم. أعد تحميل الصفحة للمحاولة مرة أخرى، فالتعديل معطّل حتى لا تُستبدل النسخة المحفوظة.",
+      "coverLetterSaveSuccess": "تم حفظ خطاب التقديم",
+      "outreachSaveSuccess": "تم حفظ رسالة التواصل",
+      "downloadSuccess": "تم تنزيل السيرة الذاتية",
+      "reloadFailed": "طُبقت التغييرات، لكن تعذّر إعادة تحميل السيرة الذاتية. يُرجى تحديث الصفحة.",
+      "downloadNotAvailable": "التنزيل متاح فقط للسير الذاتية المحفوظة.",
+      "downloadFailed": "تعذّر تنزيل السيرة الذاتية. يُرجى المحاولة مرة أخرى.",
+      "coverLetterSaveFailed": "تعذّر حفظ خطاب التقديم. يُرجى المحاولة مرة أخرى.",
+      "coverLetterDownloadRequiresResume": "احفظ السيرة الذاتية أولًا لتنزيل خطاب التقديم.",
+      "coverLetterMissing": "لا يوجد خطاب تقديم متاح. فعّل إنشاء خطاب التقديم في الإعدادات وخصّص سيرة ذاتية.",
+      "coverLetterDownloadFailed": "تعذّر تنزيل خطاب التقديم: {error}",
+      "outreachSaveFailed": "تعذّر حفظ رسالة التواصل. يُرجى المحاولة مرة أخرى.",
+      "coverLetterGenerateFailed": "تعذّر إنشاء خطاب التقديم: {error}",
+      "outreachGenerateFailed": "تعذّر إنشاء رسالة التواصل: {error}",
+      "interviewPrepGenerateFailed": "تعذّر إنشاء تحضير المقابلة: {error}"
+    },
+    "leaveWithoutDraft": {
+      "title": "هل تريد المغادرة مع تغييرات غير محفوظة؟",
+      "description": "تعذّرت مزامنة آخر تعديلاتك مع الخادم أو حفظها في هذا المتصفح. قد تفقد هذه التعديلات إذا غادرت الآن.",
+      "leave": "المغادرة على أي حال",
+      "stay": "متابعة التعديل"
+    },
+    "atsCheck": {
+      "aboutTitle": "ما الذي يفحصه هذا التبويب؟",
+      "aboutDescription": "نعرض سيرتك الذاتية بالقالب والإعدادات الحالية، ثم نقرؤها كما يفعل مستخرج النصوص البسيط في أنظمة ATS. لا يدخل الذكاء الاصطناعي في هذا الفحص.",
+      "roundTripTitle": "الدورة الكاملة",
+      "roundTripDescription": "يقارن النص المستخرج ببيانات سيرتك الذاتية. يقيس مدى دقة قراءة هذا العرض، وليس دقة أي نظام ATS بعينه.",
+      "tipsTitle": "نصائح",
+      "tips": {
+        "items": {
+          "singleColumn": "تُقرأ القوالب ذات العمود الواحد بالترتيب الصحيح.",
+          "standardHeadings": "احتفظ بأسماء الأقسام المعيارية مثل الخبرة والتعليم والمهارات.",
+          "contactInBody": "احتفظ ببيانات التواصل ضمن النص الرئيسي."
+        }
+      },
+      "templateLabel": "القالب: {template}",
+      "runButton": "تشغيل الفحص",
+      "rerunButton": "إعادة التشغيل",
+      "running": "جارٍ الفحص...",
+      "emptyState": "شغّل الفحص لترى كيف يقرأ نظام ATS هذه السيرة بالقالب الحالي.",
+      "saveFirst": "احفظ السيرة الذاتية أولًا لتشغيل الفحص.",
+      "unsavedNotice": "التعديلات غير المحفوظة غير مشمولة. يستخدم الفحص آخر نسخة محفوظة.",
+      "error": "فشل الفحص. تأكد من تشغيل الخادم الخلفي والواجهة، ثم أعد المحاولة.",
+      "parseability": "قابلية القراءة",
+      "content": "المحتوى",
+      "extractability": {
+        "full": "استخراج النص: كامل",
+        "partial": "استخراج النص: جزئي",
+        "none": "استخراج النص: لا يوجد"
+      },
+      "status": {
+        "pass": "ناجح",
+        "warn": "تحذير",
+        "fail": "فشل"
+      },
+      "checksTitle": "الفحوصات",
+      "contentRecall": "استرجاع المحتوى",
+      "orderFidelity": "ترتيب القراءة",
+      "allFieldsFound": "تم العثور على كل الحقول في النص المستخرج.",
+      "fieldsTruncated": "تحتوي هذه السيرة على حقول أكثر مما يغطيه الفحص، لذلك تم فحص الحقول الأولى فقط. لا تظهر الحقول التي تتجاوز الحد هنا.",
+      "fieldStatus": {
+        "found": "موجود",
+        "garbled": "مشوّه",
+        "missing": "مفقود",
+        "hidden": "مخفي"
+      },
+      "previewTitle": "النص المستخرج",
+      "sectionKinds": {
+        "experience": "الخبرة",
+        "education": "التعليم",
+        "skills": "المهارات"
+      },
+      "checks": {
+        "text_layer": {
+          "title": "نص قابل للتحديد",
+          "pass": "تم استخراج {characters} حرفًا من النص.",
+          "fail": "لا يوجد نص قابل للتحديد. يبدو أن الملف ممسوح ضوئيًا أو يحتوي على صور فقط، لذلك لا يقرأ نظام ATS أي شيء."
+        },
+        "garbled_glyphs": {
+          "title": "ترميز الأحرف",
+          "pass": "لا توجد أحرف غير مقروءة.",
+          "warn": "تعذّر فك ترميز {count} حرفًا.",
+          "fail": "تعذّر فك ترميز {count} حرفًا، لذلك يبدو النص مشوّهًا لنظام ATS."
+        },
+        "text_coverage": {
+          "title": "نص مقابل الصور",
+          "pass": "تحتوي كل صفحة على نص حقيقي.",
+          "warn": "الصفحات {pages} تتكون في معظمها من صور.",
+          "fail": "كل صفحة تتكون في معظمها من صور."
+        },
+        "multi_column": {
+          "title": "ترتيب قراءة واحد",
+          "pass": "يُقرأ النص في عمود واحد.",
+          "fail": "تم اكتشاف عمودين في الصفحة {pages}. كثير من قارئات ATS تخلط بين الأعمدة.",
+          "templateHint": "يستخدم هذا القالب عمودين بحكم تصميمه. اختر قالبًا بعمود واحد للطلبات التي تعتمد على ATS بشكل كبير."
+        },
+        "tables": {
+          "title": "الجداول",
+          "pass": "لا توجد جداول.",
+          "warn": "تم العثور على {count} جدول. بعض قارئات ATS تفكك خلايا الجداول أو تتجاوزها."
+        },
+        "text_boxes": {
+          "title": "مربعات النص",
+          "pass": "لا توجد مربعات نص.",
+          "warn": "تم العثور على مربعات نص. بعض قارئات ATS تتجاوزها.",
+          "fail": "يوجد {characters} حرفًا داخل مربعات نص تتجاوزها كثير من قارئات ATS."
+        },
+        "header_footer_content": {
+          "title": "الترويسات والتذييلات",
+          "pass": "لا يوجد شيء مهم في ترويسات الصفحات أو تذييلاتها.",
+          "warn": "عُثر على محتوى في الترويسات أو التذييلات، وبعض قارئات ATS تتجاهله.",
+          "fail": "تظهر بيانات التواصل الخاصة بك في الترويسة أو التذييل فقط، وكثير من قارئات ATS تتجاهلها."
+        },
+        "images": {
+          "title": "الصور",
+          "pass": "لا توجد صور.",
+          "warn": "تم العثور على {count} صورة. النص داخل الصور غير مرئي لنظام ATS."
+        },
+        "page_count": {
+          "title": "الطول",
+          "pass": "{pages} صفحة.",
+          "warn": "{pages} صفحات. فكّر في تقليصها إلى صفحتين أو أقل."
+        },
+        "contact_info": {
+          "title": "بيانات التواصل",
+          "pass": "تم العثور على البريد الإلكتروني والهاتف في الأعلى.",
+          "warn": "بيانات التواصل غير مكتملة أو تظهر متأخرة في النص.",
+          "fail": "لم يُعثر على عنوان بريد إلكتروني في النص المستخرج."
+        },
+        "section_headings": {
+          "title": "عناوين الأقسام",
+          "pass": "تم العثور على العناوين المعيارية: {found}.",
+          "warn": "عنوان معياري مفقود: {missing}.",
+          "fail": "عناوين معيارية مفقودة: {missing}. استخدم أسماء مثل الخبرة والتعليم والمهارات."
+        },
+        "dates": {
+          "title": "التواريخ",
+          "pass": "تم العثور على {years} سنوات في التواريخ.",
+          "warn": "لم يُعثر على تواريخ قابلة للتعرّف."
+        }
+      }
+    },
+    "writing": {
+      "aboutTitle": "درجة الكتابة",
+      "aboutDescription": "تفحص قواعد ثابتة كل نقطة والملخص: الشرطات الطويلة، والبدايات الضعيفة مثل \"Responsible for\"، وضمير المتكلم، والعبارات الجاهزة، والأسطر الطويلة، والأرقام المفقودة. يعيد تحسين الكتابة صياغة الأسطر الضعيفة دون إضافة أي معلومة أو حذفها.",
+      "improve": "تحسين الكتابة",
+      "improving": "جارٍ التحسين",
+      "needsProvider": "اضبط مزوّد ذكاء اصطناعي في الإعدادات لاستخدام تحسين الكتابة.",
+      "error": "تعذّر تحسين الكتابة. يُرجى المحاولة مرة أخرى.",
+      "changedMeanwhile": "تغيّرت السيرة الذاتية أثناء تشغيل إعادة الصياغة. شغّل تحسين الكتابة مرة أخرى.",
+      "reviewTitle": "التغييرات المقترحة",
+      "noChanges": "لا يوجد ما يُغيَّر: كل سطر يستوفي القواعد بالفعل، أو أن إعادة الصياغة كانت ستغيّر معلومة.",
+      "applyNote": "تُضاف التغييرات المطبَّقة إلى المحرر وتُحفظ كأي تعديل.",
+      "discard": "تجاهل",
+      "applyChanges": "تطبيق التغييرات",
+      "checkError": "تعذّر تقييم الكتابة."
+    }
+  },
+  "enrichment": {
+    "title": "تحسين السيرة الذاتية",
+    "loading": {
+      "analyzingTitle": "جارٍ تحليل سيرتك الذاتية...",
+      "analyzingDescription": "تحديد المواضع التي تحتاج إلى مزيد من التفاصيل",
+      "generatingTitle": "جارٍ صياغة أوصاف محسّنة...",
+      "generatingDescription": "باستخدام إجاباتك لتحسين سيرتك الذاتية",
+      "applyingTitle": "جارٍ تطبيق التحسينات...",
+      "applyingDescription": "جارٍ تحديث سيرتك الذاتية الأساسية"
+    },
+    "questionProgress": "السؤال {current} من {total}",
+    "itemType": {
+      "experience": "الخبرة",
+      "project": "المشروع"
+    },
+    "shortcutHint": "اضغط Shift+Enter لسطر جديد، وCmd/Ctrl+Enter للمتابعة",
+    "preview": {
+      "title": "مراجعة المحتوى الجديد",
+      "description": "راجع النقاط الجديدة التي ستُضاف إلى سيرتك الذاتية",
+      "applyButton": "إضافة إلى السيرة الذاتية",
+      "keepingLabel": "الاحتفاظ",
+      "addingLabel": "الإضافة",
+      "existingCount": "({count} موجودة)",
+      "newCount": "({count} جديدة)",
+      "noExistingDescription": "لا يوجد وصف حالي",
+      "partialFailure": "تعذّر تحسين بعض العناصر",
+      "partialFailureDescription": "ستبقى العناصر المذكورة دون تغيير. يمكنك تطبيق التحسينات الناجحة وإعادة المحاولة مع العناصر الأخرى لاحقًا."
+    },
+    "complete": {
+      "title": "تم تحسين السيرة الذاتية!",
+      "updatedCountSingular": "تم تحديث {count} عنصر بنجاح",
+      "updatedCountPlural": "تم تحديث {count} عنصرًا بنجاح",
+      "updatedFallback": "تم تحديث سيرتك الذاتية بالأوصاف المحسّنة",
+      "doneButton": "تم",
+      "refreshFailedTitle": "تم الحفظ — يلزم التحديث",
+      "refreshFailed": "تم حفظ تحسيناتك، لكن تعذّر تحديث هذا العرض. أعد المحاولة لعرض أحدث سيرة ذاتية.",
+      "retryRefresh": "إعادة التحديث",
+      "refreshing": "جارٍ تحديث السيرة الذاتية..."
+    },
+    "noImprovements": {
+      "title": "سيرتك الذاتية تبدو رائعة!",
+      "defaultDescription": "لم نجد أي عناصر تحتاج إلى تحسين. أوصاف خبرتك ومشاريعك مفصّلة بالفعل."
+    },
+    "error": {
+      "title": "حدث خطأ ما",
+      "unexpected": "حدث خطأ غير متوقع",
+      "answerRequired": "أجب عن سؤال واحد على الأقل قبل إنشاء التحسينات."
+    }
+  },
+  "tailor": {
+    "title": "تخصيص السيرة الذاتية",
+    "subtitle": "حسّن سيرتك الذاتية لوظيفة محددة",
+    "heroTitle": "خصّص سيرتك الذاتية",
+    "selectResume": "اختر السيرة الذاتية",
+    "pasteJobDescription": "الصق الوصف الوظيفي",
+    "pasteJobDescriptionBelow": "الصق الوصف الوظيفي أدناه",
+    "jobDescriptionPlaceholder": "الصق الوصف الوظيفي هنا...",
+    "promptLabel": "شدة التخصيص",
+    "promptDescription": "اختر مدى قوة مواءمة سيرتك الذاتية مع الوصف الوظيفي.",
+    "promptOptions": {
+      "nudge": {
+        "label": "توجيه خفيف",
+        "description": "تعديلات بسيطة لمواءمة الخبرة الحالية بشكل أفضل."
+      },
+      "keywords": {
+        "label": "تعزيز الكلمات المفتاحية",
+        "description": "إدماج كلمات مفتاحية ذات صلة دون تغيير الدور أو النطاق."
+      },
+      "full": {
+        "label": "تخصيص كامل",
+        "description": "تخصيص شامل بالاعتماد على الوصف الوظيفي."
+      },
+      "heavy": {
+        "label": "إعادة كتابة شاملة",
+        "description": "يعيد كتابة كل نقطة والملخص. التعديلات الأكبر تحمل خطر اختلاق معلومات، لذا راجع كل سطر."
+      }
+    },
+    "length": {
+      "pageLimitLabel": "حد الصفحات",
+      "pageLimitDescription": "يقلّص أقل النقاط صلة لتناسب الصفحات قدر الإمكان. اختيار «بلا حد» يعطّل ملاءمة الصفحات.",
+      "pageLimitOptions": {
+        "1": "صفحة واحدة",
+        "2": "صفحتان",
+        "3": "3 صفحات",
+        "none": "بلا حد"
+      },
+      "bulletsLabel": "عدد النقاط لكل دور",
+      "bulletsDescription": "أهم النقاط ذات الصلة المحفوظة لكل وظيفة أو مشروع.",
+      "bulletOptions": {
+        "3": "حتى 3",
+        "5": "حتى 5",
+        "all": "الكل"
+      }
+    },
+    "analyzeJob": "تحليل الوظيفة",
+    "generateTailored": "إنشاء السيرة الذاتية المخصصة",
+    "setupRequiredTitle": "[ الإعداد مطلوب ]",
+    "noApiKeyMessage": "> لم يتم ضبط مفتاح API. يتطلب تخصيص السيرة الذاتية مزوّد نموذج لغوي.",
+    "configureApiKey": "ضبط مفتاح API",
+    "configureApiKeyFirst": "اضبط مفتاح API أولًا",
+    "charactersCount": "{count} حرف",
+    "matchScore": "درجة المطابقة",
+    "suggestions": "الاقتراحات",
+    "keywords": "الكلمات المفتاحية المطلوب إدراجها",
+    "footerTagline": "محرّك التحسين المدعوم بالذكاء الاصطناعي",
+    "diffModal": {
+      "title": "مراجعة نتائج التخصيص بالذكاء الاصطناعي",
+      "subtitle": "راجع التغييرات بعناية للتأكد من عدم إضافة أي معلومات غير صحيحة",
+      "summary": "ملخص التغييرات",
+      "skillsAdded": "مهارات مضافة",
+      "skillsRemoved": "مهارات محذوفة",
+      "descriptionsModified": "أوصاف معدّلة",
+      "certificationsAdded": "شهادات مضافة",
+      "highRiskChanges": "تغييرات عالية المخاطر",
+      "warningTitle": "تم رصد {count} إضافة عالية المخاطر",
+      "warningMessage": "يُرجى التأكد من وجود هذه الإضافات في سيرتك الأصلية أو انعكاسها في أوصافك",
+      "summaryChanges": "تغييرات الملخص",
+      "skillChanges": "تغييرات المهارات",
+      "descriptionChanges": "تغييرات أوصاف الخبرة",
+      "experienceChanges": "تغييرات إدخالات الخبرة",
+      "educationChanges": "تغييرات التعليم",
+      "projectChanges": "تغييرات المشاريع",
+      "certificationChanges": "تغييرات الشهادات",
+      "languageChanges": "تغييرات اللغات",
+      "awardChanges": "تغييرات الجوائز",
+      "rejectButton": "رفض وإعادة الإنشاء",
+      "confirmButton": "تأكيد وحفظ",
+      "heavyTag": "إعادة كتابة شاملة"
+    },
+    "atsScore": {
+      "title": "تفصيل درجة ATS",
+      "keywordMatch": "تطابق الكلمات المفتاحية",
+      "skillsCoverage": "تغطية المهارات",
+      "titleMatch": "تطابق المسمى",
+      "sectionCompleteness": "اكتمال الأقسام",
+      "dateConsistency": "اتساق التواريخ",
+      "missingKeywords": "الكلمات المفتاحية المفقودة",
+      "injectableKeywords": "آمنة للإضافة (ضمن سيرتك الأساسية)",
+      "recommendations": "التوصيات",
+      "twoColumnWarning": "تخطيط بعمودين: كثير من محللات ATS تقرأ الأعمدة بترتيب خاطئ. بدّل إلى قالب بعمود واحد في المنشئ قبل التقدّم للوظيفة.",
+      "was": "كانت {score}"
+    },
+    "regenerateDialog": {
+      "title": "إعادة إنشاء السيرة المخصصة؟",
+      "description": "سيؤدي هذا إلى تجاهل المعاينة الحالية وطلب نتيجة تخصيص جديدة بالذكاء الاصطناعي.",
+      "confirmLabel": "إعادة الإنشاء"
+    },
+    "missingDiffDialog": {
+      "title": "تعذّر حساب التغييرات",
+      "description": "تعذّر حساب الفرق لهذه السيرة الذاتية. قد يحدث ذلك مع السير القديمة التي لا تحتوي على بيانات منظمة. يمكنك متابعة حفظ السيرة المخصصة، أو الإلغاء لمراجعتها لاحقًا.",
+      "confirmLabel": "المتابعة دون الفرق"
+    },
+    "errors": {
+      "jobDescriptionTooShort": "الوصف الوظيفي قصير جدًا. أضف تفاصيل أكثر وأعد المحاولة.",
+      "apiKeyError": "مفتاح API لا يعمل. تحقّق منه في الإعدادات.",
+      "rateLimit": "تم بلوغ حد الطلبات. انتظر دقيقة تقريبًا ثم أعد المحاولة.",
+      "timeout": "انتهت مهلة معاينة السيرة الذاتية بعد {minutes} دقائق. أعد المحاولة بوصف وظيفي أقصر أو بتوجيه أبسط.",
+      "failedToGenerate": "تعذّر إنشاء السيرة الذاتية. تحقّق من مفتاح API في الإعدادات ثم أعد المحاولة.",
+      "failedToPreview": "تعذّرت معاينة السيرة الذاتية. تحقّق من مفتاح API في الإعدادات ثم أعد المحاولة.",
+      "failedToConfirm": "تعذّر تطبيق التغييرات. يُرجى المحاولة مرة أخرى.",
+      "previewUnavailable": "انتهت صلاحية هذه المعاينة أو تغيّرت السيرة الأصلية. أنشئ معاينة جديدة قبل الحفظ."
+    },
+    "selectResumeDescription": "تُستمد النقاط من هذه السيرة الأساسية.",
+    "tailoringLabel": "التخصيص:",
+    "jobDescriptionHint": "الصق إعلان الوظيفة كاملًا، بما في ذلك المسؤوليات والمتطلبات (50 حرفًا على الأقل).",
+    "steps": {
+      "label": "كيف يعمل التخصيص",
+      "paste": "الصق الوصف الوظيفي",
+      "generate": "أنشئ معاينة",
+      "review": "راجع التغييرات واحفظ"
+    },
+    "selectionSummary": "تم الاحتفاظ بـ {kept} من أصل {total} نقطة (حتى {max} لكل وظيفة أو مشروع)",
+    "selectionSummaryAll": "تم الاحتفاظ بـ {kept} من أصل {total} نقطة",
+    "pageFit": {
+      "fits": "تناسب حد الصفحات",
+      "trimmed": "تم تقليص عدد من النقاط ({count}) لتناسب حد الصفحات",
+      "over": "تجاوز حد الصفحات؛ تم الاحتفاظ بكل النقاط المختارة",
+      "unavailable": "ملاءمة الصفحات غير متاحة",
+      "finalOver": "قد يتجاوز حد الصفحات بعد إعادة الكتابة",
+      "notRechecked": "لم تُعَد مراجعة ملاءمة الصفحات بعد إعادة الكتابة"
+    },
+    "heavyWarning": "إعادة الكتابة الشاملة تُجري تغييرات أكبر، لذلك تزيد احتمالية ذكر شيء لم تفعله. راجع كل سطر قبل الحفظ.",
+    "progress": {
+      "title": "جارٍ العمل على سيرتك الذاتية",
+      "elapsed": "{seconds} ث",
+      "slow": "ما زال العمل جاريًا. بعض النماذج تحتاج دقيقة أو دقيقتين؛ تتحدّث هذه القائمة تلقائيًا.",
+      "steps": {
+        "keywords": "قراءة الوظيفة",
+        "select": "اختيار أقوى النقاط",
+        "plan": "تخطيط المهارات المطلوب عرضها",
+        "tailor": "تخصيص السيرة الذاتية",
+        "refine": "دمج الكلمات المفتاحية والتحقق من الحقائق",
+        "critique": "تقييم الكتابة",
+        "rewrite": "إعادة صياغة الأسطر الضعيفة",
+        "verify": "التحقق وتجهيز المراجعة"
+      },
+      "state": {
+        "done": "مكتمل",
+        "current": "قيد التنفيذ",
+        "pending": "في الانتظار"
+      }
+    },
+    "writingScore": {
+      "title": "الكتابة",
+      "scoreNote": "تُحسب بقواعد ثابتة، لذلك يبقى الرقم نفسه مع كل مزوّد ذكاء اصطناعي.",
+      "beforeAfter": "كانت {before}",
+      "rewritten": "تمت إعادة صياغة {count} سطرًا",
+      "rejected": "تم تجاهل {count} من عمليات إعادة الصياغة لأنها غيّرت معلومة",
+      "noFindings": "لم تُرصد مشكلات في الكتابة.",
+      "findingsTitle": "أسطر تستحق النظر",
+      "notesTitle": "ملاحظات المراجِع",
+      "severity": {
+        "hard": "إصلاح",
+        "soft": "فكّر في"
+      },
+      "rules": {
+        "em_dash": "الشرطة الطويلة",
+        "weak_opener": "بداية ضعيفة",
+        "no_outcome": "بلا نتيجة",
+        "first_person": "ضمير المتكلم",
+        "ai_phrase": "عبارة جاهزة",
+        "repeated_opener": "بداية مكررة",
+        "long_bullet": "سطر طويل",
+        "no_metric": "بلا رقم"
+      }
+    },
+    "forceKeywords": {
+      "title": "إضافة الكلمات المفتاحية المفقودة",
+      "description": "اختر كلمات الوظيفة المفتاحية لإدماجها في هذه السيرة. تُضاف كل كلمة إلى مهاراتك، مع سطرين كحد أقصى حيثما تناسب.",
+      "supported": "تظهرها سيرتك الأساسية",
+      "unsupported": "غير موجودة في سيرتك الأساسية",
+      "apply": "تطبيق",
+      "haveThis": "لدي هذه المهارة",
+      "attestNote": "اختر «لدي هذه المهارة» فقط للمهارات التي تملكها فعلًا. توقّع أسئلة عنها في المقابلة.",
+      "addToMaster": "أضف أيضًا المهارات التي أكدتها إلى سيرتي الأساسية",
+      "applyButton": "تطبيق {count} كلمة مفتاحية",
+      "applying": "جارٍ تطبيق الكلمات المفتاحية",
+      "placementsTitle": "أين وُضعت كلماتك المفتاحية",
+      "where": {
+        "summary": "الملخص",
+        "skills": "المهارات",
+        "bullet": "{entry}، السطر {line}"
+      },
+      "nowhere": "تعذّر وضعها",
+      "error": "تعذّر تطبيق الكلمات المفتاحية. يُرجى المحاولة مرة أخرى.",
+      "scoreChange": "درجة ATS: من {before} إلى {after}",
+      "limitReached": "يمكنك إضافة حتى {max} كلمات مفتاحية إلى سيرة ذاتية واحدة."
+    }
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "subtitle": "اضبط تفضيلاتك",
+    "aiProvider": "مزوّد الذكاء الاصطناعي",
+    "aiProviderDescription": "اختر مزوّد الذكاء الاصطناعي المفضّل لتحليل السيرة الذاتية",
+    "apiKey": "مفتاح API",
+    "apiKeyPlaceholder": "أدخل مفتاح API الخاص بك",
+    "saveApiKey": "حفظ مفتاح API",
+    "contentLanguage": "لغة المحتوى",
+    "contentLanguageDescription": "لغة المحتوى المُنشأ (السير الذاتية وخطابات التقديم)",
+    "uiLanguage": "لغة الواجهة",
+    "uiLanguageDescription": "لغة واجهة المستخدم",
+    "languageTitle": "اللغة",
+    "display": {
+      "title": "العرض",
+      "backgroundEffects": "تأثيرات الخلفية",
+      "backgroundEffectsDescription": "خلفيات متحركة خلف الصفحات وأثناء عمل الذكاء الاصطناعي. أوقفها للحصول على خلفية بسيطة."
+    },
+    "theme": "السمة",
+    "themeDescription": "اختر سمة الألوان المفضّلة لديك",
+    "lightMode": "فاتح",
+    "darkMode": "داكن",
+    "systemMode": "النظام",
+    "dangerZone": "منطقة الخطر",
+    "clearApiKeys": "مسح مفاتيح API",
+    "clearApiKeysDescription": "يحذف جميع مفاتيح API المحفوظة من الإعدادات. لا يمكن التراجع عن هذا الإجراء.",
+    "resetDatabase": "إعادة ضبط قاعدة البيانات",
+    "resetDatabaseDescription": "يحذف جميع البيانات، بما في ذلك السير الذاتية والوظائف والمحتوى المُنشأ. لا يمكن التراجع عن هذا الإجراء.",
+    "llmConfigurationTitle": "إعدادات نموذج اللغة",
+    "providerLabel": "المزوّد",
+    "statusCards": {
+      "llm": "نموذج اللغة",
+      "database": "قاعدة البيانات",
+      "resumes": "السير الذاتية",
+      "jobs": "الوظائف",
+      "improvements": "التحسينات",
+      "masterResume": "السيرة الأساسية"
+    },
+    "statusValues": {
+      "healthy": "سليم",
+      "offline": "غير متصل",
+      "connected": "متصل",
+      "configured": "مُعدّ",
+      "notSet": "غير مضبوط"
+    },
+    "apiKeyMenu": {
+      "buttonLabel": "واجهة LLM API",
+      "title": "مفتاح OpenAI API",
+      "description": "أدخل مفتاحك لتفعيل نماذج OpenAI المستضافة.",
+      "savedMessage": "تم حفظ مفتاح API.",
+      "loadError": "تعذّر تحميل مفتاح API",
+      "updateError": "تعذّر تحديث مفتاح API"
+    },
+    "setupRequired": {
+      "title": "[ الإعداد مطلوب ]",
+      "description": "> لم يُضبط مفتاح API. أضف مفتاح مزوّد نموذج اللغة أدناه لتفعيل تخصيص السيرة الذاتية."
+    },
+    "systemStatus": {
+      "title": "حالة النظام",
+      "refresh": "تحديث",
+      "unableToConnect": "تعذّر الوصول إلى الخادم",
+      "expectedAt": "المتوقع على: {apiUrl}",
+      "lastFetched": {
+        "never": "لم يُحدَّث",
+        "justNow": "الآن",
+        "minutesAgo": "قبل {minutes} د",
+        "hoursAgo": "قبل {hours} س"
+      }
+    },
+    "llmConfiguration": {
+      "selectedProvider": "المختار: {provider}",
+      "claudeCliNote": "يعمل بواجهة Claude Code CLI المثبّتة والمسجَّل بها الدخول على هذا الجهاز، لذا لا حاجة إلى مفتاح API هنا. ما زالت Claude Code ترسل مطالباتك إلى Anthropic عبر حسابك.",
+      "claudeCliDefaultModel": "افتراضي Claude Code",
+      "claudeCliModelHint": "يشغّل كل اسم مستعار أحدث نموذج في عائلته. يحدد اشتراك Claude لديك النماذج التي يمكنك استخدامها.",
+      "claudeCliName": "اشتراك Claude (عبر Claude Code)",
+      "claudeCliShortName": "خطة Claude",
+      "claudeCliWarningTitle": "الاستخدام على مسؤوليتك",
+      "claudeCliWarning": "لا تسمح Anthropic للتطبيقات الخارجية بتمرير الطلبات عبر خطط Claude Free أو Pro أو Max، وقد يُعدّ هذا الخيار من هذا النوع. يمكن لـ Anthropic تطبيق ذلك دون إشعار؛ للوصول المضمون استخدم مفتاح Anthropic API. لا يرى Resume Matcher بيانات اعتمادك في Claude ولا يخزّنها، فهو يشغّل واجهة Claude Code CLI الخاصة بك، والتي تسجّل الدخول إليها بنفسك باستخدام `claude auth login`. تُحتسب الطلبات ضمن حدود استخدام خطتك في Claude، وقد تخصمها Anthropic من أرصدة الاستخدام بدلًا من ذلك.",
+      "communityBuilt": "ميزة من تطوير المجتمع.",
+      "chatgptName": "خطة ChatGPT (تسجيل الدخول باستخدام ChatGPT)",
+      "agentShortName": "وكيل البرمجة",
+      "agentName": "وكيل البرمجة الخاص بك (Claude Code أو Codex أو Cursor أو Copilot)",
+      "agentNoteTitle": "لا حاجة إلى مفتاح API",
+      "agentNote": "يتولى وكيل البرمجة الخاص بك مهام الذكاء الاصطناعي: يقرأ سيرتك الذاتية والأوصاف الوظيفية، ويكتب نسخًا مخصصة، ويحفظها هنا عبر أمر resume-matcher. لا يُجري التطبيق أي استدعاءات ذكاء اصطناعي خاصة به، لذا تمنحك أزرار الذكاء الاصطناعي فيه نصًا تلصقه في وكيلك.",
+      "agentGuideLink": "دليل إعداد الوكيل",
+      "chatgptShortName": "خطة ChatGPT",
+      "chatgptWarningTitle": "معاينة",
+      "chatgptWarning": "يستخدم هذا الخيار ميزة OpenAI الرسمية «تسجيل الدخول باستخدام ChatGPT» للتطبيقات مفتوحة المصدر، وهي نسخة معاينة قد تتغيّر. يعمل مع ChatGPT Plus وPro. تُرسل الطلبات من جهازك مباشرة إلى واجهة OpenAI البرمجية، وتبقى رموز تسجيل الدخول مشفّرة على هذا الجهاز. تُحتسب الاستخدامات ضمن حدود خطة ChatGPT لديك: في خطة Plus يُشارَك حد الخمس ساعات مع تطبيقاتك الأخرى التي تستخدم خطتك، أما Pro فلا يملك حد الخمس ساعات. للوصول المضمون استخدم مفتاح OpenAI API.",
+      "modelLabel": "النموذج",
+      "defaultModel": "الافتراضي: {model}",
+      "apiKeyLabel": "مفتاح API",
+      "apiKeyOptionalForOllama": "(اختياري مع Ollama)",
+      "apiKeyOptional": "(اختياري)",
+      "apiKeyPlaceholder": "sk-...",
+      "apiKeyNotRequiredPlaceholder": "غير مطلوب للنماذج المحلية",
+      "apiKeyOptionalPlaceholder": "اتركه فارغًا إذا لم يكن الخادم يتطلب مصادقة",
+      "leaveBlankToKeepExistingKey": "اتركه فارغًا للاحتفاظ بالمفتاح الحالي",
+      "baseUrlLabel": "عنوان URL الأساسي (اختياري)",
+      "baseUrlPlaceholder": "مثال: https://api.openai.com/v1",
+      "baseUrlDescription": "تجاوز عنوان API الأساسي لاستخدام نقطة وسيطة أو مُجمِّع. اتركه فارغًا لاستخدام الافتراضي للمزوّد.",
+      "azureBaseUrlLabel": "نقطة نهاية Azure AI Foundry",
+      "azureBaseUrlDescription": "الصق نقطة النهاية من Foundry. يمكن لعمليات نشر GPT استخدام جذر الخدمة أو /openai/v1/responses، ويمكن لنماذج Azure AI Inference استخدام نقطة /models.",
+      "ollamaServerUrl": "عنوان خادم Ollama",
+      "ollamaServerUrlPlaceholder": "http://localhost:11434",
+      "reasoningEffortLabel": "مستوى الاستدلال",
+      "reasoningEffortAuto": "تلقائي",
+      "reasoningEffortAutoDesc": "لا يُرسل reasoning_effort، وهو الافتراضي لأقصى توافق",
+      "reasoningEffortMinimal": "الحد الأدنى",
+      "reasoningEffortLow": "منخفض",
+      "reasoningEffortMedium": "متوسط",
+      "reasoningEffortHigh": "مرتفع",
+      "reasoningEffortDescription": "يؤثر فقط في النماذج القادرة على الاستدلال (عائلة gpt-5 وClaude 3.7 فما فوق وDeepSeek R1 وOpenAI o1/o3). تتجاهل المزوّدات غير المدعومة هذه القيمة تلقائيًا.",
+      "testConnection": "اختبار الاتصال",
+      "errorPrefix": "خطأ: {error}",
+      "connectionSuccessful": "تم الاتصال بنجاح",
+      "connectionFailed": "فشل الاتصال",
+      "connectionDetails": "المزوّد: {provider} | النموذج: {model}",
+      "testPromptLabel": "نص الاختبار",
+      "modelOutputLabel": "مخرجات النموذج",
+      "reasoningContentLabel": "تفكير النموذج",
+      "errorDetailLabel": "تفاصيل الخطأ",
+      "healthErrors": {
+        "api_key_missing": "مفتاح API غير مُعدّ. أضف المفتاح في الإعدادات.",
+        "health_check_failed": "فشل فحص الصحة.",
+        "duplicate_v1_path": "فشل فحص الصحة. قد يحتوي عنوان URL الأساسي على مسار /v1 مكرر.",
+        "not_found_404": "فشل فحص الصحة. 404 غير موجود، تأكد من أن عنوان URL الأساسي يطابق المزوّد.",
+        "html_response": "فشل فحص الصحة. أعاد عنوان URL الأساسي صفحة HTML؛ ربما يكون عنوان لوحة تحكم أو مسارًا غير مدعوم في البوابة.",
+        "claude_cli_not_found": "لم يُعثر على Claude Code CLI. ثبّت Claude Code ونفّذ `claude auth login`.",
+        "chatgpt_not_connected": "لم تسجّل الدخول باستخدام ChatGPT. اختر خطة ChatGPT في الإعدادات ثم تابع مع ChatGPT.",
+        "chatgpt_usage_limit": "بلغت خطة ChatGPT لديك حد الاستخدام لهذا التطبيق. راجعه في إعدادات ChatGPT ضمن قسم الاستخدام.",
+        "chatgpt_not_eligible": "استخدام خطة ChatGPT غير متاح لهذا الحساب. يتطلب ChatGPT Plus أو Pro، وإلا فاستخدم مفتاح OpenAI API.",
+        "api_key_required_for_endpoint": "هذا المفتاح محفوظ لنقطة نهاية مختلفة. أدخل المفتاح لاختباره مع عنوان URL الأساسي هذا.",
+        "loopback_in_container": "تعذّر الوصول إلى خادم النموذج. داخل Docker يشير localhost إلى الحاوية نفسها: اضبط عنوان URL الأساسي على http://host.docker.internal:11434 (أو منفذ خادمك)."
+      },
+      "healthWarnings": {
+        "empty_content": "أعاد نموذج اللغة محتوى فارغًا لفحص الصحة."
+      }
+    },
+    "chatgpt": {
+      "continue": "المتابعة مع ChatGPT",
+      "checking": "جارٍ التحقق",
+      "connected": "متصل",
+      "notConnected": "غير متصل",
+      "disconnect": "قطع الاتصال",
+      "manageUsage": "إدارة الاستخدام",
+      "disconnected": "تم قطع الاتصال بـ ChatGPT.",
+      "revocationUnconfirmed": "تم تسجيل الخروج على هذا الجهاز، لكن OpenAI لم تؤكد إنهاء الجلسة. يمكنك أيضًا قطع اتصال Resume Matcher من إعدادات ChatGPT.",
+      "returnConnected": "تم الاتصال بخطة ChatGPT لديك. اختر نموذجًا ثم احفظ.",
+      "returnCancelled": "تم إلغاء تسجيل الدخول إلى ChatGPT.",
+      "returnError": "لم يكتمل تسجيل الدخول إلى ChatGPT. حاول مرة أخرى.",
+      "planDeclined": "لم يُسمح باستخدام خطة ChatGPT. تابع مع ChatGPT مرة أخرى وامنح الإذن، أو استخدم مفتاح OpenAI API.",
+      "sameMachineOnly": "سجّل الدخول من متصفح على الجهاز الذي يشغّل Resume Matcher.",
+      "signInFailed": "تعذّر بدء تسجيل الدخول إلى ChatGPT. حاول مرة أخرى.",
+      "disconnectFailed": "تعذّر قطع الاتصال بـ ChatGPT. حاول مرة أخرى.",
+      "statusFailed": "تعذّر التحقق من اتصال ChatGPT.",
+      "modelsFailed": "تعذّر تحميل نماذج ChatGPT. أدخل اسم النموذج يدويًا بدلًا من ذلك.",
+      "modelHint": "بعد تسجيل الدخول، تأتي النماذج من حساب ChatGPT الخاص بك.",
+      "connectToSave": "سجّل الدخول باستخدام ChatGPT لحفظ هذا المزوّد."
+    },
+    "subscriptionRisk": {
+      "claudeCli": {
+        "title": "هل تريد استخدام خطة Claude هنا؟",
+        "risk": "لا تسمح Anthropic للتطبيقات الخارجية بتمرير الطلبات عبر خطط Claude Free أو Pro أو Max. يشغّل Resume Matcher واجهة Claude Code CLI الخاصة بك ولا يرى بيانات اعتمادك أبدًا، لكن Anthropic قد تعدّ ذلك استخدامًا من طرف ثالث وتتخذ إجراءً ضد حسابك دون إشعار.",
+        "usage": "تُحتسب الطلبات ضمن حدود استخدام خطة Claude لديك. هذا الخيار من تطوير المجتمع وقد يتوقف عن العمل إذا غيّرت Anthropic Claude Code أو سياستها."
+      },
+      "chatgpt": {
+        "title": "هل تريد استخدام خطة ChatGPT هنا؟",
+        "risk": "يستخدم هذا الخيار ميزة OpenAI «تسجيل الدخول باستخدام ChatGPT» للتطبيقات مفتوحة المصدر. وهو في مرحلة المعاينة، لذا قد تغيّره OpenAI أو توقفه. يعمل مع ChatGPT Plus وPro.",
+        "usage": "تُحتسب الطلبات ضمن حدود استخدام خطة ChatGPT لديك، وهي حدود تشاركها مع التطبيقات الأخرى التي تستخدم خطتك. هذا الخيار من تطوير المجتمع."
+      },
+      "mcpTitle": "موصى به: دع وكيل البرمجة يتولى العمل",
+      "mcpBody": "هل تستخدم بالفعل Claude Code أو Codex أو Cursor أو Copilot؟ اختر وكيل البرمجة بدلًا من ذلك. يتولى الوكيل مهام الذكاء الاصطناعي داخل تطبيقه، ويحفظ Resume Matcher النتيجة ويفحصها ويعرضها. لا حاجة إلى مفتاح API.",
+      "mcpLink": "دليل إعداد الوكيل",
+      "alternative": "هل تفضّل وصولًا مضمونًا؟ ارجع واستخدم مفتاح API أو نموذجًا محليًا مثل Ollama.",
+      "back": "لا، أعدني",
+      "accept": "نعم، أقبل المخاطرة"
+    },
+    "contentGeneration": {
+      "title": "إنشاء المحتوى",
+      "description": "فعّل إنشاء محتوى إضافي أثناء تخصيص السيرة الذاتية. عند التفعيل، تُنشأ هذه المستندات تلقائيًا إلى جانب سيرتك المخصصة.",
+      "coverLetter": {
+        "label": "خطاب التقديم",
+        "description": "أنشئ خطاب تقديم مخصصًا إلى جانب سيرتك الذاتية"
+      },
+      "outreachMessage": {
+        "label": "رسالة تواصل أولية",
+        "description": "أنشئ رسالة تواصل مهنية عبر LinkedIn أو البريد الإلكتروني"
+      },
+      "customPromptLabel": "مطالبة مخصصة (اختياري)",
+      "customPromptHelp": "يجب أن تتضمن هذه المتغيرات (كلٌّ منها بين أقواس معقوفة): job_description وresume_data وoutput_language. اتركها فارغة لاستخدام المطالبة الافتراضية.",
+      "customPromptResetButton": "استعادة الافتراضي",
+      "customPromptErrorMissing": "المتغيرات المطلوبة المفقودة: {missing}",
+      "interviewPrep": {
+        "label": "تحضير المقابلة",
+        "description": "أنشئ تحضيرًا للمقابلة تلقائيًا إلى جانب السير المخصصة المحفوظة"
+      }
+    },
+    "promptSettings": {
+      "title": "إعدادات المطالبة",
+      "description": "اختر المطالبة الافتراضية المستخدمة في تخصيص السيرة الذاتية.",
+      "defaultLabel": "مطالبة التخصيص الافتراضية"
+    },
+    "footer": {
+      "status": {
+        "checking": "جارٍ التحقق...",
+        "ready": "الحالة: جاهز",
+        "setupRequired": "الحالة: الإعداد مطلوب",
+        "offline": "الحالة: غير متصل"
+      }
+    },
+    "errors": {
+      "unableToConnectBackend": "تعذّر الوصول إلى الخادم. تأكد من أنه يعمل.",
+      "apiKeyRequired": "مفتاح API مطلوب للمزوّد المختار.",
+      "baseUrlRequired": "يتطلب {provider} عنوان URL أساسيًا.",
+      "unknownProvider": "أعاد الخادم مزوّدًا غير معروف: {provider}",
+      "unableToSaveConfiguration": "تعذّر حفظ الإعدادات",
+      "failedToClearApiKeys": "تعذّر مسح مفاتيح API. يُرجى المحاولة مرة أخرى.",
+      "failedToResetDatabase": "تعذّرت إعادة ضبط قاعدة البيانات. يُرجى المحاولة مرة أخرى.",
+      "apiKeyRequiredForEndpoint": "أعد إدخال مفتاح API لاستخدامه مع عنوان URL الأساسي أو المزوّد هذا."
+    },
+    "apiKeys": {
+      "savedTitle": "مفاتيح API المحفوظة",
+      "deleteAria": "حذف مفتاح {provider}",
+      "deleteConfirmTitle": "هل تريد حذف مفتاح API؟",
+      "deleteConfirmDescription": "هل تريد إزالة مفتاح {provider} API المحفوظ؟ يمكنك إضافته مرة أخرى لاحقًا."
+    }
+  },
+  "resumeViewer": {
+    "resumeNotFound": "لم يُعثر على السيرة الذاتية",
+    "loading": "جارٍ تحميل السيرة الذاتية...",
+    "useTailorFeature": "استخدم ميزة التخصيص",
+    "retryProcessing": "إعادة المعالجة",
+    "deleteAndStartOver": "حذف وبدء من جديد",
+    "returnToDashboard": "العودة إلى لوحة التحكم",
+    "enhanceResume": "تحسين السيرة الذاتية",
+    "downloadResume": "تنزيل السيرة الذاتية",
+    "deletedTitle": "تم حذف السيرة الذاتية",
+    "deletedDescriptionMaster": "تم حذف سيرتك الأساسية نهائيًا من النظام.",
+    "deletedDescriptionRegular": "تم حذف السيرة الذاتية نهائيًا من النظام.",
+    "deleteFailedTitle": "فشل الحذف",
+    "errors": {
+      "processingFailed": "تعذّرت قراءة سيرتك الذاتية. أعد المعالجة، أو احذفها وارفع ملفًا مختلفًا.",
+      "stillProcessing": "ما زالت سيرتك الذاتية قيد المعالجة. انتظر بضع ثوانٍ ثم أعد تحميل الصفحة.",
+      "notProcessedYet": "لم تُعالَج السيرة الذاتية بعد. استخدم ميزة التخصيص لإنشاء سيرة ذاتية منظمة.",
+      "noDataAvailable": "لا توجد بيانات للسيرة الذاتية.",
+      "failedToLoad": "تعذّر تحميل بيانات السيرة الذاتية.",
+      "failedToDelete": "تعذّر حذف السيرة الذاتية. يُرجى المحاولة مرة أخرى.",
+      "failedToDownload": "تعذّر تنزيل السيرة الذاتية. يُرجى المحاولة مرة أخرى.",
+      "failedToRename": "تعذّرت إعادة تسمية السيرة الذاتية. يُرجى المحاولة مرة أخرى."
+    },
+    "titlePlaceholder": "أدخل عنوان السيرة الذاتية...",
+    "downloadFailedTitle": "فشل التنزيل",
+    "renameFailedTitle": "فشلت إعادة التسمية",
+    "renameTitle": "إعادة تسمية السيرة الذاتية",
+    "defaultBadge": "السيرة الأساسية الافتراضية",
+    "setDefault": "تعيين كسيرة أساسية افتراضية",
+    "setDefaultSuccess": "أصبحت هذه السيرة الأساسية الافتراضية للتخصيص.",
+    "setDefaultError": "تعذّر تعيين هذه السيرة كسيرة أساسية افتراضية. يُرجى المحاولة مرة أخرى.",
+    "duplicate": "نسخ",
+    "duplicateError": "تعذّر نسخ هذه السيرة الذاتية. يُرجى المحاولة مرة أخرى."
+  },
+  "preview": {
+    "margins": "الهوامش",
+    "calculating": "جارٍ الحساب...",
+    "pageBreak": "فاصل الصفحة",
+    "pageCountSingular": "{count} صفحة",
+    "pageCountPlural": "عدد الصفحات: {count}",
+    "pageOfTotal": "الصفحة {page} من {total}",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير"
+  },
+  "resume": {
+    "personalInfo": {
+      "name": "الاسم الكامل",
+      "title": "المسمى الوظيفي",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "location": "الموقع",
+      "website": "الموقع الإلكتروني",
+      "linkedin": "LinkedIn",
+      "github": "GitHub"
+    },
+    "sections": {
+      "personalInfo": "المعلومات الشخصية",
+      "summary": "الملخص",
+      "experience": "الخبرة",
+      "earlierExperience": "خبرة سابقة",
+      "education": "التعليم",
+      "projects": "المشاريع",
+      "skills": "المهارات والجوائز",
+      "skillsOnly": "المهارات",
+      "certifications": "التدريب والشهادات",
+      "languages": "اللغات",
+      "awards": "الجوائز",
+      "links": "الروابط"
+    },
+    "defaults": {
+      "name": "اسمك"
+    },
+    "additional": {
+      "technicalSkills": "المهارات التقنية"
+    },
+    "additionalLabels": {
+      "technicalSkills": "المهارات التقنية:",
+      "languages": "اللغات:",
+      "certifications": "الشهادات:",
+      "awards": "الجوائز:"
+    }
+  },
+  "coverLetter": {
+    "title": "خطاب التقديم",
+    "generate": "إنشاء خطاب التقديم",
+    "regenerate": "إعادة الإنشاء",
+    "copyToClipboard": "نسخ إلى الحافظة",
+    "copied": "تم النسخ!",
+    "editor": {
+      "placeholder": "سيظهر خطاب التقديم هنا بعد تخصيص سيرتك الذاتية مع تفعيل إنشاء خطاب التقديم...",
+      "tip": "نصيحة: يتسع خطاب التقديم الافتراضي في صفحة واحدة، عادةً بين 200 و300 كلمة. عدّله حسب الحاجة لإضفاء طابعك الشخصي."
+    },
+    "preview": {
+      "defaultName": "اسمك",
+      "emptyTitle": "لا يوجد محتوى لخطاب التقديم بعد.",
+      "emptyDescription": "فعّل إنشاء خطاب التقديم في الإعدادات، ثم خصّص سيرة ذاتية."
+    },
+    "print": {
+      "emptyContent": "لا يوجد محتوى لخطاب التقديم."
+    }
+  },
+  "outreach": {
+    "title": "رسالة التواصل",
+    "generate": "إنشاء رسالة التواصل",
+    "regenerate": "إعادة الإنشاء",
+    "copy": "نسخ",
+    "copyToClipboard": "نسخ إلى الحافظة",
+    "copied": "تم النسخ!",
+    "editor": {
+      "placeholder": "ستظهر رسالة تواصل أولية هنا بعد تخصيص سيرتك الذاتية مع تفعيل إنشاء رسالة التواصل...",
+      "tip": "نصيحة: اجعل رسائل التواصل موجزة (100 إلى 150 كلمة). انسخها والصقها في LinkedIn أو البريد الإلكتروني."
+    },
+    "preview": {
+      "channels": {
+        "linkedin": "LinkedIn",
+        "email": "البريد الإلكتروني"
+      },
+      "howToUseTitle": "طريقة الاستخدام:",
+      "steps": {
+        "step1": "1. انسخ الرسالة باستخدام الزر أعلاه",
+        "step2": "2. افتح LinkedIn أو برنامج البريد الإلكتروني",
+        "step3": "3. الصق الرسالة وخصّصها حسب الحاجة",
+        "step4": "4. أرسلها إلى المسؤولين عن التوظيف"
+      },
+      "emptyTitle": "لا توجد رسالة تواصل بعد.",
+      "emptyDescription": "فعّل إنشاء رسالة التواصل في الإعدادات، ثم خصّص سيرة ذاتية."
+    }
+  },
+  "errors": {
+    "generic": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+    "networkError": "خطأ في الشبكة. يُرجى التحقق من اتصالك.",
+    "unauthorized": "يُرجى تسجيل الدخول للمتابعة.",
+    "notFound": "المورد المطلوب غير موجود.",
+    "validationError": "بعض الحقول تحتاج إلى انتباه. راجع الحقول المميزة وأعد المحاولة.",
+    "boundary": {
+      "title": "حدث خطأ ما",
+      "description": "تعطّل شيء غير متوقع. جرّب إعادة تحميل الصفحة، وإذا استمر الأمر فأخبرنا.",
+      "tryAgain": "حاول مرة أخرى",
+      "reloadPage": "إعادة تحميل الصفحة"
+    }
+  },
+  "a11y": {
+    "removeItem": "إزالة العنصر",
+    "duplicateItem": "نسخ العنصر",
+    "removeDescription": "إزالة هذا السطر",
+    "removeFile": "إزالة الملف"
+  },
+  "confirmations": {
+    "deleteResume": "هل تريد حذف هذه السيرة الذاتية؟",
+    "deleteResumeDescription": "ستُزال السيرة الذاتية نهائيًا.",
+    "deleteMasterResumeTitle": "حذف السيرة الأساسية",
+    "deleteMasterResumeDescription": "ستُزال سيرتك الأساسية نهائيًا.",
+    "deleteResumeFromSystemDescription": "ستُزال السيرة الذاتية نهائيًا.",
+    "deleteResumeConfirmLabel": "حذف السيرة الذاتية",
+    "keepResumeCancelLabel": "الاحتفاظ بالسيرة الذاتية",
+    "discardChanges": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+    "discardChangesDescription": "ستفقد أي عمل لم يُحفظ.",
+    "clearApiKeys": "هل تريد مسح جميع مفاتيح API؟",
+    "clearApiKeysDescription": "ستحتاج إلى إدخالها مرة أخرى قبل استخدام ميزات الذكاء الاصطناعي.",
+    "resetDatabase": "هل تريد إعادة ضبط كل شيء والبدء من جديد؟",
+    "resetDatabaseDescription": "سيحذف هذا نهائيًا كل سيرة ذاتية ووصف وظيفي ومستند مُنشأ."
+  },
+  "resumeWizard": {
+    "title": "معالج السيرة الذاتية",
+    "answerLabel": "إجابتك",
+    "keepAddingPrompt": "ماذا تريد أن تضيف أو تغيّر؟",
+    "readyHint": "لديك ما يكفي لسيرة ذاتية متينة. راجعها وأنهِها متى شئت.",
+    "sections": {
+      "intro": "البداية",
+      "contact": "بيانات التواصل",
+      "summary": "الملخص المهني",
+      "workExperience": "الخبرة المهنية",
+      "internships": "التدريب الميداني",
+      "education": "التعليم",
+      "personalProjects": "المشاريع",
+      "skills": "المهارات",
+      "review": "المراجعة"
+    },
+    "actions": {
+      "continue": "متابعة",
+      "skip": "تخطي",
+      "back": "رجوع",
+      "review": "مراجعة وإنهاء",
+      "create": "إنشاء السيرة الأساسية",
+      "keepAdding": "متابعة الإضافة",
+      "backToDashboard": "العودة إلى لوحة التحكم",
+      "openCreated": "فتح السيرة المُنشأة",
+      "retryDraftBackup": "إعادة النسخ الاحتياطي المحلي",
+      "stay": "البقاء هنا",
+      "leaveWithoutSaving": "المغادرة دون حفظ"
+    },
+    "preview": {
+      "label": "المسودة المباشرة",
+      "empty": "ستظهر سيرتك الذاتية هنا مع إجاباتك.",
+      "unnamed": "سيرة ذاتية بلا اسم",
+      "experience": "الخبرة",
+      "education": "التعليم",
+      "projects": "المشاريع",
+      "skills": "المهارات",
+      "inferredSkill": "مستنتَجة"
+    },
+    "errors": {
+      "turnFailed": "تعذّر على المعالج حفظ هذه الإجابة. حاول مرة أخرى.",
+      "finalizeFailed": "تعذّر على المعالج إنشاء سيرتك الأساسية. حاول مرة أخرى.",
+      "createdNavigationFailed": "تم إنشاء سيرتك الأساسية، لكن تعذّر على هذه الصفحة فتحها تلقائيًا. استخدم الزر أدناه للمتابعة."
+    },
+    "draftStorageUnavailable": {
+      "title": "المسودة المحلية غير متاحة",
+      "description": "أحدث تقدم في المعالج موجود في هذا التبويب فقط. أعد محاولة النسخ الاحتياطي المحلي قبل المغادرة أو إعادة التحميل."
+    },
+    "leaveWithoutDraft": {
+      "title": "هل تريد المغادرة دون نسخة احتياطية محلية؟",
+      "description": "سيضيع أحدث تقدم في المعالج إذا غادرت أو أعدت التحميل قبل نجاح النسخ الاحتياطي المحلي."
+    },
+    "entry": {
+      "kicker": "إعداد السيرة الأساسية",
+      "title": "اختر نقطة البداية",
+      "description": "أنشئ سيرتك الأساسية من مستند موجود، أو ابنِها خطوة بخطوة بإرشاد الذكاء الاصطناعي.",
+      "upload": {
+        "kicker": "ملف موجود",
+        "title": "ارفع سيرة ذاتية",
+        "description": "ابدأ من ملف PDF أو DOCX ودع Resume Matcher يحلله إلى ملفك الأساسي.",
+        "action": "رفع السيرة الذاتية"
+      },
+      "wizard": {
+        "kicker": "بإرشاد الذكاء الاصطناعي",
+        "title": "ابنِها بمعالج الذكاء الاصطناعي",
+        "description": "أجب عن أسئلة مركّزة ودع المعالج يجمع مسودة أولى قوية لسيرتك الأساسية.",
+        "action": "بدء المعالج"
+      }
+    },
+    "created": {
+      "title": "تم إنشاء السيرة الأساسية",
+      "description": "تم إنشاء سيرتك الأساسية. افتحها لمتابعة التعديل."
+    }
+  },
+  "tracker": {
+    "manage": "إدارة",
+    "manageDialog": {
+      "title": "إدارة الأعمدة",
+      "description": "اختر المراحل التي تظهر على اللوحة.",
+      "visible": "ظاهر",
+      "hidden": "مخفي",
+      "lastVisibleHint": "يجب أن تبقى مرحلة واحدة على الأقل ظاهرة.",
+      "close": "تم"
+    },
+    "scroll": {
+      "prev": "التمرير لليسار",
+      "next": "التمرير لليمين",
+      "hint": "مرّر لرؤية مراحل أكثر"
+    },
+    "title": "متتبع الطلبات",
+    "subtitle": "تابع موضع كل سيرة مخصصة في مسار التوظيف لديك.",
+    "addApplication": "إضافة طلب",
+    "columns": {
+      "saved": "محفوظ",
+      "applied": "تم التقديم",
+      "no_response": "بلا رد",
+      "response": "تم الرد",
+      "interview": "مقابلة",
+      "accepted": "مقبول",
+      "rejected": "مرفوض",
+      "empty": "لا يوجد شيء هنا بعد"
+    },
+    "empty": {
+      "title": "لا توجد طلبات بعد",
+      "description": "خصّص سيرة ذاتية لوظيفة، أو أضف طلبًا يدويًا، لتبدأ المتابعة."
+    },
+    "card": {
+      "companyUnknown": "شركة غير معروفة",
+      "roleUnknown": "مسمى غير محدد",
+      "sharedResume": "سيرة مشتركة",
+      "selectAria": "اختيار الطلب",
+      "dragAria": "اسحب لإعادة الترتيب"
+    },
+    "modal": {
+      "jobDescription": "الوصف الوظيفي",
+      "noJobDescription": "لا يوجد وصف وظيفي محفوظ.",
+      "notes": "ملاحظات",
+      "notesPlaceholder": "أضف ملاحظات عن هذا الطلب…",
+      "saveNotes": "حفظ الملاحظات",
+      "resumeUnavailable": "السيرة الذاتية المُقدَّمة لم تعد متاحة.",
+      "loadFailed": "تعذّر تحميل هذا الطلب.",
+      "editResume": "تعديل السيرة الذاتية"
+    },
+    "followUp": {
+      "due": "متابعة",
+      "title": "المتابعة",
+      "description": "أيام منذ التقديم: {days}",
+      "agentHint": "في وضع الوكيل، اطلب من وكيل البرمجة كتابة رسالة المتابعة.",
+      "draft": "صياغة رسالة متابعة",
+      "drafting": "جارٍ الصياغة…",
+      "failed": "تعذّرت صياغة رسالة متابعة.",
+      "draftLabel": "رسالة المتابعة",
+      "copy": "نسخ",
+      "copied": "تم النسخ!",
+      "moveToNoResponse": "نقل إلى «بلا رد»",
+      "moving": "جارٍ النقل…"
+    },
+    "bulk": {
+      "selected": "تم اختيار {count}",
+      "moveTo": "نقل إلى…",
+      "clear": "مسح",
+      "deleteConfirmTitle": "هل تريد حذف الطلبات؟",
+      "deleteConfirmDescription": "هل تريد حذف {count} طلب محدد؟ لا يمكن التراجع عن هذا الإجراء."
+    },
+    "manualAdd": {
+      "title": "إضافة طلب",
+      "description": "تابع طلبًا بلصق وصفه الوظيفي.",
+      "resume": "السيرة الذاتية",
+      "untitledResume": "سيرة ذاتية بلا عنوان",
+      "jobDescription": "الوصف الوظيفي",
+      "jobDescriptionPlaceholder": "الصق الوصف الوظيفي هنا…",
+      "company": "الشركة",
+      "role": "المسمى",
+      "optional": "اختياري",
+      "status": "الحالة",
+      "submit": "إضافة",
+      "validation": "اختر سيرة ذاتية والصق وصفًا وظيفيًا.",
+      "failed": "تعذّر إنشاء الطلب."
+    },
+    "errors": {
+      "loadFailed": "تعذّر تحميل الطلبات.",
+      "moveFailed": "تعذّر نقل الطلب.",
+      "deleteFailed": "تعذّر حذف الطلب/الطلبات."
+    }
+  },
+  "interviewPrep": {
+    "title": "تحضير المقابلة",
+    "regenerate": "إعادة الإنشاء",
+    "unavailableTitle": "تحضير المقابلة غير متاح",
+    "loadingContextDescription": "جارٍ التحقق من سياق الوظيفة لهذه السيرة المخصصة قبل الإنشاء.",
+    "missingContextDescription": "لا تملك هذه السيرة المخصصة سياق الوظيفة المحفوظ اللازم لإنشاء تحضير المقابلة. أعد تخصيص السيرة بوصف وظيفي لاستخدام هذا المسار.",
+    "saveRequiredDescription": "احفظ هذه السيرة المخصصة قبل إنشاء تحضير المقابلة.",
+    "focusArea": "مجال التركيز",
+    "suggestedAnswerPoints": "نقاط مقترحة للإجابة",
+    "whyItMatters": "لماذا يهم",
+    "preparationSuggestion": "اقتراح للتحضير",
+    "sections": {
+      "roleFit": "تحليل ملاءمة الدور",
+      "resumeQuestions": "أسئلة مبنية على السيرة الذاتية",
+      "projectFollowUps": "أسئلة متابعة عن المشاريع",
+      "skillGaps": "فجوات المهارات",
+      "talkingPoints": "نقاط للحديث"
+    }
+  },
+  "queue": {
+    "title": "قائمة التخصيص",
+    "subtitle": "أضف الأوصاف الوظيفية إلى القائمة لتخصيص سيرتك الذاتية لكل وظيفة بالتتابع في الخلفية",
+    "form": {
+      "title": "إضافة وظيفة",
+      "masterDescription": "تُستخدم هذه السيرة الأساسية لتخصيص نسخة لكل وظيفة في القائمة.",
+      "noMaster": "ارفع سيرة أساسية من لوحة التحكم أولًا.",
+      "jobDescriptionLabel": "الوصف الوظيفي",
+      "jobDescriptionHint": "يتم اكتشاف المسمى والشركة ومعرّف الوظيفة من النص دون استدعاء الذكاء الاصطناعي. عدّلها إذا كانت خاطئة.",
+      "detectedTitle": "التفاصيل المكتشفة",
+      "roleLabel": "المسمى",
+      "rolePlaceholder": "مثال: مهندس واجهات أمامية",
+      "companyLabel": "الشركة",
+      "companyPlaceholder": "مثال: Stripe",
+      "jobReqIdLabel": "معرّف الوظيفة",
+      "cooldownLabel": "فترة الانتظار (ثوانٍ)",
+      "cooldownHint": "إيقاف مؤقت بعد كل وظيفة لتقليل خطر بلوغ حد الطلبات لدى المزوّد.",
+      "submit": "إضافة إلى القائمة",
+      "adding": "جارٍ الإضافة...",
+      "added": "تمت الإضافة إلى القائمة. الصق الوصف الوظيفي التالي."
+    },
+    "monitor": {
+      "title": "القائمة",
+      "count": "الوظائف: {count}",
+      "refresh": "تحديث",
+      "clearCompleted": "مسح المكتملة",
+      "clearAll": "مسح الكل",
+      "emptyTitle": "لا توجد وظائف في القائمة",
+      "emptyDescription": "أضف وصفًا وظيفيًا لتبدأ التخصيص.",
+      "untitled": "مسمى غير محدد",
+      "jobId": "المعرّف {id}",
+      "viewResume": "عرض السيرة الذاتية",
+      "remove": "إزالة من القائمة"
+    },
+    "status": {
+      "pending": "في الانتظار",
+      "processing": "جارٍ التخصيص",
+      "completed": "تم",
+      "failed": "فشل"
+    },
+    "errors": {
+      "addFailed": "تعذّرت إضافة الوظيفة. يُرجى المحاولة مرة أخرى.",
+      "item": {
+        "not_found": "حُذفت السيرة الأساسية أو الوظيفة.",
+        "too_large": "الوصف الوظيفي أو السيرة الذاتية طويل جدًا لتخصيصه.",
+        "timeout": "انتهت مهلة التخصيص. أضف الوظيفة مرة أخرى للمحاولة.",
+        "failed": "فشل التخصيص. تحقّق من مزوّد الذكاء الاصطناعي في الإعدادات، ثم أضف الوظيفة مرة أخرى."
+      },
+      "loadFailed": "تعذّر تحميل القائمة.",
+      "deleteFailed": "تعذّرت إزالة الوظيفة. يُرجى المحاولة مرة أخرى.",
+      "deleteInProgress": "هذه الوظيفة قيد التخصيص. أزلها بعد انتهائها.",
+      "clearFailed": "تعذّر مسح القائمة. يُرجى المحاولة مرة أخرى."
+    }
+  },
+  "agentPrompt": {
+    "instructions": "الصق هذا النص في وكيل البرمجة الخاص بك (Claude Code أو Codex أو Cursor أو Copilot) الذي يعمل في مجلد Resume Matcher. يتولى الوكيل مهام الذكاء الاصطناعي ويحفظ النتيجة هنا.",
+    "refresh": "تتحدّث هذه الصفحة تلقائيًا مع حفظ الوكيل لعمله.",
+    "copy": "نسخ النص",
+    "copied": "تم النسخ",
+    "modeTitle": "وضع الوكيل مفعّل",
+    "tailorPageMessage": "يُخصّص وكيل البرمجة الخاص بك السير الذاتية في وضع الوكيل. الصق الوصف الوظيفي أدناه، ثم انسخ النص لوكيلك.",
+    "queuePageMessage": "في وضع الوكيل، يتولى وكيل البرمجة الخاص بك الدفعات. احفظ كل وصف وظيفي كملف .md أو .txt في مجلد jobs/، ثم اطلب من وكيلك تخصيص سيرتك الذاتية لكل وظيفة فيه.",
+    "getPrompt": "احصل على النص لوكيلك",
+    "createMaster": {
+      "title": "أنشئ سيرتك الأساسية",
+      "prompt": "استخدم Resume Matcher لإنشاء سيرتي الأساسية من هذا الملف: <مسار ملف السيرة الذاتية بصيغة PDF أو DOCX>. إذا لم يكن لدي ملف سيرة ذاتية، فاسألني أسئلة وابنِها معي."
+    },
+    "tailor": {
+      "title": "خصّص سيرتك الذاتية",
+      "prompt": "استخدم Resume Matcher لتخصيص سيرتي الأساسية لهذه الوظيفة:\n\n<الصق الوصف الوظيفي هنا>",
+      "promptWithJob": "استخدم Resume Matcher لتخصيص السيرة الذاتية {resumeId} لهذه الوظيفة:\n\n{job}",
+      "note": "وظائف متعددة؟ احفظ كل وصف كملف .md أو .txt في مجلد jobs/، واطلب من وكيلك تخصيص سيرتك الذاتية لكل وظيفة فيه. تظهر كل واحدة على لوحة التحكم."
+    },
+    "enhance": {
+      "title": "حسّن سيرتك الذاتية",
+      "prompt": "استخدم Resume Matcher لتحسين نقاط السيرة الذاتية {resumeId}. اسألني عن النتائج والأرقام والأدوات التي لم أذكرها، ثم حدّث السيرة الذاتية بإجاباتي. لا تُضِف أي شيء لم أخبرك به."
+    },
+    "regenerate": {
+      "title": "أعِد الكتابة مع وكيلك",
+      "prompt": "استخدم Resume Matcher لإعادة كتابة <الخبرة أو المشاريع أو المهارات المقصودة> في السيرة الذاتية {resumeId}: <ما الذي يجب تحسينه>. أبقِ كل معلومة صحيحة، واعرض عليّ التغييرات قبل حفظها."
+    },
+    "coverLetter": {
+      "title": "اكتب خطاب تقديم",
+      "prompt": "استخدم Resume Matcher لكتابة خطاب تقديم للسيرة الذاتية {resumeId}، للوظيفة التي خُصّصت لها، واحفظه في تلك السيرة."
+    },
+    "outreach": {
+      "title": "اكتب رسالة تواصل",
+      "prompt": "استخدم Resume Matcher لكتابة رسالة تواصل موجزة إلى مدير التوظيف للوظيفة التي خُصّصت لها السيرة الذاتية {resumeId}، واحفظها في تلك السيرة."
+    },
+    "interviewPrep": {
+      "title": "استعد للمقابلة",
+      "prompt": "استخدم Resume Matcher لقراءة السيرة الذاتية {resumeId} والوظيفة التي خُصّصت لها، ثم ساعدني في التحضير للمقابلة: الأسئلة المحتملة، والقصص التي يجب أن أرويها، والأسئلة التي يجب أن أطرحها عليهم.",
+      "note": "يجيب وكيلك في محادثته الخاصة. في وضع الوكيل لا يُحفظ تحضير المقابلة في السيرة الذاتية."
+    },
+    "improveWriting": {
+      "title": "حسّن الكتابة",
+      "prompt": "استخدم Resume Matcher لتحسين كتابة السيرة الذاتية {resumeId}: نفّذ جولتين للكتابة (انقد كل سطر وفق المعايير، وأعد صياغة الأسطر الضعيفة مع الإبقاء على كل معلومة، ثم تحقّق)، ثم احفظ."
+    }
+  }
+}

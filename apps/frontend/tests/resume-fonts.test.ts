@@ -30,7 +30,7 @@ function woffTables(path: string): string[] {
 }
 
 describe('resume font stacks', () => {
-  it.each(['en', 'es', 'zh', 'ja', 'ko', undefined])(
+  it.each(['en', 'es', 'zh', 'ja', 'ko', 'ar', undefined])(
     'start with a bundled face for every font choice (locale %s)',
     (locale) => {
       for (const [choice, { family }] of Object.entries(BUNDLED) as [
@@ -42,6 +42,23 @@ describe('resume font stacks', () => {
       }
     }
   );
+
+  it('places the Arabic face after the primary family and before the system families', () => {
+    const arabic = 'var(--font-noto-sans-arabic)';
+    for (const choice of Object.keys(BUNDLED) as (keyof typeof BUNDLED)[]) {
+      const stack = buildHeaderFontMap('ar')[choice];
+      const at = stack.indexOf(arabic);
+      expect(at, `${choice} contains the Arabic face`).toBeGreaterThan(-1);
+      expect(at, `${choice} puts the Arabic face after the primary family`).toBeGreaterThan(
+        stack.indexOf(BUNDLED[choice].family)
+      );
+      for (const system of ['system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace']) {
+        const sys = stack.indexOf(system);
+        if (sys !== -1) expect(at, `${choice} precedes ${system}`).toBeLessThan(sys);
+      }
+    }
+    expect(buildHeaderFontMap('en')['sans-serif']).not.toContain(arabic);
+  });
 
   it('starts the date and contact-line stack with the bundled mono face', () => {
     const stack = /--resume-font-mono:\s*([^;]+);/.exec(

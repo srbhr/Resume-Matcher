@@ -717,6 +717,14 @@ def test_headings_cover_every_frontend_locale_label() -> None:
             ), f"{path.name}: {label!r} not in HEADINGS[{locale!r}][{kind!r}]"
 
 
+def test_arabic_compound_headings_match_but_prose_does_not() -> None:
+    # Arabic compound headings match; a prose line that merely starts with the word does not.
+    headings = "الخبرة\nالتعليم\nالمهارات والشهادات"
+    assert find_sections(headings, "ar") == ["experience", "education", "skills"]
+    prose = "الخبرة\nالتعليم\nالمهارات في تطوير البرمجيات"
+    assert "skills" not in find_sections(prose, "ar")
+
+
 @pytest.mark.parametrize("skills_key", ["skills", "skillsOnly"])
 def test_frontend_section_labels_read_as_headings(skills_key: str) -> None:
     # "Skills & Awards", "Habilidades y Premios", "技能与荣誉" and the like.

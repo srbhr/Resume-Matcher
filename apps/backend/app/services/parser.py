@@ -520,25 +520,32 @@ def _validate_extracted_text(text: str) -> None:
             )
 
 
+# Standard Arabic month names and present markers, so Arabic resumes get the same
+# month-inclusive date handling as English ones.
+_AR_MONTHS = (
+    r"يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر"
+)
+_AR_PRESENT = r"الحالي|الحاضر|حتى الآن"
+
 # Matches date ranges like "Jan 2020 - Dec 2023", "May 2021 - Present",
 # "January 2020 - Current", and single dates like "Jun 2023".
 _MD_DATE_RE = re.compile(
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)"
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4})"
     r"(?:\s*[-–—]\s*"
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)"
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4}"
-    r"|Present|Current|Now|Ongoing))?",
+    r"|Present|Current|Now|Ongoing|" + _AR_PRESENT + r"))?",
     re.IGNORECASE,
 )
 _MONTH_RE = re.compile(
     r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)",
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")",
     re.IGNORECASE,
 )
 
@@ -565,7 +572,11 @@ def restore_dates_from_markdown(
             return ""
         suffix = (
             "current"
-            if re.search(r"\b(?:present|current|now|ongoing)\b", value, re.IGNORECASE)
+            if re.search(
+                r"\b(?:present|current|now|ongoing)\b|" + _AR_PRESENT,
+                value,
+                re.IGNORECASE,
+            )
             else ""
         )
         if not suffix and len(years) == 2 and years[0] == years[1]:
