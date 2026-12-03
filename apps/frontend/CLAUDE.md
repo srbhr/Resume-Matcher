@@ -2,7 +2,7 @@
 
 > Frontend deep-dive for Claude Code. Read the repo-root [`.claude/CLAUDE.md`](../../.claude/CLAUDE.md) and [`docs/agent/README.md`](../../docs/agent/README.md) first for project-wide context. This file goes deeper on the Next.js app only.
 
-**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · TypeScript (strict) · Tailwind CSS v4 · no UI framework (hand-rolled `components/ui`). Import alias `@/*` → `apps/frontend/*`.
+**Stack:** Next.js 16 (App Router, Turbopack) · React 19 · TypeScript (strict) · Tailwind CSS v4 · `components/ui` primitives, some wrapping ui-sdk (the only component toolkit). Import alias `@/*` → `apps/frontend/*`.
 
 ---
 
@@ -16,6 +16,7 @@ App Router under `app/`. A `(default)` route group wraps the main app in provide
 | `/dashboard` | `app/(default)/dashboard/page.tsx` | Client | Resume list, upload, delete, retry, status grid |
 | `/builder` | `app/(default)/builder/page.tsx` | Client wrapper → `components/builder/resume-builder.tsx` | Master-resume editor (forms, drag-drop sections, templates, AI regenerate, cover letter / outreach) |
 | `/tailor` | `app/(default)/tailor/page.tsx` | Client | Paste JD → preview/confirm tailored resume (diff modal) |
+| `/queue` | `app/(default)/queue/page.tsx` | Client | Tailoring queue: add jobs, watch them run one at a time, retry a failed one, open the result |
 | `/tracker` | `app/(default)/tracker/page.tsx` | Client | Kanban application tracker — 7-column board (drag/drop, bulk ops, manual add) |
 | `/settings` | `app/(default)/settings/page.tsx` | Client | LLM provider/model/key, per-provider API keys, features, prompts, language, reset DB |
 | `/resumes/[id]` | `app/(default)/resumes/[id]/page.tsx` | Client | View one resume, download PDF, rename, enrichment modal |
@@ -66,7 +67,7 @@ lib/
   config/version.ts  # APP_VERSION / codename
   constants/page-dimensions.ts
 hooks/               # use-file-upload, use-regenerate-wizard, use-enrichment-wizard
-i18n/config.ts       # locale list + names/flags (NOTE: distinct from lib/i18n)
+i18n/config.ts       # locale list + names (NOTE: distinct from lib/i18n)
 messages/            # en/es/fr/ja/ko/pt-BR/zh JSON (see i18n)
 tests/               # vitest (see Testing)
 ```
@@ -81,7 +82,7 @@ All backend calls go through **`lib/api/`** — never call `fetch` to the backen
   - Base URL: `NEXT_PUBLIC_API_URL` (default `'/'`) → `API_BASE` becomes `/api/v1`. On the **server** a `/`-relative base is rewritten to `${BACKEND_ORIGIN}/api/v1` (`INTERNAL_API_ORIGIN`, default `http://127.0.0.1:8000`, the same origin the proxy uses); browser uses the relative path (proxied by `next.config.ts` rewrites to `BACKEND_ORIGIN`).
   - **Errors:** a failed response becomes `throw await apiError(res, fallback)`: an `ApiError` with `status`, `detail` and `code`. Its message is the server's string `detail` (or a validation list's `msg`s joined), else `fallback`; raw bodies never reach the message. Check status with `err instanceof ApiError && err.status === 404`, never by matching message text. Custom classes (`LlmConfigError`, `FeaturePromptsError`, `DuplicateResumeError`, `ResumeWizardConflictError`, `QueueItemInProgressError`) are built from it where callers branch on them.
   - Default request timeout **240_000ms** (matches backend `wait_for` hard limit). `AbortError` → friendly "Request timed out" message.
-- `lib/api/resume.ts` — resumes/jobs: upload, improve / improve.preview / improve.confirm, fetch, list, update (PATCH), PDF URLs + blob download, delete, cover-letter / outreach generate+update, rename, retry-processing, fetch JD.
+- `lib/api/resume.ts` — resumes/jobs: upload, improve / improve.preview / improve.confirm, fetch, list, update (PATCH), PDF URLs + blob download, delete, cover-letter / outreach generate+update, rename, retry-processing, fetch JD, and the tailoring queue (add, list, retry, remove, clear).
 - `lib/api/config.ts` — LLM config, `testLlmConnection`, system `/status`, feature flags, prompt config, **feature prompts** (`FeaturePromptsError` for 422 `missing_placeholders`), **per-provider API-key management** (each provider's key persists independently — switching the active provider no longer wipes another's; stored encrypted server-side), language config, `resetDatabase`. `PROVIDER_INFO` lists supported providers + default models.
 - `lib/api/enrichment.ts` — AI enrichment (analyze/enhance/apply) and AI regenerate (regenerate/apply-regenerated).
 - `lib/api/tracker.ts` — application-tracker CRUD/bulk over `apiFetch/apiPost/apiPatch/apiDelete`: grouped list, detail (JD + resume), manual add, status/position/notes PATCH, bulk move, delete, bulk-delete.
@@ -90,7 +91,7 @@ All backend calls go through **`lib/api/`** — never call `fetch` to the backen
 **Contracts:** `lib/api/*` interfaces mirror backend Pydantic schemas. See [front-end-apis.md](../../docs/agent/apis/front-end-apis.md) and [api-flow-maps.md](../../docs/agent/apis/api-flow-maps.md).
 
 **Shared client state (React Context, not a fetch lib):**
-- `StatusCacheProvider` (`lib/context/status-cache.tsx`) — caches `/status` (LLM health 30min, DB stats 5min stale), with optimistic counter updates. Use `useStatusCache()` / `useIsStatusStale()`.
+- `StatusCacheProvider` (`lib/context/status-cache.tsx`) — caches `/status` (LLM health rechecked every 30 min), with optimistic counter updates. Use `useStatusCache()`.
 - `LanguageProvider` (`lib/context/language-context.tsx`) — UI + content language, localStorage + backend sync. Use `useLanguage()`.
 
 > The **tracker board owns its state locally** — `components/tracker/kanban-board.tsx` holds the columns in `useState` and owns the single `@dnd-kit` `DndContext`. There is **no** `TrackerProvider` / tracker context; don't look for one.
@@ -106,7 +107,7 @@ Two distinct settings, configured independently in Settings:
 **Supported locales (source of truth = `i18n/config.ts`):** `en`, `es`, `zh`, `ja`, `pt`, `fr`, `ko` — seven (the `pt` file is `messages/pt-BR.json`, imported as `pt`). The `docs/agent/features/i18n.md` table may lag behind; trust the code.
 
 Engine (no external i18n lib, plain JSON):
-- `i18n/config.ts` — `locales`, `defaultLocale='en'`, `localeNames`, `localeFlags`.
+- `i18n/config.ts` — `locales`, `defaultLocale='en'`, `localeNames`.
 - `lib/i18n/messages.ts` — static-imports every locale JSON; the critical types live here.
 - `lib/i18n/translations.ts` — `useTranslations()` returns `{ t, messages, locale }`; `t('a.b.c', params)` does dot-path lookup + `{placeholder}` substitution. Missing key returns the key string (no throw).
 - `lib/i18n/server.ts` — `translate(locale, key, params)` for server/print pages.
