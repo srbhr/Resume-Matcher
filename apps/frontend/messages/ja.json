@@ -168,7 +168,6 @@
       "localDraft": "下書きをローカルに保存しました",
       "saveNow": "今すぐ保存",
       "retrySave": "保存を再試行",
-      "savedButton": "保存済み",
       "localDraftUnavailable": "ローカル下書きを保存できません"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "内容",
+      "designView": "デザイン",
       "editorPanel": "編集パネル",
       "coverLetterEditor": "カバーレター編集",
       "outreachEditor": "連絡メール編集",

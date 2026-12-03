@@ -168,7 +168,6 @@
       "localDraft": "Borrador guardado localmente",
       "saveNow": "Guardar ahora",
       "retrySave": "Reintentar guardado",
-      "savedButton": "Guardado",
       "localDraftUnavailable": "Borrador local no disponible"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Contenido",
+      "designView": "Diseño",
       "editorPanel": "Panel de edición",
       "coverLetterEditor": "Editor de carta",
       "outreachEditor": "Editor de mensaje",

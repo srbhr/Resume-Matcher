@@ -67,7 +67,7 @@ describe('builder resume download', () => {
 });
 
 describe('builder community links', () => {
-  it('puts Join Discord and Star on GitHub in the header toolbar, with no footer bar', async () => {
+  it('puts Join Discord and Star on GitHub in the footer, not the header toolbar', async () => {
     renderBuilder();
     await screen.findByDisplayValue('Ada Lovelace');
 
@@ -75,12 +75,12 @@ describe('builder community links', () => {
     const star = screen.getByRole('link', { name: en.community.starOnGithub });
     expect(discord).toHaveAttribute('href', 'https://dsc.gg/resume-matcher');
     expect(star).toHaveAttribute('href', 'https://github.com/srbhr/Resume-Matcher');
-    // In the page header (the toolbar), not the resume canvas.
-    const header = discord.closest('header');
-    expect(header).not.toBeNull();
-    expect(header).toContainElement(star);
-    // Below 2xl the label collapses to an icon; the tooltip still names it.
-    expect(discord).toHaveAttribute('title', en.community.joinDiscord);
-    expect(screen.queryByRole('contentinfo')).toBeNull();
+    const footer = document.querySelector('footer');
+    expect(footer).toContainElement(discord);
+    expect(footer).toContainElement(star);
+    expect(discord.closest('header')).toBeNull();
+    // The footer has room for the labels, so no native title stands in for them.
+    expect(discord).toHaveTextContent(en.community.joinDiscord);
+    expect(discord).not.toHaveAttribute('title');
   });
 });

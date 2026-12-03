@@ -14,6 +14,7 @@ import en from '@/messages/en.json';
 // dynamic import resolves from the module cache, so advance() flushes it the
 // way a fetched chunk lands in the browser.
 import '@/components/builder/resume-form';
+import '@/components/builder/formatting-controls';
 import '@/components/builder/cover-letter-editor';
 import '@/components/builder/outreach-editor';
 import '@/components/builder/cover-letter-preview';

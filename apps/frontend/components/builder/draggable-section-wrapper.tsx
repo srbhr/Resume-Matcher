@@ -45,7 +45,8 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative">
+    // data-section-id: where a click on this section in the preview scrolls the editor.
+    <div ref={setNodeRef} style={style} className="relative" data-section-id={id}>
       {/* Drag Handle */}
       {!disabled && (
         <Hint label={handleLabel}>

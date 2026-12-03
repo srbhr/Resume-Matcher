@@ -59,10 +59,10 @@ async function loaded() {
   await screen.findByDisplayValue('Ada Lovelace');
 }
 
-function pickTemplate(name: string) {
-  const toggle = screen.getByRole('button', { name: en.builder.formatting.panelTitle });
-  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
-  fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${name}`) }));
+/** Open the editor's Design tab (its code arrives a tick later) and pick a template. */
+async function pickTemplate(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name: en.builder.leftPanel.designView }));
+  fireEvent.click(await screen.findByRole('radio', { name: new RegExp(`^${name}`) }));
 }
 
 const VIVID_SINGLE = en.builder.formatting.templates.vividSingle.name;
@@ -105,7 +105,7 @@ describe('builder template settings', () => {
     renderBuilder();
     await loaded();
 
-    pickTemplate(VIVID_SINGLE);
+    await pickTemplate(VIVID_SINGLE);
 
     expect(shownTemplate()).toBe('vivid-single');
     await waitFor(() => expect(saves).toHaveLength(1));
@@ -122,7 +122,7 @@ describe('builder template settings', () => {
     const view = renderBuilder();
     await loaded();
 
-    pickTemplate(VIVID_SINGLE);
+    await pickTemplate(VIVID_SINGLE);
     view.unmount();
 
     await waitFor(() => expect(saves).toHaveLength(1));
@@ -133,9 +133,9 @@ describe('builder template settings', () => {
     // The resume never arrives: its saved formatting is still unknown.
     serveResume(null, { hold: true });
     renderBuilder();
-    await screen.findByRole('button', { name: en.builder.formatting.panelTitle });
+    await screen.findByRole('tab', { name: en.builder.leftPanel.designView });
 
-    pickTemplate(VIVID_SINGLE);
+    await pickTemplate(VIVID_SINGLE);
     await new Promise((resolve) => setTimeout(resolve, 800));
 
     expect(shownTemplate()).toBe('swiss-single');
@@ -148,9 +148,9 @@ describe('builder template settings', () => {
     await loaded();
     await waitFor(() => expect(shownTemplate()).toBe('swiss-two-column'));
 
-    pickTemplate(VIVID_SINGLE);
+    await pickTemplate(VIVID_SINGLE);
     await waitFor(() => expect(saves).toHaveLength(1));
-    pickTemplate(LATEX);
+    await pickTemplate(LATEX);
     await waitFor(() => expect(saves).toHaveLength(2));
 
     const [first, second] = saves;
@@ -167,7 +167,7 @@ describe('builder template settings', () => {
     renderBuilder();
     await loaded();
 
-    pickTemplate(VIVID_SINGLE);
+    await pickTemplate(VIVID_SINGLE);
     window.dispatchEvent(new Event('pagehide'));
 
     // Well inside the 600 ms debounce: only the unload path can have sent it.

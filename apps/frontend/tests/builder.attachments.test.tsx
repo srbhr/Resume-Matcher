@@ -467,10 +467,12 @@ describe('builder preview tabs', () => {
 });
 
 describe('builder footer', () => {
-  it('has no footer bar: no footer landmark and no logo', async () => {
+  it('is one slim strip of community links, with no logo', async () => {
     await openTab('a', 'cover-letter');
 
-    expect(screen.queryByRole('contentinfo')).toBeNull();
+    const footer = document.querySelector('footer');
+    expect(footer).not.toBeNull();
+    expect(within(footer!).getAllByRole('link')).toHaveLength(2);
     expect(screen.queryByAltText('Resume Matcher')).not.toBeInTheDocument();
   });
 });

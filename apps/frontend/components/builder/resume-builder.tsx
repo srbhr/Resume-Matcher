@@ -1,15 +1,17 @@
 'use client';
 
 import { useState, useEffect, Suspense, useCallback, useMemo, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { type ResumeData } from '@/components/dashboard/resume-component';
 import { ResumePhotoField } from './forms/resume-photo-field';
-import { FormattingControls } from './formatting-controls';
 import { GeneratePrompt } from './generate-prompt';
 import { CommunityLinks } from '@/components/common/community-links';
 import { Button } from '@/components/ui/button';
 import { RetroTabs } from '@/components/ui/retro-tabs';
+import { previewSectionAt } from '@/lib/builder/preview-section';
+import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/page-header';
 import { PanelHeader } from '@/components/ui/panel-header';
 import { StatusIndicator } from '@/components/ui/status-indicator';
@@ -89,7 +91,7 @@ import {
   type OwnWrites,
   type ServerResume,
 } from '@/lib/builder/agent-sync';
-import { AgentPromptDialog, type AgentTask } from '@/components/agent/agent-prompt-dialog';
+import type { AgentTask } from '@/components/agent/agent-prompt-dialog';
 import { useAgentRefresh } from '@/hooks/use-agent-refresh';
 import { clearResumeWizardCompletion } from '@/lib/utils/resume-wizard-storage';
 import { clearInterviewPractice } from '@/lib/utils/interview-practice-storage';
@@ -108,6 +110,13 @@ const ResumeForm = dynamic(() =>
   withFallback(
     import('./resume-form').then((m) => m.ResumeForm),
     'Resume form',
+    PartLoadFailed
+  )
+);
+const FormattingControls = dynamic(() =>
+  withFallback(
+    import('./formatting-controls').then((m) => m.FormattingControls),
+    'Formatting controls',
     PartLoadFailed
   )
 );
@@ -210,6 +219,31 @@ const RegenerateWizard = dynamic(() =>
     RegenerateWizardLoadFailed
   )
 );
+
+/**
+ * Stands in for the agent prompt dialog if its code fails to load: when a task
+ * opens it, it says the part didn't load and closes again.
+ */
+function AgentPromptLoadFailed({ task, onClose }: { task: AgentTask | null; onClose: () => void }) {
+  const { t } = useTranslations();
+  useEffect(() => {
+    if (!task) return;
+    toast.error(t('common.partLoadFailed'));
+    onClose();
+  }, [task, onClose, t]);
+  return null;
+}
+
+// Agent mode only, and closed until a task opens it.
+const AgentPromptDialog = dynamic(() =>
+  withFallback(
+    import('@/components/agent/agent-prompt-dialog').then((m) => m.AgentPromptDialog),
+    'Agent prompt dialog',
+    AgentPromptLoadFailed
+  )
+);
+
+type EditorView = 'content' | 'design';
 
 type TabId =
   | 'resume'
@@ -335,6 +369,11 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
   const isAutoSaving = sync.autoSaving;
   const loadingState = sync.load;
   const autoSaveError = sync.saveFailed ? t('builder.alerts.autoSaveFailed') : null;
+  // Save shows only while there is something to save, and is disabled while it saves.
+  const showSave = hasUnsavedChanges || isSaving || Boolean(autoSaveError);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const downloadButtonRef = useRef<HTMLButtonElement>(null);
+  const savePressed = useRef(false);
   const [lastSavedData, setLastSavedData] = useState<ResumeData>(() => initialData);
   const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
   const [pendingDraftRestore, setPendingDraftRestore] = useState<StoredResumeDraft | null>(null);
@@ -377,6 +416,11 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
 
   // Tab state
   const [activeTab, setActiveTab] = useState<TabId>(() => getTabFromSearchParams(searchParams));
+  // The resume editor shows the content or the design (template and formatting).
+  const [editorView, setEditorView] = useState<EditorView>('content');
+  const editorPaneRef = useRef<HTMLDivElement>(null);
+  const [scrollTarget, setScrollTarget] = useState<{ sectionId: string } | null>(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     setActiveTab(getTabFromSearchParams(searchParams));
@@ -521,6 +565,35 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
     () => withLocalizedDefaultSections(canonicalResumeDataForPreview, t),
     [canonicalResumeDataForPreview, t]
   );
+
+  // Design opens at once: its code loads right after the page has painted. A failed load
+  // shows its fallback when Design opens.
+  useEffect(() => {
+    void import('./formatting-controls').catch(() => undefined);
+  }, []);
+
+  // A click on a section of the resume preview opens that section in the editor.
+  const handlePreviewClick = (e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as Element;
+    // A link keeps its click, and a click that ends a text selection is for the selection.
+    if (target.closest('a') || window.getSelection()?.isCollapsed === false) return;
+    const sectionId = previewSectionAt(target, localizedResumeDataForPreview, t);
+    if (!sectionId) return;
+    setEditorView('content');
+    setScrollTarget({ sectionId });
+  };
+  useEffect(() => {
+    const pane = editorPaneRef.current;
+    const section = [...(pane?.querySelectorAll<HTMLElement>('[data-section-id]') ?? [])].find(
+      (element) => element.dataset.sectionId === scrollTarget?.sectionId
+    );
+    if (!pane || !section) return;
+    // Only the editor pane scrolls, not the page around it.
+    pane.scrollTo({
+      top: pane.scrollTop + section.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, [scrollTarget, reducedMotion]);
 
   // Warn user before leaving with unsaved changes
   useEffect(() => {
@@ -902,6 +975,15 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
       t,
     ]
   );
+
+  // A pressed Save loses focus while it saves, and leaves when the save is done. Focus
+  // then goes back to it if it stays (a failed save), else on to Download.
+  useEffect(() => {
+    if (isSaving || !savePressed.current) return;
+    savePressed.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (showSave ? saveButtonRef : downloadButtonRef).current?.focus();
+  }, [isSaving, showSave]);
 
   const handleSave = async () => {
     if (!resumeId) {
@@ -1482,9 +1564,6 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 lg:shrink-0 lg:flex-nowrap">
-            {/* Community links: quiet ghost actions, left of the tab's own actions */}
-            <CommunityLinks variant="builder" />
-
             {/* Resume tab actions */}
             {activeTab === 'resume' && (
               <>
@@ -1505,23 +1584,33 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                   <ArrowCounterClockwise aria-hidden="true" />
                   {t('common.reset')}
                 </Button>
-                {/* Saving is a status beside the title; Download is the one primary. */}
+                {/* Saved is a status beside the title; Save shows only while there is
+                    something to save. Download is the one primary. */}
+                {showSave && (
+                  <Button
+                    ref={saveButtonRef}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      savePressed.current = true;
+                      void handleSave();
+                    }}
+                    disabled={!resumeId || isSaving || loadingState !== 'loaded'}
+                  >
+                    <FloppyDisk aria-hidden="true" />
+                    {isSaving
+                      ? t('common.saving')
+                      : autoSaveError
+                        ? t('builder.autoSave.retrySave')
+                        : t('builder.autoSave.saveNow')}
+                  </Button>
+                )}
                 <Button
-                  variant="outline"
+                  ref={downloadButtonRef}
                   size="sm"
-                  onClick={handleSave}
-                  disabled={!resumeId || isSaving || loadingState !== 'loaded'}
+                  onClick={handleDownload}
+                  disabled={!resumeId || isDownloading}
                 >
-                  <FloppyDisk aria-hidden="true" />
-                  {isSaving
-                    ? t('common.saving')
-                    : autoSaveError
-                      ? t('builder.autoSave.retrySave')
-                      : hasUnsavedChanges
-                        ? t('builder.autoSave.saveNow')
-                        : t('builder.autoSave.savedButton')}
-                </Button>
-                <Button size="sm" onClick={handleDownload} disabled={!resumeId || isDownloading}>
                   <DownloadSimple aria-hidden="true" />
                   {isDownloading ? t('common.generating') : t('common.download')}
                 </Button>
@@ -1606,10 +1695,11 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
           handleLabel={t('builder.resizePanels')}
           left={
             /* Left panel: editor and generate controls */
-            <div className="bg-canvas p-3 md:p-4 overflow-y-auto no-print">
+            <div ref={editorPaneRef} className="bg-canvas p-3 md:p-4 overflow-y-auto no-print">
               <div className="max-w-3xl space-y-6">
                 <PanelHeader
                   tone="input"
+                  titleId="builder-editor-heading"
                   title={
                     activeTab === 'resume'
                       ? t('builder.leftPanel.editorPanel')
@@ -1625,7 +1715,20 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                                 ? t('builder.leftPanel.writing')
                                 : t('builder.leftPanel.atsCheck')
                   }
-                />
+                >
+                  {activeTab === 'resume' && loadingState !== 'failed' && (
+                    <RetroTabs
+                      idPrefix="editor"
+                      aria-labelledby="builder-editor-heading"
+                      tabs={[
+                        { id: 'content', label: t('builder.leftPanel.contentView') },
+                        { id: 'design', label: t('builder.leftPanel.designView') },
+                      ]}
+                      activeTab={editorView}
+                      onTabChange={(id) => setEditorView(id as EditorView)}
+                    />
+                  )}
+                </PanelHeader>
 
                 {/* Resume Editor */}
                 {activeTab === 'resume' &&
@@ -1633,24 +1736,40 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                     <Alert tone="error">{t('builder.alerts.loadFailed')}</Alert>
                   ) : (
                     <>
-                      <FormattingControls
-                        settings={templateSettings}
-                        onChange={handleSettingsChange}
-                      />
-                      <ResumeForm
-                        key={resumeFormKey}
-                        resumeData={resumeData}
-                        onUpdate={handleUpdate}
-                        photoField={
-                          resumeId && (
-                            <ResumePhotoField
-                              resumeId={resumeId}
-                              photo={photo}
-                              onChange={setPhoto}
-                            />
-                          )
-                        }
-                      />
+                      {/* Content stays mounted behind Design, so a half-done edit survives. */}
+                      <div
+                        id="editor-panel-content"
+                        role="tabpanel"
+                        aria-labelledby="editor-tab-content"
+                        hidden={editorView !== 'content'}
+                      >
+                        <ResumeForm
+                          key={resumeFormKey}
+                          resumeData={resumeData}
+                          onUpdate={handleUpdate}
+                          photoField={
+                            resumeId && (
+                              <ResumePhotoField
+                                resumeId={resumeId}
+                                photo={photo}
+                                onChange={setPhoto}
+                              />
+                            )
+                          }
+                        />
+                      </div>
+                      {editorView === 'design' && (
+                        <div
+                          id="editor-panel-design"
+                          role="tabpanel"
+                          aria-labelledby="editor-tab-design"
+                        >
+                          <FormattingControls
+                            settings={templateSettings}
+                            onChange={handleSettingsChange}
+                          />
+                        </div>
+                      )}
                     </>
                   ))}
 
@@ -1875,11 +1994,17 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
               </div>
 
               {/* Preview Content: the active tab's panel */}
+              {/* On the Resume tab a click on a section opens it in the editor: a pointer
+                  shortcut, since the editor itself is in reach of the keyboard. */}
               <div
                 id={`builder-panel-${activeTab}`}
                 role="tabpanel"
                 aria-labelledby={`builder-tab-${activeTab}`}
-                className="flex-1 overflow-y-auto"
+                className={cn(
+                  'flex-1 overflow-y-auto',
+                  activeTab === 'resume' && '[&_[data-resume-section]]:cursor-pointer'
+                )}
+                onClick={activeTab === 'resume' ? handlePreviewClick : undefined}
               >
                 {/* Resume Preview (the Writing tab shows the resume it edits) */}
                 {(activeTab === 'resume' || activeTab === 'writing') && (
@@ -1955,6 +2080,10 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
             </div>
           }
         />
+
+        <footer className="shrink-0 border-t border-ink bg-canvas px-4 py-2 no-print">
+          <CommunityLinks variant="builder" />
+        </footer>
       </div>
 
       {agentMode && (

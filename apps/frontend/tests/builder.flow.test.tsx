@@ -184,9 +184,9 @@ describe('builder: saving at the page boundary', () => {
 
     expect(nameField()).toHaveValue('Ada Lovelace');
     expect(screen.queryByText(en.builder.alerts.autoSaveFailed)).toBeNull();
-    expect(
-      screen.getByRole('button', { name: en.builder.autoSave.savedButton })
-    ).toBeInTheDocument();
+    // Nothing left to save: no Save button (saved is a status beside the title).
+    expect(screen.queryByRole('button', { name: en.builder.autoSave.retrySave })).toBeNull();
+    expect(screen.queryByRole('button', { name: en.builder.autoSave.saveNow })).toBeNull();
   });
 
   it("H-02: loading a resume leaves another resume's legacy draft intact", async () => {

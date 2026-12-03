@@ -405,9 +405,9 @@ describe('builder in agent mode, when the agent saves', () => {
 
     expect(nameField()).toHaveValue('Agent Ada');
     expect(screen.queryByText(en.builder.alerts.autoSaveFailed)).toBeNull();
-    expect(
-      screen.getByRole('button', { name: en.builder.autoSave.savedButton })
-    ).toBeInTheDocument();
+    // Nothing left to save: no Save button (saved is a status beside the title).
+    expect(screen.queryByRole('button', { name: en.builder.autoSave.retrySave })).toBeNull();
+    expect(screen.queryByRole('button', { name: en.builder.autoSave.saveNow })).toBeNull();
   });
 
   it('picks up keywords the agent adds to the job', async () => {

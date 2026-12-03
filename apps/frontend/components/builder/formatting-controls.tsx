@@ -7,7 +7,6 @@ import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { RangeSlider } from '@/components/ui/range-slider';
 import { cn } from '@/lib/utils';
 import { CaretDown } from '@/components/ui/icons/caret-down';
-import { CaretUp } from '@/components/ui/icons/caret-up';
 import { ArrowCounterClockwise } from '@/components/ui/icons/arrow-counter-clockwise';
 import {
   type TemplateSettings,
@@ -66,7 +65,6 @@ interface FormattingControlsProps {
  */
 export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings, onChange }) => {
   const { t } = useTranslations();
-  const [isExpanded, setIsExpanded] = useState(true);
   const contentId = useId();
   const compactMultiplier = settings.compactMode ? COMPACT_MULTIPLIER : 1;
   const sectionGapRem =
@@ -233,381 +231,362 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
 
   return (
     <div className="border border-ink bg-white shadow-sw-nested">
-      {/* Header - Always Visible */}
-      <button
-        type="button"
-        onClick={() => setIsExpanded(!isExpanded)}
-        aria-expanded={isExpanded}
-        aria-controls={contentId}
-        className="w-full flex items-center justify-between p-3 hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-      >
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 bg-primary" />
-          <span className="font-mono text-xs font-bold uppercase tracking-wider">
-            {t('builder.formatting.panelTitle')}
-          </span>
-        </span>
-        {isExpanded ? (
-          <CaretUp aria-hidden="true" className="size-4 text-steel" />
-        ) : (
-          <CaretDown aria-hidden="true" className="size-4 text-steel" />
-        )}
-      </button>
+      <h3 className="flex items-center gap-2 p-3 font-mono text-xs font-bold uppercase tracking-wider">
+        <span aria-hidden="true" className="size-3 bg-primary" />
+        {t('builder.formatting.panelTitle')}
+      </h3>
 
-      {/* Expandable Content */}
-      {isExpanded && (
-        <div id={contentId} className="@container border-t border-ink p-4 space-y-6">
-          {/* Template Selection */}
-          <div>
-            <h4
-              id={`${contentId}-template`}
-              className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
-            >
-              {t('builder.formatting.template')}
-            </h4>
-            {/* Tiles fill the panel's width (no dead strip), at least 6.5rem each. The
+      <div className="@container border-t border-ink p-4 space-y-6">
+        {/* Template Selection */}
+        <div>
+          <h4
+            id={`${contentId}-template`}
+            className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
+          >
+            {t('builder.formatting.template')}
+          </h4>
+          {/* Tiles fill the panel's width (no dead strip), at least 6.5rem each. The
                 selected tile's name sits on an ink band; every name area is two lines
                 tall, so the tiles match. */}
-            <SegmentedControl
-              variant="tile"
-              size="sm"
-              aria-labelledby={`${contentId}-template`}
-              className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3"
-              value={settings.template}
-              onChange={handleTemplateChange}
-              items={TEMPLATE_OPTIONS.map((template) => {
-                const selected = settings.template === template.id;
-                return {
-                  value: template.id,
-                  title: templateLabels[template.id].description,
-                  label: (
-                    <span className="flex w-full flex-col">
-                      <span className="flex justify-center p-2">
-                        <TemplateThumbnail type={template.id} isActive={selected} />
-                      </span>
-                      <span
-                        className={cn(
-                          'flex min-h-10 items-center justify-center border-t border-ink px-1 text-center font-bold leading-tight whitespace-normal text-balance',
-                          selected && 'bg-ink text-white'
-                        )}
-                      >
-                        {templateLabels[template.id].name}
-                      </span>
+          <SegmentedControl
+            variant="tile"
+            size="sm"
+            aria-labelledby={`${contentId}-template`}
+            className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3"
+            value={settings.template}
+            onChange={handleTemplateChange}
+            items={TEMPLATE_OPTIONS.map((template) => {
+              const selected = settings.template === template.id;
+              return {
+                value: template.id,
+                title: templateLabels[template.id].description,
+                label: (
+                  <span className="flex w-full flex-col">
+                    <span className="flex justify-center p-2">
+                      <TemplateThumbnail type={template.id} isActive={selected} />
                     </span>
-                  ),
-                };
-              })}
-            />
-          </div>
-
-          {/* Accent Color Selection - Visible for Modern templates */}
-          {(settings.template === 'modern' ||
-            settings.template === 'modern-two-column' ||
-            settings.template === 'vivid' ||
-            settings.template === 'vivid-single') && (
-            <div>
-              <h4
-                id={`${contentId}-accent`}
-                className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
-              >
-                {t('builder.formatting.accentColor')}
-              </h4>
-              <SegmentedControl
-                size="sm"
-                aria-labelledby={`${contentId}-accent`}
-                value={settings.accentColor}
-                onChange={handleAccentColorChange}
-                items={(Object.keys(ACCENT_COLOR_MAP) as AccentColor[]).map((color) => ({
-                  value: color,
-                  label: (
-                    <span className="flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="size-4 border border-steel"
-                        style={{ backgroundColor: ACCENT_COLOR_MAP[color].primary }}
-                      />
-                      {t(`builder.formatting.accentColors.${color}`)}
+                    <span
+                      className={cn(
+                        'flex min-h-10 items-center justify-center border-t border-ink px-1 text-center font-bold leading-tight whitespace-normal text-balance',
+                        selected && 'bg-ink text-white'
+                      )}
+                    >
+                      {templateLabels[template.id].name}
                     </span>
-                  ),
-                }))}
-              />
-            </div>
-          )}
+                  </span>
+                ),
+              };
+            })}
+          />
+        </div>
 
-          {/* Page Size Selection */}
+        {/* Accent Color Selection - Visible for Modern templates */}
+        {(settings.template === 'modern' ||
+          settings.template === 'modern-two-column' ||
+          settings.template === 'vivid' ||
+          settings.template === 'vivid-single') && (
           <div>
             <h4
-              id={`${contentId}-page-size`}
+              id={`${contentId}-accent`}
               className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
             >
-              {t('builder.formatting.pageSize')}
+              {t('builder.formatting.accentColor')}
             </h4>
             <SegmentedControl
               size="sm"
-              aria-labelledby={`${contentId}-page-size`}
-              className="grid grid-cols-2"
-              value={settings.pageSize}
-              onChange={handlePageSizeChange}
-              items={(Object.keys(PAGE_SIZE_INFO) as PageSize[]).map((size) => ({
-                value: size,
+              aria-labelledby={`${contentId}-accent`}
+              value={settings.accentColor}
+              onChange={handleAccentColorChange}
+              items={(Object.keys(ACCENT_COLOR_MAP) as AccentColor[]).map((color) => ({
+                value: color,
                 label: (
-                  <span className="flex flex-col items-center py-1">
-                    <span className="font-bold">
-                      {size === 'A4' ? 'A4' : t('builder.pageSize.usLetter')}
-                    </span>
-                    <span className="normal-case tracking-normal tabular-nums">
-                      {PAGE_SIZE_INFO[size].dimensions}
-                    </span>
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="size-4 border border-steel"
+                      style={{ backgroundColor: ACCENT_COLOR_MAP[color].primary }}
+                    />
+                    {t(`builder.formatting.accentColors.${color}`)}
                   </span>
                 ),
               }))}
             />
           </div>
+        )}
 
-          {/* Margins Section */}
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
-                {t('builder.formatting.margins')}
-              </h4>
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto px-0"
-                onClick={() =>
-                  onChange({ ...settings, margins: { ...DEFAULT_TEMPLATE_SETTINGS.margins } })
-                }
-              >
-                {t('builder.formatting.resetMargins')}
-              </Button>
-            </div>
-            <div className="space-y-3">
-              <ToggleSwitch
-                variant="inline"
-                label={t('builder.formatting.marginsLinked')}
-                checked={marginsLinked}
-                onCheckedChange={(linked) => {
-                  setMarginsUnlinked(!linked);
-                  // Linking takes the top margin for every side.
-                  if (linked) handleAllMarginsChange(settings.margins.top);
-                }}
-              />
-              {marginsLinked ? (
-                <MarginSlider
-                  label={t('builder.formatting.margin.all')}
-                  value={settings.margins.top}
-                  onChange={handleAllMarginsChange}
-                />
-              ) : (
-                <div className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2">
-                  {(['top', 'bottom', 'left', 'right'] as const).map((side) => (
-                    <MarginSlider
-                      key={side}
-                      label={t(`builder.formatting.margin.${side}`)}
-                      value={settings.margins[side]}
-                      onChange={(v) => handleMarginChange(side, v)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Spacing Section */}
-          <div>
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-              {t('builder.formatting.spacing')}
-            </h4>
-            <div className="space-y-3">
-              <SpacingSelector
-                label={t('builder.formatting.spacingSection')}
-                value={settings.spacing.section}
-                onChange={(v) => handleSpacingChange('section', v)}
-                ends={spacingEnds}
-              />
-              <SpacingSelector
-                label={t('builder.formatting.spacingItems')}
-                value={settings.spacing.item}
-                onChange={(v) => handleSpacingChange('item', v)}
-                ends={spacingEnds}
-              />
-              <SpacingSelector
-                label={t('builder.formatting.spacingLines')}
-                value={settings.spacing.lineHeight}
-                onChange={(v) => handleSpacingChange('lineHeight', v)}
-                ends={spacingEnds}
-              />
-            </div>
-          </div>
-
-          {/* Font Size Section */}
-          <div>
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-              {t('builder.formatting.fontSize')}
-            </h4>
-            <div className="space-y-3">
-              <SpacingSelector
-                label={t('builder.formatting.baseFontSize')}
-                value={settings.fontSize.base}
-                onChange={(v) => handleFontChange('base', v)}
-              />
-              <SpacingSelector
-                label={t('builder.formatting.headerScale')}
-                value={settings.fontSize.headerScale}
-                onChange={(v) => handleFontChange('headerScale', v)}
-              />
-              {/* Header Font Family */}
-              <div className="flex items-center gap-2">
-                <span
-                  id={`${contentId}-header-font`}
-                  className="w-32 shrink-0 font-mono text-xs text-ink-soft"
-                >
-                  {t('builder.formatting.headerFontFamily')}
+        {/* Page Size Selection */}
+        <div>
+          <h4
+            id={`${contentId}-page-size`}
+            className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
+          >
+            {t('builder.formatting.pageSize')}
+          </h4>
+          <SegmentedControl
+            size="sm"
+            aria-labelledby={`${contentId}-page-size`}
+            className="grid grid-cols-2"
+            value={settings.pageSize}
+            onChange={handlePageSizeChange}
+            items={(Object.keys(PAGE_SIZE_INFO) as PageSize[]).map((size) => ({
+              value: size,
+              label: (
+                <span className="flex flex-col items-center py-1">
+                  <span className="font-bold">
+                    {size === 'A4' ? 'A4' : t('builder.pageSize.usLetter')}
+                  </span>
+                  <span className="normal-case tracking-normal tabular-nums">
+                    {PAGE_SIZE_INFO[size].dimensions}
+                  </span>
                 </span>
-                <SegmentedControl
-                  size="sm"
-                  className="gap-1"
-                  aria-labelledby={`${contentId}-header-font`}
-                  value={settings.fontSize.headerFont}
-                  onChange={handleHeaderFontChange}
-                  items={(['serif', 'sans-serif', 'mono'] as HeaderFontFamily[]).map((font) => ({
-                    value: font,
-                    label: (
-                      <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
-                    ),
-                  }))}
-                />
-              </div>
-              {/* Body Font Family */}
-              <div className="flex items-center gap-2">
-                <span
-                  id={`${contentId}-body-font`}
-                  className="w-32 shrink-0 font-mono text-xs text-ink-soft"
-                >
-                  {t('builder.formatting.bodyFontFamily')}
-                </span>
-                <SegmentedControl
-                  size="sm"
-                  className="gap-1"
-                  aria-labelledby={`${contentId}-body-font`}
-                  value={settings.fontSize.bodyFont}
-                  onChange={handleBodyFontChange}
-                  items={(['serif', 'sans-serif', 'mono'] as BodyFontFamily[]).map((font) => ({
-                    value: font,
-                    label: (
-                      <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
-                    ),
-                  }))}
-                />
-              </div>
-            </div>
+              ),
+            }))}
+          />
+        </div>
+
+        {/* Margins Section */}
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
+              {t('builder.formatting.margins')}
+            </h4>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0"
+              onClick={() =>
+                onChange({ ...settings, margins: { ...DEFAULT_TEMPLATE_SETTINGS.margins } })
+              }
+            >
+              {t('builder.formatting.resetMargins')}
+            </Button>
           </div>
-
-          {/* Project links: how GitHub and website links print, where the template shows them. */}
-          {LINK_STYLE_TEMPLATES.has(settings.template) && (
-            <div>
-              <h4
-                id={`${contentId}-links`}
-                className="font-mono text-xs font-bold uppercase tracking-wider mb-1 text-ink-soft"
-              >
-                {t('builder.formatting.links')}
-              </h4>
-              <p className="mb-3 text-xs text-steel">{t('builder.formatting.linksHint')}</p>
-              <SegmentedControl
-                size="sm"
-                aria-labelledby={`${contentId}-links`}
-                className="gap-1"
-                value={linkStyle}
-                onChange={(value) => onChange({ ...settings, linkStyle: value })}
-                items={LINK_STYLES.map((style) => ({
-                  value: style,
-                  label: t(`builder.formatting.linkStyles.${style}`),
-                }))}
+          <div className="space-y-3">
+            <ToggleSwitch
+              variant="inline"
+              label={t('builder.formatting.marginsLinked')}
+              checked={marginsLinked}
+              onCheckedChange={(linked) => {
+                setMarginsUnlinked(!linked);
+                // Linking takes the top margin for every side.
+                if (linked) handleAllMarginsChange(settings.margins.top);
+              }}
+            />
+            {marginsLinked ? (
+              <MarginSlider
+                label={t('builder.formatting.margin.all')}
+                value={settings.margins.top}
+                onChange={handleAllMarginsChange}
               />
-            </div>
-          )}
-
-          {/* Lists: pills or one comma-separated line, row by row, where the template draws pills. */}
-          {listRows.length > 0 && (
-            <div>
-              <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-                {t('builder.formatting.lists')}
-              </h4>
-              <div className="space-y-3">
-                {listRows.map((row) => (
-                  <ListStyleRow
-                    key={row}
-                    label={t(LIST_ROW_LABELS[row])}
-                    value={listStyle[row]}
-                    pills={t('builder.formatting.listStyles.pills')}
-                    commas={t('builder.formatting.listStyles.comma')}
-                    onChange={(value) =>
-                      onChange({ ...settings, listStyle: { ...listStyle, [row]: value } })
-                    }
+            ) : (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2">
+                {(['top', 'bottom', 'left', 'right'] as const).map((side) => (
+                  <MarginSlider
+                    key={side}
+                    label={t(`builder.formatting.margin.${side}`)}
+                    value={settings.margins[side]}
+                    onChange={(v) => handleMarginChange(side, v)}
                   />
                 ))}
               </div>
-            </div>
-          )}
-
-          {/* Options Section */}
-          <div>
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-              {t('builder.formatting.options')}
-            </h4>
-            <div className="space-y-3">
-              <ToggleSwitch
-                variant="inline"
-                label={t('builder.formatting.compactMode')}
-                checked={settings.compactMode}
-                onCheckedChange={handleCompactModeToggle}
-              />
-              <ToggleSwitch
-                variant="inline"
-                label={t('builder.formatting.contactIcons')}
-                checked={settings.showContactIcons}
-                onCheckedChange={handleShowContactIconsToggle}
-              />
-            </div>
-          </div>
-
-          {/* Reset Button */}
-          <div className="pt-2 border-t border-paper space-y-3">
-            {/* The numbers the settings produce, for whoever wants them: closed until
-                asked for, then a two-column table. */}
-            <details className="group border border-ink bg-white">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-                {t('builder.formatting.effectiveOutput')}
-                <CaretDown
-                  aria-hidden="true"
-                  className="size-4 text-steel transition-transform group-open:rotate-180"
-                />
-              </summary>
-              <table className="w-full border-t border-ink font-mono text-xs tabular-nums">
-                <tbody>
-                  {effectiveRows.map(([label, value]) => (
-                    <tr key={label} className="border-t border-panel-hover first:border-t-0">
-                      <th scope="row" className="px-3 py-2 text-left font-normal text-ink-soft">
-                        {label}
-                      </th>
-                      <td className="px-3 py-2 text-right text-ink">{value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {settings.compactMode && (
-                <p className="border-t border-ink px-3 py-2 font-mono text-xs text-steel">
-                  {t('builder.formatting.compactHint')}
-                </p>
-              )}
-            </details>
-            <Button variant="outline" size="sm" onClick={handleReset} className="w-full">
-              <ArrowCounterClockwise aria-hidden="true" />
-              {t('builder.formatting.resetDefaults')}
-            </Button>
+            )}
           </div>
         </div>
-      )}
+
+        {/* Spacing Section */}
+        <div>
+          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
+            {t('builder.formatting.spacing')}
+          </h4>
+          <div className="space-y-3">
+            <SpacingSelector
+              label={t('builder.formatting.spacingSection')}
+              value={settings.spacing.section}
+              onChange={(v) => handleSpacingChange('section', v)}
+              ends={spacingEnds}
+            />
+            <SpacingSelector
+              label={t('builder.formatting.spacingItems')}
+              value={settings.spacing.item}
+              onChange={(v) => handleSpacingChange('item', v)}
+              ends={spacingEnds}
+            />
+            <SpacingSelector
+              label={t('builder.formatting.spacingLines')}
+              value={settings.spacing.lineHeight}
+              onChange={(v) => handleSpacingChange('lineHeight', v)}
+              ends={spacingEnds}
+            />
+          </div>
+        </div>
+
+        {/* Font Size Section */}
+        <div>
+          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
+            {t('builder.formatting.fontSize')}
+          </h4>
+          <div className="space-y-3">
+            <SpacingSelector
+              label={t('builder.formatting.baseFontSize')}
+              value={settings.fontSize.base}
+              onChange={(v) => handleFontChange('base', v)}
+            />
+            <SpacingSelector
+              label={t('builder.formatting.headerScale')}
+              value={settings.fontSize.headerScale}
+              onChange={(v) => handleFontChange('headerScale', v)}
+            />
+            {/* Header Font Family */}
+            <div className="flex items-center gap-2">
+              <span
+                id={`${contentId}-header-font`}
+                className="w-32 shrink-0 font-mono text-xs text-ink-soft"
+              >
+                {t('builder.formatting.headerFontFamily')}
+              </span>
+              <SegmentedControl
+                size="sm"
+                className="gap-1"
+                aria-labelledby={`${contentId}-header-font`}
+                value={settings.fontSize.headerFont}
+                onChange={handleHeaderFontChange}
+                items={(['serif', 'sans-serif', 'mono'] as HeaderFontFamily[]).map((font) => ({
+                  value: font,
+                  label: (
+                    <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
+                  ),
+                }))}
+              />
+            </div>
+            {/* Body Font Family */}
+            <div className="flex items-center gap-2">
+              <span
+                id={`${contentId}-body-font`}
+                className="w-32 shrink-0 font-mono text-xs text-ink-soft"
+              >
+                {t('builder.formatting.bodyFontFamily')}
+              </span>
+              <SegmentedControl
+                size="sm"
+                className="gap-1"
+                aria-labelledby={`${contentId}-body-font`}
+                value={settings.fontSize.bodyFont}
+                onChange={handleBodyFontChange}
+                items={(['serif', 'sans-serif', 'mono'] as BodyFontFamily[]).map((font) => ({
+                  value: font,
+                  label: (
+                    <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
+                  ),
+                }))}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Project links: how GitHub and website links print, where the template shows them. */}
+        {LINK_STYLE_TEMPLATES.has(settings.template) && (
+          <div>
+            <h4
+              id={`${contentId}-links`}
+              className="font-mono text-xs font-bold uppercase tracking-wider mb-1 text-ink-soft"
+            >
+              {t('builder.formatting.links')}
+            </h4>
+            <p className="mb-3 text-xs text-steel">{t('builder.formatting.linksHint')}</p>
+            <SegmentedControl
+              size="sm"
+              aria-labelledby={`${contentId}-links`}
+              className="gap-1"
+              value={linkStyle}
+              onChange={(value) => onChange({ ...settings, linkStyle: value })}
+              items={LINK_STYLES.map((style) => ({
+                value: style,
+                label: t(`builder.formatting.linkStyles.${style}`),
+              }))}
+            />
+          </div>
+        )}
+
+        {/* Lists: pills or one comma-separated line, row by row, where the template draws pills. */}
+        {listRows.length > 0 && (
+          <div>
+            <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
+              {t('builder.formatting.lists')}
+            </h4>
+            <div className="space-y-3">
+              {listRows.map((row) => (
+                <ListStyleRow
+                  key={row}
+                  label={t(LIST_ROW_LABELS[row])}
+                  value={listStyle[row]}
+                  pills={t('builder.formatting.listStyles.pills')}
+                  commas={t('builder.formatting.listStyles.comma')}
+                  onChange={(value) =>
+                    onChange({ ...settings, listStyle: { ...listStyle, [row]: value } })
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Options Section */}
+        <div>
+          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
+            {t('builder.formatting.options')}
+          </h4>
+          <div className="space-y-3">
+            <ToggleSwitch
+              variant="inline"
+              label={t('builder.formatting.compactMode')}
+              checked={settings.compactMode}
+              onCheckedChange={handleCompactModeToggle}
+            />
+            <ToggleSwitch
+              variant="inline"
+              label={t('builder.formatting.contactIcons')}
+              checked={settings.showContactIcons}
+              onCheckedChange={handleShowContactIconsToggle}
+            />
+          </div>
+        </div>
+
+        {/* Reset Button */}
+        <div className="pt-2 border-t border-paper space-y-3">
+          {/* The numbers the settings produce, for whoever wants them: closed until
+                asked for, then a two-column table. */}
+          <details className="group border border-ink bg-white">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+              {t('builder.formatting.effectiveOutput')}
+              <CaretDown
+                aria-hidden="true"
+                className="size-4 text-steel transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <table className="w-full border-t border-ink font-mono text-xs tabular-nums">
+              <tbody>
+                {effectiveRows.map(([label, value]) => (
+                  <tr key={label} className="border-t border-panel-hover first:border-t-0">
+                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink-soft">
+                      {label}
+                    </th>
+                    <td className="px-3 py-2 text-right text-ink">{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {settings.compactMode && (
+              <p className="border-t border-ink px-3 py-2 font-mono text-xs text-steel">
+                {t('builder.formatting.compactHint')}
+              </p>
+            )}
+          </details>
+          <Button variant="outline" size="sm" onClick={handleReset} className="w-full">
+            <ArrowCounterClockwise aria-hidden="true" />
+            {t('builder.formatting.resetDefaults')}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };

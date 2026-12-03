@@ -168,7 +168,6 @@
       "localDraft": "Brouillon enregistré localement",
       "saveNow": "Enregistrer maintenant",
       "retrySave": "Réessayer",
-      "savedButton": "Enregistré",
       "localDraftUnavailable": "Brouillon local indisponible"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Contenu",
+      "designView": "Mise en forme",
       "editorPanel": "Panneau d'édition",
       "coverLetterEditor": "Éditeur de lettre de motivation",
       "outreachEditor": "Éditeur de message de contact",

@@ -168,7 +168,6 @@
       "localDraft": "Draft saved locally",
       "saveNow": "Save now",
       "retrySave": "Retry save",
-      "savedButton": "Saved",
       "localDraftUnavailable": "Local draft unavailable"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Content",
+      "designView": "Design",
       "editorPanel": "Editor Panel",
       "coverLetterEditor": "Cover Letter Editor",
       "outreachEditor": "Outreach Message Editor",

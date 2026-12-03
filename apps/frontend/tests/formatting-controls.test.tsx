@@ -12,13 +12,18 @@ const renderControls = () => {
 };
 
 describe('FormattingControls', () => {
-  it('announces whether the panel is expanded', () => {
+  // The builder's Content | Design tabs show and hide the panel, so it has nothing to collapse.
+  it('shows its controls under a plain heading, with no toggle', () => {
     renderControls();
-    const toggle = screen.getByRole('button', { name: 'builder.formatting.panelTitle' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'builder.formatting.panelTitle' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'builder.formatting.panelTitle' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('radiogroup', { name: 'builder.formatting.template' })
+    ).toBeInTheDocument();
   });
 
   it('picks templates from a labelled radio group of equal-width tiles', () => {

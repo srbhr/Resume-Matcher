@@ -168,7 +168,6 @@
       "localDraft": "Rascunho salvo localmente",
       "saveNow": "Salvar agora",
       "retrySave": "Tentar salvar novamente",
-      "savedButton": "Salvo",
       "localDraftUnavailable": "Rascunho local indisponível"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Conteúdo",
+      "designView": "Design",
       "editorPanel": "Painel do Editor",
       "coverLetterEditor": "Editor de Carta de Apresentação",
       "outreachEditor": "Editor de Mensagem de Contato",

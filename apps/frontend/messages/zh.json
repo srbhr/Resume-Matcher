@@ -168,7 +168,6 @@
       "localDraft": "草稿已在本地保存",
       "saveNow": "立即保存",
       "retrySave": "重试保存",
-      "savedButton": "已保存",
       "localDraftUnavailable": "无法保存本地草稿"
     },
     "agentUpdate": {
@@ -582,6 +581,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "内容",
+      "designView": "设计",
       "editorPanel": "编辑面板",
       "coverLetterEditor": "求职信编辑",
       "outreachEditor": "联系邮件编辑",

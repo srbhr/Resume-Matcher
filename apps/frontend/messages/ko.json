@@ -552,6 +552,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "내용",
+      "designView": "디자인",
       "editorPanel": "편집 패널",
       "coverLetterEditor": "자기소개서 편집기",
       "outreachEditor": "아웃리치 메시지 편집기",
@@ -587,7 +589,6 @@
       "localDraft": "초안이 로컬에 저장되었습니다",
       "saveNow": "지금 저장",
       "retrySave": "저장 다시 시도",
-      "savedButton": "저장됨",
       "localDraftUnavailable": "로컬 초안을 저장할 수 없음"
     },
     "agentUpdate": {
