@@ -14,6 +14,7 @@ ParseFailure = Literal[
     "model_auth",
     "model_timeout",
     "model_rate_limited",
+    "model_rejected",
     "model_setup",
     "unknown",
 ]
@@ -24,6 +25,7 @@ PARSE_FAILURES: tuple[ParseFailure, ...] = (
     "model_auth",
     "model_timeout",
     "model_rate_limited",
+    "model_rejected",
     "model_setup",
     "unknown",
 )
@@ -45,6 +47,9 @@ _BY_CLASS_NAME: dict[str, ParseFailure] = {
     "BadGatewayError": "model_unreachable",
     "NotFoundError": "model_unreachable",
     "ConnectError": "model_unreachable",
+    # A 400 from the server: a parameter it refuses, a model it doesn't serve,
+    # an input longer than its context. Its own log says which.
+    "BadRequestError": "model_rejected",
     "AgentModeError": "model_setup",
     "ValidationError": "model_output",
     "JSONDecodeError": "model_output",

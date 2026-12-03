@@ -1751,6 +1751,7 @@
     "model_auth": "The AI provider refused the API key. Check the key in Settings, then retry.",
     "model_timeout": "The AI model took too long to answer. Retry, or choose a faster model in Settings.",
     "model_rate_limited": "The AI provider's rate limit was reached. Wait a minute, then retry.",
+    "model_rejected": "The AI model's server refused the request. Check that the model in Settings is one that server serves, then retry. The server's own log has the reason.",
     "model_setup": "The AI model isn't set up for this. Check the model and its key in Settings, then retry."
   }
 }

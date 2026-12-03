@@ -202,6 +202,41 @@ class TestOpenAICompatibleTransport:
         assert out == {"required_skills": ["Python"], "keywords": ["fastapi"]}
         assert route.called
 
+    @respx.mock
+    async def test_complete_json_sends_no_json_mode_to_an_unlisted_server(self):
+        """LM Studio refuses OpenAI JSON mode with a 400, and the one reported
+        from dev had no body to say why, so nothing could fall back from it.
+
+        A compatible server gets JSON mode only from JSON_MODE_VERIFIED_HOSTS.
+        Building the Router registers the model with LiteLLM's registry, which
+        then lists JSON mode for any model name, so the registry can't decide.
+        """
+
+        def lm_studio(request: httpx.Request) -> httpx.Response:
+            if "response_format" in json.loads(request.content):
+                return httpx.Response(400)
+            return httpx.Response(
+                200, json=_openai_chat_completion('{"keywords": ["fastapi"]}')
+            )
+
+        route = respx.post("http://lm-studio.test:1234/v1/chat/completions").mock(
+            side_effect=lm_studio
+        )
+        cfg = LLMConfig(
+            provider="openai_compatible",
+            model="qwen/qwen3-8b",
+            api_key="",
+            api_base="http://lm-studio.test:1234/v1",
+        )
+
+        out = await complete_json(
+            "Extract keywords", config=cfg, schema_type="keywords"
+        )
+
+        assert out == {"keywords": ["fastapi"]}
+        sent = [json.loads(call.request.content) for call in route.calls]
+        assert ["response_format" in body for body in sent] == [False]
+
 
 # ---------------------------------------------------------------------------
 # ollama — TRUE respx HTTP

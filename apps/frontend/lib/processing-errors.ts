@@ -9,6 +9,7 @@ export const PROCESSING_ERRORS = [
   'model_auth',
   'model_timeout',
   'model_rate_limited',
+  'model_rejected',
   'model_setup',
   'unknown',
 ] as const;

@@ -34,6 +34,13 @@ def _validation_error() -> ValidationError:
         (_named("APIConnectionError")(), "model_unreachable"),
         (_named("ServiceUnavailableError")(), "model_unreachable"),
         (_named("NotFoundError")(), "model_unreachable"),
+        # A 400: the server refused the request (LM Studio rejecting a parameter,
+        # an input longer than the loaded context). LiteLLM subclasses it.
+        (_named("BadRequestError")(), "model_rejected"),
+        (
+            _named("ContextWindowExceededError", _named("BadRequestError"))(),
+            "model_rejected",
+        ),
         (_validation_error(), "model_output"),
         (json.JSONDecodeError("bad", "{", 0), "model_output"),
         (ValueError("No JSON found in response"), "model_output"),

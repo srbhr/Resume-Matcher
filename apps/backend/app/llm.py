@@ -2013,16 +2013,20 @@ async def _complete_json(
         {"role": "user", "content": prompt},
     ]
 
-    # Unknown compatible servers may reject response_format. Use JSON mode
-    # when LiteLLM advertises it or when the endpoint is explicitly known to
-    # support it; prompt-only JSON remains the portable default.
+    # Unknown compatible servers may reject response_format (LM Studio answers
+    # it with a 400), so a compatible server gets JSON mode only from the
+    # allowlist. The registry can't decide for it: building the Router
+    # registers the model, after which LiteLLM lists JSON mode for any name.
+    # Other providers use JSON mode when LiteLLM advertises it; prompt-only
+    # JSON remains the portable default.
     #
     # The ChatGPT plan route has no JSON mode to opt into: never send it, even
     # when the slug is in LiteLLM's registry. The prompt plus extraction and
     # retries below carry JSON for that provider, as for claude_cli.
-    use_json_mode = config.provider != "chatgpt" and (
-        _supports_json_mode(model_name) or _openai_compatible_supports_json_mode(config)
-    )
+    if config.provider == "openai_compatible":
+        use_json_mode = _openai_compatible_supports_json_mode(config)
+    else:
+        use_json_mode = config.provider != "chatgpt" and _supports_json_mode(model_name)
     json_mode_failed = False
     thinking_exhausted_budget = False
 

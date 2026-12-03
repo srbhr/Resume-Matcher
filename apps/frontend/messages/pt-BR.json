@@ -1751,6 +1751,7 @@
     "model_auth": "O provedor de IA recusou a chave de API. Confira a chave nas Configurações e tente de novo.",
     "model_timeout": "O modelo de IA demorou demais para responder. Tente de novo ou escolha um modelo mais rápido nas Configurações.",
     "model_rate_limited": "O limite de uso do provedor de IA foi atingido. Aguarde um minuto e tente de novo.",
+    "model_rejected": "O servidor do modelo de IA recusou a solicitação. Confira se o modelo nas Configurações é um que esse servidor oferece e tente de novo. O log do próprio servidor mostra o motivo.",
     "model_setup": "O modelo de IA não está configurado para isso. Confira o modelo e a chave dele nas Configurações e tente de novo."
   }
 }

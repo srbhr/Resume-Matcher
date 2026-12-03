@@ -1751,6 +1751,7 @@
     "model_auth": "Le fournisseur d'IA a refusé la clé d'API. Vérifiez la clé dans les Paramètres, puis réessayez.",
     "model_timeout": "Le modèle d'IA a mis trop de temps à répondre. Réessayez, ou choisissez un modèle plus rapide dans les Paramètres.",
     "model_rate_limited": "La limite de requêtes du fournisseur d'IA est atteinte. Attendez une minute, puis réessayez.",
+    "model_rejected": "Le serveur du modèle d'IA a refusé la requête. Vérifiez que le modèle choisi dans les Paramètres est bien servi par ce serveur, puis réessayez. Le journal du serveur en donne la raison.",
     "model_setup": "Le modèle d'IA n'est pas configuré pour cela. Vérifiez le modèle et sa clé dans les Paramètres, puis réessayez."
   }
 }
