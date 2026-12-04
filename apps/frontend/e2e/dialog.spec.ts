@@ -216,7 +216,8 @@ test.describe('dialog contract: a forced choice', () => {
   });
 
   test('ignores Escape and outside clicks; only a choice closes it', async ({ page }) => {
-    const dialog = page.getByRole('dialog', { name: en.builder.draftRecovery.title });
+    // A confirm is an alert dialog (ui-sdk's AlertDialog).
+    const dialog = page.getByRole('alertdialog', { name: en.builder.draftRecovery.title });
     await expect(dialog).toBeVisible();
 
     // Repeated presses too: Chrome may let a second Escape through a prevented cancel.
