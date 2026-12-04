@@ -116,10 +116,13 @@ def _run_config() -> dict[str, Any]:
 def cmd_sweep(args: argparse.Namespace) -> int:
     ensure_enabled()
     from app.schemas import ResumeData
+    from app.services.tailoring import get_default_prompt_id
 
     bundle = Bundle(root=_ARTIFACTS, run_id=_run_id())
     bundle.ensure()
     config = _run_config()
+    # The owned backend copies the saved default, so naming it changes nothing.
+    intensity = args.intensity or get_default_prompt_id()
     bundle.write_json(
         bundle.dir / "manifest.json",
         build_manifest(
@@ -127,6 +130,7 @@ def cmd_sweep(args: argparse.Namespace) -> int:
             git_sha=_git_sha(),
             config=config,
             started_at=_now_iso(),
+            intensity=intensity,
         ),
     )
     steps: list[dict[str, Any]] = []
@@ -164,7 +168,12 @@ def cmd_sweep(args: argparse.Namespace) -> int:
                     on_error=bundle.write_diagnostic,
                 ):
                     result = tailor(
-                        resume_id, jd_text, keywords, master, api_base=servers.api_base
+                        resume_id,
+                        jd_text,
+                        keywords,
+                        master,
+                        api_base=servers.api_base,
+                        prompt_id=intensity,
                     )
                     bundle.write_json(vdir / "tailored.json", result["tailored"])
                     bundle.write_json(vdir / "scores.json", result["scores"])
@@ -290,6 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     sweep.add_argument("--backend-port", type=_port_number, default=8000)
     sweep.add_argument("--frontend-port", type=_port_number, default=3000)
     sweep.add_argument("--no-frontend", action="store_true")
+    sweep.add_argument(
+        "--intensity",
+        choices=("nudge", "keywords", "full", "heavy"),
+        help="tailoring intensity; default: the one saved in Settings",
+    )
     sweep.set_defaults(func=cmd_sweep)
     ub = sub.add_parser("update-baseline")
     ub.add_argument("run_dir")

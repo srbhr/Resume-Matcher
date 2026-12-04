@@ -209,10 +209,22 @@ uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[1]))
         )
 
     monkeypatch.setattr(server_module.subprocess, "Popen", start)
-    result = cli.main(["sweep", "--no-frontend", "--backend-port", str(free_port())])
+    result = cli.main(
+        [
+            "sweep",
+            "--no-frontend",
+            "--backend-port",
+            str(free_port()),
+            "--intensity",
+            "nudge",
+        ]
+    )
     bundles = list((tmp_path / "bundles").iterdir())
     trace = json.loads((bundles[0] / "flow-trace.json").read_text())
     assert result == 0, trace
+    assert (
+        json.loads((bundles[0] / "manifest.json").read_text())["intensity"] == "nudge"
+    )
     assert [step["stage"] for step in trace["stages"]] == [
         "seed-master",
         "boot",

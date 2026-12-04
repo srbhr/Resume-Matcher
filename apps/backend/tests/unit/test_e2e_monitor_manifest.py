@@ -58,7 +58,9 @@ def test_the_manifest_names_a_provider_set_only_in_the_environment(
         git_sha="abc1234",
         config=_run_config(),
         started_at="2026-12-04T00:00:00Z",
+        intensity="keywords",
     )
 
     assert (m["provider"], m["model"]) == ("anthropic", "claude-haiku-4-5")
+    assert m["intensity"] == "keywords"
     assert m["config_snapshot"]["default_prompt_id"] == "full"
