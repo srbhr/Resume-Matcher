@@ -261,11 +261,12 @@ def _pair_rows(
 ) -> dict[int, tuple[int, float]]:
     """Pair each candidate row with a distinct source row.
 
-    Unchanged rows claim their source first, wherever they now sit; then rewrites
-    that still match the row in their own place; then the rest, in order, each
-    taking its best free match. A row that resembles no source row keeps its own
-    place: taking its "best" match by chance used to cost a later row its source,
-    so restoring it duplicated one bullet and lost the one it had replaced.
+    Rows claim a source in this order: unchanged rows, wherever they now sit;
+    rewrites that match the row in their own place; rewrites that match another
+    row (a reorder); and last, rows that resemble no source row, which keep their
+    own place if it is free. Letting such a row take its "best" match first cost
+    a real rewrite its source: restoring the row then duplicated one bullet and
+    lost the one it had replaced.
     """
     scores = {
         index: [_similarity(source_row, row) for source_row in source_rows]
@@ -277,8 +278,10 @@ def _pair_rows(
         best = max(scores[index], default=0.0)
         if best == 1.0:
             return 0, index
+        if best < _GROUNDING_REVIEW_THRESHOLD:
+            return 3, index
         in_place = index < len(source_rows) and scores[index][index] == best
-        return (1 if in_place and best >= _GROUNDING_REVIEW_THRESHOLD else 2), index
+        return (1 if in_place else 2), index
 
     pairs: dict[int, tuple[int, float]] = {}
     available = set(range(len(source_rows)))
@@ -319,15 +322,23 @@ def _merge_description_rows(
     pairs = _pair_rows(candidate_list[: len(source_rows)], source_rows)
     available = set(range(len(source_rows))) - {index for index, _ in pairs.values()}
 
-    for candidate_index, (source_index, score) in sorted(pairs.items()):
+    restored = [
+        index
+        for index, (_, score) in sorted(pairs.items())
+        if not candidate_list[index].strip()
+        or _novel_numbers(source_text, candidate_list[index])
+        or (not allow_review_claims and score < _GROUNDING_REVIEW_THRESHOLD)
+    ]
+    # Restored rows are the originals again, so they keep the originals' order.
+    for index, source_index in zip(
+        restored, sorted(pairs[index][0] for index in restored)
+    ):
+        pairs[index] = (source_index, 1.0)
+
+    for candidate_index, (source_index, _) in sorted(pairs.items()):
         candidate_row = candidate_list[candidate_index]
-        requires_restore = (
-            not candidate_row.strip()
-            or _novel_numbers(source_text, candidate_row)
-            or (not allow_review_claims and score < _GROUNDING_REVIEW_THRESHOLD)
-        )
         source_row = str(source_rows[source_index])
-        if requires_restore:
+        if candidate_index in restored:
             candidate_row = source_row
         merged_rows.append(candidate_row)
         merged_styles.append(

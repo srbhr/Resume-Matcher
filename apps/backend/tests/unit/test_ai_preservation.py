@@ -922,3 +922,20 @@ def test_a_restored_row_does_not_take_the_source_of_a_real_rewrite() -> None:
     assert finalized["workExperience"][0]["description"] == [_PAYMENTS, rewrite]
     assert finalized["workExperience"][0]["descriptionStyles"] == ["plain", "bullet"]
     assert validate_confirmed_resume(source, finalized) == []
+
+
+def test_a_restored_row_of_a_reordered_entry_goes_back_to_its_own_bullet() -> None:
+    """Heavy rewrite may reorder bullets: a row's place then says nothing."""
+    source = _two_bullet_source()
+    tests_rewrite = "Raised automated test coverage to 85% across 12 services"
+    payments_rewrite = (
+        "Developed payment processing system handling $2M monthly for merchants"
+    )
+    candidate = copy.deepcopy(source)
+    candidate["workExperience"][0]["description"] = [tests_rewrite, payments_rewrite]
+
+    finalized = finalize_ai_resume(source, candidate)
+
+    assert finalized["workExperience"][0]["description"] == [_TESTS, payments_rewrite]
+    assert finalized["workExperience"][0]["descriptionStyles"] == ["bullet", "plain"]
+    assert validate_confirmed_resume(source, finalized) == []
