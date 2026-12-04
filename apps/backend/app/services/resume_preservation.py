@@ -256,6 +256,46 @@ def _best_source_row(
     return index, score
 
 
+def _pair_rows(
+    candidate_rows: list[Any], source_rows: list[Any]
+) -> dict[int, tuple[int, float]]:
+    """Pair each candidate row with a distinct source row.
+
+    Unchanged rows claim their source first, wherever they now sit; then rewrites
+    that still match the row in their own place; then the rest, in order, each
+    taking its best free match. A row that resembles no source row keeps its own
+    place: taking its "best" match by chance used to cost a later row its source,
+    so restoring it duplicated one bullet and lost the one it had replaced.
+    """
+    scores = {
+        index: [_similarity(source_row, row) for source_row in source_rows]
+        for index, row in enumerate(candidate_rows)
+        if isinstance(row, str)
+    }
+
+    def claim_order(index: int) -> tuple[int, int]:
+        best = max(scores[index], default=0.0)
+        if best == 1.0:
+            return 0, index
+        in_place = index < len(source_rows) and scores[index][index] == best
+        return (1 if in_place and best >= _GROUNDING_REVIEW_THRESHOLD else 2), index
+
+    pairs: dict[int, tuple[int, float]] = {}
+    available = set(range(len(source_rows)))
+    for index in sorted(scores, key=claim_order):
+        if not available:
+            break
+        source_index = max(available, key=lambda free: (scores[index][free], -free))
+        if (
+            scores[index][source_index] < _GROUNDING_REVIEW_THRESHOLD
+            and index in available
+        ):
+            source_index = index
+        pairs[index] = (source_index, scores[index][source_index])
+        available.remove(source_index)
+    return pairs
+
+
 def _merge_description_rows(
     source_entry: dict[str, Any],
     candidate_entry: dict[str, Any],
@@ -274,26 +314,18 @@ def _merge_description_rows(
     )
     source_styles = source_entry.get("descriptionStyles")
     styles = source_styles if isinstance(source_styles, list) else []
-    available = set(range(len(source_rows)))
     merged_rows: list[str] = []
     merged_styles: list[str] = []
+    pairs = _pair_rows(candidate_list[: len(source_rows)], source_rows)
+    available = set(range(len(source_rows))) - {index for index, _ in pairs.values()}
 
-    for candidate_index, raw_candidate in enumerate(candidate_list[: len(source_rows)]):
-        if not isinstance(raw_candidate, str):
-            continue
-        match = _best_source_row(raw_candidate, source_rows, available)
-        if match is None:
-            break
-        source_index, score = match
-        candidate_row = raw_candidate
+    for candidate_index, (source_index, score) in sorted(pairs.items()):
+        candidate_row = candidate_list[candidate_index]
         requires_restore = (
             not candidate_row.strip()
             or _novel_numbers(source_text, candidate_row)
             or (not allow_review_claims and score < _GROUNDING_REVIEW_THRESHOLD)
         )
-        if not candidate_row.strip() and candidate_index in available:
-            source_index = candidate_index
-        available.remove(source_index)
         source_row = str(source_rows[source_index])
         if requires_restore:
             candidate_row = source_row
@@ -351,15 +383,11 @@ def _description_contract_preserved(
     if len(candidate_styles) != len(candidate_rows):
         return False
 
-    available = set(range(len(source_rows)))
-    for candidate_index, candidate_row in enumerate(candidate_rows[: len(source_rows)]):
-        if not isinstance(candidate_row, str):
-            return False
-        match = _best_source_row(candidate_row, source_rows, available)
-        if match is None:
-            return False
-        source_index, _ = match
-        available.remove(source_index)
+    head = candidate_rows[: len(source_rows)]
+    pairs = _pair_rows(head, source_rows)
+    if len(pairs) != len(head):
+        return False
+    for candidate_index, (source_index, _) in pairs.items():
         expected_style = (
             source_styles[source_index]
             if source_index < len(source_styles)
@@ -797,35 +825,7 @@ def _entry_grounding_warnings(
             candidate_description, list
         ):
             continue
-        available_rows = set(range(len(source_description)))
-        row_assignments: dict[int, tuple[int, float]] = {}
-        for row_index, row in enumerate(candidate_description):
-            if not isinstance(row, str):
-                continue
-            exact = next(
-                (
-                    source_index
-                    for source_index in sorted(available_rows)
-                    if _normalized(source_description[source_index]) == _normalized(row)
-                ),
-                None,
-            )
-            if exact is not None:
-                row_assignments[row_index] = (exact, 1.0)
-                available_rows.remove(exact)
-        for row_index, row in enumerate(candidate_description):
-            if not isinstance(row, str) or row_index in row_assignments:
-                continue
-            match = _best_source_row(
-                row,
-                source_description,
-                available_rows,
-            )
-            if match is None:
-                continue
-            source_index, score = match
-            available_rows.remove(source_index)
-            row_assignments[row_index] = (source_index, score)
+        row_assignments = _pair_rows(candidate_description, source_description)
         for row_index, row in enumerate(candidate_description):
             if not isinstance(row, str):
                 continue
