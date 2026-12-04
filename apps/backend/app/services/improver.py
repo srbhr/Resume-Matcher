@@ -1064,22 +1064,45 @@ async def generate_skill_target_plan(
     return _validate_skill_plan_result(result)
 
 
+# The diff prompt's two groups of skill targets. A JD skill the resume does not
+# show is offered for the skills list only: under one "verified" heading the model
+# also wrote such skills into bullets (e2e sweeps of 2026-12-04).
+_SHOWN_TARGETS_HEADING = (
+    "Shown by the resume (you may use these words in the summary and bullets, "
+    "where the text already demonstrates them):"
+)
+_JD_ONLY_TARGETS_HEADING = (
+    "NOT shown by the resume (the only allowed use is add_skill on "
+    "additional.technicalSkills; never in the summary or any description):"
+)
+
+
 def _prepare_skill_targets_for_prompt(
     skill_targets: list[dict[str, Any]] | None,
 ) -> str:
-    """Format verified skill targets for the diff prompt."""
-    if not skill_targets:
-        return "No verified skill targets."
-    lines: list[str] = []
-    for target in skill_targets:
+    """Format the planned skill targets for the diff prompt, in two groups."""
+    shown: list[str] = []
+    jd_only: list[str] = []
+    for target in skill_targets or []:
         skill = str(target.get("skill", "")).strip()
         if not skill:
             continue
         source = str(target.get("source", "unknown")).strip() or "unknown"
         reason = str(target.get("reason", "")).strip()
         suffix = f": {reason}" if reason else ""
-        lines.append(f"- {skill} ({source}){suffix}")
-    return "\n".join(lines) if lines else "No verified skill targets."
+        # Only the two sources that verify_skill_target_plan found in the resume
+        # count as shown; anything else is treated as the stricter group.
+        group = shown if source in ("existing", "supported_by_resume") else jd_only
+        group.append(f"- {skill} ({source}){suffix}")
+    sections = [
+        "\n".join([heading, *lines])
+        for heading, lines in (
+            (_SHOWN_TARGETS_HEADING, shown),
+            (_JD_ONLY_TARGETS_HEADING, jd_only),
+        )
+        if lines
+    ]
+    return "\n\n".join(sections) if sections else "No skill targets."
 
 
 async def improve_resume(

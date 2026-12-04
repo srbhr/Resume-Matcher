@@ -104,9 +104,62 @@ class TestGenerateResumeDiffs:
             ],
         )
         prompt = mock_llm.call_args.kwargs.get("prompt") or mock_llm.call_args.args[0]
-        assert "Verified skill targets" in prompt
+        assert "Skill targets:" in prompt
         assert "Kubernetes" in prompt
         assert "add_skill" in prompt
+
+    @patch("app.services.improver.complete_json", new_callable=AsyncMock)
+    async def test_a_jd_skill_the_resume_lacks_is_offered_for_the_skills_list_only(
+        self,
+        mock_llm,
+        sample_resume,
+        sample_job_keywords,
+    ):
+        """Found by the e2e sweeps of 2026-12-04: listed as "verified", such a
+        skill was written into bullets ("Developed React components ...")."""
+        mock_llm.return_value = {"changes": [], "strategy_notes": "test"}
+        await generate_resume_diffs(
+            original_resume="# Resume",
+            job_description="JD",
+            job_keywords=sample_job_keywords,
+            original_resume_data=sample_resume,
+            skill_targets=[
+                {"skill": "Python", "source": "existing", "reason": "In skills"},
+                {"skill": "Kafka", "source": "jd_added", "reason": "Required"},
+                {"skill": "Celery", "source": "supported_by_resume", "reason": ""},
+            ],
+        )
+        prompt = mock_llm.call_args.kwargs.get("prompt") or mock_llm.call_args.args[0]
+        targets = prompt.split("Skill targets:\n", 1)[1].split("\n\nJob Description:")[
+            0
+        ]
+        shown, jd_only = targets.split("\n\nNOT shown by the resume")
+
+        assert shown.startswith("Shown by the resume (you may use these words")
+        assert "- Python (existing): In skills" in shown
+        assert "- Celery (supported_by_resume)" in shown
+        assert "Kafka" not in shown
+        assert "never in the summary or any description" in jd_only
+        assert "- Kafka (jd_added): Required" in jd_only
+        assert "Python" not in jd_only and "Celery" not in jd_only
+        assert "never write it into the summary or any description" in prompt
+
+    @patch("app.services.improver.complete_json", new_callable=AsyncMock)
+    async def test_no_skill_targets_says_so_without_an_empty_group(
+        self, mock_llm, sample_resume, sample_job_keywords
+    ):
+        mock_llm.return_value = {"changes": [], "strategy_notes": "test"}
+        await generate_resume_diffs(
+            original_resume="# Resume",
+            job_description="JD",
+            job_keywords=sample_job_keywords,
+            original_resume_data=sample_resume,
+            skill_targets=[],
+        )
+        prompt = mock_llm.call_args.kwargs.get("prompt") or mock_llm.call_args.args[0]
+        assert "Skill targets:\nNo skill targets.\n" in prompt
+        assert "Shown by the resume (" not in prompt
+        assert "NOT shown by the resume (" not in prompt
 
     @patch("app.services.improver.complete_json", new_callable=AsyncMock)
     async def test_handles_empty_changes(
@@ -294,9 +347,9 @@ class TestGenerateResumeDiffs:
             ),
             (
                 "full",
-                "Make targeted adjustments. You may rephrase bullets, add verified JD skills, "
-                "and add new bullets that elaborate on existing work, but do not invent new "
-                "responsibilities.",
+                "Make targeted adjustments. You may rephrase bullets, add JD skills from the "
+                "skill targets to the skills list, and add new bullets that elaborate on "
+                "existing work, but do not invent new responsibilities.",
             ),
         ],
     )
@@ -344,9 +397,9 @@ class TestGenerateResumeDiffs:
         )
         prompt = mock_llm.call_args.kwargs.get("prompt") or mock_llm.call_args.args[0]
         assert (
-            "4. Make targeted adjustments. You may rephrase bullets, add verified JD skills, "
-            "and add new bullets that elaborate on existing work, but do not invent new "
-            "responsibilities.\n5. Each change MUST include"
+            "4. Make targeted adjustments. You may rephrase bullets, add JD skills from the "
+            "skill targets to the skills list, and add new bullets that elaborate on "
+            "existing work, but do not invent new responsibilities.\n5. Each change MUST include"
         ) in prompt
         assert "already chosen" not in prompt
 
