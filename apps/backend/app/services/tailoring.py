@@ -67,6 +67,7 @@ from app.services.improver import (
     generate_skill_target_plan,
     improve_resume,
     is_fixed_row_append,
+    jd_skills_missing_from_resume,
     verify_diff_result,
     verify_skill_target_plan,
 )
@@ -577,6 +578,10 @@ async def improve_preview_flow(
         )
     progress["stage"] = "load_original_resume"
     original_resume_data = get_original_resume_data(resume)
+    # Judged on the whole resume, before any bullet is left out for length.
+    unsupported_skills = jd_skills_missing_from_resume(
+        job_keywords, job["content"], original_resume_data or {}
+    )
     # Collect warnings throughout the process
     response_warnings: list[str] = []
     allow_appended_rows = False
@@ -655,6 +660,7 @@ async def improve_preview_flow(
             allowed_skill_targets=skill_targets,
             fixed_row_sections=fixed_row_sections,
             allow_bullet_reorder=prompt_id == "heavy",
+            unsupported_skills=unsupported_skills,
         )
         allow_appended_rows = any(
             change.action == "append" for change in applied_changes
@@ -915,6 +921,10 @@ async def execute_tailoring_pipeline(
 
     effective_prompt_id = prompt_id or get_default_prompt_id()
     original_resume_data = get_original_resume_data(resume)
+    # As in the preview: judged on the whole resume, before bullets are left out.
+    unsupported_skills = jd_skills_missing_from_resume(
+        job_keywords, job["content"], original_resume_data or {}
+    )
     response_warnings: list[str] = []
     allow_appended_rows = False
 
@@ -956,6 +966,7 @@ async def execute_tailoring_pipeline(
             changes=diff_result.changes,
             fixed_row_sections=fixed_row_sections,
             allow_bullet_reorder=effective_prompt_id == "heavy",
+            unsupported_skills=unsupported_skills,
         )
         allow_appended_rows = any(
             change.action == "append" for change in applied_changes

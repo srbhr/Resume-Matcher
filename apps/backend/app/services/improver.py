@@ -4,6 +4,7 @@ import copy
 import json
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any, Callable
@@ -365,6 +366,24 @@ def _apply_bullet_order(result: dict[str, Any], path: str, order: list[int]) -> 
     return True
 
 
+def _names_unsupported_skill(
+    change: ResumeChange, unsupported_skills: Sequence[str]
+) -> bool:
+    """Whether a rewrite's text names a job skill the resume names nowhere."""
+    if not isinstance(change.value, str) or change.path.startswith("additional."):
+        return False
+    named = [
+        skill for skill in unsupported_skills if keyword_in_text(skill, change.value)
+    ]
+    if named:
+        logger.info(
+            "Diff rejected (names a skill the resume lacks): path=%s skills=%s",
+            change.path,
+            named,
+        )
+    return bool(named)
+
+
 def apply_diffs(
     original: dict[str, Any],
     changes: list[ResumeChange],
@@ -372,6 +391,7 @@ def apply_diffs(
     *,
     fixed_row_sections: tuple[str, ...] = (),
     allow_bullet_reorder: bool = False,
+    unsupported_skills: Sequence[str] = (),
 ) -> tuple[dict[str, Any], list[ResumeChange], list[ResumeChange]]:
     """Apply verified diffs to original resume.
 
@@ -393,6 +413,10 @@ def apply_diffs(
             bullets is allowed (heavy rewrite). It names the original bullets in
             their new order and is applied after every other change, so replaces
             keep addressing the original indices.
+        unsupported_skills: Job skills the resume names nowhere (see
+            ``jd_skills_missing_from_resume``). A replace or append whose text
+            names one is rejected and the original row stays: such a skill may
+            join the skills list through add_skill, never the summary or a bullet.
 
     Returns:
         (result_dict, applied_changes, rejected_changes)
@@ -444,6 +468,10 @@ def apply_diffs(
                 rejected.append(change)
                 continue
 
+            if _names_unsupported_skill(change, unsupported_skills):
+                rejected.append(change)
+                continue
+
             if not _set_at_path(result, path, change.value):
                 rejected.append(change)
                 continue
@@ -463,6 +491,9 @@ def apply_diffs(
                 logger.info(
                     "Diff rejected (append non-string or empty value): %s", path
                 )
+                rejected.append(change)
+                continue
+            if _names_unsupported_skill(change, unsupported_skills):
                 rejected.append(change)
                 continue
             actual_value.append(change.value)
@@ -943,6 +974,25 @@ def _skill_present_in_resume_text(skill: str, resume_data: dict[str, Any]) -> bo
     """Return True when a skill phrase already appears in the resume text."""
     text = json.dumps(resume_data, ensure_ascii=False)
     return keyword_in_text(skill, text)
+
+
+def jd_skills_missing_from_resume(
+    job_keywords: dict[str, Any],
+    job_description: str,
+    resume_data: dict[str, Any],
+) -> list[str]:
+    """Required and preferred job skills that the resume names nowhere.
+
+    These are the skills ``verify_skill_target_plan`` accepts as ``jd_added``:
+    the user may add them to the skills list, but no summary or bullet may
+    claim them.
+    """
+    resume_text = json.dumps(resume_data, ensure_ascii=False)
+    return [
+        skill
+        for skill in _extract_jd_skill_index(job_keywords, job_description).values()
+        if not keyword_in_text(skill, resume_text)
+    ]
 
 
 def verify_skill_target_plan(

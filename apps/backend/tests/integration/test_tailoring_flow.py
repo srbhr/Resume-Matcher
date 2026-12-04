@@ -285,3 +285,92 @@ async def test_both_tailoring_paths_give_the_new_resume_its_masters_photo(
             await isolated_db.get_resume_photo(tailored_id)
             == "data:image/jpeg;base64,master"
         )
+
+
+KUBERNETES_JOB = "Senior Backend Engineer at TechCorp: Python, FastAPI and Kubernetes."
+
+
+def claim_a_skill_the_resume_lacks(fake: FakeLLM, source: dict[str, Any]) -> str:
+    """Script a job that requires Kubernetes and a diff that writes it into a bullet.
+
+    The resume names Kubernetes nowhere. Returns the bullet the diff rewrites.
+    """
+    bullet = source["workExperience"][0]["description"][1]
+    fake.replies[KEYWORDS] = lambda: {
+        "company": "TechCorp",
+        "role": "Senior Backend Engineer",
+        "required_skills": ["Python", "FastAPI", "Kubernetes"],
+        "preferred_skills": [],
+        "keywords": [],
+    }
+    fake.replies[SKILL_PLAN] = lambda: {
+        "target_skills": [{"skill": "Kubernetes", "reason": "required by the job"}],
+        "strategy_notes": "",
+    }
+    fake.replies[DIFF] = lambda: {
+        "changes": [
+            {
+                "path": "workExperience[0].description[1]",
+                "action": "replace",
+                "original": bullet,
+                "value": bullet + " on Kubernetes",
+                "reason": "The job requires Kubernetes.",
+            },
+            {
+                "path": "additional.technicalSkills",
+                "action": "add_skill",
+                "original": None,
+                "value": "Kubernetes",
+                "reason": "The job requires Kubernetes.",
+            },
+        ]
+    }
+    return bullet
+
+
+async def test_preview_offers_a_missing_job_skill_for_the_skills_list_only(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake, _ = tailoring_llm(source, monkeypatch)
+    bullet = claim_a_skill_the_resume_lacks(fake, source)
+    master = await isolated_db.create_resume_atomic_master(
+        content=json.dumps(source), processed_data=source, processing_status="ready"
+    )
+    job = await isolated_db.create_job(KUBERNETES_JOB)
+
+    async with client() as http:
+        response = await http.post(
+            "/api/v1/resumes/improve/preview",
+            json={"resume_id": master["resume_id"], "job_id": job["job_id"]},
+        )
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    preview = data["resume_preview"]
+    assert preview["workExperience"][0]["description"][1] == bullet
+    assert "Kubernetes" in preview["additional"]["technicalSkills"]
+    assert "1 change(s) rejected during verification" in data["warnings"]
+
+
+async def test_queue_worker_keeps_a_missing_job_skill_out_of_the_bullets(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.queue_worker import QueueManager
+
+    fake, _ = tailoring_llm(source, monkeypatch)
+    bullet = claim_a_skill_the_resume_lacks(fake, source)
+    master = await isolated_db.create_resume_atomic_master(
+        content=json.dumps(source), processed_data=source, processing_status="ready"
+    )
+    await isolated_db.create_queue_item(
+        "q1", master["resume_id"], KUBERNETES_JOB, rate_limit_seconds=0
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item["status"] == "completed", item["error"]
+    stored = (await isolated_db.get_resume(item["tailored_resume_id"]))[
+        "processed_data"
+    ]
+    assert stored["workExperience"][0]["description"][1] == bullet
