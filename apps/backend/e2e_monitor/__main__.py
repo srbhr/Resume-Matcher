@@ -96,14 +96,30 @@ def _say(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
 
+def _run_config() -> dict[str, Any]:
+    """Stored settings, with the provider and model the run really uses.
+
+    Either can come from the environment (``LLM_PROVIDER``, ``LLM_MODEL``) and
+    then config.json names neither, which left the manifest's provider blank.
+    """
+    from app.config_store import load_config_file
+    from app.llm import get_llm_config
+
+    selected = get_llm_config()
+    return {
+        **load_config_file(),
+        "provider": selected.provider,
+        "model": selected.model,
+    }
+
+
 def cmd_sweep(args: argparse.Namespace) -> int:
     ensure_enabled()
-    from app.config_store import load_config_file
     from app.schemas import ResumeData
 
     bundle = Bundle(root=_ARTIFACTS, run_id=_run_id())
     bundle.ensure()
-    config = load_config_file()
+    config = _run_config()
     bundle.write_json(
         bundle.dir / "manifest.json",
         build_manifest(

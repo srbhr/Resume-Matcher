@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from app.llm import LLMConfig
+from e2e_monitor.__main__ import _run_config
 from e2e_monitor.bundle import Bundle
 from e2e_monitor.manifest import build_manifest
 
@@ -35,3 +39,26 @@ def test_build_manifest_records_provider_and_scrubs_secrets() -> None:
     assert m["git_sha"] == "abc1234"
     assert m["config_snapshot"]["api_key"] == "[REDACTED]"
     assert "sk-secret-123456789" not in str(m)
+
+
+def test_the_manifest_names_a_provider_set_only_in_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # config.json holds neither when LLM_PROVIDER and LLM_MODEL come from .env.
+    monkeypatch.setattr(
+        "app.config_store.load_config_file", lambda: {"default_prompt_id": "full"}
+    )
+    monkeypatch.setattr(
+        "app.llm.get_llm_config",
+        lambda: LLMConfig(provider="anthropic", model="claude-haiku-4-5", api_key="k"),
+    )
+
+    m = build_manifest(
+        run_id="rid",
+        git_sha="abc1234",
+        config=_run_config(),
+        started_at="2026-12-04T00:00:00Z",
+    )
+
+    assert (m["provider"], m["model"]) == ("anthropic", "claude-haiku-4-5")
+    assert m["config_snapshot"]["default_prompt_id"] == "full"
