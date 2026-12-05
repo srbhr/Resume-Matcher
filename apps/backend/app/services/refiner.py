@@ -28,6 +28,7 @@ from app.schemas.refinement import (
     RefinementConfig,
     RefinementResult,
 )
+from app.services.improver import _sanitize_user_input
 from app.services.resume_preservation import finalize_ai_resume
 from app.services.text_match import keyword_in_text, normalize_skill_key
 
@@ -634,13 +635,14 @@ async def inject_keywords(
 
     The job description goes into the prompt whole: callers already hold it to
     MAX_JOB_CHARACTERS, and complete_json rejects an oversized prompt.
+    LLM-011: Sanitizes the job description, as the improve steps do.
     LLM-014: Validates result structure before returning.
     """
     prompt = KEYWORD_INJECTION_PROMPT.format(
         keywords_to_inject=json.dumps(keywords_to_inject),
         current_resume=json.dumps(tailored),
         master_resume=json.dumps(master),
-        job_description=job_description,
+        job_description=_sanitize_user_input(job_description),
     )
 
     def validate_writer_result(result: dict[str, Any]) -> dict[str, Any]:
