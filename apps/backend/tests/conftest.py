@@ -213,6 +213,7 @@ async def drain_pdf_cleanup() -> None:
 async def isolated_backend_state(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> AsyncIterator[Any]:
     """Isolate config, crypto and every imported database alias per test."""
     import app.config as config_module
@@ -229,6 +230,22 @@ async def isolated_backend_state(
         test_db = Database(db_path=test_data_dir / "resume_matcher.db")
 
     monkeypatch.setattr(config_module.settings, "data_dir", test_data_dir)
+    # The AI time budget depends on where the model runs (a local server gets
+    # longer), so a developer's LLM_PROVIDER=ollama or raised timeout in .env
+    # would stretch the short budgets the suite sets, to minutes. The evals are
+    # the exception: they call the developer's own model.
+    if "eval" not in request.keywords:
+        for name in (
+            "llm_provider",
+            "llm_api_base",
+            "request_timeout_seconds",
+            "local_llm_timeout_seconds",
+        ):
+            monkeypatch.setattr(
+                config_module.settings,
+                name,
+                config_module.Settings.model_fields[name].default,
+            )
     # Preserve compatibility with code/tests that still monkeypatch the legacy
     # name while guaranteeing old config implementations are safe during RED.
     monkeypatch.setattr(

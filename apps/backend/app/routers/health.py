@@ -5,8 +5,14 @@ import logging
 from fastapi import APIRouter
 
 from app.chatgpt_auth import is_connected as chatgpt_is_connected
+from app.config import settings
 from app.database import db
-from app.llm import AGENT_PROVIDER, check_llm_health, get_llm_config
+from app.llm import (
+    AGENT_PROVIDER,
+    check_llm_health,
+    get_llm_config,
+    operation_timeout_seconds,
+)
 from app.schemas import HealthResponse, StatusResponse
 
 logger = logging.getLogger(__name__)
@@ -23,6 +29,15 @@ _EMPTY_DB_STATS = {
     "has_master_resume": False,
     "available": False,
 }
+
+
+def _request_timeout_seconds() -> float:
+    """The AI operation budget the web app should wait for, isolated like the rest."""
+    try:
+        return operation_timeout_seconds()
+    except Exception:
+        logger.exception("Status: request timeout lookup failed")
+        return float(settings.request_timeout_seconds)
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -79,4 +94,5 @@ async def get_status() -> StatusResponse:
         llm_healthy=llm_healthy,
         has_master_resume=has_master_resume,
         database_stats=db_stats,
+        request_timeout_seconds=_request_timeout_seconds(),
     )

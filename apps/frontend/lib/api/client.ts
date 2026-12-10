@@ -37,18 +37,29 @@ function resolveRuntimeApiBase(apiBase: string): string {
 export const API_URL = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_PUBLIC_API_URL);
 export const API_BASE = resolveRuntimeApiBase(toApiBase(API_URL));
 
-// Default request timeout (ms). MUST match the backend's REQUEST_TIMEOUT_SECONDS
-// and the Next.js proxyTimeout (next.config.ts) — the shortest layer aborts
-// first, so all three are driven by the same NEXT_PUBLIC_REQUEST_TIMEOUT_MS env
-// var. Bounded to [30s, 30min]. Local LLMs often need more than the 240s default.
+// Request timeout (ms) until the server has said how long it lets an AI
+// operation run. GET /status reports that (longer for a local model) and
+// `setRequestTimeoutSeconds` adopts it, so nothing here needs setting to match
+// the backend. Bounded to [30s, 30min].
 const rawTimeoutMs = process.env.NEXT_PUBLIC_REQUEST_TIMEOUT_MS;
 const parsedTimeoutMs = rawTimeoutMs ? Number(rawTimeoutMs) : Number.NaN;
 export const DEFAULT_TIMEOUT_MS = Number.isFinite(parsedTimeoutMs)
   ? Math.min(1_800_000, Math.max(30_000, parsedTimeoutMs))
   : 240_000;
 
+let requestTimeoutMs = DEFAULT_TIMEOUT_MS;
+
+export function getRequestTimeoutMs(): number {
+  return requestTimeoutMs;
+}
+
+/** Wait as long as the server does; a missing or invalid value keeps the default. */
+export function setRequestTimeoutSeconds(seconds: number | undefined): void {
+  requestTimeoutMs = seconds && seconds > 0 ? seconds * 1000 : DEFAULT_TIMEOUT_MS;
+}
+
 const REQUEST_TIMEOUT_MESSAGE =
-  'Request timed out. If you are running a local LLM, increase NEXT_PUBLIC_REQUEST_TIMEOUT_MS (and the backend REQUEST_TIMEOUT_SECONDS to match); otherwise try a shorter job description or check your connection.';
+  'Request timed out. If you are running a local LLM, raise LOCAL_LLM_TIMEOUT_SECONDS in the backend .env; otherwise try a shorter job description or check your connection.';
 
 function createTimeoutError(): Error {
   return new Error(REQUEST_TIMEOUT_MESSAGE);
@@ -85,7 +96,7 @@ async function bufferResponse(response: Response): Promise<Response> {
  *
  * @param endpoint - API endpoint path or absolute URL
  * @param options - Standard RequestInit options
- * @param timeoutMs - Optional request timeout in milliseconds (default: DEFAULT_TIMEOUT_MS, from NEXT_PUBLIC_REQUEST_TIMEOUT_MS, 240_000 if unset)
+ * @param timeoutMs - Optional request timeout in milliseconds (default: the server's own limit from GET /status, 240_000 until it is known)
  */
 export async function apiFetch(
   endpoint: string,
@@ -103,10 +114,7 @@ export async function apiFetch(
     url = resolveRuntimeApiBase(normalizedEndpoint);
   }
 
-  // Defaults to DEFAULT_TIMEOUT_MS, which tracks the backend's
-  // REQUEST_TIMEOUT_SECONDS (see next.config.ts proxyTimeout — all three layers
-  // must agree or the shortest aborts first).
-  const timeout = timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeout = timeoutMs ?? requestTimeoutMs;
   const callerSignal = options?.signal;
   const controller = new AbortController();
   let timedOut = false;

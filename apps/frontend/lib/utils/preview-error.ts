@@ -1,4 +1,4 @@
-import { ApiError, DEFAULT_TIMEOUT_MS } from '@/lib/api/client';
+import { ApiError, getRequestTimeoutMs } from '@/lib/api/client';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -17,7 +17,7 @@ type Translate = (key: string, params?: Record<string, string | number>) => stri
 export function getPreviewErrorMessage(
   err: unknown,
   t: Translate,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS
+  timeoutMs: number = getRequestTimeoutMs()
 ): string {
   const errorMessage = err instanceof Error ? err.message : String(err ?? '');
   const normalized = errorMessage.toLowerCase();
@@ -51,9 +51,8 @@ export function getPreviewErrorMessage(
     normalized.includes('aborterror') ||
     normalized.includes('504')
   ) {
-    // Report the timeout the app is actually configured with, not a literal.
-    // DEFAULT_TIMEOUT_MS is driven by NEXT_PUBLIC_REQUEST_TIMEOUT_MS and is
-    // deliberately shared with the backend and the Next proxy.
+    // Report the timeout the app actually waited, not a literal: it is the
+    // server's own limit for the configured model.
     return t('tailor.errors.timeout', {
       minutes: Math.round(timeoutMs / 60_000),
     });

@@ -65,6 +65,13 @@ class TestGetModelName:
             == "openrouter/anthropic/claude-3.5-sonnet"
         )
 
+    @pytest.mark.parametrize("model", ["openrouter/auto", "openrouter/free:nitro"])
+    def test_openrouter_own_models_keep_their_publisher(self, model: str):
+        """OpenRouter publishes models too. LiteLLM takes the first
+        "openrouter/" as its provider prefix and sends the rest, so the id
+        needs the prefix in front of it like any other publisher's."""
+        assert get_model_name(_cfg("openrouter", model)) == f"openrouter/{model}"
+
     def test_anthropic_prefix(self):
         assert (
             get_model_name(_cfg("anthropic", "claude-3-opus"))

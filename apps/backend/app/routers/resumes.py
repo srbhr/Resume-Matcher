@@ -17,6 +17,7 @@ from app.ai_budget import (
     AIOperationDeadlineExceeded,
     AIOperationRoute,
     deadline_passed,
+    operation_timeout_seconds,
     remaining_timeout,
 )
 from app.ai_limits import PromptSizeError, require_source_size
@@ -804,17 +805,16 @@ async def _run_preview_with_progress(
         logger.error(
             "Improve preview timed out at stage=%s after %ss for resume %s / job %s",
             progress["stage"],
-            settings.request_timeout_seconds,
+            f"{operation_timeout_seconds():g}",
             request.resume_id,
             request.job_id,
         )
         raise HTTPException(
             status_code=504,
             detail=(
-                f"Resume tailoring timed out after {settings.request_timeout_seconds}s. "
-                "If you are running a local LLM, raise REQUEST_TIMEOUT_SECONDS (and the "
-                "matching frontend NEXT_PUBLIC_REQUEST_TIMEOUT_MS); otherwise try a shorter "
-                "job description or a simpler prompt."
+                f"Resume tailoring timed out after {operation_timeout_seconds():g}s. "
+                "If you are running a local LLM, raise LOCAL_LLM_TIMEOUT_SECONDS in the "
+                "backend .env; otherwise try a shorter job description or a simpler prompt."
             ),
         )
     except (DatabaseBusyError, PromptSizeError):
@@ -829,7 +829,7 @@ async def improve_progress_stream(progress_id: str) -> StreamingResponse:
     if not progress_id or len(progress_id) > 64:
         raise HTTPException(status_code=404, detail="Unknown progress id")
     return StreamingResponse(
-        progress_events(progress_id, settings.request_timeout_seconds + 30),
+        progress_events(progress_id, operation_timeout_seconds() + 30),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
@@ -1012,7 +1012,7 @@ async def improve_resume_confirm_endpoint(
             source_id=request.resume_id,
             job_id=request.job_id,
             payload_hash=hash_improved_data(improved_data),
-            lease_seconds=settings.request_timeout_seconds + 15,
+            lease_seconds=int(operation_timeout_seconds()) + 15,
         )
         if claim.response is not None:
             data = ImproveResumeData.model_validate(claim.response)

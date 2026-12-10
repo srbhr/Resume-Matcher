@@ -185,3 +185,45 @@ class TestStatusEndpoint:
         data = resp.json()
         assert data["llm_configured"] is True
         assert data["status"] == "ready"
+
+    @pytest.mark.parametrize(
+        "provider,api_base,expected",
+        [
+            ("openai", None, 240),
+            ("ollama", None, 300),
+            ("openai_compatible", "http://localhost:1234/v1", 300),
+        ],
+    )
+    @patch("app.routers.health.db", new_callable=AsyncMock)
+    @patch("app.routers.health.check_llm_health", new_callable=AsyncMock)
+    async def test_status_reports_the_request_timeout_for_the_model(
+        self, mock_health, mock_db, client, provider, api_base, expected
+    ):
+        """The web app waits as long as the server does: a local model's longer
+        budget reaches it here, with no frontend setting to keep in step."""
+        from app.llm import LLMConfig
+
+        config = LLMConfig(provider=provider, model="m", api_key="", api_base=api_base)
+        mock_health.return_value = {"healthy": True}
+        mock_db.get_stats.return_value = {"has_master_resume": True}
+        with (
+            patch("app.routers.health.get_llm_config", return_value=config),
+            patch("app.llm.get_llm_config", return_value=config),
+        ):
+            async with client:
+                resp = await client.get("/api/v1/status")
+        assert resp.status_code == 200
+        assert resp.json()["request_timeout_seconds"] == expected
+
+    @patch("app.routers.health.db", new_callable=AsyncMock)
+    @patch("app.routers.health.check_llm_health", new_callable=AsyncMock)
+    @patch("app.llm.get_llm_config", side_effect=RuntimeError("config boom"))
+    async def test_status_request_timeout_survives_a_config_failure(
+        self, _mock_config, mock_health, mock_db, client
+    ):
+        mock_health.return_value = {"healthy": True}
+        mock_db.get_stats.return_value = {"has_master_resume": True}
+        async with client:
+            resp = await client.get("/api/v1/status")
+        assert resp.status_code == 200
+        assert resp.json()["request_timeout_seconds"] == 240

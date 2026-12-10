@@ -1,4 +1,4 @@
-import { apiError, apiPost, DEFAULT_TIMEOUT_MS } from './client';
+import { apiError, apiPost } from './client';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 
 export type WritingRule =
@@ -58,11 +58,10 @@ export async function improveWriting(
   resumeData: ResumeData,
   progressId?: string
 ): Promise<WritingImproveResult> {
-  const res = await apiPost(
-    '/writing/improve',
-    { resume_data: resumeData, ...(progressId ? { progress_id: progressId } : {}) },
-    DEFAULT_TIMEOUT_MS
-  );
+  const res = await apiPost('/writing/improve', {
+    resume_data: resumeData,
+    ...(progressId ? { progress_id: progressId } : {}),
+  });
   if (!res.ok) throw await apiError(res, `Improve writing failed (status ${res.status}).`);
   return res.json() as Promise<WritingImproveResult>;
 }

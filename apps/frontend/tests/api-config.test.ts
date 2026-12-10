@@ -3,11 +3,17 @@ import {
   FeaturePromptsError,
   PROVIDER_INFO,
   fetchFeatureConfig,
+  fetchSystemStatus,
   updateFeatureConfig,
   updateFeaturePrompts,
   updateLlmConfig,
   type LLMProvider,
 } from '@/lib/api/config';
+import {
+  DEFAULT_TIMEOUT_MS,
+  getRequestTimeoutMs,
+  setRequestTimeoutSeconds,
+} from '@/lib/api/client';
 
 /**
  * Config-layer contracts: the provider table must stay in sync with the
@@ -175,5 +181,29 @@ describe('updateLlmConfig error surfacing', () => {
     await expect(updateLlmConfig({ provider: 'openai' })).rejects.toThrow('plain failure');
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe('fetchSystemStatus', () => {
+  afterEach(() => {
+    setRequestTimeoutSeconds(DEFAULT_TIMEOUT_MS / 1000);
+    vi.unstubAllGlobals();
+  });
+
+  // The server gives a local model longer; the browser must wait as long, with
+  // no frontend setting to keep in step.
+  it("adopts the server's request timeout for later requests", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ status: 'ready', request_timeout_seconds: 300 }), {
+          status: 200,
+        })
+      )
+    );
+
+    await fetchSystemStatus();
+
+    expect(getRequestTimeoutMs()).toBe(300_000);
   });
 });

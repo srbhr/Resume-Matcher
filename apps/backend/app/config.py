@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.db_url import normalize_database_url, validate_schema_name
@@ -18,6 +18,34 @@ from app.host_guard import LOOPBACK_HOSTS
 
 ALLOWED_LOG_LEVELS = ("CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG")
 logger = logging.getLogger(__name__)
+
+OPENAI_API_HOST = "api.openai.com"
+
+# Models OpenAI has shut down, and the replacement its deprecations page names
+# (developers.openai.com/api/docs/deprecations). gpt-5-nano went on 2026-12-11;
+# its dated name was this app's default, so saved settings and .env files hold it.
+_RETIRED_OPENAI_MODELS = {
+    "gpt-5-nano": "gpt-6-luna",
+    "gpt-5-nano-2025-08-07": "gpt-6-luna",
+}
+
+
+def successor_of_retired_model(
+    provider: str, model: str, api_base: str | None
+) -> str | None:
+    """The model OpenAI replaced ``model`` with, or None when it still runs.
+
+    Only for OpenAI itself. A Base URL elsewhere is a server with its own
+    models, and another provider's catalogue is not OpenAI's to retire.
+    """
+    if provider != "openai":
+        return None
+    base = (api_base or "").strip()
+    if base and (urlsplit(base).hostname or "").lower() != OPENAI_API_HOST:
+        return None
+    return _RETIRED_OPENAI_MODELS.get(model.strip().lower())
+
+
 _CONFIG_WRITE_LOCK = threading.Lock()
 
 
@@ -184,6 +212,12 @@ class Settings(BaseSettings):
     # (Ollama, llama.cpp, …) often need longer than the 240s default; bounded to
     # [30, 1800]s so a stuck request can't hold a worker indefinitely.
     request_timeout_seconds: int = 240
+    # The same total when the model runs on the user's own server (Ollama, or
+    # any Base URL the user gave: LM Studio, llama.cpp, vLLM). Local models are
+    # slow, so they get longer by default. The longer of the two applies, so a
+    # raised REQUEST_TIMEOUT_SECONDS is never shortened. The web app reads the
+    # result from GET /status; nothing on the frontend needs setting to match.
+    local_llm_timeout_seconds: int = 300
     preview_ttl_seconds: int = Field(default=86400, ge=60, le=604800)
 
     @field_validator("preview_ttl_seconds", mode="before")
@@ -196,18 +230,37 @@ class Settings(BaseSettings):
             return 86400
         return max(60, min(604800, seconds))
 
-    @field_validator("request_timeout_seconds", mode="before")
+    @model_validator(mode="after")
+    def replace_retired_model(self) -> "Settings":
+        """Run the replacement for an LLM_MODEL that OpenAI has shut down."""
+        successor = successor_of_retired_model(
+            self.llm_provider, self.llm_model, self.llm_api_base
+        )
+        if successor:
+            logger.warning(
+                "LLM_MODEL=%s was shut down by OpenAI; using %s. Update LLM_MODEL "
+                "in the backend .env.",
+                self.llm_model,
+                successor,
+            )
+            self.llm_model = successor
+        return self
+
+    @field_validator(
+        "request_timeout_seconds", "local_llm_timeout_seconds", mode="before"
+    )
     @classmethod
-    def clamp_request_timeout(cls, v: Any) -> int:
-        """Clamp to [30, 1800] seconds; fall back to 240 on blank/invalid input."""
+    def clamp_request_timeout(cls, v: Any, info: ValidationInfo) -> int:
+        """Clamp to [30, 1800] seconds; fall back to the default on blank/invalid input."""
+        default = cls.model_fields[str(info.field_name)].default
         if v is None or (isinstance(v, str) and not v.strip()):
-            return 240
+            return default
         try:
             seconds = int(float(str(v).strip()))
         except (TypeError, ValueError, OverflowError):
             # OverflowError guards against inf (int(float("inf"))); ValueError
             # against nan/garbage. A bad env value must never crash startup.
-            return 240
+            return default
         return max(30, min(1800, seconds))
 
     # Reasoning effort for models that support it (OpenAI gpt-5 family,

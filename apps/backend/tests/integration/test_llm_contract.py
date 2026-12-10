@@ -394,6 +394,35 @@ class TestPastedBaseUrl:
         assert await complete("Say hello", config=cfg) == "hello"
         assert route.call_count == 1
 
+    @pytest.mark.parametrize(
+        "model,sent",
+        [
+            # OpenRouter's own routers and models live under "openrouter/".
+            # LiteLLM removes one such segment as its provider prefix, so the
+            # id went out as "auto", which OpenRouter does not have.
+            ("openrouter/auto", "openrouter/auto"),
+            ("openrouter/free", "openrouter/free"),
+            ("anthropic/claude-haiku-4.5", "anthropic/claude-haiku-4.5"),
+            # A saved LiteLLM prefix keeps meaning what it did.
+            ("openrouter/anthropic/claude-haiku-4.5", "anthropic/claude-haiku-4.5"),
+            ("openrouter/openrouter/auto", "openrouter/auto"),
+        ],
+    )
+    @respx.mock
+    async def test_openrouter_receives_its_own_model_id(self, model: str, sent: str):
+        route = respx.post("http://openrouter.test/api/v1/chat/completions").mock(
+            return_value=httpx.Response(200, json=_openai_chat_completion("hello"))
+        )
+        cfg = LLMConfig(
+            provider="openrouter",
+            model=model,
+            api_key="sk-or-test",
+            api_base="http://openrouter.test/api/v1",
+        )
+
+        assert await complete("Say hello", config=cfg) == "hello"
+        assert json.loads(route.calls.last.request.read())["model"] == sent
+
     @pytest.mark.parametrize("version", ["v1", "v1beta"])
     @respx.mock
     async def test_gemini_is_called_under_the_pasted_version(self, version: str):
@@ -431,6 +460,104 @@ class TestPastedBaseUrl:
 # ---------------------------------------------------------------------------
 # ollama — TRUE respx HTTP
 # ---------------------------------------------------------------------------
+
+
+class TestClaudeThatThinksByDefault:
+    """A small JSON call on a Claude model that thinks unasked.
+
+    Such a model (Sonnet 5 and later, Haiku 5.5) thinks adaptively at its own
+    default effort, and the thinking spends the same ``max_tokens`` as the
+    answer. A 512-token call came back as thinking only. The retry asks for
+    low effort, but it was left out for any call at or below 1024 tokens: that
+    floor belongs to models whose effort becomes a thinking budget, and a
+    model that thought without being asked takes an effort level with no
+    budget. So every retry went out unchanged and failed the same way (2 of 4
+    e2e-monitor judge calls on claude-haiku-5-5).
+    """
+
+    @staticmethod
+    def _message(content: list[dict], stop_reason: str) -> dict:
+        return {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": content,
+            "stop_reason": stop_reason,
+            "usage": {"input_tokens": 20, "output_tokens": 512},
+        }
+
+    @respx.mock
+    async def test_the_retry_after_thinking_used_the_budget_asks_for_low_effort(
+        self,
+    ):
+        route = respx.post("http://anthropic.test/v1/messages").mock(
+            side_effect=[
+                httpx.Response(
+                    200,
+                    json=self._message(
+                        [
+                            {
+                                "type": "thinking",
+                                "thinking": "Weighing the rubric...",
+                                "signature": "sig",
+                            }
+                        ],
+                        "max_tokens",
+                    ),
+                ),
+                httpx.Response(
+                    200,
+                    json=self._message(
+                        [{"type": "text", "text": '{"score": 4}'}], "end_turn"
+                    ),
+                ),
+            ]
+        )
+        cfg = LLMConfig(
+            provider="anthropic",
+            model="claude-haiku-5-5",
+            api_key="sk-ant-test",
+            api_base="http://anthropic.test",
+        )
+
+        result = await complete_json(
+            "Score this.", config=cfg, max_tokens=512, schema_type="keywords"
+        )
+
+        assert result == {"score": 4}
+        first, second = (json.loads(call.request.content) for call in route.calls)
+        assert "output_config" not in first
+        assert second["output_config"] == {"effort": "low"}
+        assert second["max_tokens"] == 512
+
+    @respx.mock
+    async def test_a_model_with_a_thinking_budget_keeps_the_floor(self):
+        """Claude 4.5 turns an effort into a budget of at least 1024 tokens,
+        which a 512-token call cannot hold: it still goes out without one."""
+        route = respx.post("http://anthropic.test/v1/messages").mock(
+            return_value=httpx.Response(
+                200,
+                json=self._message(
+                    [{"type": "text", "text": '{"score": 4}'}], "end_turn"
+                ),
+            )
+        )
+        cfg = LLMConfig(
+            provider="anthropic",
+            model="claude-sonnet-4-5",
+            api_key="sk-ant-test",
+            api_base="http://anthropic.test",
+            reasoning_effort="low",
+        )
+
+        await complete_json(
+            "Score this.", config=cfg, max_tokens=512, schema_type="keywords"
+        )
+
+        body = json.loads(route.calls.last.request.content)
+        assert "thinking" not in body
+        assert "output_config" not in body
 
 
 class TestOllamaTransport:
@@ -581,6 +708,131 @@ class TestOllamaTransport:
 # ---------------------------------------------------------------------------
 
 
+class TestOllamaOutputLimitLookup:
+    """LiteLLM asks Ollama itself (``/api/show``) about a model it does not list.
+
+    It asks ``localhost:11434`` unless it is told where the server is. With
+    Ollama on another host (Docker's ``host.docker.internal``, a machine on
+    the network) the lookup found nothing, and every JSON call was capped at
+    the 4096-token fallback while the same model on localhost got its full
+    output budget.
+    """
+
+    @respx.mock
+    def test_the_configured_server_is_asked_for_the_model_limit(self):
+        from app.llm import get_model_name, get_safe_max_tokens
+
+        localhost = respx.post("http://localhost:11434/api/show").mock(
+            side_effect=httpx.ConnectError("connection refused")
+        )
+        configured = respx.post("http://ollama.test:11434/api/show").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "template": "",
+                    "model_info": {"qwen3.context_length": 40960},
+                },
+            )
+        )
+        cfg = LLMConfig(
+            provider="ollama",
+            model="qwen3:8b",
+            api_key="",
+            api_base="http://ollama.test:11434/",
+        )
+
+        limit = get_safe_max_tokens(get_model_name(cfg), 8192, config=cfg)
+
+        assert limit == 8192
+        assert configured.called
+        assert not localhost.called
+        assert configured.calls.last.request.read() == b'{"name":"qwen3:8b"}'
+
+    @respx.mock
+    def test_an_ollama_key_goes_with_the_lookup(self):
+        """Ollama's hosted service answers /api/show only to a signed request."""
+        from app.llm import get_model_name, get_safe_max_tokens
+
+        configured = respx.post("https://ollama.test/api/show").mock(
+            return_value=httpx.Response(
+                200, json={"model_info": {"x.context_length": 40960}}
+            )
+        )
+        cfg = LLMConfig(
+            provider="ollama",
+            model="qwen3:8b",
+            api_key="ollama-key",
+            api_base="https://ollama.test",
+        )
+
+        get_safe_max_tokens(get_model_name(cfg), 8192, config=cfg)
+
+        assert (
+            configured.calls.last.request.headers["authorization"]
+            == "Bearer ollama-key"
+        )
+
+    @respx.mock
+    def test_an_unreachable_server_still_gets_the_fallback(self):
+        from app.llm import get_model_name, get_safe_max_tokens
+
+        # Its own host: LiteLLM remembers an answer per model and server.
+        respx.post("http://ollama-down.test:11434/api/show").mock(
+            side_effect=httpx.ConnectError("connection refused")
+        )
+        cfg = LLMConfig(
+            provider="ollama",
+            model="qwen3:8b",
+            api_key="",
+            api_base="http://ollama-down.test:11434",
+        )
+
+        assert get_safe_max_tokens(get_model_name(cfg), 8192, config=cfg) == 4096
+
+
+class TestLocalModelTimeoutOnTheWire:
+    """The longer local budget has to reach the HTTP client, not stop at a kwarg.
+
+    Each provider path in LiteLLM builds its own client. These read the timeout
+    httpx was actually given for the request to the user's server.
+    """
+
+    @respx.mock
+    async def test_ollama_request_waits_the_local_timeout(self):
+        respx.post("http://localhost:11434/api/show").mock(
+            return_value=httpx.Response(200, json=_ollama_show_response())
+        )
+        chat_route = respx.post("http://ollama.test:11434/api/chat").mock(
+            return_value=httpx.Response(200, json=_ollama_chat_response("hi"))
+        )
+        cfg = LLMConfig(
+            provider="ollama",
+            model="llama3",
+            api_key="",
+            api_base="http://ollama.test:11434",
+        )
+
+        await complete("Hello", config=cfg)
+
+        assert chat_route.calls.last.request.extensions["timeout"]["read"] == 300
+
+    @respx.mock
+    async def test_compatible_server_request_waits_the_local_timeout(self):
+        route = respx.post("http://local-llm.test/v1/chat/completions").mock(
+            return_value=httpx.Response(200, json=_openai_chat_completion("hi"))
+        )
+        cfg = LLMConfig(
+            provider="openai_compatible",
+            model="llama-3.1-8b",
+            api_key="",
+            api_base="http://local-llm.test/v1",
+        )
+
+        await complete("Hello", config=cfg)
+
+        assert route.calls.last.request.extensions["timeout"]["read"] == 300
+
+
 class TestCheckHealthTransport:
     """check_llm_health over real HTTP (bypasses the Router, hits litellm)."""
 
@@ -602,6 +854,39 @@ class TestCheckHealthTransport:
         assert res["healthy"] is True
         assert res["provider"] == "openai_compatible"
         assert route.called
+
+    @pytest.mark.parametrize(
+        "cfg",
+        [
+            LLMConfig(
+                provider="openai_compatible",
+                model="llama-3.1-8b",
+                api_key="",
+                api_base="http://local-llm.test/v1",
+            ),
+            LLMConfig(
+                provider="openai",
+                model="gpt-4o-mini",
+                api_key="sk-test",
+                api_base="http://local-llm.test/v1",
+            ),
+        ],
+        ids=["openai_compatible", "openai_with_base_url"],
+    )
+    @respx.mock
+    async def test_a_server_that_does_not_answer_is_tried_once(self, cfg: LLMConfig):
+        """The check is one request with a 30s limit. The OpenAI client retries
+        a timeout twice on its own, which made "Test connection" and every
+        /status load wait three times as long for a server that is busy or
+        still loading its model."""
+        route = respx.post("http://local-llm.test/v1/chat/completions").mock(
+            side_effect=httpx.ReadTimeout("timed out")
+        )
+
+        result = await check_llm_health(cfg)
+
+        assert result["healthy"] is False
+        assert route.call_count == 1
 
     @respx.mock
     async def test_health_empty_content_is_unhealthy(self):

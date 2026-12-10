@@ -8,15 +8,7 @@ import { DEFAULT_TEMPLATE_SETTINGS, type TemplateSettings } from '@/lib/types/te
 import { type Locale } from '@/i18n/config';
 import { clearResumeWizardCompletion } from '@/lib/utils/resume-wizard-storage';
 import { clearInterviewPractice } from '@/lib/utils/interview-practice-storage';
-import {
-  API_BASE,
-  DEFAULT_TIMEOUT_MS,
-  apiPost,
-  apiPatch,
-  apiDelete,
-  apiFetch,
-  apiError,
-} from './client';
+import { API_BASE, apiPost, apiPatch, apiDelete, apiFetch, apiError } from './client';
 
 // Matches backend schemas/models.py ResumeData
 interface ProcessedResume {
@@ -231,9 +223,7 @@ async function postImprove(
 ): Promise<ImprovedResult> {
   let response: Response;
   try {
-    // Use the configurable request timeout so NEXT_PUBLIC_REQUEST_TIMEOUT_MS
-    // actually applies to the long-running improve/preview/confirm calls (#776).
-    response = await apiPost(endpoint, payload, DEFAULT_TIMEOUT_MS);
+    response = await apiPost(endpoint, payload);
   } catch (networkError) {
     console.error(`Network error during ${endpoint}:`, networkError);
     throw networkError;

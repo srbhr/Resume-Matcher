@@ -20,7 +20,12 @@ from app.chatgpt_auth import ChatGPTNotConnectedError
 from app.chatgpt_auth import is_connected as chatgpt_is_connected
 from app.chatgpt_inference import ChatGPTPlanError, chatgpt_acompletion
 from app.claude_cli import ClaudeCliNotFoundError, claude_acompletion
-from app.config import normalize_provider, settings
+from app.config import (
+    OPENAI_API_HOST,
+    normalize_provider,
+    settings,
+    successor_of_retired_model,
+)
 from app.config_store import load_config_file, save_config_file
 from app.crypto import keyed_digest
 from app.host_guard import LOOPBACK_HOSTS
@@ -347,9 +352,6 @@ def _openai_compatible_supports_json_mode(config: LLMConfig) -> bool:
     return _uses_opencode_zen_hy3(config) or host in JSON_MODE_VERIFIED_HOSTS
 
 
-OPENAI_API_HOST = "api.openai.com"
-
-
 def _is_native_openai(config: LLMConfig) -> bool:
     """Return True when ``config`` targets OpenAI itself.
 
@@ -459,7 +461,11 @@ def _effort_level_supported(config: LLMConfig, level: str) -> bool | None:
 
 
 def _reasoning_effort_kwarg(
-    config: LLMConfig, reasoning_effort: str | None, max_tokens: int
+    config: LLMConfig,
+    reasoning_effort: str | None,
+    max_tokens: int,
+    *,
+    thought_unasked: bool = False,
 ) -> dict[str, str]:
     """Build the ``reasoning_effort`` kwarg, or nothing when it would 400.
 
@@ -470,6 +476,13 @@ def _reasoning_effort_kwarg(
     greater than `thinking.budget_tokens`". Such a call cannot hold the thinking
     anyway, so it runs without it. Claude on OpenRouter has the same rule with a
     1024-token floor. Other providers pass the effort through.
+
+    ``thought_unasked`` lifts that floor: the model has just spent this call's
+    output thinking although no thinking went out with it. That is a Claude
+    that thinks by itself (Sonnet 5 and later, Haiku 5.5), which takes an
+    effort level and no budget, so the effort is what makes room for the
+    answer. A model with a budget never thinks at or below it, as the effort
+    was left out.
 
     With no effort set, Ollama still gets one: it turns thinking on for every
     model that supports it unless asked not to, and the thinking spends the
@@ -495,7 +508,9 @@ def _reasoning_effort_kwarg(
             config.model,
         )
         return {}
-    if max_tokens <= _thinking_budget_floor(config, reasoning_effort):
+    if not thought_unasked and max_tokens <= _thinking_budget_floor(
+        config, reasoning_effort
+    ):
         logging.info(
             "Omitting reasoning_effort=%s: max_tokens=%d is not above the "
             "Claude thinking budget",
@@ -511,6 +526,8 @@ def _apply_reasoning_effort(
     kwargs: dict[str, Any],
     reasoning_effort: str | None,
     max_tokens: int,
+    *,
+    thought_unasked: bool = False,
 ) -> None:
     """Add ``reasoning_effort`` to ``kwargs`` and drop what it conflicts with.
 
@@ -519,7 +536,9 @@ def _apply_reasoning_effort(
     ``temperature``. That includes Claude on OpenRouter, which forwards the
     sampling parameters it is sent.
     """
-    effort_kwarg = _reasoning_effort_kwarg(config, reasoning_effort, max_tokens)
+    effort_kwarg = _reasoning_effort_kwarg(
+        config, reasoning_effort, max_tokens, thought_unasked=thought_unasked
+    )
     kwargs.update(effort_kwarg)
     if effort_kwarg and (
         _speaks_anthropic_api(config) or _is_claude_on_openrouter(config)
@@ -1037,6 +1056,25 @@ def get_llm_config() -> LLMConfig:
     provider = stored.get("provider", settings.llm_provider)
     model = stored.get("model", settings.llm_model)
 
+    # OpenAI shut the saved model down: run its replacement, and save it so
+    # Settings shows the model that runs. Before the gpt-5 step below, which
+    # would store an effort the replacement does not have.
+    successor = successor_of_retired_model(
+        provider, model, stored.get("api_base") or settings.llm_api_base
+    )
+    if successor:
+        if "model" in stored:
+            stored["model"] = successor
+            try:
+                save_config_file(stored)
+                logging.info(
+                    "Saved model %s was shut down by OpenAI; now %s", model, successor
+                )
+            except Exception as e:
+                # Non-fatal: the replacement still runs, and the next call retries.
+                logging.warning("Failed to save the replacement model: %s", e)
+        model = successor
+
     # One-shot migration: preserve old gpt-5 reasoning_effort behavior for
     # existing configs. Gated on ABSENT key so users can opt out by clearing
     # the field (PUT handler persists an empty string on clear).
@@ -1170,8 +1208,12 @@ def get_model_name(config: LLMConfig) -> str:
 
     # OpenRouter is special: always add openrouter/ prefix unless already present
     # OpenRouter models use nested format: openrouter/anthropic/claude-3.5-sonnet
+    # An OpenRouter id is "publisher/model", and OpenRouter is a publisher too
+    # ("openrouter/auto", "openrouter/free"). So "openrouter/x/y" already has
+    # LiteLLM's prefix, and "openrouter/x" is the id itself: LiteLLM removes
+    # one such segment, which sent "auto", a model OpenRouter does not have.
     if config.provider == "openrouter":
-        if config.model.startswith("openrouter/"):
+        if config.model.startswith("openrouter/") and config.model.count("/") > 1:
             return config.model
         return f"openrouter/{config.model}"
 
@@ -1451,6 +1493,11 @@ async def check_llm_health(
             ),
             "timeout": LLM_TIMEOUT_HEALTH_CHECK,
         }
+        if _is_own_server(config):
+            # One request. The OpenAI client otherwise retries a timeout twice
+            # by itself, so a server that is busy or loading its model kept
+            # this check, and each /status load, waiting three times as long.
+            kwargs["num_retries"] = 0
         api_version = _azure_foundry_api_version(config)
         if api_version:
             kwargs["api_version"] = api_version
@@ -1570,9 +1617,7 @@ async def complete(
             "model": "primary",
             "messages": messages,
             **_output_token_kwarg(config, max_tokens),
-            "timeout": remaining_timeout(
-                _calculate_timeout("completion", max_tokens, config.provider)
-            ),
+            "timeout": _call_timeout(config, "completion", max_tokens),
         }
         if _supports_temperature(
             model_name, temperature, reasoning_effort=config.reasoning_effort
@@ -1679,6 +1724,25 @@ def _is_unexplained_bad_request(error: Exception) -> bool:
 FALLBACK_MAX_TOKENS = 4096
 
 
+def _ollama_server(config: LLMConfig | None) -> dict[str, str]:
+    """The configured Ollama server, as keywords for ``litellm.get_model_info``.
+
+    LiteLLM asks Ollama itself (``/api/show``) about a model it does not list,
+    and asks ``localhost:11434`` unless it is told where the server is. With
+    Ollama on another host (Docker's ``host.docker.internal``) that lookup
+    found nothing, so the model's output was capped at the fallback.
+    """
+    if config is None or config.provider != "ollama":
+        return {}
+    server: dict[str, str] = {}
+    api_base = _normalize_api_base(config.provider, config.api_base, config.model)
+    if api_base:
+        server["api_base"] = api_base
+    if config.api_key:
+        server["api_key"] = config.api_key
+    return server
+
+
 def get_safe_max_tokens(
     model_name: str,
     requested: int = DEFAULT_JSON_MAX_TOKENS,
@@ -1706,7 +1770,7 @@ def get_safe_max_tokens(
     safe_requested = max(1, requested)
 
     try:
-        info = _litellm().get_model_info(model=model_name)
+        info = _litellm().get_model_info(model=model_name, **_ollama_server(config))
         model_limit = info.get("max_output_tokens") or info.get("max_tokens")
         if model_limit and isinstance(model_limit, int) and model_limit > 0:
             safe = min(safe_requested, model_limit)
@@ -1952,6 +2016,35 @@ def _calculate_timeout(
     return int(base * token_factor * provider_factor)
 
 
+def _is_own_server(config: LLMConfig) -> bool:
+    """Whether the model is on a server the user runs or named by Base URL."""
+    return _compatible_server_model_name(config) is not None
+
+
+def operation_timeout_seconds(config: LLMConfig | None = None) -> float:
+    """The time budget for one AI operation with the configured model.
+
+    A model on the user's own server gets ``LOCAL_LLM_TIMEOUT_SECONDS`` when
+    that is the longer of the two: local models are slow.
+    """
+    if config is None:
+        config = get_llm_config()
+    limit = settings.request_timeout_seconds
+    if _is_own_server(config):
+        limit = max(limit, settings.local_llm_timeout_seconds)
+    return float(limit)
+
+
+def _call_timeout(config: LLMConfig, operation: str, max_tokens: int) -> float:
+    """The transport timeout for one model call, within the operation's budget."""
+    allowance: float = _calculate_timeout(operation, max_tokens, config.provider)
+    if _is_own_server(config):
+        # A slow answer is the normal case here, and a retry would start the
+        # same answer from the beginning. Only the budget ends the call.
+        allowance = max(allowance, operation_timeout_seconds(config))
+    return remaining_timeout(allowance)
+
+
 def _strip_thinking_tags(content: str) -> str:
     """Strip thinking/reasoning tags from model output.
 
@@ -2192,9 +2285,7 @@ async def _complete_json(
                 "model": "primary",
                 "messages": messages,
                 **_output_token_kwarg(config, max_tokens),
-                "timeout": remaining_timeout(
-                    _calculate_timeout("json", max_tokens, config.provider)
-                ),
+                "timeout": _call_timeout(config, "json", max_tokens),
             }
             # LLM-002: Increase temperature on retry for variation
             retry_temp = _get_retry_temperature(
@@ -2252,7 +2343,13 @@ async def _complete_json(
             if _uses_opencode_zen_hy3(config):
                 kwargs["extra_body"] = {"reasoning_effort": "no_think"}
             else:
-                _apply_reasoning_effort(config, kwargs, reasoning_effort, max_tokens)
+                _apply_reasoning_effort(
+                    config,
+                    kwargs,
+                    reasoning_effort,
+                    max_tokens,
+                    thought_unasked=thinking_exhausted_budget,
+                )
 
             # JSON-012: Fallback to prompt-only JSON mode after JSON-mode failure.
             # LiteLLM registry may report support for models that the upstream

@@ -1,4 +1,4 @@
-import { apiFetch, apiError } from './client';
+import { apiFetch, apiError, setRequestTimeoutSeconds } from './client';
 
 // Supported LLM providers
 export type LLMProvider =
@@ -53,6 +53,8 @@ export interface SystemStatus {
   agent_mode?: boolean;
   has_master_resume: boolean;
   database_stats: DatabaseStats;
+  /** How long the server lets one AI operation run with the configured model. */
+  request_timeout_seconds?: number;
 }
 
 export interface LLMHealthCheck {
@@ -140,7 +142,9 @@ export async function fetchSystemStatus(): Promise<SystemStatus> {
 
   if (!res.ok) throw await apiError(res, `Failed to fetch system status (status ${res.status}).`);
 
-  return res.json();
+  const status: SystemStatus = await res.json();
+  setRequestTimeoutSeconds(status.request_timeout_seconds);
+  return status;
 }
 
 // Provider display names and default models

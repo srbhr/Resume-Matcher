@@ -1334,6 +1334,12 @@ class StatusResponse(BaseModel):
     )
     has_master_resume: bool
     database_stats: dict[str, Any]
+    request_timeout_seconds: float = Field(
+        description=(
+            "How long the server lets one AI operation run with the configured "
+            "model. The web app waits this long before giving up on a request."
+        ),
+    )
 
 
 # Diff-Based Improvement Models
