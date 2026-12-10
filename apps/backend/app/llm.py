@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import threading
+import time
 from collections.abc import Callable
 from contextvars import ContextVar
 from functools import cache
@@ -1743,6 +1744,58 @@ def _ollama_server(config: LLMConfig | None) -> dict[str, str]:
     return server
 
 
+OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
+_OPENROUTER_LIST_TIMEOUT_SECONDS = 5.0
+#: A failed fetch is not repeated for this long: a tailoring asks several times.
+_OPENROUTER_LIST_RETRY_SECONDS = 60.0
+#: Per Base URL: when to fetch again, and each model's published output limit.
+_openrouter_limits: dict[str, tuple[float, dict[str, int]]] = {}
+
+
+def _fetch_openrouter_limits(api_base: str) -> dict[str, int] | None:
+    """Each model's output limit from OpenRouter's public list, or None on failure."""
+    import httpx
+
+    try:
+        response = httpx.get(
+            f"{api_base}/models", timeout=_OPENROUTER_LIST_TIMEOUT_SECONDS
+        )
+        response.raise_for_status()
+        limits: dict[str, int] = {}
+        for model in response.json()["data"]:
+            limit = (model.get("top_provider") or {}).get("max_completion_tokens")
+            if isinstance(limit, int) and limit > 0:
+                limits[model["id"]] = limit
+        return limits
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as e:
+        logging.warning("Could not read OpenRouter's model list: %s", e)
+        return None
+
+
+def _openrouter_output_limit(config: LLMConfig) -> int | None:
+    """The output limit OpenRouter publishes for the configured model, or None.
+
+    LiteLLM lists few of OpenRouter's models. An unlisted one was capped at
+    ``FALLBACK_MAX_TOKENS``, which a model that reasons spends before it
+    answers. OpenRouter's own list (public, so no key goes with it) gives the
+    limit of every model it serves. Fetched once per Base URL.
+    """
+    api_base = (
+        _normalize_api_base(config.provider, config.api_base, config.model)
+        or OPENROUTER_API_BASE
+    )
+    retry_at, limits = _openrouter_limits.get(api_base, (0.0, {}))
+    if not limits and time.monotonic() >= retry_at:
+        fetched = _fetch_openrouter_limits(api_base)
+        if fetched is None:
+            retry_at = time.monotonic() + _OPENROUTER_LIST_RETRY_SECONDS
+        limits = fetched or {}
+        _openrouter_limits[api_base] = (retry_at, limits)
+    model = config.model.removeprefix("openrouter/")
+    # ":nitro", ":floor" and the like pick a route for a model; ":free" is listed.
+    return limits.get(model) or limits.get(model.split(":", 1)[0])
+
+
 def get_safe_max_tokens(
     model_name: str,
     requested: int = DEFAULT_JSON_MAX_TOKENS,
@@ -1784,6 +1837,11 @@ def get_safe_max_tokens(
             return safe
     except Exception:
         pass  # Model not in registry, drop down to fallback logic
+
+    if config is not None and config.provider == "openrouter":
+        published = _openrouter_output_limit(config)
+        if published:
+            return min(safe_requested, published)
 
     fallback_limit = (
         DEFAULT_JSON_MAX_TOKENS

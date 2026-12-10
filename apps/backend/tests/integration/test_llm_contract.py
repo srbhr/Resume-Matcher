@@ -462,6 +462,157 @@ class TestPastedBaseUrl:
 # ---------------------------------------------------------------------------
 
 
+class TestOpenRouterOutputLimitLookup:
+    """OpenRouter publishes each model's output limit; LiteLLM lists few of them.
+
+    A model LiteLLM does not list was capped at the 4096-token fallback. A
+    model that reasons spends those tokens before it answers, so on
+    nvidia/nemotron-3-ultra-550b-a55b:free (OpenRouter's limit: 65536) every
+    large tailoring call came back as reasoning with no room for the JSON, at
+    low effort too, and 4 of 4 tailorings ran out the clock on retries.
+    """
+
+    MODELS = {
+        "data": [
+            {
+                "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                "top_provider": {"max_completion_tokens": 65536},
+            },
+            {
+                "id": "acme/small-writer",
+                "top_provider": {"max_completion_tokens": 2048},
+            },
+            {"id": "acme/no-limit", "top_provider": {"max_completion_tokens": None}},
+        ]
+    }
+
+    @pytest.fixture(autouse=True)
+    def _forget_fetched_limits(self):
+        from app import llm
+
+        llm._openrouter_limits.clear()
+        yield
+        llm._openrouter_limits.clear()
+
+    @staticmethod
+    def _cfg(model: str, api_base: str | None = None) -> LLMConfig:
+        return LLMConfig(
+            provider="openrouter", model=model, api_key="sk-or-test", api_base=api_base
+        )
+
+    @staticmethod
+    def _limit(cfg: LLMConfig, requested: int = 8192) -> int:
+        from app.llm import get_model_name, get_safe_max_tokens
+
+        return get_safe_max_tokens(get_model_name(cfg), requested, config=cfg)
+
+    @respx.mock
+    def test_an_unlisted_model_gets_the_budget_openrouter_publishes(self):
+        route = respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+
+        cfg = self._cfg("nvidia/nemotron-3-ultra-550b-a55b:free")
+
+        assert self._limit(cfg) == 8192
+        # The list is public: the key does not go with the lookup.
+        assert "authorization" not in route.calls.last.request.headers
+
+    @respx.mock
+    def test_a_smaller_published_limit_caps_the_request(self):
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+
+        assert self._limit(self._cfg("acme/small-writer")) == 2048
+
+    @respx.mock
+    def test_the_list_is_fetched_once(self):
+        route = respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+        cfg = self._cfg("nvidia/nemotron-3-ultra-550b-a55b:free")
+
+        self._limit(cfg)
+        self._limit(cfg)
+
+        assert route.call_count == 1
+
+    @respx.mock
+    def test_a_routing_suffix_and_a_saved_prefix_find_the_model(self):
+        """ ":nitro" picks a route, not a model, and the list has no entry for it."""
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+
+        assert self._limit(self._cfg("acme/small-writer:nitro")) == 2048
+        assert self._limit(self._cfg("openrouter/acme/small-writer")) == 2048
+
+    @respx.mock
+    def test_the_lookup_follows_a_pasted_base_url(self):
+        route = respx.get("https://gateway.test/openrouter/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+
+        cfg = self._cfg("acme/small-writer", "https://gateway.test/openrouter/v1/")
+
+        assert self._limit(cfg) == 2048
+        assert route.called
+
+    @pytest.mark.parametrize(
+        "response",
+        [
+            httpx.Response(503),
+            httpx.Response(200, text="not json"),
+            httpx.Response(200, json={"data": "unexpected"}),
+        ],
+    )
+    @respx.mock
+    def test_a_failed_lookup_keeps_the_fallback_and_is_not_repeated_at_once(
+        self, response: httpx.Response
+    ):
+        route = respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=response
+        )
+        cfg = self._cfg("nvidia/nemotron-3-ultra-550b-a55b:free")
+
+        assert self._limit(cfg) == 4096
+        assert self._limit(cfg) == 4096
+        assert route.call_count == 1
+
+    @respx.mock
+    def test_an_unreachable_list_keeps_the_fallback(self):
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            side_effect=httpx.ConnectError("connection refused")
+        )
+
+        assert self._limit(self._cfg("acme/small-writer")) == 4096
+
+    @respx.mock
+    def test_a_model_openrouter_does_not_list_keeps_the_fallback(self):
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+
+        assert self._limit(self._cfg("acme/unknown")) == 4096
+        assert self._limit(self._cfg("acme/no-limit")) == 4096
+
+    @respx.mock
+    def test_other_providers_are_not_asked(self):
+        route = respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json=self.MODELS)
+        )
+        cfg = LLMConfig(
+            provider="openai_compatible",
+            model="acme/small-writer",
+            api_key="",
+            api_base="http://localhost:8080/v1",
+        )
+
+        assert self._limit(cfg) == 4096
+        assert not route.called
+
+
 class TestClaudeThatThinksByDefault:
     """A small JSON call on a Claude model that thinks unasked.
 
