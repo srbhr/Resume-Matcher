@@ -175,6 +175,34 @@ async def test_the_job_id_write_is_retried_while_the_database_is_busy(
     assert (item["status"], item["job_id"]) == ("completed", calls[0]["job_id"])
 
 
+async def test_an_item_whose_job_id_never_lands_is_not_tailored(
+    isolated_db: Database,
+    stub_pipeline: Callable[[Pipeline], None],
+    calls: list[dict[str, Any]],
+    cooldowns: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A resume saved for a row that does not name its job is lost to recovery:
+    a restart would tailor the same job again."""
+    monkeypatch.setattr(queue_worker, "_FINAL_WRITE_BACKOFF_SECONDS", 0)
+    real_update = isolated_db.update_queue_item
+
+    async def job_id_always_busy(item_id: str, updates: dict[str, Any]) -> Any:
+        if "job_id" in updates:
+            raise DatabaseBusyError("Database is busy")
+        return await real_update(item_id, updates)
+
+    monkeypatch.setattr(isolated_db, "update_queue_item", job_id_always_busy)
+    await isolated_db.create_queue_item("q1", "r1", "First JD")
+
+    await QueueManager().drain()
+
+    assert calls == []
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    assert (item["status"], item["tailored_resume_id"]) == ("failed", None)
+
+
 async def test_deleted_and_finished_items_are_never_claimed(
     isolated_db: Database,
     stub_pipeline: Callable[[Pipeline], None],

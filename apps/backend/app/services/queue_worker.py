@@ -280,16 +280,17 @@ class QueueManager:
         )
 
     @staticmethod
-    async def _record_outcome(item_id: str, updates: dict[str, Any]) -> None:
+    async def _record_outcome(item_id: str, updates: dict[str, Any]) -> bool:
         """Write to the item's row, riding out brief database contention.
 
         A final status that never lands leaves the row ``processing`` until the
         next start requeues it, so busy reservations are retried a few times.
+        False when the write never landed.
         """
         for attempt in range(1, _FINAL_WRITE_ATTEMPTS + 1):
             try:
                 await db.update_queue_item(item_id, updates)
-                return
+                return True
             except DatabaseBusyError:
                 if attempt == _FINAL_WRITE_ATTEMPTS:
                     logger.exception(
@@ -299,8 +300,9 @@ class QueueManager:
                         item_id,
                         attempt,
                     )
-                    return
+                    return False
                 await asyncio.sleep(_FINAL_WRITE_BACKOFF_SECONDS * attempt)
+        return False
 
     async def _tailor(
         self, item: dict[str, Any]
@@ -325,8 +327,10 @@ class QueueManager:
                 content=item["job_description"], resume_id=item["resume_id"]
             )
             job_id = job["job_id"]
-            # Without the id on the row, a retry would create a second job.
-            await self._record_outcome(item["item_id"], {"job_id": job_id})
+            # Without the id on the row, a restart could not find the resume this
+            # run saves and would tailor again, so the item stops here instead.
+            if not await self._record_outcome(item["item_id"], {"job_id": job_id}):
+                raise DatabaseBusyError("Could not link the job to its queue item")
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(operation_timeout_seconds()):
             await warm_model_limits()
