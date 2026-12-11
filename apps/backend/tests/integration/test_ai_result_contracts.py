@@ -364,8 +364,6 @@ async def test_keyword_service_accepts_explicit_empty_lists(
     ("field", "invalid_value"),
     [
         ("key_responsibilities", None),
-        ("experience_requirements", {"years": 5}),
-        ("education_requirements", "Bachelor's degree"),
     ],
 )
 async def test_keyword_service_rejects_malformed_optional_list_fields(
@@ -383,6 +381,35 @@ async def test_keyword_service_rejects_malformed_optional_list_fields(
 
     with pytest.raises(ValueError, match=field):
         await improver.extract_job_keywords("General role")
+
+
+@pytest.mark.parametrize(
+    ("field", "malformed", "stored"),
+    [
+        ("experience_requirements", {"years": 5}, []),
+        ("education_requirements", "Bachelor's degree", ["Bachelor's degree"]),
+        ("education_requirements", None, []),
+    ],
+)
+async def test_keyword_service_tidies_the_fields_tailoring_never_reads(
+    monkeypatch: pytest.MonkeyPatch,
+    field: str,
+    malformed: object,
+    stored: list[str],
+) -> None:
+    """Still never stored malformed (#945), but no longer a failed request: no
+    step reads these two, and a posting without a degree comes back as null."""
+    result = {
+        "required_skills": [],
+        "preferred_skills": [],
+        "keywords": [],
+        field: malformed,
+    }
+    monkeypatch.setattr(improver, "complete_json", AsyncMock(return_value=result))
+
+    keywords = await improver.extract_job_keywords("General role")
+
+    assert keywords[field] == stored
 
 
 @pytest.mark.parametrize(

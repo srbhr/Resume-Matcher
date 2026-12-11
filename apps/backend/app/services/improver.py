@@ -67,18 +67,31 @@ def _validate_string_list_field(
     return [item.strip() for item in value]
 
 
+def _text_items(value: Any) -> list[str]:
+    """The text in ``value`` as a list: a string is one item, anything else none."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+
+
 def _validate_keyword_result(result: dict[str, Any]) -> dict[str, Any]:
     """Validate keyword fields consumed by tailoring while allowing sparse output."""
     validated = dict(result)
     for field in ("required_skills", "preferred_skills", "keywords"):
         validated[field] = _validate_string_list_field(result, field)
-    for field in (
-        "experience_requirements",
-        "education_requirements",
-        "key_responsibilities",
-    ):
+    if "key_responsibilities" in result:
+        validated["key_responsibilities"] = _validate_string_list_field(
+            result, "key_responsibilities"
+        )
+    # Stored with the job but read by no step of tailoring, so a shape the model
+    # got wrong is tidied, never a reason to refuse the answer: a posting that
+    # names no degree comes back as null or "", and refusing that three times
+    # failed the whole request.
+    for field in ("experience_requirements", "education_requirements"):
         if field in result:
-            validated[field] = _validate_string_list_field(result, field)
+            validated[field] = _text_items(result[field])
     return validated
 
 
