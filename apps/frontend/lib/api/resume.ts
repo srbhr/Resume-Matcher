@@ -426,6 +426,8 @@ export async function fetchResumePhoto(resumeId: string): Promise<string | null>
 export const RESUME_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 /** The server's upload limit (MAX_PHOTO_BYTES in app/services/resume_photo.py). */
 export const RESUME_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+/** The `code` of the 422 for a photo with too many pixels to decode. */
+export const RESUME_PHOTO_TOO_MANY_PIXELS = 'photo_too_many_pixels';
 
 /** Stores a photo; the server crops it to 35:45 and returns it as a data URL. */
 export async function uploadResumePhoto(resumeId: string, file: File): Promise<string> {

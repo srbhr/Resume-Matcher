@@ -728,23 +728,3 @@ def test_confirm_still_rejects_each_oversized_source(field: str) -> None:
     )
     with pytest.raises(ValidationError):
         ImproveResumeConfirmRequest.model_validate(payload)
-
-
-async def test_an_ai_route_reads_the_model_limits_before_its_handler(
-    isolated_db: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """``get_safe_max_tokens`` runs on the event loop and must find the list
-    already read: the route reads it on a worker thread first."""
-    warmed = AsyncMock()
-    monkeypatch.setattr("app.llm.warm_model_limits", warmed)
-
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        response = await client.post(
-            "/api/v1/resumes/improve/preview",
-            json={"resume_id": "missing", "job_id": "missing"},
-        )
-
-    assert response.status_code == 404
-    warmed.assert_awaited_once()

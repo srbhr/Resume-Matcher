@@ -124,6 +124,32 @@ def _matching_source_index(
     )
 
 
+def pair_with_source(
+    source_entries: list[Any], candidate_entries: list[Any], section: str
+) -> list[dict[str, Any] | None]:
+    """For each candidate entry, the source entry it is a version of, or None.
+
+    The matching ``finalize_ai_resume`` uses: by id, else by the section's
+    identity fields, and each source entry is given out once. Position is not
+    used, so a reordered or dropped entry still meets its own source.
+    """
+    source_dicts = [entry for entry in source_entries if isinstance(entry, dict)]
+    available = set(range(len(source_dicts)))
+    pairs: list[dict[str, Any] | None] = []
+    for candidate in candidate_entries:
+        index = (
+            _matching_source_index(candidate, source_dicts, available, section)
+            if isinstance(candidate, dict)
+            else None
+        )
+        if index is None:
+            pairs.append(None)
+            continue
+        available.remove(index)
+        pairs.append(source_dicts[index])
+    return pairs
+
+
 def _tokens(text: str) -> set[str]:
     return {
         token.casefold()

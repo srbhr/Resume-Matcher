@@ -49,7 +49,13 @@ from pdfminer.pdftypes import (
 )
 from pdfminer.psparser import PSKeyword, literal_name
 
-from app.llm import complete_json, get_llm_config, get_model_name, get_safe_max_tokens
+from app.llm import (
+    complete_json,
+    get_llm_config,
+    get_model_name,
+    get_safe_max_tokens,
+    warm_model_limits,
+)
 from app.prompts import PARSE_RESUME_PROMPT
 from app.prompts.templates import RESUME_SCHEMA_EXAMPLE
 from app.schemas import ResumeData
@@ -1176,6 +1182,7 @@ async def parse_resume_to_json(markdown_text: str) -> dict[str, Any]:
     )
 
     config = get_llm_config()
+    await warm_model_limits(config)
     model_name = get_model_name(config)
     result = await complete_json(
         prompt=prompt,

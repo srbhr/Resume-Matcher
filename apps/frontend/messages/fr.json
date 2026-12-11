@@ -1023,6 +1023,7 @@
     "saveApiKey": "Enregistrer la clé API",
     "contentLanguage": "Langue du contenu",
     "contentLanguageDescription": "Langue pour le contenu généré (CV, lettres de motivation)",
+    "contentLanguageSaveFailed": "Impossible d'enregistrer la langue du contenu. Veuillez réessayer.",
     "uiLanguage": "Langue de l'interface",
     "uiLanguageDescription": "Langue pour l'interface utilisateur",
     "languageTitle": "Langue",
@@ -1313,6 +1314,7 @@
         "previewAlt": "La photo de votre CV",
         "errors": {
           "tooLarge": "Cette photo dépasse 5 Mo. Choisissez-en une plus légère.",
+          "tooManyPixels": "Cette photo contient trop de pixels (plus de 40 mégapixels). Choisissez-en une plus petite.",
           "unsupported": "Utilisez une photo JPEG, PNG ou WebP.",
           "failed": "Impossible d'enregistrer la photo. Veuillez réessayer."
         },

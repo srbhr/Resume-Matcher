@@ -35,7 +35,11 @@ let photoCalls: string[] = [];
 
 const server = startMsw();
 
-function serveBackend({ photo = null as string | null, putStatus = 200 } = {}) {
+function serveBackend({
+  photo = null as string | null,
+  putStatus = 200,
+  putDetail = 'refused' as unknown,
+} = {}) {
   server.use(
     // Before the harness defaults, which answer the photo route with "no photo".
     http.get(`${API}/resumes/:id/photo`, () => {
@@ -47,7 +51,7 @@ function serveBackend({ photo = null as string | null, putStatus = 200 } = {}) {
       const body = await request.text();
       if (!body.includes('filename="me.jpg"')) return new HttpResponse(null, { status: 400 });
       if (putStatus !== 200) {
-        return HttpResponse.json({ detail: 'refused' }, { status: putStatus });
+        return HttpResponse.json({ detail: putDetail }, { status: putStatus });
       }
       return HttpResponse.json({ photo: UPLOADED });
     }),
@@ -155,13 +159,15 @@ describe('builder: the photo of a photo CV', () => {
   });
 
   it.each([
-    [422, text.errors.unsupported],
-    [413, text.errors.tooLarge],
-    [500, text.errors.failed],
+    [422, 'refused', text.errors.unsupported],
+    // The server's code, not its English message, picks the wording.
+    [422, { code: 'photo_too_many_pixels', message: 'x' }, text.errors.tooManyPixels],
+    [413, 'refused', text.errors.tooLarge],
+    [500, 'refused', text.errors.failed],
   ])(
-    'says why when the server refuses it (%i) and keeps the old photo',
-    async (status, message) => {
-      serveBackend({ photo: STORED, putStatus: status });
+    'says why when the server refuses it (%i, %j) and keeps the old photo',
+    async (status, detail, message) => {
+      serveBackend({ photo: STORED, putStatus: status, putDetail: detail });
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       renderBuilder();
       await advance(10);

@@ -692,12 +692,16 @@ async def upload_resume_photo(
             photo = await asyncio.to_thread(normalize_photo, content)
     except PhotoDimensionsError as e:
         logger.info("Rejected resume photo for %s: %s", resume_id, e)
+        # A code, so the web app can say this in the user's language.
         raise HTTPException(
             status_code=422,
-            detail=(
-                "Photo has too many pixels. Maximum: "
-                f"{MAX_PHOTO_PIXELS // 1_000_000} megapixels."
-            ),
+            detail={
+                "code": "photo_too_many_pixels",
+                "message": (
+                    "Photo has too many pixels. Maximum: "
+                    f"{MAX_PHOTO_PIXELS // 1_000_000} megapixels."
+                ),
+            },
         ) from e
     except PhotoTooLargeError as e:
         raise HTTPException(

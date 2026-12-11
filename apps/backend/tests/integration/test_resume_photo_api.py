@@ -91,9 +91,10 @@ async def test_a_photo_with_too_many_pixels_is_422_and_says_so(
     refused = await upload(client, resume["resume_id"], buffer.getvalue())
 
     assert refused.status_code == 422
-    assert refused.json()["detail"] == (
-        "Photo has too many pixels. Maximum: 40 megapixels."
-    )
+    assert refused.json()["detail"] == {
+        "code": "photo_too_many_pixels",
+        "message": "Photo has too many pixels. Maximum: 40 megapixels.",
+    }
 
 
 async def test_a_file_that_is_not_a_photo_is_422_and_keeps_the_old_photo(

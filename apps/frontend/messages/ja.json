@@ -1023,6 +1023,7 @@
     "saveApiKey": "APIキーを保存",
     "contentLanguage": "コンテンツ言語",
     "contentLanguageDescription": "生成コンテンツの言語（履歴書、カバーレター）",
+    "contentLanguageSaveFailed": "コンテンツの言語を保存できませんでした。もう一度お試しください。",
     "uiLanguage": "UI言語",
     "uiLanguageDescription": "ユーザーインターフェースの言語",
     "languageTitle": "言語",
@@ -1313,6 +1314,7 @@
         "previewAlt": "履歴書の写真",
         "errors": {
           "tooLarge": "写真が 5 MB を超えています。もっと小さい写真を選んでください。",
+          "tooManyPixels": "写真の画素数が多すぎます（40 メガピクセル超）。もっと小さい写真を選んでください。",
           "unsupported": "JPEG、PNG、WebP のいずれかの写真を使ってください。",
           "failed": "写真を保存できませんでした。もう一度お試しください。"
         },

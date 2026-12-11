@@ -13,7 +13,13 @@ from typing import Any
 
 from app.ai_budget import AIOperationDeadlineExceeded
 from app.ai_limits import PromptSizeError
-from app.llm import complete_json, get_llm_config, get_model_name, get_safe_max_tokens
+from app.llm import (
+    complete_json,
+    get_llm_config,
+    get_model_name,
+    get_safe_max_tokens,
+    warm_model_limits,
+)
 from app.prompts.templates import get_language_name
 from app.prompts.writing import KEYWORD_PLACEMENT_PROMPT
 from app.schemas.models import ImproveDiffResult, ResumeChange
@@ -63,6 +69,7 @@ async def _propose(
         output_language=get_language_name(language),
     )
     config = get_llm_config()
+    await warm_model_limits(config)
     result = await complete_json(
         prompt=prompt,
         system_prompt="You are a careful resume editor. Output only valid JSON.",

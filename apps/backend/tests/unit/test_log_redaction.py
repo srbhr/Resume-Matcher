@@ -198,8 +198,10 @@ def test_a_base64_or_quoted_key_after_whitespace_is_redacted(line: str) -> None:
 
     redacted = redact_credentials(line.format(key=key))
 
-    assert "c2VjcmV0" not in redacted
-    assert "dGVzdGluZw" not in redacted
+    assert key not in redacted
+    # Nor any piece of it: "+" and "/" must not end the match early.
+    for piece in ("c2VjcmV0", "a2V5", "Zm9y", "dGVzdGluZw"):
+        assert piece not in redacted
 
 
 def test_a_sentence_about_the_key_keeps_its_words() -> None:

@@ -1777,10 +1777,15 @@ def _fetch_openrouter_limits(api_base: str) -> dict[str, int] | None:
 
 
 def _openrouter_api_base(config: LLMConfig) -> str:
-    return (
-        _normalize_api_base(config.provider, config.api_base, config.model)
-        or OPENROUTER_API_BASE
-    )
+    """Where the model list is read: the configured Base URL when it is HTTPS.
+
+    The list is the same public one wherever it is read, so a Base URL without
+    TLS (a local proxy) is not asked for it; OpenRouter is.
+    """
+    api_base = _normalize_api_base(config.provider, config.api_base, config.model)
+    if api_base and api_base.lower().startswith("https://"):
+        return api_base
+    return OPENROUTER_API_BASE
 
 
 def _openrouter_list_is_due(api_base: str) -> bool:
@@ -1813,9 +1818,9 @@ def _openrouter_output_limit(config: LLMConfig) -> int | None:
     limit of every model it serves. Fetched once per Base URL.
 
     The fetch never runs on the event loop, where it would stall every other
-    request for as long as the list takes. ``warm_model_limits`` reads it ahead
-    of an AI operation; a call that still finds no list on the loop keeps the
-    fallback, and a thread fetches the list for the calls after it.
+    request for as long as the list takes. A caller awaits ``warm_model_limits``
+    before it asks for the limit; a call that still finds no list on the loop
+    keeps the fallback, and a thread fetches the list for the calls after it.
     """
     api_base = _openrouter_api_base(config)
     if _openrouter_list_is_due(api_base):
@@ -1844,17 +1849,20 @@ def _openrouter_output_limit(config: LLMConfig) -> int | None:
     return None
 
 
-async def warm_model_limits() -> None:
-    """Read the configured model's published limits before an AI operation needs them.
+async def warm_model_limits(config: LLMConfig) -> None:
+    """Read the model's published limits before ``get_safe_max_tokens`` needs them.
 
     ``get_safe_max_tokens`` is synchronous and is called on the event loop, so
-    the one network read behind it is made here, on a worker thread.
+    the one network read behind it is made here, on a worker thread. Await this
+    just before asking for the limit: only a step that calls the model waits.
     """
-    config = get_llm_config()
     if config.provider != "openrouter":
         return
     api_base = _openrouter_api_base(config)
     if _openrouter_list_is_due(api_base):
+        # Held before the first await, so requests arriving meanwhile don't
+        # each start a fetch of their own.
+        _hold_openrouter_list(api_base)
         await asyncio.to_thread(_refresh_openrouter_limits, api_base)
 
 

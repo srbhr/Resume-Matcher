@@ -27,7 +27,11 @@ export function useJobContext(
 
     const loadJobDescription = async () => {
       if (isTailoredResume && resumeId) {
+        // Nothing of the previous resume's job shows while this one loads.
         setJobDescription(null);
+        setJobKeywords(null);
+        setJobCompany(null);
+        setJobForcedKeywords([]);
         setJobContextStatus('loading');
         try {
           const data = await fetchJobDescription(resumeId);

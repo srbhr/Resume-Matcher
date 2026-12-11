@@ -1023,6 +1023,7 @@
     "saveApiKey": "Salvar Chave de API",
     "contentLanguage": "Idioma do Conteúdo",
     "contentLanguageDescription": "Idioma para conteúdo gerado (currículos, cartas de apresentação)",
+    "contentLanguageSaveFailed": "Não foi possível salvar o idioma do conteúdo. Tente novamente.",
     "uiLanguage": "Idioma da Interface",
     "uiLanguageDescription": "Idioma da interface do usuário",
     "languageTitle": "Idioma",
@@ -1313,6 +1314,7 @@
         "previewAlt": "A foto do seu currículo",
         "errors": {
           "tooLarge": "A foto passa de 5 MB. Escolha uma menor.",
+          "tooManyPixels": "A foto tem pixels demais (mais de 40 megapixels). Escolha uma menor.",
           "unsupported": "Use uma foto JPEG, PNG ou WebP.",
           "failed": "Não foi possível salvar a foto. Tente novamente."
         },

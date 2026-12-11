@@ -14,6 +14,7 @@ from app.llm import (
     get_llm_config,
     get_model_name,
     get_safe_max_tokens,
+    warm_model_limits,
 )
 from app.prompts import (
     CRITICAL_TRUTHFULNESS_RULES,
@@ -37,6 +38,7 @@ from app.schemas.models import (
     skills_end_in_open_label,
 )
 from app.services.parser import has_meaningful_resume_content
+from app.services.resume_preservation import pair_with_source
 from app.services.text_match import keyword_in_text, normalize_skill_key
 
 logger = logging.getLogger(__name__)
@@ -832,6 +834,7 @@ async def generate_resume_diffs(
     )
 
     config = get_llm_config()
+    await warm_model_limits(config)
     model_name = get_model_name(config)
     result = await complete_json(
         prompt=prompt,
@@ -1030,8 +1033,10 @@ def restore_unsupported_skill_claims(
     bullets; ``trusted`` is the text it left. The keyword pass and the writing
     loop write after it, so a summary, an education description or a bullet of
     ``written`` that names such a skill where ``trusted`` did not goes back to
-    the trusted text. An entry whose rows no longer line up goes back whole,
-    with its row styles. The skills list is not touched.
+    the trusted text, with its row style. An entry whose rows no longer line up
+    goes back whole. Entries are paired as ``finalize_ai_resume`` pairs them, by
+    identity, since a later step may reorder or drop one. The skills list is
+    not touched.
     """
     if not unsupported_skills:
         return written
@@ -1045,8 +1050,9 @@ def restore_unsupported_skill_claims(
         entries, sources = result.get(section), trusted.get(section)
         if not isinstance(entries, list) or not isinstance(sources, list):
             continue
-        for index, (entry, source) in enumerate(zip(entries, sources)):
-            if not isinstance(entry, dict) or not isinstance(source, dict):
+        paired = pair_with_source(sources, entries, section)
+        for index, (entry, source) in enumerate(zip(entries, paired)):
+            if not isinstance(entry, dict) or source is None:
                 continue
             rows, source_rows = entry.get("description"), source.get("description")
             if not isinstance(rows, list) or not isinstance(source_rows, list):
@@ -1060,8 +1066,17 @@ def restore_unsupported_skill_claims(
                     for row, (after, before) in enumerate(zip(rows, source_rows))
                     if _newly_named(unsupported_skills, before, after)
                 ]
+                styles = entry.get("descriptionStyles")
+                source_styles = source.get("descriptionStyles")
                 for row in claims:
                     rows[row] = source_rows[row]
+                    if (
+                        isinstance(styles, list)
+                        and isinstance(source_styles, list)
+                        and row < len(styles)
+                        and row < len(source_styles)
+                    ):
+                        styles[row] = source_styles[row]
             else:
                 source_text = "\n".join(r for r in source_rows if isinstance(r, str))
                 claims = [
@@ -1084,6 +1099,17 @@ def restore_unsupported_skill_claims(
                     index,
                 )
     return result
+
+
+def skills_claimed_in_text(data: dict[str, Any], skills: Sequence[str]) -> list[str]:
+    """The ``skills`` that the summary or a description of ``data`` names."""
+    texts: list[str] = [data.get("summary") or ""]
+    for section in ("workExperience", "personalProjects", "education"):
+        for entry in data.get(section) or []:
+            rows = entry.get("description") if isinstance(entry, dict) else None
+            texts.extend(rows if isinstance(rows, list) else [rows])
+    text = "\n".join(item for item in texts if isinstance(item, str))
+    return [skill for skill in skills if keyword_in_text(skill, text)]
 
 
 def verify_skill_target_plan(

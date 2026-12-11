@@ -1023,6 +1023,7 @@
     "saveApiKey": "保存API密钥",
     "contentLanguage": "内容语言",
     "contentLanguageDescription": "生成内容的语言（简历、求职信）",
+    "contentLanguageSaveFailed": "无法保存内容语言，请重试。",
     "uiLanguage": "界面语言",
     "uiLanguageDescription": "用户界面的语言",
     "languageTitle": "语言",
@@ -1313,6 +1314,7 @@
         "previewAlt": "你的简历照片",
         "errors": {
           "tooLarge": "照片超过 5 MB，请选择更小的照片。",
+          "tooManyPixels": "照片像素过多（超过 4000 万像素），请选择更小的照片。",
           "unsupported": "请使用 JPEG、PNG 或 WebP 格式的照片。",
           "failed": "无法保存照片，请重试。"
         },

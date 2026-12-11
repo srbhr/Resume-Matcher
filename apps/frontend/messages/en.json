@@ -1023,6 +1023,7 @@
     "saveApiKey": "Save API Key",
     "contentLanguage": "Content Language",
     "contentLanguageDescription": "Language for generated content (resumes, cover letters)",
+    "contentLanguageSaveFailed": "Couldn't save the content language. Please try again.",
     "uiLanguage": "UI Language",
     "uiLanguageDescription": "Language for the user interface",
     "languageTitle": "Language",
@@ -1313,6 +1314,7 @@
         "previewAlt": "Your resume photo",
         "errors": {
           "tooLarge": "That photo is over 5 MB. Choose a smaller one.",
+          "tooManyPixels": "That photo has too many pixels (over 40 megapixels). Choose a smaller one.",
           "unsupported": "Use a JPEG, PNG or WebP photo.",
           "failed": "Couldn't save the photo. Please try again."
         },

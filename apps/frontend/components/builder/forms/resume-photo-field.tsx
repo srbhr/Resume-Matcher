@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api/client';
 import {
   RESUME_PHOTO_MAX_BYTES,
+  RESUME_PHOTO_TOO_MANY_PIXELS,
   RESUME_PHOTO_TYPES,
   deleteResumePhoto,
   uploadResumePhoto,
@@ -92,13 +93,16 @@ export const ResumePhotoField: React.FC<ResumePhotoFieldProps> = ({
     } catch (err) {
       console.error('Failed to upload the resume photo:', err);
       const status = err instanceof ApiError ? err.status : 0;
+      const code = err instanceof ApiError ? err.code : undefined;
       setError(
         t(
           status === 413
             ? 'resume.personalInfo.photo.errors.tooLarge'
-            : status === 422
-              ? 'resume.personalInfo.photo.errors.unsupported'
-              : 'resume.personalInfo.photo.errors.failed'
+            : code === RESUME_PHOTO_TOO_MANY_PIXELS
+              ? 'resume.personalInfo.photo.errors.tooManyPixels'
+              : status === 422
+                ? 'resume.personalInfo.photo.errors.unsupported'
+                : 'resume.personalInfo.photo.errors.failed'
         )
       );
     } finally {

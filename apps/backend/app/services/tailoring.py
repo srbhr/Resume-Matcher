@@ -69,6 +69,7 @@ from app.services.improver import (
     is_fixed_row_append,
     jd_skills_missing_from_resume,
     restore_unsupported_skill_claims,
+    skills_claimed_in_text,
     verify_diff_result,
     verify_skill_target_plan,
 )
@@ -712,7 +713,16 @@ async def improve_preview_flow(
     )
 
     # What apply_diffs left: the text the later writing steps are checked against.
-    trusted_data = improved_data if original_resume_data else None
+    # The full-output path has no such step; there it is what the model wrote,
+    # judged against the resume's text. A copy: a later step that edited its
+    # input in place would otherwise change the text it is checked against.
+    trusted_data = copy.deepcopy(improved_data)
+    if not original_resume_data:
+        unsupported_skills = [
+            skill
+            for skill in unsupported_skills
+            if not keyword_in_text(skill, resume["content"] or "")
+        ]
     master_data: dict[str, Any] | None = None
 
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
@@ -774,6 +784,14 @@ async def improve_preview_flow(
                 improved_data,
                 job_keywords,
             )
+    else:
+        improved_data = _full_output_skill_claims(
+            trusted_data,
+            improved_data,
+            unsupported_skills,
+            master_data,
+            response_warnings,
+        )
 
     await _recheck_page_fit(
         bullet_selection,
@@ -857,25 +875,55 @@ async def improve_preview_flow(
 
 
 def _drop_later_skill_claims(
-    trusted_data: dict[str, Any] | None,
+    trusted_data: dict[str, Any],
     improved_data: dict[str, Any],
     unsupported_skills: list[str],
     master_data: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Undo a claim the keyword pass or the writing loop added after ``apply_diffs``.
 
-    ``trusted_data`` is the text ``apply_diffs`` left (None on the full-output
-    path, which has no such step). A skill the grounding master names is not a
-    claim here: writing those back in is what the keyword pass is for.
+    ``trusted_data`` is the text ``apply_diffs`` left. A skill the grounding
+    master names is not a claim here: writing those back in is what the keyword
+    pass is for.
     """
-    if trusted_data is None:
-        return improved_data
-    master_text = json.dumps(master_data or {}, ensure_ascii=False)
     return restore_unsupported_skill_claims(
         trusted_data,
         improved_data,
-        [s for s in unsupported_skills if not keyword_in_text(s, master_text)],
+        _not_in_master(unsupported_skills, master_data),
     )
+
+
+def _not_in_master(skills: list[str], master_data: dict[str, Any] | None) -> list[str]:
+    master_text = json.dumps(master_data or {}, ensure_ascii=False)
+    return [skill for skill in skills if not keyword_in_text(skill, master_text)]
+
+
+def _full_output_skill_claims(
+    trusted_data: dict[str, Any],
+    improved_data: dict[str, Any],
+    unsupported_skills: list[str],
+    master_data: dict[str, Any] | None,
+    warnings: list[str],
+) -> dict[str, Any]:
+    """The same check for a resume with no structured source (full-output path).
+
+    The later passes are held to what the model first wrote. What it wrote has
+    no source rows to go back to, so a skill it claims that the resume's text
+    and the master name nowhere is flagged for the user to check.
+    """
+    improved_data = _drop_later_skill_claims(
+        trusted_data, improved_data, unsupported_skills, master_data
+    )
+    claimed = skills_claimed_in_text(
+        improved_data, _not_in_master(unsupported_skills, master_data)
+    )
+    if claimed:
+        warnings.append(
+            "Check the tailored text: it names skills your resume does not ("
+            + ", ".join(claimed)
+            + ")."
+        )
+    return improved_data
 
 
 async def _run_tailor_writing_loop(
@@ -1045,7 +1093,16 @@ async def execute_tailoring_pipeline(
     )
 
     # What apply_diffs left: the text the later writing steps are checked against.
-    trusted_data = improved_data if original_resume_data else None
+    # The full-output path has no such step; there it is what the model wrote,
+    # judged against the resume's text. A copy: a later step that edited its
+    # input in place would otherwise change the text it is checked against.
+    trusted_data = copy.deepcopy(improved_data)
+    if not original_resume_data:
+        unsupported_skills = [
+            skill
+            for skill in unsupported_skills
+            if not keyword_in_text(skill, resume["content"] or "")
+        ]
     master_data: dict[str, Any] | None = None
 
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
@@ -1106,6 +1163,14 @@ async def execute_tailoring_pipeline(
                 improved_data,
                 job_keywords,
             )
+    else:
+        improved_data = _full_output_skill_claims(
+            trusted_data,
+            improved_data,
+            unsupported_skills,
+            master_data,
+            response_warnings,
+        )
 
     await _recheck_page_fit(
         bullet_selection,

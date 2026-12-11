@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Globe } from '@/components/ui/icons/globe';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { toast } from '@/components/ui/toast';
 import type { Locale } from '@/i18n/config';
 import type { SupportedLanguage } from '@/lib/api/config';
 import { useLanguage } from '@/lib/context/language-context';
@@ -27,6 +28,9 @@ export function LanguageSettings() {
     setSavingContent(true);
     try {
       await setContentLanguage(lang);
+    } catch {
+      // The context has logged it and put the previous language back.
+      void toast.error(t('settings.contentLanguageSaveFailed'));
     } finally {
       setSavingContent(false);
     }

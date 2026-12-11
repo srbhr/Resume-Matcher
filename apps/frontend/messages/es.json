@@ -1023,6 +1023,7 @@
     "saveApiKey": "Guardar Clave API",
     "contentLanguage": "Idioma del Contenido",
     "contentLanguageDescription": "Idioma para contenido generado (currículums, cartas de presentación)",
+    "contentLanguageSaveFailed": "No se pudo guardar el idioma del contenido. Inténtalo de nuevo.",
     "uiLanguage": "Idioma de la Interfaz",
     "uiLanguageDescription": "Idioma para la interfaz de usuario",
     "languageTitle": "Idioma",
@@ -1313,6 +1314,7 @@
         "previewAlt": "La foto de tu currículum",
         "errors": {
           "tooLarge": "La foto supera los 5 MB. Elige una más pequeña.",
+          "tooManyPixels": "La foto tiene demasiados píxeles (más de 40 megapíxeles). Elige una más pequeña.",
           "unsupported": "Usa una foto JPEG, PNG o WebP.",
           "failed": "No se pudo guardar la foto. Inténtalo de nuevo."
         },

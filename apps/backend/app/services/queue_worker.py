@@ -9,11 +9,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.ai_budget import (
-    operation_budget,
-    operation_timeout_seconds,
-    warm_model_limits,
-)
+from app.ai_budget import operation_budget, operation_timeout_seconds
 from app.ai_limits import PromptSizeError
 from app.database import DatabaseBusyError, db, set_reset_guard
 from app.schemas.models import PageFitSettings
@@ -333,7 +329,6 @@ class QueueManager:
                 raise DatabaseBusyError("Could not link the job to its queue item")
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(operation_timeout_seconds()):
-            await warm_model_limits()
             tailored_resume, *_, extra = await tailoring.execute_tailoring_pipeline(
                 resume_id=item["resume_id"],
                 job_id=job_id,

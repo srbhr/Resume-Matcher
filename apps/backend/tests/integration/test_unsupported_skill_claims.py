@@ -18,7 +18,10 @@ from httpx import ASGITransport, AsyncClient
 from app.database import db
 from app.main import app
 from app.schemas.refinement import RefinementResult
-from app.services.improver import restore_unsupported_skill_claims
+from app.services.improver import (
+    restore_unsupported_skill_claims,
+    skills_claimed_in_text,
+)
 from app.services.tailoring import execute_tailoring_pipeline
 
 MISSING = ["Kubernetes", "React"]
@@ -114,6 +117,51 @@ class TestRestoreUnsupportedSkillClaims:
         assert (
             restore_unsupported_skill_claims(sample_resume, written, MISSING) == written
         )
+
+    def test_a_reordered_entry_meets_its_own_source(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        """A later step may reorder entries: pairing is by identity, not position."""
+        written = copy.deepcopy(sample_resume)
+        written["workExperience"].reverse()
+        written["workExperience"][1]["description"][1] = CLAIM
+
+        result = restore_unsupported_skill_claims(sample_resume, written, MISSING)
+
+        assert result["workExperience"][1]["description"][1] == BULLET
+        # The other entry keeps its own rows, not the rows of whatever sat at
+        # its position in the trusted text.
+        assert result["workExperience"][0] == sample_resume["workExperience"][1]
+
+    def test_a_restored_row_takes_its_style_back_too(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        trusted = copy.deepcopy(sample_resume)
+        trusted["workExperience"][0]["descriptionStyles"] = [
+            "bullet",
+            "plain",
+            "bullet",
+        ]
+        written = copy.deepcopy(trusted)
+        written["workExperience"][0]["description"][1] = CLAIM
+        written["workExperience"][0]["descriptionStyles"] = ["plain", "bullet", "plain"]
+
+        result = restore_unsupported_skill_claims(trusted, written, MISSING)
+
+        entry = result["workExperience"][0]
+        assert entry["description"][1] == BULLET
+        # Only the restored row's style goes back.
+        assert entry["descriptionStyles"] == ["plain", "plain", "plain"]
+
+    def test_claimed_skills_are_read_from_the_summary_and_descriptions(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        data["workExperience"][0]["description"][1] = CLAIM
+        data["additional"]["technicalSkills"].append("React")
+
+        # React is only in the skills list, which is not a claim.
+        assert skills_claimed_in_text(data, MISSING) == ["Kubernetes"]
 
 
 def _client() -> AsyncClient:
@@ -267,3 +315,147 @@ async def test_a_skill_the_master_names_may_still_be_written_in(
             mock.stop()
 
     assert improved_data["workExperience"][0]["description"][1] == CLAIM
+
+
+async def _resume_without_structured_data(
+    sample_resume: dict[str, Any],
+) -> tuple[str, str]:
+    """A resume stored as text only, so tailoring takes the full-output path."""
+    master_id, job_id = await _master_and_job(sample_resume)
+    text_only = await db.create_resume(
+        content="# Jane Doe\nSenior Backend Engineer. Python, FastAPI, microservices.",
+        content_type="md",
+        parent_id=master_id,
+        processing_status="ready",
+    )
+    return text_only["resume_id"], job_id
+
+
+async def test_the_full_output_path_holds_later_passes_to_what_was_first_written(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, job_id = await _resume_without_structured_data(sample_resume)
+    mocks = _tailor_mocks(_keyword_pass_claims_kubernetes) + [
+        patch(
+            "app.services.tailoring.improve_resume",
+            new_callable=AsyncMock,
+            return_value=copy.deepcopy(sample_resume),
+        )
+    ]
+    for mock in mocks:
+        mock.start()
+    try:
+        async with _client() as client:
+            resp = await client.post(
+                "/api/v1/resumes/improve/preview",
+                json={
+                    "resume_id": resume_id,
+                    "job_id": job_id,
+                    "prompt_id": "keywords",
+                },
+            )
+    finally:
+        for mock in mocks:
+            mock.stop()
+
+    assert resp.status_code == 200, resp.text
+    data = resp.json()["data"]
+    assert data["resume_preview"]["workExperience"][0]["description"][1] == BULLET
+    assert not any(
+        "Kubernetes" in warning for warning in resp.json().get("warnings", [])
+    )
+
+
+async def test_the_full_output_path_flags_a_claim_the_first_draft_made(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    """There are no source rows to put back, so the user is told to check it."""
+    resume_id, job_id = await _resume_without_structured_data(sample_resume)
+    draft = copy.deepcopy(sample_resume)
+    draft["workExperience"][0]["description"][1] = CLAIM
+
+    async def keep(initial_tailored: dict[str, Any], **_: Any) -> RefinementResult:
+        return RefinementResult(refined_data=initial_tailored, passes_completed=1)
+
+    mocks = _tailor_mocks(keep) + [
+        patch(
+            "app.services.tailoring.improve_resume",
+            new_callable=AsyncMock,
+            return_value=draft,
+        )
+    ]
+    for mock in mocks:
+        mock.start()
+    try:
+        async with _client() as client:
+            resp = await client.post(
+                "/api/v1/resumes/improve/preview",
+                json={
+                    "resume_id": resume_id,
+                    "job_id": job_id,
+                    "prompt_id": "keywords",
+                },
+            )
+    finally:
+        for mock in mocks:
+            mock.stop()
+
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert (
+        body["data"]["resume_preview"]["workExperience"][0]["description"][1] == CLAIM
+    )
+    assert (
+        "Check the tailored text: it names skills your resume does not (Kubernetes)."
+        in json.dumps(body)
+    )
+
+
+async def test_the_queue_pipeline_checks_a_resume_without_structured_data_too(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, job_id = await _resume_without_structured_data(sample_resume)
+    mocks = _tailor_mocks(_keyword_pass_claims_kubernetes) + [
+        patch(
+            "app.services.tailoring.improve_resume",
+            new_callable=AsyncMock,
+            return_value=copy.deepcopy(sample_resume),
+        )
+    ]
+    for mock in mocks:
+        mock.start()
+    try:
+        _, improved_data, *_ = await execute_tailoring_pipeline(
+            resume_id=resume_id, job_id=job_id, prompt_id="keywords"
+        )
+    finally:
+        for mock in mocks:
+            mock.stop()
+
+    assert improved_data["workExperience"][0]["description"][1] == BULLET
+
+
+async def test_a_later_pass_that_edits_its_input_in_place_is_still_caught(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    """The trusted text is a copy, so it cannot be changed along with the draft."""
+    resume_id, job_id = await _master_and_job(sample_resume)
+
+    async def claims_in_place(
+        initial_tailored: dict[str, Any], **_: Any
+    ) -> RefinementResult:
+        initial_tailored["workExperience"][0]["description"][1] = CLAIM
+        return RefinementResult(refined_data=initial_tailored, passes_completed=1)
+
+    mocks = _tailor_mocks(claims_in_place)
+    for mock in mocks:
+        mock.start()
+    try:
+        _, improved_data, *_ = await execute_tailoring_pipeline(
+            resume_id=resume_id, job_id=job_id, prompt_id="keywords"
+        )
+    finally:
+        for mock in mocks:
+            mock.stop()
+
+    assert improved_data["workExperience"][0]["description"][1] == BULLET

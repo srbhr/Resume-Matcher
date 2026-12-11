@@ -8,6 +8,7 @@ from app.llm import (
     get_llm_config,
     get_model_name,
     get_safe_max_tokens,
+    warm_model_limits,
 )
 from app.prompts import INTERVIEW_PREP_PROMPT, get_language_name
 from app.prompts.writing import FORCED_KEYWORDS_PREP_NOTE
@@ -123,6 +124,7 @@ async def generate_interview_prep(
             keywords=", ".join(forced_keywords[:30])
         )
     config = get_llm_config()
+    await warm_model_limits(config)
     max_tokens = get_safe_max_tokens(
         get_model_name(config),
         requested=8192,

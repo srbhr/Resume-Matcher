@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { LanguageSettings } from '@/components/settings/language-settings';
 
 const setContentLanguage = vi.hoisted(() => vi.fn());
+const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
+vi.mock('@/components/ui/toast', () => ({ toast: { error: toastError } }));
 vi.mock('@/lib/context/language-context', () => ({
   useLanguage: () => ({
     contentLanguage: 'en',
@@ -34,5 +36,31 @@ describe('LanguageSettings', () => {
 
     finish();
     await waitFor(() => expect(content.getByRole('radio', { name: 'French' })).toBeEnabled());
+  });
+
+  it('says so when the content language could not be saved', async () => {
+    setContentLanguage.mockRejectedValue(new Error('offline'));
+    render(<LanguageSettings />);
+    const content = within(screen.getByRole('radiogroup', { name: 'settings.contentLanguage' }));
+
+    fireEvent.click(content.getByRole('radio', { name: 'Spanish' }));
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('settings.contentLanguageSaveFailed')
+    );
+    // And the choice is open again.
+    expect(content.getByRole('radio', { name: 'French' })).toBeEnabled();
+  });
+
+  it('shows no failure when the save went through', async () => {
+    toastError.mockClear();
+    setContentLanguage.mockResolvedValue(undefined);
+    render(<LanguageSettings />);
+    const content = within(screen.getByRole('radiogroup', { name: 'settings.contentLanguage' }));
+
+    fireEvent.click(content.getByRole('radio', { name: 'Spanish' }));
+
+    await waitFor(() => expect(content.getByRole('radio', { name: 'French' })).toBeEnabled());
+    expect(toastError).not.toHaveBeenCalled();
   });
 });

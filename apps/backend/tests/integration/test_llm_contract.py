@@ -674,10 +674,9 @@ class TestOpenRouterOutputLimitLookup:
 
         cfg = self._cfg("acme/small-writer")
         monkeypatch.setattr(llm, "_fetch_openrouter_limits", fetch)
-        monkeypatch.setattr(llm, "get_llm_config", lambda: cfg)
 
-        await llm.warm_model_limits()
-        await llm.warm_model_limits()
+        await llm.warm_model_limits(cfg)
+        await llm.warm_model_limits(cfg)
 
         assert self._limit(cfg) == 2048
         assert len(fetched_on) == 1
@@ -689,15 +688,67 @@ class TestOpenRouterOutputLimitLookup:
         from app import llm
 
         monkeypatch.setattr(
-            llm,
-            "get_llm_config",
-            lambda: LLMConfig(provider="openai", model="gpt-6-luna", api_key="sk-x"),
-        )
-        monkeypatch.setattr(
             llm, "_fetch_openrouter_limits", lambda api_base: pytest.fail("fetched")
         )
 
-        await llm.warm_model_limits()
+        await llm.warm_model_limits(
+            LLMConfig(provider="openai", model="gpt-6-luna", api_key="sk-x")
+        )
+
+    async def test_requests_that_arrive_together_share_one_fetch(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The list is held before the first await, not by the worker thread,
+        which a second request can reach the check ahead of."""
+        import asyncio
+        import threading
+
+        from app import llm
+
+        refreshes: list[str] = []
+        answered = threading.Event()
+
+        def refresh(api_base: str) -> None:
+            # The real one holds the list itself; this one leaves that to the caller.
+            refreshes.append(api_base)
+            answered.wait(timeout=5)
+
+        monkeypatch.setattr(llm, "_refresh_openrouter_limits", refresh)
+        cfg = self._cfg("acme/small-writer")
+
+        first = asyncio.create_task(llm.warm_model_limits(cfg))
+        second = asyncio.create_task(llm.warm_model_limits(cfg))
+        await asyncio.sleep(0.05)
+        answered.set()
+        await asyncio.gather(first, second)
+
+        assert len(refreshes) == 1
+
+    @respx.mock
+    def test_a_base_url_without_tls_is_not_asked_for_the_list(self):
+        """The list is public and the same everywhere: it is read from
+        OpenRouter over HTTPS, never in plaintext from a proxy."""
+        plain = respx.get("http://proxy.internal:4000/v1/models").mock(
+            return_value=httpx.Response(200, json={"data": []})
+        )
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {
+                            "id": "acme/small-writer",
+                            "top_provider": {"max_completion_tokens": 6000},
+                        }
+                    ]
+                },
+            )
+        )
+        cfg = self._cfg("acme/small-writer")
+        cfg.api_base = "http://proxy.internal:4000/v1"
+
+        assert self._limit(cfg) == 6000
+        assert plain.call_count == 0
 
     @respx.mock
     def test_other_providers_are_not_asked(self):

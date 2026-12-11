@@ -113,7 +113,8 @@ async function fetchResumePhoto(id: string): Promise<string | null> {
       cache: 'no-store',
     });
     if (!res.ok) {
-      // 404 is a resume that has no photo, or no longer exists.
+      // 404 is a resume that no longer exists; one with no photo answers 200
+      // with `photo: null`.
       if (res.status !== 404) {
         console.error('Failed to load resume photo:', { status: res.status });
       }
