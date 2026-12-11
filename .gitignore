@@ -159,8 +159,8 @@ config.json
 
 # Local-only (owner)
 docs/user-guide/*
-.what-is-resume-matcher
-template-pdfs/
+/.what-is-resume-matcher
+/template-pdfs/
 
 # SonarQube local server + scanner output (local-only)
 /sonarqube-*/

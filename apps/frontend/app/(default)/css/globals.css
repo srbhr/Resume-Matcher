@@ -43,7 +43,7 @@
   }
   :is(a, summary):not([data-slot]):focus-visible {
     outline: revert;
-    @apply outline-primary/50;
+    @apply outline-primary;
   }
   hr:not([data-slot]) {
     align-self: auto;

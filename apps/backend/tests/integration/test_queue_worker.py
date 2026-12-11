@@ -146,6 +146,35 @@ async def test_final_status_write_is_retried_while_the_database_is_busy(
     assert len(busy_writes) == 2
 
 
+async def test_the_job_id_write_is_retried_while_the_database_is_busy(
+    isolated_db: Database,
+    stub_pipeline: Callable[[Pipeline], None],
+    calls: list[dict[str, Any]],
+    cooldowns: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A row left without its job id makes a retry create a second job."""
+    monkeypatch.setattr(queue_worker, "_FINAL_WRITE_BACKOFF_SECONDS", 0)
+    real_update = isolated_db.update_queue_item
+    busy_writes: list[str] = []
+
+    async def busy_once(item_id: str, updates: dict[str, Any]) -> Any:
+        if "job_id" in updates and not busy_writes:
+            busy_writes.append(item_id)
+            raise DatabaseBusyError("Database is busy")
+        return await real_update(item_id, updates)
+
+    monkeypatch.setattr(isolated_db, "update_queue_item", busy_once)
+    await isolated_db.create_queue_item("q1", "r1", "First JD")
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    assert busy_writes == ["q1"]
+    assert (item["status"], item["job_id"]) == ("completed", calls[0]["job_id"])
+
+
 async def test_deleted_and_finished_items_are_never_claimed(
     isolated_db: Database,
     stub_pipeline: Callable[[Pipeline], None],

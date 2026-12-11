@@ -13,13 +13,16 @@ import type { ResizableSplit } from '@/components/ui/resizable-split';
 
 const WIDE = '(min-width: 1024px)';
 
+// At module scope, so its identity is stable and React subscribes once.
+function subscribeToWide(notify: () => void): () => void {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+
 function useWide(): boolean {
   return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia(WIDE);
-      query.addEventListener('change', notify);
-      return () => query.removeEventListener('change', notify);
-    },
+    subscribeToWide,
     () => window.matchMedia(WIDE).matches,
     () => false
   );
@@ -56,7 +59,14 @@ function makeHost(): HTMLDivElement {
  * an ATS report, open entries and the preview's zoom. So once mounted, each pane
  * renders through a portal into its own host element, and the layout only moves
  * the two hosts between its slots. The panes render in place for the server
- * render and hydration, then move into their hosts once, before anything loads.
+ * render and hydration, then remount into their hosts once, in the effect right
+ * after hydration, before anything has loaded.
+ *
+ * Moving a host keeps the pane's React state but is still a DOM move: focus
+ * inside the pane and the scroll position of its scrollers are dropped (and an
+ * iframe would reload; the panes hold none). It happens when the split's code
+ * arrives, shortly after first paint on a wide screen, and when the window
+ * crosses 1024px.
  */
 export function SplitPanes({ left, right, handleLabel }: SplitPanesProps) {
   const wide = useWide();

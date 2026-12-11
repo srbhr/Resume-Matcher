@@ -598,6 +598,108 @@ class TestOpenRouterOutputLimitLookup:
         assert self._limit(self._cfg("acme/no-limit")) == 4096
 
     @respx.mock
+    def test_a_router_openrouter_publishes_itself_is_found_by_its_own_id(self):
+        """ "openrouter/auto-code" is the id; only a publisher's model has a prefix."""
+        respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {
+                            "id": "openrouter/auto-code",
+                            "top_provider": {"max_completion_tokens": 6000},
+                        }
+                    ]
+                },
+            )
+        )
+
+        assert self._limit(self._cfg("openrouter/auto-code")) == 6000
+
+    @respx.mock
+    def test_an_empty_list_is_not_asked_for_again_at_once(self):
+        route = respx.get("https://openrouter.ai/api/v1/models").mock(
+            return_value=httpx.Response(200, json={"data": []})
+        )
+        cfg = self._cfg("acme/small-writer")
+
+        assert self._limit(cfg) == 4096
+        assert self._limit(cfg) == 4096
+        assert route.call_count == 1
+
+    async def test_on_the_event_loop_the_list_is_fetched_by_a_thread(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A slow list must not stall every other request: this call keeps the
+        fallback, and the calls after the fetch get the published limit."""
+        import threading
+
+        from app import llm
+
+        fetched_on: list[threading.Thread] = []
+        answered = threading.Event()
+
+        def fetch(api_base: str) -> dict[str, int]:
+            fetched_on.append(threading.current_thread())
+            answered.wait(timeout=5)
+            return {"acme/small-writer": 2048}
+
+        monkeypatch.setattr(llm, "_fetch_openrouter_limits", fetch)
+        cfg = self._cfg("acme/small-writer")
+
+        # The list has not answered yet, and neither call waits for it.
+        assert self._limit(cfg) == 4096
+        assert self._limit(cfg) == 4096
+        answered.set()
+        for thread in threading.enumerate():
+            if thread.name == llm._OPENROUTER_LIST_THREAD:
+                thread.join(timeout=5)
+
+        assert self._limit(cfg) == 2048
+        assert len(fetched_on) == 1
+        assert fetched_on[0] is not threading.current_thread()
+
+    async def test_warming_reads_the_list_off_the_loop_before_the_first_call(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        import threading
+
+        from app import llm
+
+        fetched_on: list[threading.Thread] = []
+
+        def fetch(api_base: str) -> dict[str, int]:
+            fetched_on.append(threading.current_thread())
+            return {"acme/small-writer": 2048}
+
+        cfg = self._cfg("acme/small-writer")
+        monkeypatch.setattr(llm, "_fetch_openrouter_limits", fetch)
+        monkeypatch.setattr(llm, "get_llm_config", lambda: cfg)
+
+        await llm.warm_model_limits()
+        await llm.warm_model_limits()
+
+        assert self._limit(cfg) == 2048
+        assert len(fetched_on) == 1
+        assert fetched_on[0] is not threading.current_thread()
+
+    async def test_warming_asks_nothing_for_another_provider(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        from app import llm
+
+        monkeypatch.setattr(
+            llm,
+            "get_llm_config",
+            lambda: LLMConfig(provider="openai", model="gpt-6-luna", api_key="sk-x"),
+        )
+        monkeypatch.setattr(
+            llm, "_fetch_openrouter_limits", lambda api_base: pytest.fail("fetched")
+        )
+
+        await llm.warm_model_limits()
+
+    @respx.mock
     def test_other_providers_are_not_asked(self):
         route = respx.get("https://openrouter.ai/api/v1/models").mock(
             return_value=httpx.Response(200, json=self.MODELS)

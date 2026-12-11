@@ -32,7 +32,7 @@ export function ResizableSplit({ left, right, handleLabel, autoSaveId }: Resizab
       <ResizableHandle
         aria-label={handleLabel}
         // 1px ink rule, like the grid gap it replaces, with a wider hit area.
-        className="relative w-px shrink-0 bg-ink before:absolute before:inset-y-0 before:-left-1 before:-right-1 hover:bg-primary focus-visible:bg-primary focus-visible:outline-none data-[dragging]:bg-primary"
+        className="relative w-px shrink-0 bg-ink before:absolute before:inset-y-0 before:-left-1 before:-right-1 hover:bg-primary focus-visible:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas data-[dragging]:bg-primary"
       />
       <ResizablePanel
         id={`${autoSaveId}-right`}

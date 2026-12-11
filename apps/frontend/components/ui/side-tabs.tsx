@@ -7,13 +7,18 @@ import { cn } from '@/lib/utils';
 
 /** Whether a media query matches; false on the server and during hydration. */
 function useMatches(query: string | undefined): boolean {
-  return React.useSyncExternalStore(
-    (notify) => {
+  // Stable per query, so React subscribes once, not on every render.
+  const subscribe = React.useCallback(
+    (notify: () => void) => {
       if (!query) return () => {};
       const list = window.matchMedia(query);
       list.addEventListener('change', notify);
       return () => list.removeEventListener('change', notify);
     },
+    [query]
+  );
+  return React.useSyncExternalStore(
+    subscribe,
     () => (query ? window.matchMedia(query).matches : false),
     () => false
   );

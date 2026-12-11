@@ -81,6 +81,21 @@ async def test_an_unknown_resume_is_404(client: AsyncClient, method: str) -> Non
     assert response.status_code == 404
 
 
+async def test_a_photo_with_too_many_pixels_is_422_and_says_so(
+    client: AsyncClient, isolated_db: Database
+) -> None:
+    resume = await ready_master(isolated_db)
+    buffer = io.BytesIO()
+    Image.new("1", (10000, 8000)).save(buffer, format="PNG", optimize=True)
+
+    refused = await upload(client, resume["resume_id"], buffer.getvalue())
+
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == (
+        "Photo has too many pixels. Maximum: 40 megapixels."
+    )
+
+
 async def test_a_file_that_is_not_a_photo_is_422_and_keeps_the_old_photo(
     client: AsyncClient, isolated_db: Database
 ) -> None:

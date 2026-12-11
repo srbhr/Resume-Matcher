@@ -36,7 +36,9 @@ export function EntryCard({
   const { t } = useTranslations();
   const bodyId = useId();
   const [open, setOpen] = useState(true);
-  const name = title.trim() || t('builder.entry.untitled');
+  // Stored data can hold a number where the form expects text.
+  const text = typeof title === 'string' ? title.trim() : '';
+  const name = text || t('builder.entry.untitled');
 
   return (
     <div className="border border-ink bg-white">
@@ -65,7 +67,7 @@ export function EntryCard({
           <span
             className={cn(
               'min-w-0 truncate text-sm font-semibold',
-              title.trim() ? 'text-ink' : 'text-steel'
+              text ? 'text-ink' : 'text-steel'
             )}
           >
             {name}

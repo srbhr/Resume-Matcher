@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KanbanBoard } from '@/components/tracker/kanban-board';
 import {
@@ -65,9 +65,10 @@ describe('KanbanBoard header', () => {
     expect(back).toHaveAttribute('href', '/dashboard');
     expect(back).toHaveClass('border-ink', 'h-8', 'w-8');
     expect(back).not.toHaveClass('mb-8');
-    // The arrow alone, named by its label and tooltip, as on every page.
+    // The arrow alone, named by its label, as on every page. Its hint is the
+    // Hint around it (loaded here, so no native title beside the tooltip).
     expect(back).toHaveTextContent('');
-    expect(back).toHaveAttribute('title', 'nav.backToDashboard');
+    expect(back).not.toHaveAttribute('title');
     // No "// subtitle" caption beside the title.
     expect(title.parentElement?.querySelector('p')).toBeNull();
 
@@ -137,5 +138,21 @@ describe('KanbanBoard header', () => {
     expect(square('accepted')).toHaveClass('bg-success');
     expect(square('rejected')).toHaveClass('bg-destructive');
     expect(square('applied')).toHaveClass('bg-ink');
+  });
+
+  it("opens the add dialog on the stage whose column's Add was pressed", async () => {
+    vi.mocked(listApplications).mockResolvedValue({ columns: columnsWith([card]) });
+
+    render(<KanbanBoard />);
+    await screen.findByText('Acme');
+    // One Add per column, in stage order (the mocked t gives them all one name).
+    const adds = screen.getAllByRole('button', { name: 'tracker.columns.addTo' });
+    expect(adds).toHaveLength(APPLICATION_STATUS_ORDER.length);
+
+    fireEvent.click(adds[APPLICATION_STATUS_ORDER.indexOf('interview')]);
+
+    expect(
+      await screen.findByRole('combobox', { name: 'tracker.manualAdd.status' })
+    ).toHaveTextContent('tracker.columns.interview');
   });
 });

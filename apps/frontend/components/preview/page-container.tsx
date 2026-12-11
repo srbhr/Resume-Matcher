@@ -133,7 +133,7 @@ export function PageContainer({
 
       {/* Slug line: ours, outside the sheet, so everything on the sheet is the resume. */}
       <p
-        className="flex justify-between gap-4 font-mono text-xs uppercase tracking-wider tabular-nums text-steel"
+        className="flex flex-wrap justify-between gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-wider tabular-nums text-steel"
         style={{ width: pageWidthPx * scale }}
       >
         <span className="-mx-1 bg-canvas px-1">

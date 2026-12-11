@@ -6,10 +6,12 @@ import io
 import pytest
 from PIL import Image
 
+from app.services import resume_photo
 from app.services.resume_photo import (
     MAX_PHOTO_BYTES,
     PHOTO_HEIGHT,
     PHOTO_WIDTH,
+    PhotoDimensionsError,
     PhotoTooLargeError,
     UnsupportedPhotoError,
     normalize_photo,
@@ -76,6 +78,58 @@ def test_a_camera_rotated_photo_comes_out_upright() -> None:
     # Upright it is 600 x 900, so the 35:45 crop takes its full width.
     assert photo.size == (PHOTO_WIDTH, PHOTO_HEIGHT)
     assert photo.getexif().get(0x0112) in (None, 1)
+
+
+def test_a_large_rotated_jpeg_is_decoded_small_and_still_comes_out_upright(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 24-megapixel camera JPEG is decoded reduced, before the upright,
+    white-backed and cropped copies are made, and its top (red) is still the top."""
+    seen: list[tuple[int, int]] = []
+    real_transpose = resume_photo.ImageOps.exif_transpose
+
+    def spy(image: Image.Image) -> Image.Image:
+        seen.append(image.size)
+        return real_transpose(image)
+
+    monkeypatch.setattr(resume_photo.ImageOps, "exif_transpose", spy)
+    # Stored landscape; orientation 6 means "rotate 90 degrees clockwise to view",
+    # so the stored left edge (red) is the top of the picture.
+    landscape = Image.new("RGB", (6000, 4000), "blue")
+    landscape.paste("red", (0, 0, 1500, 4000))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+
+    photo = decode(
+        normalize_photo(encode(landscape, "JPEG", exif=exif.tobytes(), quality=70))
+    )
+
+    assert photo.size == (PHOTO_WIDTH, PHOTO_HEIGHT)
+    assert seen[0][0] * seen[0][1] <= 6000 * 4000 // 4
+    # Never smaller than the output needs.
+    assert min(seen[0]) >= PHOTO_WIDTH
+    red, _, blue = photo.convert("RGB").getpixel((PHOTO_WIDTH // 2, 20))
+    assert red > 200 and blue < 60
+    red, _, blue = photo.convert("RGB").getpixel((PHOTO_WIDTH // 2, PHOTO_HEIGHT - 20))
+    assert blue > 200 and red < 60
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        Image.new("RGB", (3000, 4000), "teal").quantize(),
+        Image.new("1", (3000, 4000), 1),
+        Image.new("I;16", (3000, 4000), 30000),
+        Image.new("RGBA", (3000, 4000), (10, 20, 30, 128)),
+    ],
+    ids=["palette", "one-bit", "sixteen-bit", "rgba"],
+)
+def test_a_large_png_in_any_colour_mode_is_still_accepted(
+    source: Image.Image,
+) -> None:
+    photo = decode(normalize_photo(encode(source, "PNG")))
+
+    assert photo.size == (PHOTO_WIDTH, PHOTO_HEIGHT)
 
 
 def test_metadata_such_as_location_is_removed() -> None:
@@ -149,5 +203,5 @@ def test_huge_dimensions_are_refused_without_decoding_the_pixels() -> None:
     bomb = encode(Image.new("1", (10000, 8000)), "PNG", optimize=True)
     assert len(bomb) < MAX_PHOTO_BYTES
 
-    with pytest.raises(UnsupportedPhotoError):
+    with pytest.raises(PhotoDimensionsError):
         normalize_photo(bomb)

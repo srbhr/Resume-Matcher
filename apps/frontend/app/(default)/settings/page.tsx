@@ -187,10 +187,14 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('llm');
   const paneRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const selectSection = (section: SettingsSection) => {
+  // Stable: SectionFromUrl's effect depends on it.
+  const openSection = useCallback((section: SettingsSection) => {
     setActiveSection(section);
-    writeSectionToUrl(section);
     if (paneRef.current) paneRef.current.scrollTop = 0;
+  }, []);
+  const selectSection = (section: SettingsSection) => {
+    openSection(section);
+    writeSectionToUrl(section);
   };
   const [status, setStatus] = useState<Status>('loading');
   // An error shows in the section whose action raised it: the sections are tabs, so
@@ -922,7 +926,7 @@ export default function SettingsPage() {
         />
 
         <Suspense fallback={null}>
-          <SectionFromUrl onSection={setActiveSection} />
+          <SectionFromUrl onSection={openSection} />
         </Suspense>
 
         {/* The section menu beside one section at a time; each scrolls on its own. On

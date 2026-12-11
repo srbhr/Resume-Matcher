@@ -995,6 +995,84 @@ def jd_skills_missing_from_resume(
     ]
 
 
+def _newly_named(skills: Sequence[str], before: Any, after: Any) -> bool:
+    """Whether ``after`` names one of ``skills`` that ``before`` does not."""
+    if not isinstance(after, str):
+        return False
+    earlier = before if isinstance(before, str) else ""
+    return any(
+        keyword_in_text(skill, after) and not keyword_in_text(skill, earlier)
+        for skill in skills
+    )
+
+
+def restore_unsupported_skill_claims(
+    trusted: dict[str, Any],
+    written: dict[str, Any],
+    unsupported_skills: Sequence[str],
+) -> dict[str, Any]:
+    """``written`` without the claims a later writing step added.
+
+    ``apply_diffs`` keeps ``unsupported_skills`` out of the summary and the
+    bullets; ``trusted`` is the text it left. The keyword pass and the writing
+    loop write after it, so a summary, an education description or a bullet of
+    ``written`` that names such a skill where ``trusted`` did not goes back to
+    the trusted text. An entry whose rows no longer line up goes back whole,
+    with its row styles. The skills list is not touched.
+    """
+    if not unsupported_skills:
+        return written
+    result = copy.deepcopy(written)
+
+    if _newly_named(unsupported_skills, trusted.get("summary"), result.get("summary")):
+        logger.info("Summary restored (names a skill the resume lacks)")
+        result["summary"] = trusted.get("summary")
+
+    for section in ("workExperience", "personalProjects", "education"):
+        entries, sources = result.get(section), trusted.get(section)
+        if not isinstance(entries, list) or not isinstance(sources, list):
+            continue
+        for index, (entry, source) in enumerate(zip(entries, sources)):
+            if not isinstance(entry, dict) or not isinstance(source, dict):
+                continue
+            rows, source_rows = entry.get("description"), source.get("description")
+            if not isinstance(rows, list) or not isinstance(source_rows, list):
+                # Education's description is one string.
+                if _newly_named(unsupported_skills, source_rows, rows):
+                    entry["description"] = source_rows
+                continue
+            if len(rows) == len(source_rows):
+                claims = [
+                    row
+                    for row, (after, before) in enumerate(zip(rows, source_rows))
+                    if _newly_named(unsupported_skills, before, after)
+                ]
+                for row in claims:
+                    rows[row] = source_rows[row]
+            else:
+                source_text = "\n".join(r for r in source_rows if isinstance(r, str))
+                claims = [
+                    row
+                    for row, after in enumerate(rows)
+                    if _newly_named(unsupported_skills, source_text, after)
+                ]
+                if claims:
+                    entry["description"] = copy.deepcopy(source_rows)
+                    if "descriptionStyles" in source:
+                        entry["descriptionStyles"] = copy.deepcopy(
+                            source["descriptionStyles"]
+                        )
+                    else:
+                        entry.pop("descriptionStyles", None)
+            if claims:
+                logger.info(
+                    "Rows restored (name a skill the resume lacks): %s[%d]",
+                    section,
+                    index,
+                )
+    return result
+
+
 def verify_skill_target_plan(
     raw_plan: dict[str, Any],
     original_resume_data: dict[str, Any],

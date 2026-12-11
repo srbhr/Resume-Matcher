@@ -44,6 +44,8 @@ export function FeaturePromptEditor({
         aria-invalid={missing !== null}
         aria-describedby={missing !== null ? errorId : undefined}
         value={value}
+        // The save's answer replaces the field: an edit made meanwhile would be lost.
+        readOnly={saving}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="font-mono text-xs break-words"

@@ -40,6 +40,12 @@ const systemStatus = {
 };
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t, locale: 'en' }) }));
+// The query string SectionFromUrl reads; a test sets it to open a section by link.
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams(url.search),
+}));
 vi.mock('@/lib/context/status-cache', () => ({
   useStatusCache: () => ({
     status: currentStatus,
@@ -706,6 +712,24 @@ describe('settings page (Swiss sweep)', () => {
       screen.queryByRole('heading', { level: 2, name: 'settings.llmConfigurationTitle' })
     ).toBeNull();
     expect(window.location.search).toBe('?section=danger');
+  });
+
+  it('opens a section named in the link at its top, as the menu does', async () => {
+    const { rerender } = render(<SettingsPage />);
+    await screen.findByRole('button', { name: 'settings.apiKeys.deleteAria' });
+    // The pane that scrolls beside the menu.
+    const pane = screen.getByRole('tabpanel').closest('.md\\:overflow-y-auto') as HTMLElement;
+    pane.scrollTop = 120;
+
+    try {
+      url.search = 'section=danger';
+      rerender(<SettingsPage />);
+
+      await screen.findByRole('heading', { level: 2, name: 'settings.dangerZone' });
+      expect(pane.scrollTop).toBe(0);
+    } finally {
+      url.search = '';
+    }
   });
 
   it("puts the menu and the section on the status strip's six columns, so their edges meet", async () => {

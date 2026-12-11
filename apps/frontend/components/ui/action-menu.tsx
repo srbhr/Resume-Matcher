@@ -4,6 +4,7 @@ import './ui-sdk.css';
 import * as React from 'react';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu';
 import { buttonClass } from './button';
+import { Hint } from './hint';
 import { cn } from '@/lib/utils';
 
 export interface ActionMenuItem {
@@ -27,7 +28,7 @@ export function ActionMenu({
   triggerClassName,
   children,
 }: {
-  /** The trigger's accessible name and tooltip. */
+  /** The trigger's accessible name and hint. */
   label: string;
   items: ActionMenuItem[];
   onAction: (value: string) => void;
@@ -37,13 +38,14 @@ export function ActionMenu({
 }) {
   return (
     <Menu onAction={(value) => onAction(value)}>
-      <MenuTrigger
-        aria-label={label}
-        title={label}
-        className={cn(buttonClass({ variant: 'ghost', size: 'icon-sm' }), triggerClassName)}
-      >
-        {children}
-      </MenuTrigger>
+      <Hint label={label}>
+        <MenuTrigger
+          aria-label={label}
+          className={cn(buttonClass({ variant: 'ghost', size: 'icon-sm' }), triggerClassName)}
+        >
+          {children}
+        </MenuTrigger>
+      </Hint>
       <MenuContent className="min-w-40 rounded-none border border-ink bg-white p-1 text-ink shadow-sw-default">
         {items.map((item) => (
           <MenuItem

@@ -293,6 +293,9 @@ def _port_number(value: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The app's own list of intensities, so the flag accepts what Settings saves.
+    from app.prompts.templates import IMPROVE_PROMPT_OPTIONS
+
     parser = argparse.ArgumentParser(prog="e2e_monitor")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sweep = sub.add_parser("sweep")
@@ -301,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     sweep.add_argument("--no-frontend", action="store_true")
     sweep.add_argument(
         "--intensity",
-        choices=("nudge", "keywords", "full", "heavy"),
+        choices=tuple(option["id"] for option in IMPROVE_PROMPT_OPTIONS),
         help="tailoring intensity; default: the one saved in Settings",
     )
     sweep.set_defaults(func=cmd_sweep)

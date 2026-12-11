@@ -181,3 +181,32 @@ def test_a_key_after_whitespace_alone_is_redacted(line: str) -> None:
     redacted = redact_credentials(line.format(key=key))
 
     assert key not in redacted
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Base64: "+", "/" and "=" end a run of [A-Za-z0-9_-].
+        "x-api-key {key}",
+        # Quoted.
+        'x-api-key "{key}"',
+        "apikey '{key}'",
+    ],
+)
+def test_a_base64_or_quoted_key_after_whitespace_is_redacted(line: str) -> None:
+    key = "c2VjcmV0+a2V5/Zm9y+dGVzdGluZw=="
+
+    redacted = redact_credentials(line.format(key=key))
+
+    assert "c2VjcmV0" not in redacted
+    assert "dGVzdGluZw" not in redacted
+
+
+def test_a_sentence_about_the_key_keeps_its_words() -> None:
+    """The OpenAI client's own message must stay readable in the log."""
+    message = (
+        "The api_key client option must be set either by passing api_key to the "
+        "client or by setting the OPENAI_API_KEY environment variable"
+    )
+
+    assert redact_credentials(message) == message

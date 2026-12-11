@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Globe } from '@/components/ui/icons/globe';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { Locale } from '@/i18n/config';
@@ -19,6 +20,17 @@ export function LanguageSettings() {
     supportedLanguages,
     isLoading: languageLoading,
   } = useLanguage();
+  // One save at a time: a second choice made meanwhile could be undone by the
+  // first one's late answer.
+  const [savingContent, setSavingContent] = useState(false);
+  const chooseContentLanguage = async (lang: SupportedLanguage) => {
+    setSavingContent(true);
+    try {
+      await setContentLanguage(lang);
+    } finally {
+      setSavingContent(false);
+    }
+  };
 
   return (
     <section className="space-y-6">
@@ -72,10 +84,10 @@ export function LanguageSettings() {
           items={supportedLanguages.map((lang) => ({
             value: lang,
             label: languageNames[lang],
-            disabled: languageLoading,
+            disabled: languageLoading || savingContent,
           }))}
           value={contentLanguage}
-          onChange={(lang) => setContentLanguage(lang as SupportedLanguage)}
+          onChange={(lang) => void chooseContentLanguage(lang as SupportedLanguage)}
         />
       </div>
     </section>

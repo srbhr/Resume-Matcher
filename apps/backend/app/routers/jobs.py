@@ -73,13 +73,13 @@ async def upload_job_descriptions(request: JobUploadRequest) -> JobUploadRespons
     )
 
 
-def _user_job_details(request: JobUploadRequest) -> dict[str, str]:
+def _user_job_details(request: JobUploadRequest) -> dict[str, str | list[str]]:
     """The role and company the user gave, keyed as tailoring stores them.
 
     Each is recorded in ``user_details`` too, so the extraction that runs during
     tailoring leaves it alone (see ``tailoring._cache_job_keywords``).
     """
-    details = {
+    details: dict[str, str | list[str]] = {
         key: value
         for key, value in (
             ("role", (request.role or "").strip()),

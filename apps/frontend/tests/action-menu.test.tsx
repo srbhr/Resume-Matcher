@@ -18,6 +18,8 @@ describe('ActionMenu', () => {
       </ActionMenu>
     );
     const trigger = screen.getByRole('button', { name: 'More actions' });
+    // Its hint is the Hint around it, not a native title beside it.
+    expect(trigger).not.toHaveAttribute('title');
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
 
     fireEvent.click(trigger);

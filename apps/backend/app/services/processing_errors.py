@@ -45,12 +45,15 @@ _BY_CLASS_NAME: dict[str, ParseFailure] = {
     "ServiceUnavailableError": "model_unreachable",
     "InternalServerError": "model_unreachable",
     "BadGatewayError": "model_unreachable",
-    "NotFoundError": "model_unreachable",
     "ConnectError": "model_unreachable",
     # A 400 from the server: a parameter it refuses, a model it doesn't serve,
-    # an input longer than its context. Its own log says which.
+    # an input longer than its context. Its own log says which. A 404 is most
+    # often a model name the server doesn't serve.
     "BadRequestError": "model_rejected",
+    "NotFoundError": "model_rejected",
     "AgentModeError": "model_setup",
+    "ClaudeCliNotFoundError": "model_setup",
+    "ChatGPTNotConnectedError": "model_setup",
     "ValidationError": "model_output",
     "JSONDecodeError": "model_output",
 }

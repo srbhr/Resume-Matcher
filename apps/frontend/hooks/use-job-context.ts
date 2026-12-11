@@ -43,12 +43,18 @@ export function useJobContext(
           if (!cancelled) {
             console.warn('Could not fetch job description:', err);
             setJobDescription(null);
+            setJobKeywords(null);
+            setJobCompany(null);
+            setJobForcedKeywords([]);
             setJobContextStatus('missing');
           }
         }
       } else {
-        // Clear job description when switching to non-tailored resume
+        // Clear the job's context when switching to a non-tailored resume
         setJobDescription(null);
+        setJobKeywords(null);
+        setJobCompany(null);
+        setJobForcedKeywords([]);
         setJobContextStatus('idle');
       }
     };

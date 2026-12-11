@@ -33,7 +33,9 @@ def _validation_error() -> ValidationError:
         (TimeoutError(), "model_timeout"),
         (_named("APIConnectionError")(), "model_unreachable"),
         (_named("ServiceUnavailableError")(), "model_unreachable"),
-        (_named("NotFoundError")(), "model_unreachable"),
+        (_named("NotFoundError")(), "model_rejected"),
+        (_named("ClaudeCliNotFoundError")(), "model_setup"),
+        (_named("ChatGPTNotConnectedError")(), "model_setup"),
         # A 400: the server refused the request (LM Studio rejecting a parameter,
         # an input longer than the loaded context). LiteLLM subclasses it.
         (_named("BadRequestError")(), "model_rejected"),

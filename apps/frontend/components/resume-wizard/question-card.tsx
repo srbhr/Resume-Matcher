@@ -91,8 +91,8 @@ export function QuestionCard({
     // Enter submits, Shift+Enter inserts a newline. An Enter that confirms an IME
     // candidate (Chinese, Japanese, Korean input) only finishes the word.
     if (!event.shiftKey) {
-      event.preventDefault();
       if (isImeComposing(event)) return;
+      event.preventDefault();
       if (canContinue) acting(onContinue)();
     }
   };

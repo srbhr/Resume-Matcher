@@ -41,8 +41,14 @@ def successor_of_retired_model(
     if provider != "openai":
         return None
     base = (api_base or "").strip()
-    if base and (urlsplit(base).hostname or "").lower() != OPENAI_API_HOST:
-        return None
+    if base:
+        try:
+            host = (urlsplit(base).hostname or "").lower()
+        except ValueError:
+            # A Base URL that can't be parsed ("http://[::1") is not OpenAI.
+            return None
+        if host != OPENAI_API_HOST:
+            return None
     return _RETIRED_OPENAI_MODELS.get(model.strip().lower())
 
 

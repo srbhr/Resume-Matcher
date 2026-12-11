@@ -112,7 +112,13 @@ async function fetchResumePhoto(id: string): Promise<string | null> {
     const res = await fetch(`${API_BASE}/resumes/${encodeURIComponent(id)}/photo`, {
       cache: 'no-store',
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // 404 is a resume that has no photo, or no longer exists.
+      if (res.status !== 404) {
+        console.error('Failed to load resume photo:', { status: res.status });
+      }
+      return null;
+    }
     return ((await res.json()) as { photo: string | null }).photo;
   } catch (error) {
     console.error('Failed to load resume photo:', {

@@ -68,6 +68,7 @@ from app.services.improver import (
     improve_resume,
     is_fixed_row_append,
     jd_skills_missing_from_resume,
+    restore_unsupported_skill_claims,
     verify_diff_result,
     verify_skill_target_plan,
 )
@@ -100,6 +101,7 @@ from app.services.tailor_selection import (
     final_page_check,
     run_bullet_selection,
 )
+from app.services.text_match import keyword_in_text
 from app.services.writing_loop import finalized_writing_report, run_writing_loop
 
 logger = logging.getLogger(__name__)
@@ -709,6 +711,10 @@ async def improve_preview_flow(
         resume, original_resume_data, improved_data, response_warnings
     )
 
+    # What apply_diffs left: the text the later writing steps are checked against.
+    trusted_data = improved_data if original_resume_data else None
+    master_data: dict[str, Any] | None = None
+
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
     refinement_stats: RefinementStats | None = None
     refinement_result = None
@@ -754,6 +760,9 @@ async def improve_preview_flow(
             improved_data,
             allow_appended_rows=allow_appended_rows,
             fixed_row_sections=fixed_row_sections,
+        )
+        improved_data = _drop_later_skill_claims(
+            trusted_data, improved_data, unsupported_skills, master_data
         )
         response_warnings.extend(
             grounding_review_warnings(original_resume_data, improved_data)
@@ -844,6 +853,28 @@ async def improve_preview_flow(
             refinement_attempted=refinement_attempted,
             refinement_successful=refinement_successful,
         ),
+    )
+
+
+def _drop_later_skill_claims(
+    trusted_data: dict[str, Any] | None,
+    improved_data: dict[str, Any],
+    unsupported_skills: list[str],
+    master_data: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Undo a claim the keyword pass or the writing loop added after ``apply_diffs``.
+
+    ``trusted_data`` is the text ``apply_diffs`` left (None on the full-output
+    path, which has no such step). A skill the grounding master names is not a
+    claim here: writing those back in is what the keyword pass is for.
+    """
+    if trusted_data is None:
+        return improved_data
+    master_text = json.dumps(master_data or {}, ensure_ascii=False)
+    return restore_unsupported_skill_claims(
+        trusted_data,
+        improved_data,
+        [s for s in unsupported_skills if not keyword_in_text(s, master_text)],
     )
 
 
@@ -1013,6 +1044,10 @@ async def execute_tailoring_pipeline(
         resume, original_resume_data, improved_data, response_warnings
     )
 
+    # What apply_diffs left: the text the later writing steps are checked against.
+    trusted_data = improved_data if original_resume_data else None
+    master_data: dict[str, Any] | None = None
+
     # Multi-pass refinement: keyword injection, AI phrase removal, alignment validation
     refinement_stats: RefinementStats | None = None
     refinement_result = None
@@ -1057,6 +1092,9 @@ async def execute_tailoring_pipeline(
             allow_review_claims=False,
             allow_appended_rows=allow_appended_rows,
             fixed_row_sections=fixed_row_sections,
+        )
+        improved_data = _drop_later_skill_claims(
+            trusted_data, improved_data, unsupported_skills, master_data
         )
         response_warnings.extend(
             grounding_review_warnings(original_resume_data, improved_data)

@@ -16,7 +16,11 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_WIDTH, PHOTO_HEIGHT = 413, 531
 
 # A source with more pixels is refused before they are decoded (a decompression bomb).
-_MAX_SOURCE_PIXELS = 40_000_000
+MAX_PHOTO_PIXELS = 40_000_000
+# No step needs more than twice the output's size, so a larger JPEG (what a
+# camera or phone gives) is decoded smaller, and the upright, white-backed and
+# cropped copies are small too.
+_WORKING_SIZE = (PHOTO_WIDTH * 2, PHOTO_HEIGHT * 2)
 _ACCEPTED_FORMATS = ("JPEG", "PNG", "WEBP")
 _JPEG_QUALITY = 85
 
@@ -27,6 +31,10 @@ class PhotoError(ValueError):
 
 class UnsupportedPhotoError(PhotoError):
     """Not a readable JPEG, PNG or WebP image."""
+
+
+class PhotoDimensionsError(UnsupportedPhotoError):
+    """A readable image with more than ``MAX_PHOTO_PIXELS`` pixels."""
 
 
 class PhotoTooLargeError(PhotoError):
@@ -40,8 +48,11 @@ def normalize_photo(data: bytes) -> str:
     try:
         with Image.open(io.BytesIO(data), formats=_ACCEPTED_FORMATS) as image:
             width, height = image.size
-            if width * height > _MAX_SOURCE_PIXELS:
-                raise UnsupportedPhotoError(f"photo has {width} x {height} pixels")
+            if width * height > MAX_PHOTO_PIXELS:
+                raise PhotoDimensionsError(f"photo has {width} x {height} pixels")
+            # A JPEG decodes straight to a half, quarter or eighth of its size
+            # (never below _WORKING_SIZE). Other formats decode whole.
+            image.draft("RGB", _WORKING_SIZE)
             image.load()
             upright = ImageOps.exif_transpose(image)
     except PhotoError:

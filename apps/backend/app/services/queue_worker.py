@@ -9,7 +9,11 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.ai_budget import operation_budget, operation_timeout_seconds
+from app.ai_budget import (
+    operation_budget,
+    operation_timeout_seconds,
+    warm_model_limits,
+)
 from app.ai_limits import PromptSizeError
 from app.database import DatabaseBusyError, db, set_reset_guard
 from app.schemas.models import PageFitSettings
@@ -277,10 +281,10 @@ class QueueManager:
 
     @staticmethod
     async def _record_outcome(item_id: str, updates: dict[str, Any]) -> None:
-        """Write the final status, riding out brief database contention.
+        """Write to the item's row, riding out brief database contention.
 
-        A write that never lands leaves the row ``processing`` until the next
-        start requeues it, so busy reservations are retried a few times.
+        A final status that never lands leaves the row ``processing`` until the
+        next start requeues it, so busy reservations are retried a few times.
         """
         for attempt in range(1, _FINAL_WRITE_ATTEMPTS + 1):
             try:
@@ -289,8 +293,9 @@ class QueueManager:
             except DatabaseBusyError:
                 if attempt == _FINAL_WRITE_ATTEMPTS:
                     logger.exception(
-                        "Could not record the outcome of queue item %s after %d "
-                        "attempts; the next start recovers it.",
+                        "Could not write %s to queue item %s after %d attempts; "
+                        "the next start recovers it.",
+                        sorted(updates),
                         item_id,
                         attempt,
                     )
@@ -320,9 +325,11 @@ class QueueManager:
                 content=item["job_description"], resume_id=item["resume_id"]
             )
             job_id = job["job_id"]
-            await db.update_queue_item(item["item_id"], {"job_id": job_id})
+            # Without the id on the row, a retry would create a second job.
+            await self._record_outcome(item["item_id"], {"job_id": job_id})
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(operation_timeout_seconds()):
+            await warm_model_limits()
             tailored_resume, *_, extra = await tailoring.execute_tailoring_pipeline(
                 resume_id=item["resume_id"],
                 job_id=job_id,

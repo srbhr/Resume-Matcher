@@ -94,6 +94,8 @@ from app.services.refiner import (
 )
 from app.services.resume_photo import (
     MAX_PHOTO_BYTES,
+    MAX_PHOTO_PIXELS,
+    PhotoDimensionsError,
     PhotoTooLargeError,
     UnsupportedPhotoError,
     normalize_photo,
@@ -163,6 +165,8 @@ def _raise_improve_error(
 
 
 router = APIRouter(route_class=AIOperationRoute, prefix="/resumes", tags=["Resumes"])
+
+_PHOTO_DECODE = asyncio.Semaphore(1)
 
 # Legacy binary .doc is not listed: the document converter cannot read it, so
 # it is refused here with a clear message instead of failing after upload.
@@ -683,7 +687,18 @@ async def upload_resume_photo(
     content = await _read_upload_content(file, limit=MAX_PHOTO_BYTES)
     try:
         # Decoding and resizing take a moment; keep them off the event loop.
-        photo = await asyncio.to_thread(normalize_photo, content)
+        # One at a time: a large source is tens of megabytes while it decodes.
+        async with _PHOTO_DECODE:
+            photo = await asyncio.to_thread(normalize_photo, content)
+    except PhotoDimensionsError as e:
+        logger.info("Rejected resume photo for %s: %s", resume_id, e)
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Photo has too many pixels. Maximum: "
+                f"{MAX_PHOTO_PIXELS // 1_000_000} megapixels."
+            ),
+        ) from e
     except PhotoTooLargeError as e:
         raise HTTPException(
             status_code=413,

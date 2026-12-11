@@ -1,5 +1,6 @@
 """LiteLLM wrapper for multi-provider AI support."""
 
+import asyncio
 import hmac
 import json
 import logging
@@ -1750,6 +1751,7 @@ _OPENROUTER_LIST_TIMEOUT_SECONDS = 5.0
 _OPENROUTER_LIST_RETRY_SECONDS = 60.0
 #: Per Base URL: when to fetch again, and each model's published output limit.
 _openrouter_limits: dict[str, tuple[float, dict[str, int]]] = {}
+_OPENROUTER_LIST_THREAD = "openrouter-model-list"
 
 
 def _fetch_openrouter_limits(api_base: str) -> dict[str, int] | None:
@@ -1767,9 +1769,39 @@ def _fetch_openrouter_limits(api_base: str) -> dict[str, int] | None:
             if isinstance(limit, int) and limit > 0:
                 limits[model["id"]] = limit
         return limits
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as e:
+    except Exception as e:
+        # The list only raises a cap, and this can run on a thread of its own:
+        # whatever went wrong, the fallback stays.
         logging.warning("Could not read OpenRouter's model list: %s", e)
         return None
+
+
+def _openrouter_api_base(config: LLMConfig) -> str:
+    return (
+        _normalize_api_base(config.provider, config.api_base, config.model)
+        or OPENROUTER_API_BASE
+    )
+
+
+def _openrouter_list_is_due(api_base: str) -> bool:
+    retry_at, limits = _openrouter_limits.get(api_base, (0.0, {}))
+    return not limits and time.monotonic() >= retry_at
+
+
+def _hold_openrouter_list(api_base: str) -> None:
+    """No second fetch while one is under way, or for a while after a failed one."""
+    _openrouter_limits[api_base] = (
+        time.monotonic() + _OPENROUTER_LIST_RETRY_SECONDS,
+        {},
+    )
+
+
+def _refresh_openrouter_limits(api_base: str) -> None:
+    """Fetch the list (blocking, up to the list timeout) and keep what it gave."""
+    _hold_openrouter_list(api_base)
+    limits = _fetch_openrouter_limits(api_base)
+    if limits:
+        _openrouter_limits[api_base] = (0.0, limits)
 
 
 def _openrouter_output_limit(config: LLMConfig) -> int | None:
@@ -1779,21 +1811,51 @@ def _openrouter_output_limit(config: LLMConfig) -> int | None:
     ``FALLBACK_MAX_TOKENS``, which a model that reasons spends before it
     answers. OpenRouter's own list (public, so no key goes with it) gives the
     limit of every model it serves. Fetched once per Base URL.
+
+    The fetch never runs on the event loop, where it would stall every other
+    request for as long as the list takes. ``warm_model_limits`` reads it ahead
+    of an AI operation; a call that still finds no list on the loop keeps the
+    fallback, and a thread fetches the list for the calls after it.
     """
-    api_base = (
-        _normalize_api_base(config.provider, config.api_base, config.model)
-        or OPENROUTER_API_BASE
-    )
-    retry_at, limits = _openrouter_limits.get(api_base, (0.0, {}))
-    if not limits and time.monotonic() >= retry_at:
-        fetched = _fetch_openrouter_limits(api_base)
-        if fetched is None:
-            retry_at = time.monotonic() + _OPENROUTER_LIST_RETRY_SECONDS
-        limits = fetched or {}
-        _openrouter_limits[api_base] = (retry_at, limits)
-    model = config.model.removeprefix("openrouter/")
-    # ":nitro", ":floor" and the like pick a route for a model; ":free" is listed.
-    return limits.get(model) or limits.get(model.split(":", 1)[0])
+    api_base = _openrouter_api_base(config)
+    if _openrouter_list_is_due(api_base):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            _refresh_openrouter_limits(api_base)
+        else:
+            _hold_openrouter_list(api_base)
+            threading.Thread(
+                target=_refresh_openrouter_limits,
+                args=(api_base,),
+                name=_OPENROUTER_LIST_THREAD,
+                daemon=True,
+            ).start()
+    limits = _openrouter_limits.get(api_base, (0.0, {}))[1]
+    # OpenRouter publishes models of its own, so "openrouter/auto-code" is an id
+    # as it stands; "openrouter/<publisher>/<model>" is a saved prefix.
+    for model in dict.fromkeys(
+        (config.model, config.model.removeprefix("openrouter/"))
+    ):
+        # ":nitro", ":floor" and the like pick a route for a model; ":free" is listed.
+        limit = limits.get(model) or limits.get(model.split(":", 1)[0])
+        if limit:
+            return limit
+    return None
+
+
+async def warm_model_limits() -> None:
+    """Read the configured model's published limits before an AI operation needs them.
+
+    ``get_safe_max_tokens`` is synchronous and is called on the event loop, so
+    the one network read behind it is made here, on a worker thread.
+    """
+    config = get_llm_config()
+    if config.provider != "openrouter":
+        return
+    api_base = _openrouter_api_base(config)
+    if _openrouter_list_is_due(api_base):
+        await asyncio.to_thread(_refresh_openrouter_limits, api_base)
 
 
 def get_safe_max_tokens(

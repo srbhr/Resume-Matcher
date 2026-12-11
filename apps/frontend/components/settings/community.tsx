@@ -27,7 +27,7 @@ export function SettingsSupportStrip() {
 export function SettingsAbout({ stats }: { stats: DatabaseStats | null }) {
   const { t } = useTranslations();
   const unavailable = stats?.available === false;
-  const counts =
+  const counts: [string, number][] =
     stats && !unavailable
       ? [
           [t('settings.statusCards.resumes'), stats.total_resumes],

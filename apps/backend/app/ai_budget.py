@@ -28,6 +28,13 @@ def operation_timeout_seconds() -> float:
     return for_configured_model()
 
 
+async def warm_model_limits() -> None:
+    """Read the model's published limits off the event loop, before the handler."""
+    from app.llm import warm_model_limits as for_configured_model
+
+    await for_configured_model()
+
+
 def remaining_timeout(preferred: float | None = None) -> float:
     """Cap a stage timeout at the operation's remaining monotonic budget."""
     deadline = _deadline.get()
@@ -83,6 +90,7 @@ class AIOperationRoute(APIRoute):
             started = asyncio.get_running_loop().time()
             try:
                 async with operation_budget(operation_timeout_seconds()):
+                    await warm_model_limits()
                     return await handler(request)
             except PromptSizeError as error:
                 logger.info("AI prompt rejected by input limit: route=%s", self.path)

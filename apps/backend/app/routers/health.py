@@ -9,6 +9,7 @@ from app.config import settings
 from app.database import db
 from app.llm import (
     AGENT_PROVIDER,
+    LLMConfig,
     check_llm_health,
     get_llm_config,
     operation_timeout_seconds,
@@ -31,10 +32,14 @@ _EMPTY_DB_STATS = {
 }
 
 
-def _request_timeout_seconds() -> float:
-    """The AI operation budget the web app should wait for, isolated like the rest."""
+def _request_timeout_seconds(config: LLMConfig | None) -> float:
+    """The AI operation budget the web app should wait for, isolated like the rest.
+
+    ``config`` is the one ``get_status`` already loaded; None when that failed,
+    and the lookup is then made (and may fail) here.
+    """
     try:
-        return operation_timeout_seconds()
+        return operation_timeout_seconds(config)
     except Exception:
         logger.exception("Status: request timeout lookup failed")
         return float(settings.request_timeout_seconds)
@@ -60,6 +65,7 @@ async def get_status() -> StatusResponse:
     llm_configured = False
     llm_healthy = False
     agent_mode = False
+    config: LLMConfig | None = None
     try:
         config = get_llm_config()
         # In agent mode the user's coding agent does the AI work, so the app
@@ -94,5 +100,5 @@ async def get_status() -> StatusResponse:
         llm_healthy=llm_healthy,
         has_master_resume=has_master_resume,
         database_stats=db_stats,
-        request_timeout_seconds=_request_timeout_seconds(),
+        request_timeout_seconds=_request_timeout_seconds(config),
     )

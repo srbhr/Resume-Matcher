@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from app.config import Settings
+from app.config import Settings, successor_of_retired_model
 
 
 class _EnvSettings:
@@ -113,3 +113,9 @@ def test_the_environment_model_for_another_server_is_kept() -> None:
     )
 
     assert settings.llm_model == "gpt-5-nano"
+
+
+def test_a_base_url_that_cannot_be_parsed_is_not_openai() -> None:
+    """``urlsplit`` raises on a broken IPv6 literal; that must not stop the
+    settings from loading or ``GET /status`` from answering."""
+    assert successor_of_retired_model("openai", "gpt-5-nano", "http://[::1") is None
