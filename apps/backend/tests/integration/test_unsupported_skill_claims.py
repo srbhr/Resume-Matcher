@@ -19,6 +19,7 @@ from app.database import db
 from app.main import app
 from app.schemas.refinement import RefinementResult
 from app.services.improver import (
+    remove_skill_claims,
     restore_unsupported_skill_claims,
     skills_claimed_in_text,
 )
@@ -162,6 +163,122 @@ class TestRestoreUnsupportedSkillClaims:
 
         # React is only in the skills list, which is not a claim.
         assert skills_claimed_in_text(data, MISSING) == ["Kubernetes"]
+
+    def test_custom_sections_are_checked_and_restored_too(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        trusted = copy.deepcopy(sample_resume)
+        trusted["customSections"] = _custom_sections()
+        written = copy.deepcopy(trusted)
+        written["customSections"]["about"]["text"] = "I enjoy React and hiking."
+        # Reordered, so the item meets its own source by identity.
+        written["customSections"]["talks"]["items"].reverse()
+        written["customSections"]["talks"]["items"][1]["description"][0] = (
+            "Spoke about Kubernetes at PyCon"
+        )
+
+        assert skills_claimed_in_text(written, MISSING) == ["Kubernetes", "React"]
+        result = restore_unsupported_skill_claims(trusted, written, MISSING)
+
+        assert result["customSections"]["about"]["text"] == "I enjoy hiking."
+        assert result["customSections"]["talks"]["items"] == list(
+            reversed(trusted["customSections"]["talks"]["items"])
+        )
+        assert skills_claimed_in_text(result, MISSING) == []
+
+
+def _custom_sections() -> dict[str, Any]:
+    return {
+        "about": {"sectionType": "text", "text": "I enjoy hiking."},
+        "talks": {
+            "sectionType": "itemList",
+            "items": [
+                {"id": 1, "title": "PyCon", "description": ["Spoke about APIs"]},
+                {"id": 2, "title": "EuroPython", "description": ["Ran a workshop"]},
+            ],
+        },
+    }
+
+
+class TestRemoveSkillClaims:
+    """For text with no trusted version: what claims a missing skill is left out."""
+
+    def test_a_claiming_bullet_goes_with_its_style(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        entry = data["workExperience"][0]
+        entry["description"][1] = CLAIM
+        entry["descriptionStyles"] = ["bullet", "plain", "bullet"]
+
+        result = remove_skill_claims(data, MISSING)
+
+        kept = result["workExperience"][0]
+        assert kept["description"] == [
+            sample_resume["workExperience"][0]["description"][0],
+            sample_resume["workExperience"][0]["description"][2],
+        ]
+        assert kept["descriptionStyles"] == ["bullet", "bullet"]
+        assert data["workExperience"][0]["description"][1] == CLAIM
+
+    def test_running_text_loses_only_the_claiming_sentences(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        data["summary"] = (
+            "Builds Node.js APIs. Runs them on Kubernetes! Mentors engineers."
+        )
+        data["education"][0]["description"] = "Honors. Thesis on React."
+        data["customSections"] = _custom_sections()
+        data["customSections"]["about"]["text"] = "精通 React。喜欢徒步。"
+
+        result = remove_skill_claims(data, MISSING)
+
+        # "Node.js" is not a sentence end.
+        assert result["summary"] == "Builds Node.js APIs. Mentors engineers."
+        assert result["education"][0]["description"] == "Honors."
+        assert result["customSections"]["about"]["text"] == "喜欢徒步。"
+
+    def test_nothing_is_left_that_names_a_missing_skill(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        data["summary"] = "Kubernetes and React engineer"
+        data["personalProjects"][0]["description"][0] = "React CLI for API clients"
+        data["additional"]["technicalSkills"].append("React")
+
+        result = remove_skill_claims(data, MISSING)
+
+        assert skills_claimed_in_text(result, MISSING) == []
+        assert result["summary"] == ""
+        # The skills list is the user's to edit; it is not a claim.
+        assert "React" in result["additional"]["technicalSkills"]
+
+    def test_a_name_the_sentence_split_cuts_in_two_does_not_come_back(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        data["summary"] = "Ships APIs. Frontends in Vue. js too."
+
+        result = remove_skill_claims(data, ["Vue. js"])
+
+        assert result["summary"] == ""
+
+    def test_an_entry_without_a_description_gains_none(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        data = copy.deepcopy(sample_resume)
+        data["summary"] = "Kubernetes engineer"
+        del data["education"][0]["description"]
+
+        result = remove_skill_claims(data, MISSING)
+
+        assert "description" not in result["education"][0]
+
+    def test_text_that_claims_nothing_is_returned_as_it_was(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        assert remove_skill_claims(sample_resume, MISSING) == sample_resume
 
 
 def _client() -> AsyncClient:
@@ -366,10 +483,11 @@ async def test_the_full_output_path_holds_later_passes_to_what_was_first_written
     )
 
 
-async def test_the_full_output_path_flags_a_claim_the_first_draft_made(
+async def test_the_full_output_path_leaves_out_a_claim_the_first_draft_made(
     isolated_db: Any, sample_resume: dict[str, Any]
 ) -> None:
-    """There are no source rows to put back, so the user is told to check it."""
+    """There are no source rows to put back, so the claiming bullet is left out
+    and the user is told. Nothing fabricated reaches the saved resume."""
     resume_id, job_id = await _resume_without_structured_data(sample_resume)
     draft = copy.deepcopy(sample_resume)
     draft["workExperience"][0]["description"][1] = CLAIM
@@ -402,11 +520,15 @@ async def test_the_full_output_path_flags_a_claim_the_first_draft_made(
 
     assert resp.status_code == 200, resp.text
     body = resp.json()
+    bullets = body["data"]["resume_preview"]["workExperience"][0]["description"]
+    assert bullets == [
+        row
+        for row in sample_resume["workExperience"][0]["description"]
+        if row != BULLET
+    ]
+    assert "Kubernetes" not in json.dumps(body["data"]["resume_preview"])
     assert (
-        body["data"]["resume_preview"]["workExperience"][0]["description"][1] == CLAIM
-    )
-    assert (
-        "Check the tailored text: it names skills your resume does not (Kubernetes)."
+        "Text that named skills your resume does not (Kubernetes) was left out."
         in json.dumps(body)
     )
 

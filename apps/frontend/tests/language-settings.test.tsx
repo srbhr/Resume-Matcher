@@ -54,6 +54,7 @@ describe('LanguageSettings', () => {
 
   it('shows no failure when the save went through', async () => {
     toastError.mockClear();
+    setContentLanguage.mockClear();
     setContentLanguage.mockResolvedValue(undefined);
     render(<LanguageSettings />);
     const content = within(screen.getByRole('radiogroup', { name: 'settings.contentLanguage' }));
@@ -61,6 +62,7 @@ describe('LanguageSettings', () => {
     fireEvent.click(content.getByRole('radio', { name: 'Spanish' }));
 
     await waitFor(() => expect(content.getByRole('radio', { name: 'French' })).toBeEnabled());
+    expect(setContentLanguage).toHaveBeenCalledWith('es');
     expect(toastError).not.toHaveBeenCalled();
   });
 });

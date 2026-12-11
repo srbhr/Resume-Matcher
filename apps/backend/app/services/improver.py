@@ -1046,10 +1046,15 @@ def restore_unsupported_skill_claims(
         logger.info("Summary restored (names a skill the resume lacks)")
         result["summary"] = trusted.get("summary")
 
-    for section in ("workExperience", "personalProjects", "education"):
-        entries, sources = result.get(section), trusted.get(section)
-        if not isinstance(entries, list) or not isinstance(sources, list):
-            continue
+    for key, section in _custom_sections(result).items():
+        source_text = _custom_sections(trusted).get(key, {}).get("text")
+        if _newly_named(unsupported_skills, source_text, section.get("text")):
+            logger.info("Custom text restored (names a skill the resume lacks)")
+            section["text"] = source_text
+
+    trusted_lists = _entry_lists(trusted)
+    for label, (section, entries) in _entry_lists(result).items():
+        sources = trusted_lists.get(label, (section, []))[1]
         paired = pair_with_source(sources, entries, section)
         for index, (entry, source) in enumerate(zip(entries, paired)):
             if not isinstance(entry, dict) or source is None:
@@ -1095,21 +1100,103 @@ def restore_unsupported_skill_claims(
             if claims:
                 logger.info(
                     "Rows restored (name a skill the resume lacks): %s[%d]",
-                    section,
+                    label,
                     index,
                 )
     return result
 
 
+def _custom_sections(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    sections = data.get("customSections")
+    if not isinstance(sections, dict):
+        return {}
+    return {key: value for key, value in sections.items() if isinstance(value, dict)}
+
+
+def _entry_lists(data: dict[str, Any]) -> dict[str, tuple[str, list[Any]]]:
+    """Every list of entries that carry a description, under a stable label.
+
+    The value is the section name entries are paired by, and the entries: the
+    three built-in sections, and the items of each custom section.
+    """
+    lists: dict[str, tuple[str, Any]] = {
+        section: (section, data.get(section))
+        for section in ("workExperience", "personalProjects", "education")
+    }
+    for key, section in _custom_sections(data).items():
+        lists[f"customSections.{key}"] = ("customItems", section.get("items"))
+    return {
+        label: (section, entries)
+        for label, (section, entries) in lists.items()
+        if isinstance(entries, list)
+    }
+
+
 def skills_claimed_in_text(data: dict[str, Any], skills: Sequence[str]) -> list[str]:
-    """The ``skills`` that the summary or a description of ``data`` names."""
-    texts: list[str] = [data.get("summary") or ""]
-    for section in ("workExperience", "personalProjects", "education"):
-        for entry in data.get(section) or []:
+    """The ``skills`` that the summary, a description or custom text of ``data`` names."""
+    texts: list[Any] = [data.get("summary")]
+    texts.extend(section.get("text") for section in _custom_sections(data).values())
+    for _, entries in _entry_lists(data).values():
+        for entry in entries:
             rows = entry.get("description") if isinstance(entry, dict) else None
             texts.extend(rows if isinstance(rows, list) else [rows])
     text = "\n".join(item for item in texts if isinstance(item, str))
     return [skill for skill in skills if keyword_in_text(skill, text)]
+
+
+# A sentence ends at ASCII punctuation followed by a space ("Node.js" stays
+# whole), at CJK punctuation, or at a line break.
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|(?<=[。！？])|\n+")
+
+
+def _without_claims(text: Any, skills: Sequence[str]) -> Any:
+    """``text`` without the sentences that name one of ``skills``."""
+    if not isinstance(text, str) or not any(keyword_in_text(s, text) for s in skills):
+        return text
+    kept = " ".join(
+        sentence
+        for sentence in _SENTENCE_END.split(text)
+        if sentence and not any(keyword_in_text(s, sentence) for s in skills)
+    )
+    # A name the split cut in two ("Vue. js") is whole again after the join.
+    return "" if any(keyword_in_text(s, kept) for s in skills) else kept
+
+
+def remove_skill_claims(data: dict[str, Any], skills: Sequence[str]) -> dict[str, Any]:
+    """``data`` without the text that names one of ``skills``.
+
+    For text with no trusted version to go back to: a bullet that names one is
+    left out, with its style, and running text loses the sentences that do
+    (cut at sentence punctuation; all of it goes if a name still shows after).
+    The skills list is not touched, nor a custom section's list of strings,
+    which is a list of the same kind.
+    """
+    result = copy.deepcopy(data)
+    if isinstance(result.get("summary"), str):
+        result["summary"] = _without_claims(result["summary"], skills)
+    for section in _custom_sections(result).values():
+        if isinstance(section.get("text"), str):
+            section["text"] = _without_claims(section["text"], skills)
+    for _, entries in _entry_lists(result).values():
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            rows = entry.get("description")
+            if isinstance(rows, str):
+                entry["description"] = _without_claims(rows, skills)
+            if not isinstance(rows, list):
+                continue
+            keep = [
+                index
+                for index, row in enumerate(rows)
+                if not isinstance(row, str)
+                or not any(keyword_in_text(s, row) for s in skills)
+            ]
+            styles = entry.get("descriptionStyles")
+            if isinstance(styles, list) and len(styles) == len(rows):
+                entry["descriptionStyles"] = [styles[index] for index in keep]
+            entry["description"] = [rows[index] for index in keep]
+    return result
 
 
 def verify_skill_target_plan(

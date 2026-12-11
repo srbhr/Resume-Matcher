@@ -491,8 +491,10 @@ class TestOpenRouterOutputLimitLookup:
         from app import llm
 
         llm._openrouter_limits.clear()
+        llm._openrouter_fetches.clear()
         yield
         llm._openrouter_limits.clear()
+        llm._openrouter_fetches.clear()
 
     @staticmethod
     def _cfg(model: str, api_base: str | None = None) -> LLMConfig:
@@ -695,34 +697,65 @@ class TestOpenRouterOutputLimitLookup:
             LLMConfig(provider="openai", model="gpt-6-luna", api_key="sk-x")
         )
 
-    async def test_requests_that_arrive_together_share_one_fetch(
+    async def test_requests_that_arrive_together_share_one_fetch_and_both_wait(
         self, monkeypatch: pytest.MonkeyPatch
     ):
-        """The list is held before the first await, not by the worker thread,
-        which a second request can reach the check ahead of."""
+        """A second request neither repeats the fetch nor goes on without it:
+        going on would leave it with the fallback limit."""
         import asyncio
         import threading
 
         from app import llm
 
-        refreshes: list[str] = []
+        fetches: list[str] = []
         answered = threading.Event()
 
-        def refresh(api_base: str) -> None:
-            # The real one holds the list itself; this one leaves that to the caller.
-            refreshes.append(api_base)
+        def fetch(api_base: str) -> dict[str, int]:
+            fetches.append(api_base)
             answered.wait(timeout=5)
+            return {"acme/small-writer": 2048}
 
-        monkeypatch.setattr(llm, "_refresh_openrouter_limits", refresh)
+        monkeypatch.setattr(llm, "_fetch_openrouter_limits", fetch)
         cfg = self._cfg("acme/small-writer")
 
         first = asyncio.create_task(llm.warm_model_limits(cfg))
         second = asyncio.create_task(llm.warm_model_limits(cfg))
         await asyncio.sleep(0.05)
+        waiting = (first.done(), second.done())
         answered.set()
         await asyncio.gather(first, second)
 
-        assert len(refreshes) == 1
+        assert waiting == (False, False)
+        assert len(fetches) == 1
+        assert self._limit(cfg) == 2048
+        assert llm._openrouter_fetches == {}
+
+    async def test_a_caller_that_runs_out_of_time_does_not_cancel_the_fetch(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        import asyncio
+        import threading
+
+        from app import llm
+
+        answered = threading.Event()
+
+        def fetch(api_base: str) -> dict[str, int]:
+            answered.wait(timeout=5)
+            return {"acme/small-writer": 2048}
+
+        monkeypatch.setattr(llm, "_fetch_openrouter_limits", fetch)
+        cfg = self._cfg("acme/small-writer")
+
+        first = asyncio.create_task(llm.warm_model_limits(cfg))
+        second = asyncio.create_task(llm.warm_model_limits(cfg))
+        await asyncio.sleep(0.05)
+        first.cancel()
+        answered.set()
+        await second
+
+        assert first.cancelled()
+        assert self._limit(cfg) == 2048
 
     @respx.mock
     def test_a_base_url_without_tls_is_not_asked_for_the_list(self):

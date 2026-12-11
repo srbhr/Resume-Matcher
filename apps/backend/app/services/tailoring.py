@@ -68,6 +68,7 @@ from app.services.improver import (
     improve_resume,
     is_fixed_row_append,
     jd_skills_missing_from_resume,
+    remove_skill_claims,
     restore_unsupported_skill_claims,
     skills_claimed_in_text,
     verify_diff_result,
@@ -908,20 +909,20 @@ def _full_output_skill_claims(
     """The same check for a resume with no structured source (full-output path).
 
     The later passes are held to what the model first wrote. What it wrote has
-    no source rows to go back to, so a skill it claims that the resume's text
-    and the master name nowhere is flagged for the user to check.
+    no source rows to go back to, so text of its own that names a skill the
+    resume's text and the master name nowhere is left out, and the user is told.
     """
     improved_data = _drop_later_skill_claims(
         trusted_data, improved_data, unsupported_skills, master_data
     )
-    claimed = skills_claimed_in_text(
-        improved_data, _not_in_master(unsupported_skills, master_data)
-    )
+    skills = _not_in_master(unsupported_skills, master_data)
+    claimed = skills_claimed_in_text(improved_data, skills)
     if claimed:
+        improved_data = remove_skill_claims(improved_data, skills)
         warnings.append(
-            "Check the tailored text: it names skills your resume does not ("
+            "Text that named skills your resume does not ("
             + ", ".join(claimed)
-            + ")."
+            + ") was left out."
         )
     return improved_data
 

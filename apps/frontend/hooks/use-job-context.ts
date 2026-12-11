@@ -4,6 +4,20 @@ import { useAgentRefresh } from '@/hooks/use-agent-refresh';
 
 export type JobContextStatus = 'idle' | 'loading' | 'available' | 'missing';
 
+/** What was loaded, and for which resume. `job` is null when it has none to show. */
+interface LoadedJob {
+  resumeId: string;
+  job: {
+    description: string;
+    // The job's saved keywords (null when it has none) and company, for JD Match.
+    keywords: string[] | null;
+    company: string | null;
+    forcedKeywords: string[];
+  } | null;
+}
+
+const NO_KEYWORDS: string[] = [];
+
 /**
  * The job a tailored resume was made for: its description, saved keywords,
  * company and forced keywords. Loaded when the resume is tailored; in agent
@@ -14,60 +28,44 @@ export function useJobContext(
   isTailoredResume: boolean,
   agentMode: boolean
 ) {
-  const [jobDescription, setJobDescription] = useState<string | null>(null);
-  // The job's saved keywords (null when it has none) and company, for JD Match.
-  const [jobKeywords, setJobKeywords] = useState<string[] | null>(null);
-  const [jobCompany, setJobCompany] = useState<string | null>(null);
-  const [jobForcedKeywords, setJobForcedKeywords] = useState<string[]>([]);
-  const [jobContextStatus, setJobContextStatus] = useState<JobContextStatus>('idle');
+  const [loaded, setLoaded] = useState<LoadedJob | null>(null);
 
   // Fetch job description when we have a tailored resume
   useEffect(() => {
+    if (!isTailoredResume || !resumeId) return;
     let cancelled = false;
-
-    const loadJobDescription = async () => {
-      if (isTailoredResume && resumeId) {
-        // Nothing of the previous resume's job shows while this one loads.
-        setJobDescription(null);
-        setJobKeywords(null);
-        setJobCompany(null);
-        setJobForcedKeywords([]);
-        setJobContextStatus('loading');
-        try {
-          const data = await fetchJobDescription(resumeId);
-          if (!cancelled) {
-            setJobDescription(data.content);
-            setJobKeywords(data.keywords);
-            setJobCompany(data.company);
-            setJobForcedKeywords(data.forced_keywords ?? []);
-            setJobContextStatus('available');
-          }
-        } catch (err) {
-          // JD might not be available for older resumes
-          if (!cancelled) {
-            console.warn('Could not fetch job description:', err);
-            setJobDescription(null);
-            setJobKeywords(null);
-            setJobCompany(null);
-            setJobForcedKeywords([]);
-            setJobContextStatus('missing');
-          }
-        }
-      } else {
-        // Clear the job's context when switching to a non-tailored resume
-        setJobDescription(null);
-        setJobKeywords(null);
-        setJobCompany(null);
-        setJobForcedKeywords([]);
-        setJobContextStatus('idle');
+    fetchJobDescription(resumeId).then(
+      (data) => {
+        if (cancelled) return;
+        setLoaded({
+          resumeId,
+          job: {
+            description: data.content,
+            keywords: data.keywords,
+            company: data.company,
+            forcedKeywords: data.forced_keywords ?? NO_KEYWORDS,
+          },
+        });
+      },
+      (err: unknown) => {
+        // JD might not be available for older resumes
+        if (cancelled) return;
+        console.warn('Could not fetch job description:', err);
+        setLoaded({ resumeId, job: null });
       }
-    };
-
-    void loadJobDescription();
+    );
     return () => {
       cancelled = true;
     };
   }, [isTailoredResume, resumeId]);
+
+  // Read by the resume it was loaded for, so another resume's job is never
+  // shown for this one, not even for the render before the effect runs.
+  const current = isTailoredResume && resumeId && loaded?.resumeId === resumeId ? loaded : null;
+  const job = current?.job ?? null;
+  const jobContextStatus: JobContextStatus =
+    !isTailoredResume || !resumeId ? 'idle' : !current ? 'loading' : job ? 'available' : 'missing';
+  const jobKeywords = job?.keywords ?? null;
 
   // The agent can add keywords to this resume's job (set_job_keywords) while the page is open.
   useAgentRefresh(
@@ -75,12 +73,20 @@ export function useJobContext(
     async () => {
       if (!resumeId) return;
       const data = await fetchJobDescription(resumeId);
-      if (data.keywords) {
-        setJobKeywords(data.keywords);
-        setJobCompany(data.company);
-      }
+      if (!data.keywords) return;
+      setLoaded((prev) =>
+        prev?.resumeId === resumeId && prev.job
+          ? { ...prev, job: { ...prev.job, keywords: data.keywords, company: data.company } }
+          : prev
+      );
     }
   );
 
-  return { jobDescription, jobKeywords, jobCompany, jobForcedKeywords, jobContextStatus };
+  return {
+    jobDescription: job?.description ?? null,
+    jobKeywords,
+    jobCompany: job?.company ?? null,
+    jobForcedKeywords: job?.forcedKeywords ?? NO_KEYWORDS,
+    jobContextStatus,
+  };
 }

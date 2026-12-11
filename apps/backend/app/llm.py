@@ -1849,6 +1849,12 @@ def _openrouter_output_limit(config: LLMConfig) -> int | None:
     return None
 
 
+# The fetch under way for a Base URL. A caller that arrives meanwhile waits for
+# it: starting its own would repeat the request, and not waiting would leave
+# that caller with the fallback limit.
+_openrouter_fetches: dict[str, asyncio.Future[None]] = {}
+
+
 async def warm_model_limits(config: LLMConfig) -> None:
     """Read the model's published limits before ``get_safe_max_tokens`` needs them.
 
@@ -1859,11 +1865,27 @@ async def warm_model_limits(config: LLMConfig) -> None:
     if config.provider != "openrouter":
         return
     api_base = _openrouter_api_base(config)
-    if _openrouter_list_is_due(api_base):
-        # Held before the first await, so requests arriving meanwhile don't
-        # each start a fetch of their own.
+    fetch = _openrouter_fetches.get(api_base)
+    if fetch is not None and fetch.get_loop() is not asyncio.get_running_loop():
+        fetch = None  # left behind by an event loop that has gone
+    if fetch is None:
+        if not _openrouter_list_is_due(api_base):
+            return
+        # Held before the first await, so the synchronous path starts no thread
+        # of its own for the same list.
         _hold_openrouter_list(api_base)
-        await asyncio.to_thread(_refresh_openrouter_limits, api_base)
+        fetch = asyncio.ensure_future(
+            asyncio.to_thread(_refresh_openrouter_limits, api_base)
+        )
+        _openrouter_fetches[api_base] = fetch
+
+        def forget(done: asyncio.Future[None]) -> None:
+            if _openrouter_fetches.get(api_base) is done:
+                del _openrouter_fetches[api_base]
+
+        fetch.add_done_callback(forget)
+    # Shielded: one caller running out of time does not cancel it for the rest.
+    await asyncio.shield(fetch)
 
 
 def get_safe_max_tokens(

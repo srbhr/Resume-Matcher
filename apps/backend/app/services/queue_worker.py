@@ -276,17 +276,39 @@ class QueueManager:
         )
 
     @staticmethod
-    async def _record_outcome(item_id: str, updates: dict[str, Any]) -> bool:
+    async def _create_linked_job(item_id: str) -> str:
+        """The id of a new job for the item, already written on its row.
+
+        One transaction, so a busy database leaves neither: no job without its
+        link (a retry would create it again), and no tailoring for a row that
+        does not name its job (a restart could not find the resume and would
+        tailor again). Retried a few times; then the item fails.
+        """
+        attempt = 1
+        while True:
+            try:
+                job_id = await db.create_job_for_queue_item(item_id)
+                break
+            except DatabaseBusyError:
+                if attempt == _FINAL_WRITE_ATTEMPTS:
+                    raise
+                await asyncio.sleep(_FINAL_WRITE_BACKOFF_SECONDS * attempt)
+                attempt += 1
+        if job_id is None:
+            raise LookupError(f"Queue item {item_id} no longer exists")
+        return job_id
+
+    @staticmethod
+    async def _record_outcome(item_id: str, updates: dict[str, Any]) -> None:
         """Write to the item's row, riding out brief database contention.
 
         A final status that never lands leaves the row ``processing`` until the
         next start requeues it, so busy reservations are retried a few times.
-        False when the write never landed.
         """
         for attempt in range(1, _FINAL_WRITE_ATTEMPTS + 1):
             try:
                 await db.update_queue_item(item_id, updates)
-                return True
+                return
             except DatabaseBusyError:
                 if attempt == _FINAL_WRITE_ATTEMPTS:
                     logger.exception(
@@ -296,9 +318,8 @@ class QueueManager:
                         item_id,
                         attempt,
                     )
-                    return False
+                    return
                 await asyncio.sleep(_FINAL_WRITE_BACKOFF_SECONDS * attempt)
-        return False
 
     async def _tailor(
         self, item: dict[str, Any]
@@ -319,14 +340,7 @@ class QueueManager:
                 # Tailored by an interrupted run, whose summary went with it.
                 return saved, None
         else:
-            job = await db.create_job(
-                content=item["job_description"], resume_id=item["resume_id"]
-            )
-            job_id = job["job_id"]
-            # Without the id on the row, a restart could not find the resume this
-            # run saves and would tailor again, so the item stops here instead.
-            if not await self._record_outcome(item["item_id"], {"job_id": job_id}):
-                raise DatabaseBusyError("Could not link the job to its queue item")
+            job_id = await self._create_linked_job(item["item_id"])
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(operation_timeout_seconds()):
             tailored_resume, *_, extra = await tailoring.execute_tailoring_pipeline(

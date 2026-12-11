@@ -23,27 +23,39 @@ def _name(call: ast.Call) -> str:
     )
 
 
+def _is_warm_up(statement: ast.stmt) -> bool:
+    """``await warm_model_limits(...)`` as a statement of its own."""
+    return (
+        isinstance(statement, ast.Expr)
+        and isinstance(statement.value, ast.Await)
+        and isinstance(statement.value.value, ast.Call)
+        and _name(statement.value.value) == "warm_model_limits"
+    )
+
+
 def _unwarmed_calls(source: str) -> list[int]:
-    """Line numbers of ``get_safe_max_tokens`` calls with no warm-up before them."""
+    """Line numbers of ``get_safe_max_tokens`` calls the warm-up may not precede.
+
+    The warm-up counts only as a statement of the function's own body, before
+    the statement that asks: one inside an ``if``, a loop or a ``try`` might
+    not run, so it does not count.
+    """
     unwarmed: list[int] = []
-    tree = ast.parse(source)
-    functions = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    ]
-    for function in functions:
-        calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
-        asks = [call.lineno for call in calls if _name(call) == "get_safe_max_tokens"]
-        warmed = [
-            node.lineno
-            for node in ast.walk(function)
-            if isinstance(node, ast.Await)
-            and isinstance(node.value, ast.Call)
-            and _name(node.value) == "warm_model_limits"
-        ]
-        unwarmed.extend(line for line in asks if not any(w < line for w in warmed))
-    return unwarmed
+    for function in ast.walk(ast.parse(source)):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        warmed = False
+        for statement in function.body:
+            if _is_warm_up(statement):
+                warmed = True
+            elif not warmed:
+                unwarmed.extend(
+                    node.lineno
+                    for node in ast.walk(statement)
+                    if isinstance(node, ast.Call)
+                    and _name(node) == "get_safe_max_tokens"
+                )
+    return sorted(set(unwarmed))
 
 
 def test_every_step_that_asks_for_the_limit_warms_it_first() -> None:
@@ -58,7 +70,7 @@ def test_every_step_that_asks_for_the_limit_warms_it_first() -> None:
     assert asked >= 6
 
 
-def test_the_check_sees_a_call_with_no_warm_up_or_one_that_comes_after() -> None:
+def test_the_check_sees_a_warm_up_that_is_missing_late_or_conditional() -> None:
     forgot = "async def step():\n    return get_safe_max_tokens('m')\n"
     late = (
         "async def step(config):\n"
@@ -72,8 +84,16 @@ def test_the_check_sees_a_call_with_no_warm_up_or_one_that_comes_after() -> None
         "    return get_safe_max_tokens('m')\n"
     )
 
+    sometimes = (
+        "async def step(config, cold):\n"
+        "    if cold:\n"
+        "        await warm_model_limits(config)\n"
+        "    return get_safe_max_tokens('m')\n"
+    )
+
     assert _unwarmed_calls(forgot) == [2]
     assert _unwarmed_calls(late) == [2]
+    assert _unwarmed_calls(sometimes) == [4]
     assert _unwarmed_calls(good) == []
 
 

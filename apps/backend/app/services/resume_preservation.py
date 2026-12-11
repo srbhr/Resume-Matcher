@@ -134,20 +134,32 @@ def pair_with_source(
     used, so a reordered or dropped entry still meets its own source.
     """
     source_dicts = [entry for entry in source_entries if isinstance(entry, dict)]
+    return [
+        None if index is None else source_dicts[index]
+        for index in _source_indexes(source_dicts, candidate_entries, section)
+    ]
+
+
+def _source_indexes(
+    source_dicts: list[dict[str, Any]], candidate_entries: list[Any], section: str
+) -> list[int | None]:
+    """For each candidate, the index of the source entry it is a version of.
+
+    The one pairing loop: the finalizer, its validation, the grounding warnings
+    and ``pair_with_source`` all read it, so they cannot pair differently.
+    """
     available = set(range(len(source_dicts)))
-    pairs: list[dict[str, Any] | None] = []
+    indexes: list[int | None] = []
     for candidate in candidate_entries:
         index = (
             _matching_source_index(candidate, source_dicts, available, section)
             if isinstance(candidate, dict)
             else None
         )
-        if index is None:
-            pairs.append(None)
-            continue
-        available.remove(index)
-        pairs.append(source_dicts[index])
-    return pairs
+        if index is not None:
+            available.remove(index)
+        indexes.append(index)
+    return indexes
 
 
 def _tokens(text: str) -> set[str]:
@@ -451,20 +463,12 @@ def _merge_entries(
     if not source_dicts:
         return []
     result: list[dict[str, Any]] = []
-    available = set(range(len(source_dicts)))
     candidates = candidate_entries if isinstance(candidate_entries, list) else []
-    for candidate_entry in candidates:
-        if not isinstance(candidate_entry, dict):
-            continue
-        source_index = _matching_source_index(
-            candidate_entry,
-            source_dicts,
-            available,
-            section,
-        )
+    source_indexes = _source_indexes(source_dicts, candidates, section)
+    available = set(range(len(source_dicts))) - set(source_indexes)
+    for candidate_entry, source_index in zip(candidates, source_indexes):
         if source_index is None:
             continue
-        available.remove(source_index)
         source_entry = source_dicts[source_index]
         merged = copy.deepcopy(candidate_entry)
         for field in _PROTECTED_FIELDS[section]:
@@ -688,14 +692,10 @@ def _entry_bucket_violation(
     allow_appended_rows: bool,
 ) -> str | None:
     """Validate one identity bucket using the finalizer's content matching."""
-    available = set(range(len(source_entries)))
-    for candidate_entry in candidate_entries:
-        source_index = _matching_source_index(
-            candidate_entry, source_entries, available, section
-        )
+    source_indexes = _source_indexes(source_entries, candidate_entries, section)
+    for candidate_entry, source_index in zip(candidate_entries, source_indexes):
         if source_index is None:
             return "identity"
-        available.remove(source_index)
         source_entry = source_entries[source_index]
         if any(
             _protected_field_changed(field, source_entry, candidate_entry)
@@ -834,16 +834,12 @@ def _entry_grounding_warnings(
     if not isinstance(source_entries, list) or not isinstance(candidate_entries, list):
         return warnings
     source_dicts = [entry for entry in source_entries if isinstance(entry, dict)]
-    available_entries = set(range(len(source_dicts)))
-    for candidate_index, candidate_entry in enumerate(candidate_entries):
-        if not isinstance(candidate_entry, dict):
-            continue
-        source_index = _matching_source_index(
-            candidate_entry, source_dicts, available_entries, section
-        )
+    source_indexes = _source_indexes(source_dicts, candidate_entries, section)
+    for candidate_index, (candidate_entry, source_index) in enumerate(
+        zip(candidate_entries, source_indexes)
+    ):
         if source_index is None:
             continue
-        available_entries.remove(source_index)
         source_entry = source_dicts[source_index]
         source_description = source_entry.get("description")
         candidate_description = candidate_entry.get("description")

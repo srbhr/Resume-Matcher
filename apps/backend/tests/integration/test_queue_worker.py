@@ -146,25 +146,26 @@ async def test_final_status_write_is_retried_while_the_database_is_busy(
     assert len(busy_writes) == 2
 
 
-async def test_the_job_id_write_is_retried_while_the_database_is_busy(
+async def test_the_job_and_its_link_are_retried_while_the_database_is_busy(
     isolated_db: Database,
     stub_pipeline: Callable[[Pipeline], None],
     calls: list[dict[str, Any]],
     cooldowns: list[float],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A row left without its job id makes a retry create a second job."""
+    """The job and its id on the row are one write: a busy one leaves neither,
+    so the retry creates the only job."""
     monkeypatch.setattr(queue_worker, "_FINAL_WRITE_BACKOFF_SECONDS", 0)
-    real_update = isolated_db.update_queue_item
+    real_create = isolated_db.create_job_for_queue_item
     busy_writes: list[str] = []
 
-    async def busy_once(item_id: str, updates: dict[str, Any]) -> Any:
-        if "job_id" in updates and not busy_writes:
+    async def busy_once(item_id: str) -> Any:
+        if not busy_writes:
             busy_writes.append(item_id)
             raise DatabaseBusyError("Database is busy")
-        return await real_update(item_id, updates)
+        return await real_create(item_id)
 
-    monkeypatch.setattr(isolated_db, "update_queue_item", busy_once)
+    monkeypatch.setattr(isolated_db, "create_job_for_queue_item", busy_once)
     await isolated_db.create_queue_item("q1", "r1", "First JD")
 
     await QueueManager().drain()
@@ -173,34 +174,73 @@ async def test_the_job_id_write_is_retried_while_the_database_is_busy(
     assert item is not None
     assert busy_writes == ["q1"]
     assert (item["status"], item["job_id"]) == ("completed", calls[0]["job_id"])
+    assert (await isolated_db.get_stats())["total_jobs"] == 1
 
 
-async def test_an_item_whose_job_id_never_lands_is_not_tailored(
+async def test_an_item_whose_job_never_lands_is_not_tailored_and_leaves_no_job(
     isolated_db: Database,
     stub_pipeline: Callable[[Pipeline], None],
     calls: list[dict[str, Any]],
     cooldowns: list[float],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A resume saved for a row that does not name its job is lost to recovery:
-    a restart would tailor the same job again."""
+    """A resume saved for a row that does not name its job is lost to recovery,
+    and a job the row does not name would be created again by a retry."""
     monkeypatch.setattr(queue_worker, "_FINAL_WRITE_BACKOFF_SECONDS", 0)
-    real_update = isolated_db.update_queue_item
-
-    async def job_id_always_busy(item_id: str, updates: dict[str, Any]) -> Any:
-        if "job_id" in updates:
-            raise DatabaseBusyError("Database is busy")
-        return await real_update(item_id, updates)
-
-    monkeypatch.setattr(isolated_db, "update_queue_item", job_id_always_busy)
     await isolated_db.create_queue_item("q1", "r1", "First JD")
+    monkeypatch.setattr(
+        isolated_db, "create_job_for_queue_item", _busy_inside(isolated_db)
+    )
 
     await QueueManager().drain()
 
     assert calls == []
     item = await isolated_db.get_queue_item("q1")
     assert item is not None
-    assert (item["status"], item["tailored_resume_id"]) == ("failed", None)
+    assert (item["status"], item["job_id"], item["tailored_resume_id"]) == (
+        "failed",
+        None,
+        None,
+    )
+    assert (await isolated_db.get_stats())["total_jobs"] == 0
+
+
+def _busy_inside(database: Database) -> Any:
+    """The real write, failing as busy at its commit: nothing of it may stay."""
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    real = Database.create_job_for_queue_item
+
+    async def create(item_id: str) -> Any:
+        real_commit = AsyncSession.commit
+
+        async def busy_commit(self: AsyncSession) -> None:
+            raise DatabaseBusyError("Database is busy")
+
+        AsyncSession.commit = busy_commit  # type: ignore[method-assign]
+        try:
+            return await real(database, item_id)
+        finally:
+            AsyncSession.commit = real_commit  # type: ignore[method-assign]
+
+    return create
+
+
+async def test_a_job_is_created_with_its_id_on_the_queue_row(
+    isolated_db: Database,
+) -> None:
+    await isolated_db.create_queue_item("q1", "r1", "First JD")
+
+    job_id = await isolated_db.create_job_for_queue_item("q1")
+
+    assert job_id is not None
+    item = await isolated_db.get_queue_item("q1")
+    job = await isolated_db.get_job(job_id)
+    assert item is not None and job is not None
+    assert item["job_id"] == job_id
+    assert (job["content"], job["resume_id"]) == ("First JD", "r1")
+    assert await isolated_db.create_job_for_queue_item("gone") is None
+    assert (await isolated_db.get_stats())["total_jobs"] == 1
 
 
 async def test_deleted_and_finished_items_are_never_claimed(

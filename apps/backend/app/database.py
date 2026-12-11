@@ -1720,6 +1720,29 @@ class Database:
             await session.commit()
             return self._queue_item_to_dict(row)
 
+    async def create_job_for_queue_item(self, item_id: str) -> str | None:
+        """Create the item's job and write its id on the row, in one transaction.
+
+        Both or neither: a job that the row does not name would be created a
+        second time by a retry. None when the item no longer exists.
+        """
+        async with self._write_session() as session:
+            row = await session.get(QueueItem, item_id)
+            if row is None:
+                return None
+            job = Job(
+                job_id=str(uuid4()),
+                content=row.job_description,
+                resume_id=row.resume_id,
+                created_at=_now(),
+                metadata_json={},
+            )
+            session.add(job)
+            row.job_id = job.job_id
+            row.updated_at = _now()
+            await session.commit()
+            return job.job_id
+
     async def delete_queue_item(self, item_id: str) -> QueueDeleteOutcome:
         """Delete one queue item, unless the worker is tailoring it right now."""
         async with self._write_session() as session:
