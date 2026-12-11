@@ -1,11 +1,12 @@
 """Pydantic models matching frontend expectations."""
 
 import copy
+import math
 import re
 from enum import Enum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, field_validator, model_validator
 
 from app.ai_limits import validate_source_size
 from app.config import normalize_provider
@@ -134,6 +135,23 @@ def _extract_text_fragments(
     return []
 
 
+def _none_to_empty(value: Any) -> Any:
+    """JSON null means "not there", which for a text field is the empty string."""
+    return "" if value is None else value
+
+
+def _none_to_zero(value: Any) -> Any:
+    return 0 if value is None else value
+
+
+# A text field of the resume. Models, small local ones especially, answer null
+# for a detail the resume doesn't have (no address, a degree without dates);
+# that reads as "", never as a validation error that fails the upload.
+Text = Annotated[str, BeforeValidator(_none_to_empty)]
+# An entry's id, which a model may also leave null.
+EntryId = Annotated[int, BeforeValidator(_none_to_zero)]
+
+
 def _coerce_text(value: Any, joiner: str = " ") -> str:
     """Coerce nested values into a single text string."""
     return joiner.join(_extract_text_fragments(value)).strip()
@@ -244,11 +262,11 @@ class SectionType(str, Enum):
 class PersonalInfo(BaseModel):
     """Personal information section."""
 
-    name: str = ""
-    title: str = ""
-    email: str = ""
-    phone: str = ""
-    location: str = ""
+    name: Text = ""
+    title: Text = ""
+    email: Text = ""
+    phone: Text = ""
+    location: Text = ""
     website: str | None = None
     linkedin: str | None = None
     github: str | None = None
@@ -257,11 +275,11 @@ class PersonalInfo(BaseModel):
 class Experience(BaseModel):
     """Work experience entry."""
 
-    id: int = 0
-    title: str = ""
-    company: str = ""
+    id: EntryId = 0
+    title: Text = ""
+    company: Text = ""
     location: str | None = None
-    years: str = ""
+    years: Text = ""
     description: list[str] = Field(default_factory=list)
     descriptionStyles: list[Literal["bullet", "plain"]] = Field(default_factory=list)
     # Renders as one "Title, Company, years" line under "Earlier experience"; the
@@ -298,10 +316,10 @@ class Experience(BaseModel):
 class Education(BaseModel):
     """Education entry."""
 
-    id: int = 0
-    institution: str = ""
-    degree: str = ""
-    years: str = ""
+    id: EntryId = 0
+    institution: Text = ""
+    degree: Text = ""
+    years: Text = ""
     description: str | None = None
 
     @field_validator("description", mode="before")
@@ -313,10 +331,10 @@ class Education(BaseModel):
 class Project(BaseModel):
     """Personal project entry."""
 
-    id: int = 0
-    name: str = ""
-    role: str = ""
-    years: str = ""
+    id: EntryId = 0
+    name: Text = ""
+    role: Text = ""
+    years: Text = ""
     github: str | None = None
     website: str | None = None
     description: list[str] = Field(default_factory=list)
@@ -385,11 +403,11 @@ class SectionMeta(BaseModel):
 class CustomSectionItem(BaseModel):
     """Generic item for custom item-based sections."""
 
-    id: int = 0
-    title: str = ""  # Primary title
+    id: EntryId = 0
+    title: Text = ""  # Primary title
     subtitle: str | None = None  # Secondary info (company, institution, etc.)
     location: str | None = None
-    years: str = ""
+    years: Text = ""
     description: list[str] = Field(default_factory=list)
     descriptionStyles: list[Literal["bullet", "plain"]] = Field(default_factory=list)
 
@@ -507,12 +525,80 @@ DEFAULT_SECTION_META: list[dict[str, Any]] = [
     },
 ]
 
+_DEFAULT_SECTION_KEYS = frozenset(meta["key"] for meta in DEFAULT_SECTION_META)
+
+
+def _custom_section_display_name(key: str) -> str:
+    """Readable name for a customSections key, e.g. "volunteer_work"."""
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", key)
+    words = re.split(r"[\s_-]+", spaced.strip())
+    return " ".join(word[:1].upper() + word[1:] for word in words if word) or key
+
+
+def _sync_custom_section_meta(
+    section_meta: list[Any], custom_sections: dict[str, Any]
+) -> list[Any]:
+    """Give every custom section a non-default metadata entry.
+
+    The parser fills customSections but not sectionMeta, and API clients
+    that leave out isDefault get True. Templates only render custom
+    sections whose metadata exists with isDefault False. Entries that
+    aren't objects are left for schema validation to reject.
+    """
+    # A key that isn't a string is left for schema validation to reject.
+    synced = [
+        {**meta, "isDefault": False}
+        if isinstance(meta, dict)
+        and isinstance(meta.get("key"), str)
+        and meta.get("isDefault", True)
+        and meta["key"] not in _DEFAULT_SECTION_KEYS
+        else meta
+        for meta in section_meta
+    ]
+    entries = [meta for meta in synced if isinstance(meta, dict)]
+    known_keys = {meta["key"] for meta in entries if isinstance(meta.get("key"), str)}
+    # The builder acts on sections by id, and data written through the API can
+    # store an id that differs from its key, so an added id must be unused.
+    used_ids = {meta["id"] for meta in entries if isinstance(meta.get("id"), str)}
+    # Raw stored rows can carry decimal orders (6.0); bool is not an order, and
+    # NaN or infinity can't be turned into one (schema validation rejects them).
+    orders = [
+        meta.get("order")
+        for meta in entries
+        if isinstance(meta.get("order"), (int, float))
+        and not isinstance(meta.get("order"), bool)
+        and math.isfinite(meta.get("order"))
+    ]
+    next_order = int(max(orders, default=0)) + 1
+    for key, section in custom_sections.items():
+        section_type = section.get("sectionType") if isinstance(section, dict) else None
+        if key in known_keys or key in _DEFAULT_SECTION_KEYS or not section_type:
+            continue
+        section_id, suffix = key, 2
+        while section_id in used_ids:
+            section_id, suffix = f"{key}_{suffix}", suffix + 1
+        used_ids.add(section_id)
+        synced.append(
+            {
+                "id": section_id,
+                "key": key,
+                "displayName": _custom_section_display_name(key),
+                "sectionType": section_type,
+                "isDefault": False,
+                "isVisible": True,
+                "order": next_order,
+            }
+        )
+        next_order += 1
+    return synced
+
 
 def normalize_resume_data(data: dict[str, Any]) -> dict[str, Any]:
     """Ensure resume data has section metadata (migration helper).
 
     This function is used for lazy migration of existing resumes
-    that don't have sectionMeta or customSections fields.
+    that don't have sectionMeta or customSections fields, and adds
+    the missing metadata for custom sections.
     """
     if not data.get("sectionMeta"):
         # Use deepcopy to avoid shared mutable reference bug
@@ -520,6 +606,12 @@ def normalize_resume_data(data: dict[str, Any]) -> dict[str, Any]:
         data["sectionMeta"] = copy.deepcopy(DEFAULT_SECTION_META)
     if "customSections" not in data:
         data["customSections"] = {}
+    if isinstance(data["sectionMeta"], list) and isinstance(
+        data["customSections"], dict
+    ):
+        data["sectionMeta"] = _sync_custom_section_meta(
+            data["sectionMeta"], data["customSections"]
+        )
     return data
 
 
@@ -552,6 +644,8 @@ class ResumeUploadResponse(BaseModel):
     request_id: str
     resume_id: str
     processing_status: Literal["pending", "processing", "ready", "failed"] = "pending"
+    # Why the AI parse failed, when it did (see app.services.processing_errors).
+    processing_error: str | None = None
     is_master: bool = False
     is_default_master: bool = False
 
@@ -564,6 +658,8 @@ class RawResume(BaseModel):
     content_type: str = "md"
     created_at: str
     processing_status: str = "pending"  # pending, processing, ready, failed
+    # Why the last AI parse failed (see app.services.processing_errors), else None.
+    processing_error: str | None = None
 
 
 class InterviewPrepQuestion(BaseModel):
@@ -616,6 +712,12 @@ class ResumeFetchResponse(BaseModel):
     data: ResumeFetchData
 
 
+class ResumePhotoResponse(BaseModel):
+    """A resume's photo: a JPEG data URL, or None when it has none."""
+
+    photo: str | None = None
+
+
 class ResumeSummary(BaseModel):
     """Summary details for listing resumes."""
 
@@ -661,6 +763,10 @@ class JobUploadRequest(BaseModel):
 
     job_descriptions: list[str]
     resume_id: str | None = None
+    # The role and company the user confirmed or corrected, for a single
+    # description. They win over what tailoring extracts for the tracker card.
+    role: str | None = Field(None, max_length=200)
+    company: str | None = Field(None, max_length=200)
 
 
 class JobUploadResponse(BaseModel):
@@ -712,6 +818,15 @@ class TemplateFontSize(BaseModel):
     bodyFont: Literal["serif", "sans-serif", "mono"] = "sans-serif"
 
 
+class TemplateListStyle(BaseModel):
+    """Pills or one comma-separated line, per list row of a resume."""
+
+    skills: Literal["pills", "comma"] = "pills"
+    languages: Literal["pills", "comma"] = "pills"
+    certifications: Literal["pills", "comma"] = "pills"
+    awards: Literal["pills", "comma"] = "pills"
+
+
 class TemplateSettings(BaseModel):
     """A resume's saved formatting.
 
@@ -726,6 +841,9 @@ class TemplateSettings(BaseModel):
     compactMode: bool = False
     showContactIcons: bool = False
     accentColor: Literal["blue", "green", "orange", "red"] = "blue"
+    # How project links print: a boxed button, the bare address, or linked text.
+    linkStyle: Literal["chip", "url", "text"] = "chip"
+    listStyle: TemplateListStyle = Field(default_factory=TemplateListStyle)
     # Orders saves from one builder session (a tab): `revision` counts up per session.
     # A save older than the stored one from the same session is ignored, so that
     # tab's requests arriving out of order cannot undo its newer choice. Saves from
@@ -741,8 +859,13 @@ ResumeSummary.model_rebuild()
 ResumeListResponse.model_rebuild()
 
 
-class PageFitSettings(BaseModel):
-    """Print settings used to measure page count (mirrors GET /resumes/{id}/pdf)."""
+class PrintSettings(BaseModel):
+    """How a resume prints: the query of GET /resumes/{id}/pdf and of the print page.
+
+    The one list of print settings, their defaults and their allowed values. The
+    PDF route takes it as a query-parameter model; page fitting and the ATS render
+    build the print URL from it with ``to_query``.
+    """
 
     template: ResumeTemplate = "swiss-single"
     pageSize: Literal["A4", "LETTER"] = "A4"
@@ -760,11 +883,12 @@ class PageFitSettings(BaseModel):
     compactMode: bool = False
     showContactIcons: bool = False
     accentColor: Literal["blue", "green", "orange", "red"] = "blue"
+    linkStyle: Literal["chip", "url", "text"] = "chip"
+    listSkills: Literal["pills", "comma"] = "pills"
+    listLanguages: Literal["pills", "comma"] = "pills"
+    listCertifications: Literal["pills", "comma"] = "pills"
+    listAwards: Literal["pills", "comma"] = "pills"
     lang: str | None = Field(None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
-    # Academic CV mode: no page cap. Page fit and verification report the page count
-    # but never trim to a limit or raise an over-limit warning. Not a print setting,
-    # so it is not sent to the print route.
-    cv_mode: bool = False
 
     def to_query(self) -> dict[str, str]:
         query: dict[str, str] = {}
@@ -773,6 +897,15 @@ class PageFitSettings(BaseModel):
         ).items():
             query[name] = str(value).lower() if isinstance(value, bool) else str(value)
         return query
+
+
+class PageFitSettings(PrintSettings):
+    """Print settings used to measure page count, and how to read the count."""
+
+    # Academic CV mode: no page cap. Page fit and verification report the page count
+    # but never trim to a limit or raise an over-limit warning. Not a print setting,
+    # so it is not sent to the print route.
+    cv_mode: bool = False
 
 
 class ImproveResumeRequest(BaseModel):
@@ -1201,6 +1334,12 @@ class StatusResponse(BaseModel):
     )
     has_master_resume: bool
     database_stats: dict[str, Any]
+    request_timeout_seconds: float = Field(
+        description=(
+            "How long the server lets one AI operation run with the configured "
+            "model. The web app waits this long before giving up on a request."
+        ),
+    )
 
 
 # Diff-Based Improvement Models
@@ -1257,6 +1396,11 @@ class JobQueueAddRequest(BaseModel):
         default=5.0, ge=0, le=MAX_QUEUE_COOLDOWN_SECONDS, allow_inf_nan=False
     )
     prompt_id: str | None = None
+    # The same length options as ImproveResumeRequest.
+    max_bullets_per_entry: int | None = Field(None, ge=1, le=10)
+    page_fit: PageFitSettings | None = None
+    # Page budget for page_fit; ignored without page_fit.
+    max_pages: int = Field(1, ge=1, le=5)
 
 
 class JobQueueItemResponse(BaseModel):
@@ -1274,6 +1418,8 @@ class JobQueueItemResponse(BaseModel):
     job_id: str | None = None
     error: str | None = None
     rate_limit_seconds: float
+    # What the length options did to a finished job; None when it had none.
+    bullet_selection: BulletSelectionSummary | None = None
     created_at: str
     updated_at: str
 

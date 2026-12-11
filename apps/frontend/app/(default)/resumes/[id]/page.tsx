@@ -4,12 +4,15 @@ import React, { useEffect, useMemo, useState, useRef, useLayoutEffect } from 're
 import { useRouter, useParams } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { BackLink } from '@/components/ui/back-link';
+import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Hatch } from '@/components/ui/hatch';
 import { Input } from '@/components/ui/input';
 import { PageFrame } from '@/components/ui/page-frame';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusIndicator } from '@/components/ui/status-indicator';
-import { toast } from '@/components/ui/toaster';
+import { toast } from '@/components/ui/toast';
 import { DefaultBadge } from '@/components/common/default-badge';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { PaginatedPreview } from '@/components/preview';
@@ -23,23 +26,25 @@ import {
   setDefaultMasterResume,
   duplicateResume,
 } from '@/lib/api/resume';
+import { ApiError } from '@/lib/api/client';
 import { useStatusCache } from '@/lib/context/status-cache';
-import {
-  NotePencil,
-  DownloadSimple,
-  SpinnerGap,
-  PencilSimple,
-  Chats,
-  Copy,
-} from '@phosphor-icons/react';
+import { NotePencil } from '@/components/ui/icons/note-pencil';
+import { DownloadSimple } from '@/components/ui/icons/download-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
+import { Chats } from '@/components/ui/icons/chats';
+import { Copy } from '@/components/ui/icons/copy';
 import { EnrichmentModal } from '@/components/enrichment/enrichment-modal';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { useTranslations } from '@/lib/i18n';
+import { processingErrorKey } from '@/lib/processing-errors';
 import { withLocalizedDefaultSections } from '@/lib/utils/section-helpers';
 import { isSameResumeData } from '@/lib/utils/resume-draft-storage';
 import { useAgentRefresh } from '@/hooks/use-agent-refresh';
+import { useResumePhoto } from '@/hooks/use-resume-photo';
 import { useLanguage } from '@/lib/context/language-context';
 import { downloadBlobAsFile, openUrlInNewTab, sanitizeFilename } from '@/lib/utils/download';
+import { isImeComposing } from '@/lib/utils/keyboard';
 import { useOperationOwner } from '@/hooks/use-operation-owner';
 import { DEFAULT_TEMPLATE_SETTINGS, type TemplateSettings } from '@/lib/types/template-settings';
 
@@ -65,6 +70,8 @@ export default function ResumeViewerPage() {
   const [resumeData, setResumeData] = useState<ResumeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Why the AI couldn't read this resume (lib/processing-errors), shown under the error.
+  const [failureReason, setFailureReason] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(null);
   const [isMasterResume, setIsMasterResume] = useState(false);
   const [isDefaultMaster, setIsDefaultMaster] = useState(false);
@@ -95,6 +102,7 @@ export default function ResumeViewerPage() {
     useState<TemplateSettings>(DEFAULT_TEMPLATE_SETTINGS);
 
   const resumeId = params?.id as string;
+  const { photo } = useResumePhoto(resumeId);
   const {
     begin: beginResumeLoad,
     isCurrent: isCurrentResumeLoad,
@@ -139,6 +147,7 @@ export default function ResumeViewerPage() {
       try {
         setLoading(true);
         setError(null);
+        setFailureReason(null);
         const data = await fetchResume(resumeId);
         if (!isCurrentResumeLoad(token)) return;
 
@@ -159,6 +168,7 @@ export default function ResumeViewerPage() {
           setError(null);
         } else if (status === 'failed') {
           setError(translationsRef.current('resumeViewer.errors.processingFailed'));
+          setFailureReason(processingErrorKey(data.raw_resume?.processing_error));
         } else if (status === 'processing') {
           setError(translationsRef.current('resumeViewer.errors.stillProcessing'));
         } else if (data.raw_resume?.content) {
@@ -215,6 +225,9 @@ export default function ResumeViewerPage() {
       const result = await retryProcessing(resumeId);
       if (!isCurrentRetry(token)) return;
       setProcessingStatus(result.processing_status);
+      setFailureReason(
+        result.processing_status === 'failed' ? processingErrorKey(result.processing_error) : null
+      );
       if (result.processing_status === 'ready') {
         // Reload the page to show the processed resume
         window.location.reload();
@@ -228,7 +241,7 @@ export default function ResumeViewerPage() {
         );
       }
     } catch (err) {
-      if (err instanceof Error && err.message.includes('status 404')) {
+      if (err instanceof ApiError && err.status === 404) {
         if (localStorage.getItem('master_resume_id') === resumeId) {
           localStorage.removeItem('master_resume_id');
           setHasMasterResume(false);
@@ -333,6 +346,7 @@ export default function ResumeViewerPage() {
   };
 
   const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isImeComposing(e)) return;
     if (e.key === 'Enter') {
       void handleTitleSave();
     } else if (e.key === 'Escape') {
@@ -482,7 +496,7 @@ export default function ResumeViewerPage() {
 
   if (loading) {
     return (
-      <PageFrame>
+      <PageFrame ground="crosses-wide">
         <div className="flex items-center gap-3 p-8 md:p-12">
           <SpinnerGap aria-hidden="true" className="size-6 animate-spin text-primary" />
           <StatusIndicator tone="active">{t('resumeViewer.loading')}</StatusIndicator>
@@ -497,10 +511,11 @@ export default function ResumeViewerPage() {
 
     return (
       <>
-        <PageFrame>
+        <PageFrame ground="crosses-wide">
           <div className="flex max-w-2xl flex-col gap-6 p-8 md:p-12">
             <Alert tone={isProcessing ? 'info' : isFailed ? 'warning' : 'error'}>
               {error || t('resumeViewer.resumeNotFound')}
+              {isFailed && failureReason && <p className="mt-2">{t(failureReason)}</p>}
             </Alert>
             <div className="flex flex-wrap gap-3">
               {isFailed && (
@@ -536,12 +551,15 @@ export default function ResumeViewerPage() {
   }
 
   return (
-    <PageFrame>
-      <PageHeader className="no-print">
-        <PageHeader.Back href="/dashboard">{t('nav.backToDashboard')}</PageHeader.Back>
+    <PageFrame ground="crosses-wide">
+      {/* One compact toolbar row, as in the builder and tracker, so the sheet starts high. */}
+      <PageHeader className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3 md:px-6 md:py-3 no-print">
+        <BackLink label={t('nav.backToDashboard')} />
 
-        {/* Editable title (the track name for a master) */}
-        <div className="flex flex-wrap items-center gap-4">
+        {/* Editable title (the track name for a master): up to two lines, then clipped,
+            with the full title on hover. From sm, min-w keeps it readable: the actions
+            wrap below it before it is squeezed. A phone's row is narrower than that. */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:min-w-[16rem]">
           {isEditingTitle ? (
             <Input
               type="text"
@@ -553,19 +571,27 @@ export default function ResumeViewerPage() {
               autoFocus
               maxLength={80}
               placeholder={t('resumeViewer.titlePlaceholder')}
-              className="h-12 max-w-xl font-serif text-2xl font-bold"
+              className="h-10 max-w-xl font-serif text-xl font-bold"
             />
           ) : (
             <>
-              <PageHeader.Title className={resumeTitle ? undefined : 'text-steel'}>
-                {resumeTitle || t('resumeViewer.titlePlaceholder')}
+              <PageHeader.Title
+                className={cn(
+                  'min-w-0 line-clamp-2 text-xl leading-tight md:text-2xl',
+                  !resumeTitle && 'text-steel'
+                )}
+              >
+                <span title={resumeTitle || undefined}>
+                  {resumeTitle || t('resumeViewer.titlePlaceholder')}
+                </span>
               </PageHeader.Title>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('resumeViewer.renameTitle')}
-                className="text-steel hover:text-ink"
+                title={t('resumeViewer.renameTitle')}
+                className="shrink-0 text-steel hover:text-ink"
                 onClick={() => {
                   setEditingTitleValue(resumeTitle || '');
                   setIsEditingTitle(true);
@@ -575,12 +601,15 @@ export default function ResumeViewerPage() {
               </Button>
             </>
           )}
-          {isDefaultMaster && <DefaultBadge>{t('resumeViewer.defaultBadge')}</DefaultBadge>}
+          {isDefaultMaster && (
+            <DefaultBadge className="shrink-0">{t('resumeViewer.defaultBadge')}</DefaultBadge>
+          )}
           {isMasterResume && !isDefaultMaster && (
             <Button
               type="button"
               variant="outline"
               size="sm"
+              className="shrink-0"
               onClick={handleSetDefault}
               disabled={isSettingDefault}
             >
@@ -589,19 +618,18 @@ export default function ResumeViewerPage() {
           )}
         </div>
 
-        <PageHeader.Actions>
+        {/* Edit sits above the resume itself, so it isn't repeated here. Enhance is a
+            master's one primary action. */}
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           {isMasterResume && (
-            <Button type="button" onClick={() => setShowEnrichmentModal(true)}>
+            <Button type="button" size="sm" onClick={() => setShowEnrichmentModal(true)}>
               {t('resumeViewer.enhanceResume')}
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={handleEdit}>
-            <NotePencil aria-hidden="true" />
-            {t('dashboard.editResume')}
-          </Button>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={handleDuplicate}
             disabled={isDuplicating}
           >
@@ -609,25 +637,41 @@ export default function ResumeViewerPage() {
             {t('resumeViewer.duplicate')}
           </Button>
           {isTailoredResume && (
-            <Button type="button" variant="outline" onClick={handleInterviewPrep}>
+            <Button type="button" variant="outline" size="sm" onClick={handleInterviewPrep}>
               <Chats aria-hidden="true" />
               {t('interviewPrep.title')}
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={handleDownload} disabled={isDownloading}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleDownload}
+            disabled={isDownloading}
+          >
             <DownloadSimple aria-hidden="true" />
             {isDownloading ? t('common.generating') : t('resumeViewer.downloadResume')}
           </Button>
-        </PageHeader.Actions>
+        </div>
       </PageHeader>
 
-      <div className="px-8 py-6 md:px-12 md:py-8">
+      {/* The sheet sits on a quiet hatch; only buttons and backed labels sit on it. */}
+      <div className="relative isolate px-8 py-6 md:px-12 md:py-8">
+        <Hatch className="-z-10 text-panel-hover" />
         {/* Resume Viewer */}
         <div className="flex justify-center pb-4">
-          <div className="no-print w-full max-w-[250mm] border border-ink">
+          <div className="no-print w-full max-w-[250mm]">
             <PaginatedPreview
               resumeData={localizedResumeData || resumeData}
               settings={templateSettings}
+              photo={photo}
+              variant="page"
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={handleEdit}>
+                  <NotePencil aria-hidden="true" />
+                  {t('dashboard.editResume')}
+                </Button>
+              }
             />
           </div>
           {/* Browser printing shows only .resume-print (globals.css), so print this copy
@@ -635,6 +679,7 @@ export default function ResumeViewerPage() {
           <div className="resume-print hidden print:block">
             <Resume
               resumeData={localizedResumeData || resumeData}
+              photo={photo}
               template={templateSettings.template}
               settings={templateSettings}
               additionalSectionLabels={{

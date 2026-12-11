@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText } from '@phosphor-icons/react';
+import { FileText } from '@/components/ui/icons/file-text';
 import { useTranslations } from '@/lib/i18n';
 
 interface JDDisplayProps {

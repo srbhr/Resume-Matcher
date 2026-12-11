@@ -4,7 +4,9 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'motion/react';
-import { DotsSixVertical } from '@phosphor-icons/react';
+import { DotsSixVertical } from '@/components/ui/icons/dots-six-vertical';
+import { Hint } from '@/components/ui/hint';
+import { useTranslations } from '@/lib/i18n';
 
 interface DraggableSectionWrapperProps {
   id: string;
@@ -27,7 +29,9 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
   children,
   disabled = false,
 }) => {
+  const { t } = useTranslations();
   const reducedMotion = useReducedMotion();
+  const handleLabel = t('builder.sectionHeader.dragSection');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled,
@@ -41,20 +45,23 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative">
+    // data-section-id: where a click on this section in the preview scrolls the editor.
+    <div ref={setNodeRef} style={style} className="relative" data-section-id={id}>
       {/* Drag Handle */}
       {!disabled && (
-        <div
-          {...attributes}
-          {...listeners}
-          className="absolute left-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10"
-          title="Drag to reorder"
-        >
-          <DotsSixVertical
-            aria-hidden="true"
-            className="size-4 text-steel hover:text-ink-soft transition-colors"
-          />
-        </div>
+        <Hint label={handleLabel}>
+          <div
+            {...attributes}
+            {...listeners}
+            className="absolute left-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10"
+            aria-label={handleLabel}
+          >
+            <DotsSixVertical
+              aria-hidden="true"
+              className="size-4 text-steel hover:text-ink-soft transition-colors"
+            />
+          </div>
+        </Hint>
       )}
 
       {/* Section Content - add left padding to make room for drag handle */}

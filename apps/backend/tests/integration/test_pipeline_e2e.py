@@ -264,39 +264,39 @@ class TestTailoringPipeline:
 
         with (
             patch(
-                "app.routers.resumes.extract_job_keywords",
+                "app.services.tailoring.extract_job_keywords",
                 new_callable=AsyncMock,
                 return_value={"keywords": ["Python", "FastAPI"], "required_skills": []},
             ),
             patch(
-                "app.routers.resumes.generate_skill_target_plan",
+                "app.services.tailoring.generate_skill_target_plan",
                 new_callable=AsyncMock,
                 return_value={"accepted": [], "rejected": []},
             ),
             patch(
-                "app.routers.resumes.verify_skill_target_plan",
+                "app.services.tailoring.verify_skill_target_plan",
                 return_value={"accepted": [], "rejected": []},
             ),
             patch(
-                "app.routers.resumes.generate_resume_diffs",
+                "app.services.tailoring.generate_resume_diffs",
                 new_callable=AsyncMock,
                 return_value=diff_result,
             ),
             patch(
-                "app.routers.resumes.apply_diffs",
+                "app.services.tailoring.apply_diffs",
                 return_value=(copy.deepcopy(improved), [], []),
             ),
-            patch("app.routers.resumes.verify_diff_result", return_value=[]),
+            patch("app.services.tailoring.verify_diff_result", return_value=[]),
             # Force the unrefined fallback path (handled gracefully by the router)
             # so we don't have to fake the RefinementResult object.
             patch(
-                "app.routers.resumes.refine_resume",
+                "app.services.tailoring.refine_resume",
                 new_callable=AsyncMock,
                 side_effect=RuntimeError("refinement disabled for test"),
             ),
             # Auxiliary generators are awaited in confirm; keep them cheap.
             patch(
-                "app.routers.resumes.generate_resume_title",
+                "app.services.tailoring.generate_resume_title",
                 new_callable=AsyncMock,
                 return_value="Senior Backend Engineer - TechCorp",
             ),
@@ -374,7 +374,7 @@ class TestTailoringPipeline:
         ``improve/preview`` hashes the raw ``improved_data`` — here a project that
         omits the optional ``github``/``website`` keys ``ResumeData`` defaults to
         ``None`` — while ``improve/confirm`` hashes the schema-defaulted
-        ``ResumeData`` round-trip. Before ``_hash_improved_data`` canonicalized
+        ``ResumeData`` round-trip. Before ``hash_improved_data`` canonicalized
         both sides these diverged and confirm returned 400 ("preview hash
         mismatch"). NO canonicalize workaround is applied to ``improved`` here —
         that is exactly the point.
@@ -413,36 +413,36 @@ class TestTailoringPipeline:
 
         with (
             patch(
-                "app.routers.resumes.extract_job_keywords",
+                "app.services.tailoring.extract_job_keywords",
                 new_callable=AsyncMock,
                 return_value={"keywords": ["Python", "FastAPI"], "required_skills": []},
             ),
             patch(
-                "app.routers.resumes.generate_skill_target_plan",
+                "app.services.tailoring.generate_skill_target_plan",
                 new_callable=AsyncMock,
                 return_value={"accepted": [], "rejected": []},
             ),
             patch(
-                "app.routers.resumes.verify_skill_target_plan",
+                "app.services.tailoring.verify_skill_target_plan",
                 return_value={"accepted": [], "rejected": []},
             ),
             patch(
-                "app.routers.resumes.generate_resume_diffs",
+                "app.services.tailoring.generate_resume_diffs",
                 new_callable=AsyncMock,
                 return_value=SimpleNamespace(changes=[]),
             ),
             patch(
-                "app.routers.resumes.apply_diffs",
+                "app.services.tailoring.apply_diffs",
                 return_value=(copy.deepcopy(improved), [], []),
             ),
-            patch("app.routers.resumes.verify_diff_result", return_value=[]),
+            patch("app.services.tailoring.verify_diff_result", return_value=[]),
             patch(
-                "app.routers.resumes.refine_resume",
+                "app.services.tailoring.refine_resume",
                 new_callable=AsyncMock,
                 side_effect=RuntimeError("refinement disabled for test"),
             ),
             patch(
-                "app.routers.resumes.generate_resume_title",
+                "app.services.tailoring.generate_resume_title",
                 new_callable=AsyncMock,
                 return_value="Senior Backend Engineer",
             ),
@@ -506,7 +506,7 @@ class TestConfigurableImproveTimeout:
         async def _slow_flow(**_kwargs):
             await asyncio.sleep(1.0)
 
-        monkeypatch.setattr("app.routers.resumes._improve_preview_flow", _slow_flow)
+        monkeypatch.setattr("app.routers.resumes.improve_preview_flow", _slow_flow)
 
         async with _new_client() as client:
             resp = await client.post(

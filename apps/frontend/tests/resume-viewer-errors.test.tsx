@@ -10,6 +10,7 @@ import {
   retryProcessing,
 } from '@/lib/api/resume';
 import { openUrlInNewTab } from '@/lib/utils/download';
+import { ApiError } from '@/lib/api/client';
 
 const route = vi.hoisted(() => ({ resumeId: 'resume-123' }));
 const push = vi.fn();
@@ -32,6 +33,7 @@ vi.mock('@/components/enrichment/enrichment-modal', () => ({ EnrichmentModal: ()
 vi.mock('@/components/dashboard/resume-component', () => ({ default: () => null }));
 vi.mock('@/components/preview', () => ({ PaginatedPreview: () => null }));
 vi.mock('@/lib/api/resume', () => ({
+  fetchResumePhoto: vi.fn(() => Promise.resolve(null)),
   fetchResume: vi.fn(),
   deleteResume: vi.fn(),
   retryProcessing: vi.fn(),
@@ -148,9 +150,7 @@ it('shows deletion instead of a processing failure when retry returns 404', asyn
       processing_status: 'failed',
     },
   });
-  vi.mocked(retryProcessing).mockRejectedValueOnce(
-    new Error('Failed to retry processing (status 404)')
-  );
+  vi.mocked(retryProcessing).mockRejectedValueOnce(new ApiError('Resume not found', 404));
   render(<ResumeViewerPage />);
   fireEvent.click(await screen.findByRole('button', { name: 'resumeViewer.retryProcessing' }));
   expect(await screen.findByText('common.resumeDeleted')).toBeVisible();
@@ -204,6 +204,20 @@ it('keeps the current resume title when an old rename settles after identity cha
   await act(async () => settle());
   expect(screen.getByRole('heading', { level: 1, name: 'New B title' })).toBeVisible();
   expect(mockedRename).toHaveBeenCalledWith('resume-123', 'Old A renamed');
+});
+
+it.each([
+  { key: 'Enter', isComposing: true },
+  { key: 'Enter', keyCode: 229 },
+])('keeps renaming on an Enter that confirms an IME candidate (%o)', async (init) => {
+  render(<ResumeViewerPage />);
+  await screen.findByRole('heading', { level: 1, name: 'Original title' });
+  fireEvent.click(screen.getByRole('button', { name: 'resumeViewer.renameTitle' }));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '履歴書' } });
+  await act(async () => fireEvent.keyDown(screen.getByRole('textbox'), init));
+
+  expect(mockedRename).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox')).toHaveValue('履歴書');
 });
 
 it('keeps a replacement master cached when an old delete completes after unmount', async () => {

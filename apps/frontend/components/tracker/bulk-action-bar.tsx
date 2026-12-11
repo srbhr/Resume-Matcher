@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Trash } from '@phosphor-icons/react';
+import { X } from '@/components/ui/icons/x';
+import { Trash } from '@/components/ui/icons/trash';
 import { Button } from '@/components/ui/button';
 import { Dropdown } from '@/components/ui/dropdown';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';

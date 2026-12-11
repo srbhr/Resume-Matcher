@@ -11,9 +11,12 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Check, CaretDown, CaretRight } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { CaretDown } from '@/components/ui/icons/caret-down';
+import { CaretRight } from '@/components/ui/icons/caret-right';
 import { useTranslations } from '@/lib/i18n';
 import type { RegenerateItemInput } from '@/lib/api/enrichment';
 
@@ -91,13 +94,12 @@ export const RegenerateDialog: React.FC<RegenerateDialogProps> = ({
 
           {/* Experience Section */}
           {experienceItems.length > 0 && (
-            <div className="border border-ink">
-              <button
-                type="button"
-                onClick={() => toggleSection('experience')}
-                aria-expanded={expandedSections.has('experience')}
-                className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              >
+            <Collapsible
+              open={expandedSections.has('experience')}
+              onOpenChange={() => toggleSection('experience')}
+              className="border border-ink"
+            >
+              <CollapsibleTrigger className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-sm uppercase tracking-wider font-medium">
                     {t('builder.regenerate.selectDialog.experience')}
@@ -111,31 +113,28 @@ export const RegenerateDialog: React.FC<RegenerateDialogProps> = ({
                 ) : (
                   <CaretRight aria-hidden="true" className="size-4" />
                 )}
-              </button>
-              {expandedSections.has('experience') && (
-                <div className="border-t border-ink">
-                  {experienceItems.map((item) => (
-                    <ItemRow
-                      key={item.item_id}
-                      item={item}
-                      isSelected={isSelected(item)}
-                      onToggle={() => toggleItem(item)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+              </CollapsibleTrigger>
+              <CollapsiblePanel className="border-t border-ink">
+                {experienceItems.map((item) => (
+                  <ItemRow
+                    key={item.item_id}
+                    item={item}
+                    isSelected={isSelected(item)}
+                    onToggle={() => toggleItem(item)}
+                  />
+                ))}
+              </CollapsiblePanel>
+            </Collapsible>
           )}
 
           {/* Projects Section */}
           {projectItems.length > 0 && (
-            <div className="border border-ink">
-              <button
-                type="button"
-                onClick={() => toggleSection('projects')}
-                aria-expanded={expandedSections.has('projects')}
-                className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              >
+            <Collapsible
+              open={expandedSections.has('projects')}
+              onOpenChange={() => toggleSection('projects')}
+              className="border border-ink"
+            >
+              <CollapsibleTrigger className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-sm uppercase tracking-wider font-medium">
                     {t('builder.regenerate.selectDialog.projects')}
@@ -149,31 +148,28 @@ export const RegenerateDialog: React.FC<RegenerateDialogProps> = ({
                 ) : (
                   <CaretRight aria-hidden="true" className="size-4" />
                 )}
-              </button>
-              {expandedSections.has('projects') && (
-                <div className="border-t border-ink">
-                  {projectItems.map((item) => (
-                    <ItemRow
-                      key={item.item_id}
-                      item={item}
-                      isSelected={isSelected(item)}
-                      onToggle={() => toggleItem(item)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+              </CollapsibleTrigger>
+              <CollapsiblePanel className="border-t border-ink">
+                {projectItems.map((item) => (
+                  <ItemRow
+                    key={item.item_id}
+                    item={item}
+                    isSelected={isSelected(item)}
+                    onToggle={() => toggleItem(item)}
+                  />
+                ))}
+              </CollapsiblePanel>
+            </Collapsible>
           )}
 
           {/* Skills Section */}
           {skillsItem && (
-            <div className="border border-ink">
-              <button
-                type="button"
-                onClick={() => toggleSection('skills')}
-                aria-expanded={expandedSections.has('skills')}
-                className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              >
+            <Collapsible
+              open={expandedSections.has('skills')}
+              onOpenChange={() => toggleSection('skills')}
+              className="border border-ink"
+            >
+              <CollapsibleTrigger className="w-full p-4 flex items-center justify-between bg-canvas hover:bg-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-sm uppercase tracking-wider font-medium">
                     {t('builder.regenerate.selectDialog.skills')}
@@ -184,17 +180,15 @@ export const RegenerateDialog: React.FC<RegenerateDialogProps> = ({
                 ) : (
                   <CaretRight aria-hidden="true" className="size-4" />
                 )}
-              </button>
-              {expandedSections.has('skills') && (
-                <div className="border-t border-ink">
-                  <ItemRow
-                    item={skillsItem}
-                    isSelected={isSelected(skillsItem)}
-                    onToggle={() => toggleItem(skillsItem)}
-                  />
-                </div>
-              )}
-            </div>
+              </CollapsibleTrigger>
+              <CollapsiblePanel className="border-t border-ink">
+                <ItemRow
+                  item={skillsItem}
+                  isSelected={isSelected(skillsItem)}
+                  onToggle={() => toggleItem(skillsItem)}
+                />
+              </CollapsiblePanel>
+            </Collapsible>
           )}
         </DialogBody>
 

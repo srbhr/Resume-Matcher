@@ -15,7 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-from app.config import save_api_keys_to_config, save_config_file, settings
+from app.config import settings
+from app.config_store import save_api_keys_to_config, save_config_file
 from e2e_monitor.bundle import Bundle
 from e2e_monitor.flow import seed_master_db
 from e2e_monitor.servers import Servers
@@ -170,6 +171,7 @@ from typing import Any
 import uvicorn
 from app.main import app
 from app.routers import resumes
+from app.services import tailoring
 from app.schemas.refinement import RefinementResult
 from app.schemas import ImproveDiffResult
 async def keywords(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -188,11 +190,12 @@ async def auxiliary(
     *args: Any, **kwargs: Any
 ) -> tuple[None, None, str, None, list[str]]:
     return None, None, 'Synthetic backend role', None, []
-resumes.extract_job_keywords = keywords
-resumes.generate_skill_target_plan = targets
-resumes.generate_resume_diffs = diffs
-resumes.refine_resume = refine
-resumes._generate_auxiliary_messages = auxiliary
+tailoring.extract_job_keywords = keywords
+tailoring.generate_skill_target_plan = targets
+tailoring.generate_resume_diffs = diffs
+tailoring.refine_resume = refine
+resumes.generate_auxiliary_messages = auxiliary
+tailoring.generate_auxiliary_messages = auxiliary
 uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[1]))
 """
     )
@@ -206,10 +209,22 @@ uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[1]))
         )
 
     monkeypatch.setattr(server_module.subprocess, "Popen", start)
-    result = cli.main(["sweep", "--no-frontend", "--backend-port", str(free_port())])
+    result = cli.main(
+        [
+            "sweep",
+            "--no-frontend",
+            "--backend-port",
+            str(free_port()),
+            "--intensity",
+            "nudge",
+        ]
+    )
     bundles = list((tmp_path / "bundles").iterdir())
     trace = json.loads((bundles[0] / "flow-trace.json").read_text())
     assert result == 0, trace
+    assert (
+        json.loads((bundles[0] / "manifest.json").read_text())["intensity"] == "nudge"
+    )
     assert [step["stage"] for step in trace["stages"]] == [
         "seed-master",
         "boot",

@@ -179,7 +179,8 @@ Rules:
 - Use snake_case for custom section keys (e.g., "volunteer_work", "publications")
 - Preserve the original section name as a descriptive key
 - Normalize date separators: "2020-2021" → "2020 - 2021", "Current"/"Ongoing" → "Present". Do NOT discard months.
-- For ambiguous dates like "3 years experience", infer approximate years from context or use "~YYYY"
+- For a date given only as a duration ("3 years experience"), keep the duration as written ("3 years"). Do not turn it into calendar years.
+- An entry with no date at all in the source (often a degree) keeps "years" empty (""). Never infer, estimate or add a date the resume doesn't give: many people leave degree dates out on purpose.
 - Flag overlapping dates (concurrent roles) by preserving both, don't merge
 - Copy every skill, tool, framework, programming language and technology the resume lists into additional.technicalSkills, one item each, keeping the original wording. Split comma-separated lists into separate items. Never summarize, merge, shorten or drop skills, however long the list is. Spoken languages (English, Hindi, ...) go in additional.languages, not technicalSkills.
 
@@ -563,7 +564,7 @@ Output the title only, nothing else."""
 DIFF_STRATEGY_INSTRUCTIONS = {
     "nudge": "Make minimal edits. Only rephrase where there is a clear match. Do not add new bullet points.",
     "keywords": "Weave in relevant keywords where evidence already exists. You may rephrase bullets but do not add new ones.",
-    "full": "Make targeted adjustments. You may rephrase bullets, add verified JD skills, and add new bullets that elaborate on existing work, but do not invent new responsibilities.",
+    "full": "Make targeted adjustments. You may rephrase bullets, add JD skills from the skill targets to the skills list, and add new bullets that elaborate on existing work, but do not invent new responsibilities.",
     "heavy": 'Heavy rewrite. Rewrite every bullet as Challenge, Action, Result and rewrite the summary from scratch, keeping every fact of each original. You may reorder the bullets within an entry (action "reorder" on its description path) so the strongest evidence comes first. Do not add or append bullets and do not invent responsibilities, tools or metrics.',
 }
 
@@ -647,7 +648,7 @@ RULES:
 7. Generate all new text in {output_language}
 8. Do not use em dash characters
 9. Keep changes minimal and targeted; do not rewrite content that already aligns well
-10. Exception to rule 2: you may add a skill only if it appears in the verified skill targets below
+10. Exception to rule 2: you may add a skill to additional.technicalSkills (action "add_skill") only if it appears in the skill targets below. A skill listed there as not shown by the resume goes nowhere else: never write it into the summary or any description, even when the job requires it
 11. By DEFAULT, scan the summary and every work, project, and education description for content that already demonstrates a job-description keyword or skill, and reframe that text using the job description's terminology where it is not already phrased that way (per rule 9, leave content that already aligns well), while preserving the candidate's actual accomplishment. Do NOT add new work, metrics, or responsibilities; only restate existing content in the JD's language, and verify every reframe stays factually accurate.
 12. Preserve original capitalization, especially for proper nouns, technical terms (e.g., REST, API, AWS), and acronyms. Do not change the casing of words that were capitalized in the original.
 
@@ -658,7 +659,7 @@ PATHS you can target:
 - "personalProjects[i].description[j]" — a specific project bullet
 - "personalProjects[i].description" — append a new project bullet (action: "append")
 - "education[i].description" — the education entry's description text (replace only; it is a single string, not a list)
-- "additional.technicalSkills" — reorder the skills list (action: "reorder") or add one verified skill (action: "add_skill")
+- "additional.technicalSkills" — reorder the skills list (action: "reorder") or add one skill from the skill targets (action: "add_skill")
 - "additional.languages" — reorder the languages list (action: "reorder")
 - "additional.certificationsTraining" — reorder the certifications list (action: "reorder")
 - "additional.awards" — reorder the awards list (action: "reorder")
@@ -668,7 +669,7 @@ Do NOT target: personalInfo, dates/years, company names, education degree/instit
 Keywords to emphasize (only if already supported by resume content):
 {job_keywords}
 
-Verified skill targets:
+Skill targets:
 {skill_targets}
 
 Job Description:

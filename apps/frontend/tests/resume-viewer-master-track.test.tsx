@@ -21,6 +21,7 @@ vi.mock('@/components/enrichment/enrichment-modal', () => ({ EnrichmentModal: ()
 vi.mock('@/components/dashboard/resume-component', () => ({ default: () => null }));
 vi.mock('@/components/preview', () => ({ PaginatedPreview: () => null }));
 vi.mock('@/lib/api/resume', () => ({
+  fetchResumePhoto: vi.fn(() => Promise.resolve(null)),
   fetchResume: vi.fn(),
   deleteResume: vi.fn(),
   retryProcessing: vi.fn(),
@@ -113,7 +114,7 @@ describe('resume viewer master tracks', () => {
     const button = await screen.findByRole('button', { name: 'resumeViewer.setDefault' });
     await act(async () => fireEvent.click(button));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('resumeViewer.setDefaultError');
     // The raw server response never reaches the user.
     expect(dialog).not.toHaveTextContent(/status 500|db locked/);

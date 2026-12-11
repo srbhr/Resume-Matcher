@@ -1,5 +1,6 @@
 """Shared test fixtures for Resume Matcher backend tests."""
 
+import asyncio
 import copy
 import os
 import socket
@@ -11,6 +12,7 @@ from typing import Any, NoReturn
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import event
 
 # Set DATA_DIR before pytest imports any test module. Several integration tests
 # import app.main at module scope, which constructs Settings and the global
@@ -60,16 +62,38 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     _TEST_DATA_DIR_CONTEXT.cleanup()
 
 
+# Test files that drive the PDF renderer. Under pytest-xdist each group runs on one
+# worker: with Chromium tests spread over many busy workers, a Playwright driver can
+# outlast the renderer's cleanup window and the worker hangs forever closing its
+# event loop (seen at -n 12 on a 12-core machine). Two groups keep the slowest
+# worker short: renderer lifecycle (module globals, timeouts) and real renders.
+_PDF_LIFECYCLE_TEST_FILES = (
+    "test_pdf_lifecycle",
+    "test_pdf_idle_close",
+    "test_pdf_retired_generations",
+)
+_PDF_RENDER_TEST_FILES = ("test_pdf_", "test_vivid_single_text_layer")
+
+
+# tryfirst: xdist reads `xdist_group` in its own collection hook, so the marker
+# must be added before that hook runs.
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
-    """``postgres`` tests need TEST_DATABASE_URL; ``sqlite_only`` tests skip under it."""
-    del config
+    """Skip by database backend; keep real-Chromium tests on one xdist worker."""
+    grouping = config.pluginmanager.hasplugin("xdist")
     for item in items:
         if TEST_DATABASE_URL and "sqlite_only" in item.keywords:
             item.add_marker(pytest.mark.skip(reason="SQLite-specific"))
         if not TEST_DATABASE_URL and "postgres" in item.keywords:
             item.add_marker(pytest.mark.skip(reason="TEST_DATABASE_URL not set"))
+        if not grouping:
+            continue
+        if item.path.name.startswith(_PDF_LIFECYCLE_TEST_FILES):
+            item.add_marker(pytest.mark.xdist_group("pdf-lifecycle"))
+        elif item.path.name.startswith(_PDF_RENDER_TEST_FILES):
+            item.add_marker(pytest.mark.xdist_group("pdf-render"))
 
 
 def postgres_test_url() -> str:
@@ -164,10 +188,32 @@ def writing_loop_llm_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.services.writing_loop.complete_json", unavailable)
 
 
+async def drain_pdf_cleanup() -> None:
+    """Let the PDF renderer's background browser teardown finish on this loop.
+
+    Retired browsers close in background tasks, and ``close_pdf_renderer`` waits
+    for them only briefly, by design. One still running when the test's loop
+    closes is cancelled together with Playwright's pipe reader. Playwright's
+    cancellation handler then waits for an abort reply that can no longer arrive
+    (``playwright/_impl/_connection.py``), so the loop never closes and the xdist
+    worker hangs. That happened about once in 12 parallel runs, under load.
+    """
+    pdf = sys.modules.get("app.pdf")
+    if pdf is None:
+        return
+    loop = asyncio.get_running_loop()
+    owners = {task for task in pdf._background_owners if task.get_loop() is loop}
+    if not owners:
+        return
+    _, pending = await asyncio.wait(owners, timeout=30)
+    assert not pending, f"{len(pending)} PDF teardown task(s) still running after 30 s"
+
+
 @pytest.fixture(autouse=True)
 async def isolated_backend_state(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> AsyncIterator[Any]:
     """Isolate config, crypto and every imported database alias per test."""
     import app.config as config_module
@@ -184,32 +230,49 @@ async def isolated_backend_state(
         test_db = Database(db_path=test_data_dir / "resume_matcher.db")
 
     monkeypatch.setattr(config_module.settings, "data_dir", test_data_dir)
+    # The AI time budget depends on where the model runs (a local server gets
+    # longer), so a developer's LLM_PROVIDER=ollama or raised timeout in .env
+    # would stretch the short budgets the suite sets, to minutes. The evals are
+    # the exception: they call the developer's own model.
+    if "eval" not in request.keywords:
+        for name in (
+            "llm_provider",
+            "llm_api_base",
+            "request_timeout_seconds",
+            "local_llm_timeout_seconds",
+        ):
+            monkeypatch.setattr(
+                config_module.settings,
+                name,
+                config_module.Settings.model_fields[name].default,
+            )
     # Preserve compatibility with code/tests that still monkeypatch the legacy
     # name while guaranteeing old config implementations are safe during RED.
     monkeypatch.setattr(
         config_module, "CONFIG_FILE_PATH", test_data_dir / "config.json"
     )
-    monkeypatch.setattr(database_module, "db", test_db)
-
-    # Modules such as routers and app.main import ``db`` by value. Patch every
-    # alias already loaded during collection; modules imported later receive
-    # app.database.db, which is already the isolated instance.
-    for module_name, module in tuple(sys.modules.items()):
-        if not module_name.startswith("app.") or module is None:
-            continue
-        if isinstance(getattr(module, "db", None), Database):
-            monkeypatch.setattr(module, "db", test_db)
+    # Every module's ``db`` is a proxy for the current instance, so one swap
+    # isolates routers, services, the queue worker, MCP tools and the CLI alike.
+    # monkeypatch undoes in reverse order, so a test's own patches on ``db``
+    # are undone while its database is still the current one.
+    monkeypatch.setattr(database_module, "_current", test_db)
 
     invalidate_config_cache()
     crypto.reset_cache()
     try:
         yield test_db
     finally:
-        invalidate_config_cache()
-        crypto.reset_cache()
-        await test_db.close()
-        if test_db.schema:
-            drop_postgres_schema(test_db.schema)
+        try:
+            # Torn down last, so the test's own PDF fixtures have closed the renderer.
+            await drain_pdf_cleanup()
+        finally:
+            # Even when the drain times out, so the next test on this worker
+            # starts clean.
+            invalidate_config_cache()
+            crypto.reset_cache()
+            await test_db.close()
+            if test_db.schema:
+                drop_postgres_schema(test_db.schema)
 
 
 # ---------------------------------------------------------------------------
@@ -405,3 +468,32 @@ def sample_changes():
 def isolated_db(isolated_backend_state: Any) -> Any:
     """Expose the per-test real database (SQLite, or a Postgres schema) to tests that need it."""
     return isolated_backend_state
+
+
+@pytest.fixture
+def fast_busy_database(isolated_db: Any) -> Iterator[Any]:
+    """Keep real database locks, shortening only the busy wait on test connections."""
+    if isolated_db.backend == "postgresql":
+        isolated_db.lock_timeout_ms = 10
+        yield isolated_db
+        return
+    isolated_db._ensure_initialized()
+    assert isolated_db._async_engine is not None
+    assert isolated_db._sync_engine is not None
+    engines = [isolated_db._async_engine.sync_engine, isolated_db._sync_engine]
+
+    def set_short_wait(connection: Any, record: Any, proxy: Any) -> None:
+        del record, proxy
+        cursor = connection.cursor()
+        try:
+            cursor.execute("PRAGMA busy_timeout=10")
+        finally:
+            cursor.close()
+
+    for engine in engines:
+        event.listen(engine, "checkout", set_short_wait)
+    try:
+        yield isolated_db
+    finally:
+        for engine in engines:
+            event.remove(engine, "checkout", set_short_wait)

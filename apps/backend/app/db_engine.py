@@ -6,15 +6,17 @@ LLM hot path) built from these factories. Keeping construction here lets tests
 spin up fully isolated engines against a temp-file database or a scratch schema.
 """
 
+import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Column, create_engine, event, inspect, text
-from sqlalchemy.engine import Connection, Engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
-from sqlalchemy.schema import CreateColumn
 
-from app.models import Base, Improvement, Resume
+from app.models import Base
+from app.schema_migrations import migrate
 
 __all__ = [
     "Base",
@@ -26,7 +28,33 @@ __all__ = [
 
 # Advisory-lock namespace ("RM"); the second key is hashtext(<schema>).
 PG_LOCK_NAMESPACE = 0x524D
-PG_INIT_LOCK_NAMESPACE = PG_LOCK_NAMESPACE + 1
+
+
+# How long a new connection waits for another one to release the write lock
+# before it can switch the file to WAL. Matches busy_timeout.
+_WAL_SWITCH_TIMEOUT_SECONDS = 5.0
+
+
+def _enable_wal(cursor: Any) -> None:
+    """Switch the file to WAL, waiting out a connection that holds the write lock.
+
+    Changing the journal mode needs an exclusive lock, and when another connection
+    holds the write lock SQLite answers "database is locked" at once instead of using
+    ``busy_timeout`` (it would risk a deadlock). Only a new file can hit this: once
+    it is in WAL, the pragma takes no lock. Two processes starting together on a new
+    database do hit it, because one migrates inside ``BEGIN IMMEDIATE``.
+    """
+    deadline = time.monotonic() + _WAL_SWITCH_TIMEOUT_SECONDS
+    delay = 0.01
+    while True:
+        try:
+            cursor.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as error:
+            if "locked" not in str(error) or time.monotonic() >= deadline:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.2)
 
 
 def _apply_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
@@ -39,7 +67,7 @@ def _apply_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> Non
     """
     cursor = dbapi_connection.cursor()
     try:
-        cursor.execute("PRAGMA journal_mode=WAL")
+        _enable_wal(cursor)
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA busy_timeout=5000")
     finally:
@@ -94,95 +122,6 @@ def make_sync_engine(
     return engine
 
 
-def _add_missing_column(
-    conn: Connection, column: Column[Any], schema: str | None = None
-) -> None:
-    """Additive migration: add a model column that an existing table lacks.
-
-    ``create_all`` never alters existing tables. The column DDL is rendered by
-    the connection's dialect, so this works on SQLite and PostgreSQL alike.
-    """
-    existing = inspect(conn).get_columns(column.table.name, schema=schema)
-    if column.name in {c["name"] for c in existing}:
-        return
-    table = conn.dialect.identifier_preparer.format_table(column.table)
-    ddl = CreateColumn(column).compile(dialect=conn.dialect)
-    conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {ddl}")
-
-
-def _init_postgres(engine: Engine, schema: str | None) -> None:
-    """Create the schema and tables once, even when several processes start together."""
-    with engine.begin() as conn:
-        conn.execute(
-            text("SELECT pg_advisory_xact_lock(:ns, hashtext(:schema))"),
-            {"ns": PG_INIT_LOCK_NAMESPACE, "schema": schema or "public"},
-        )
-        if schema:
-            conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
-        Base.metadata.create_all(conn)
-        _add_missing_column(conn, Improvement.__table__.c.ats_score, schema)
-        _add_missing_column(conn, Improvement.__table__.c.forced_keywords, schema)
-        _add_missing_column(conn, Resume.__table__.c.template_settings, schema)
-
-
 def init_models_sync(engine: Engine, schema: str | None = None) -> None:
-    """Create all tables (idempotent) using a sync engine connection."""
-    if engine.dialect.name == "postgresql":
-        _init_postgres(engine, schema)
-        return
-    Base.metadata.create_all(engine)
-
-    # ``create_all`` does not ALTER existing SQLite tables. Keep this additive
-    # migration idempotent so older local databases can load resumes safely.
-    with engine.begin() as conn:
-        columns = conn.exec_driver_sql("PRAGMA table_info(resumes)").mappings().all()
-        existing_columns = {column["name"] for column in columns}
-        if columns and "interview_prep" not in existing_columns:
-            conn.exec_driver_sql("ALTER TABLE resumes ADD COLUMN interview_prep TEXT")
-        if columns and "processing_token" not in existing_columns:
-            conn.exec_driver_sql("ALTER TABLE resumes ADD COLUMN processing_token TEXT")
-
-        if columns and "is_master" in existing_columns:
-            if "is_default_master" not in existing_columns:
-                conn.exec_driver_sql(
-                    "ALTER TABLE resumes ADD COLUMN is_default_master BOOLEAN NOT NULL DEFAULT 0"
-                )
-            # Multi-track masters: the single-master slot is replaced by a
-            # single-default slot. create_all never drops indexes on existing tables.
-            conn.exec_driver_sql("DROP INDEX IF EXISTS ux_resumes_single_master")
-            if "created_at" in existing_columns:
-                conn.exec_driver_sql(
-                    "UPDATE resumes SET is_default_master = 1 WHERE resume_id = ("
-                    "SELECT resume_id FROM resumes WHERE is_master = 1 "
-                    "ORDER BY created_at, resume_id LIMIT 1) "
-                    "AND NOT EXISTS (SELECT 1 FROM resumes WHERE is_default_master = 1)"
-                )
-            conn.exec_driver_sql(
-                "CREATE UNIQUE INDEX IF NOT EXISTS ux_resumes_single_default_master "
-                "ON resumes (is_default_master) WHERE is_default_master = 1"
-            )
-
-        _add_missing_column(conn, Improvement.__table__.c.ats_score)
-        _add_missing_column(conn, Improvement.__table__.c.forced_keywords)
-        _add_missing_column(conn, Resume.__table__.c.template_settings)
-
-        preview_columns = (
-            conn.exec_driver_sql("PRAGMA table_info(tailoring_previews)")
-            .mappings()
-            .all()
-        )
-        if preview_columns and "improvements" not in {
-            column["name"] for column in preview_columns
-        }:
-            conn.exec_driver_sql(
-                "ALTER TABLE tailoring_previews ADD COLUMN improvements JSON"
-            )
-        if preview_columns and "source_data" not in {
-            column["name"] for column in preview_columns
-        }:
-            conn.exec_driver_sql(
-                "ALTER TABLE tailoring_previews ADD COLUMN source_data JSON"
-            )
-        conn.exec_driver_sql(
-            "CREATE INDEX IF NOT EXISTS ix_preview_compatibility ON tailoring_previews (source_id, job_id, payload_hash, created_at)"
-        )
+    """Bring the database to the current schema version (``app.schema_migrations``)."""
+    migrate(engine, schema)

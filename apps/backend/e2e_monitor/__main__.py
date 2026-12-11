@@ -96,14 +96,33 @@ def _say(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
 
+def _run_config() -> dict[str, Any]:
+    """Stored settings, with the provider and model the run really uses.
+
+    Either can come from the environment (``LLM_PROVIDER``, ``LLM_MODEL``) and
+    then config.json names neither, which left the manifest's provider blank.
+    """
+    from app.config_store import load_config_file
+    from app.llm import get_llm_config
+
+    selected = get_llm_config()
+    return {
+        **load_config_file(),
+        "provider": selected.provider,
+        "model": selected.model,
+    }
+
+
 def cmd_sweep(args: argparse.Namespace) -> int:
     ensure_enabled()
-    from app.config import load_config_file
     from app.schemas import ResumeData
+    from app.services.tailoring import get_default_prompt_id
 
     bundle = Bundle(root=_ARTIFACTS, run_id=_run_id())
     bundle.ensure()
-    config = load_config_file()
+    config = _run_config()
+    # The owned backend copies the saved default, so naming it changes nothing.
+    intensity = args.intensity or get_default_prompt_id()
     bundle.write_json(
         bundle.dir / "manifest.json",
         build_manifest(
@@ -111,6 +130,7 @@ def cmd_sweep(args: argparse.Namespace) -> int:
             git_sha=_git_sha(),
             config=config,
             started_at=_now_iso(),
+            intensity=intensity,
         ),
     )
     steps: list[dict[str, Any]] = []
@@ -148,7 +168,12 @@ def cmd_sweep(args: argparse.Namespace) -> int:
                     on_error=bundle.write_diagnostic,
                 ):
                     result = tailor(
-                        resume_id, jd_text, keywords, master, api_base=servers.api_base
+                        resume_id,
+                        jd_text,
+                        keywords,
+                        master,
+                        api_base=servers.api_base,
+                        prompt_id=intensity,
                     )
                     bundle.write_json(vdir / "tailored.json", result["tailored"])
                     bundle.write_json(vdir / "scores.json", result["scores"])
@@ -268,12 +293,20 @@ def _port_number(value: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The app's own list of intensities, so the flag accepts what Settings saves.
+    from app.prompts.templates import IMPROVE_PROMPT_OPTIONS
+
     parser = argparse.ArgumentParser(prog="e2e_monitor")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sweep = sub.add_parser("sweep")
     sweep.add_argument("--backend-port", type=_port_number, default=8000)
     sweep.add_argument("--frontend-port", type=_port_number, default=3000)
     sweep.add_argument("--no-frontend", action="store_true")
+    sweep.add_argument(
+        "--intensity",
+        choices=tuple(option["id"] for option in IMPROVE_PROMPT_OPTIONS),
+        help="tailoring intensity; default: the one saved in Settings",
+    )
     sweep.set_defaults(func=cmd_sweep)
     ub = sub.add_parser("update-baseline")
     ub.add_argument("run_dir")

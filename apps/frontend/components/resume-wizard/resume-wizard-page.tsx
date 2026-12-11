@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { ArrowLeft } from '@/components/ui/icons/arrow-left';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -191,7 +191,7 @@ export function ResumeWizardPage() {
   };
 
   return (
-    <PageFrame effect="bitrate" effectIntensity={isBusy ? 'active' : 'idle'}>
+    <PageFrame>
       <PageHeader>
         {/* Not PageHeader.Back: leaving must pass the local-backup guard, and Back is a bare Link. */}
         <Button

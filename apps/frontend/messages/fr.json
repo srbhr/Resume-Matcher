@@ -34,7 +34,10 @@
     "keysCleared": "Clés API supprimées avec succès",
     "databaseReset": "Base de données réinitialisée avec succès",
     "popupBlocked": "Fenêtre contextuelle bloquée. Veuillez autoriser les fenêtres contextuelles ou ouvrir cette URL manuellement : {url}",
-    "resumeDeleted": "Ce CV a été supprimé. Importez ou sélectionnez un autre CV."
+    "resumeDeleted": "Ce CV a été supprimé. Importez ou sélectionnez un autre CV.",
+    "on": "Oui",
+    "off": "Non",
+    "partLoadFailed": "Cette partie de la page ne s'est pas chargée. Actualisez la page pour réessayer."
   },
   "home": {
     "brandLine1": "Resume",
@@ -63,7 +66,8 @@
     "backToDashboard": "Retour au tableau de bord",
     "goToSettings": "Accéder aux paramètres",
     "applicationTracker": "Suivi des candidatures",
-    "queue": "File d'adaptation"
+    "queue": "File d'adaptation",
+    "primary": "Aller à"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -80,8 +84,7 @@
     "editResume": "Modifier le CV",
     "deleteResume": "Supprimer le CV",
     "downloadPdf": "Télécharger en PDF",
-    "tailorResume": "Personnaliser pour un poste",
-    "selectModule": "Sélectionner un module",
+    "tailorResume": "Personnaliser un CV",
     "modulesHeading": "Modules de CV",
     "masterResume": "CV principal",
     "tailoredResume": "CV personnalisé",
@@ -94,8 +97,27 @@
     "processingFailedHint": "Impossible de lire ce fichier. Réessayez ou téléversez un autre fichier.",
     "retrySuccess": "Traitement réussi !",
     "retryFailed": "La nouvelle tentative a échoué. Essayez de téléverser un autre fichier.",
-    "createResume": "Créer un CV",
-    "edited": "Modifié le {date}",
+    "edited": "Modifié {date}",
+    "groups": {
+      "masters": "CV principaux · {count} sur {max}",
+      "tailored": "Personnalisés · {count}"
+    },
+    "noTailored": "Aucun CV personnalisé pour l'instant.",
+    "filter": {
+      "all": "Tous les CV principaux",
+      "label": "Filtrer par CV maître"
+    },
+    "sort": {
+      "label": "Trier les CV personnalisés",
+      "recent": "Récents",
+      "name": "A à Z"
+    },
+    "tileActions": {
+      "open": "Ouvrir {title}",
+      "edit": "Modifier {title}",
+      "download": "Télécharger {title} en PDF",
+      "more": "Plus d'actions pour {title}"
+    },
     "statusLine": "STATUT : {status}",
     "status": {
       "checking": "Vérification...",
@@ -118,7 +140,10 @@
       "dropzoneTitle": "Cliquez ou déposez un fichier",
       "dropzoneSubtitle": "PDF, DOCX (Max 4 Mo)",
       "tryDifferentFile": "Essayer un autre fichier",
-      "parsingFailedKeepOpen": "L'analyse par IA a échoué. Essayez un autre fichier ou fermez cette boîte de dialogue."
+      "parsingFailedKeepOpen": "L'analyse par IA a échoué. Essayez un autre fichier ou fermez cette boîte de dialogue.",
+      "fileTooLarge": "{name} dépasse 4 Mo. Téléversez un fichier PDF ou DOCX plus léger.",
+      "legacyDoc": "{name} est un fichier Word à l'ancien format (.doc). Ouvrez-le dans Word, enregistrez-le en DOCX ou en PDF, puis téléversez ce fichier.",
+      "wrongFileType": "{name} n'est pas un fichier PDF ou DOCX. Enregistrez votre CV en PDF ou en DOCX, puis téléversez ce fichier."
     },
     "errors": {
       "loadFailed": "Impossible de charger les CV. Veuillez réessayer.",
@@ -138,9 +163,7 @@
     },
     "title": "Créateur de CV",
     "copySuffix": "(Copie)",
-    "editMode": "Mode édition",
     "previewMode": "Mode aperçu",
-    "createAndPreview": "Créer et prévisualiser",
     "unsavedDraft": "Brouillon non enregistré",
     "autoSave": {
       "saving": "Synchronisation...",
@@ -148,7 +171,6 @@
       "localDraft": "Brouillon enregistré localement",
       "saveNow": "Enregistrer maintenant",
       "retrySave": "Réessayer",
-      "savedButton": "Enregistré",
       "localDraftUnavailable": "Brouillon local indisponible"
     },
     "agentUpdate": {
@@ -236,6 +258,7 @@
       "moveDown": "Déplacer vers le bas",
       "deleteSection": "Supprimer la section",
       "duplicateSection": "Dupliquer la section",
+      "dragSection": "Faites glisser pour réordonner la section",
       "deleteTitle": "Supprimer la section",
       "deleteDescription": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action est irréversible."
     },
@@ -501,17 +524,18 @@
         "top": "Haut",
         "bottom": "Bas",
         "left": "Gauche",
-        "right": "Droite"
+        "right": "Droite",
+        "all": "Tous les côtés"
       },
       "spacing": "Espacement",
-      "spacingSection": "Section",
-      "spacingItems": "Éléments",
-      "spacingLines": "Lignes",
+      "spacingSection": "Entre les sections",
+      "spacingItems": "Entre les entrées",
+      "spacingLines": "Interligne",
       "fontSize": "Taille de police",
-      "baseFontSize": "Base",
-      "headerScale": "En-têtes",
-      "headerFontFamily": "En-têtes",
-      "bodyFontFamily": "Corps",
+      "baseFontSize": "Taille de base",
+      "headerScale": "Taille des titres",
+      "headerFontFamily": "Police des titres",
+      "bodyFontFamily": "Police du corps",
       "fontNames": {
         "serif": "Serif",
         "sans": "Sans",
@@ -521,7 +545,6 @@
       "compactMode": "Mode compact",
       "contactIcons": "Icônes de contact",
       "effectiveOutput": "Sortie effective",
-      "effectiveMargins": "Marges (mm) : H{top} B{bottom} G{left} D{right}",
       "effectiveSectionGap": "Espacement des sections",
       "effectiveItemGap": "Espacement des éléments",
       "effectiveLineHeight": "Interligne",
@@ -530,7 +553,23 @@
       "effectiveHeaderFont": "Police des en-têtes",
       "effectiveBodyFont": "Police du corps",
       "compactHint": "Le mode compact resserre l'espacement et l'interligne. Les marges et la taille de police de base restent littérales.",
-      "resetDefaults": "Rétablir les valeurs par défaut"
+      "resetDefaults": "Rétablir les valeurs par défaut",
+      "tight": "Serré",
+      "loose": "Aéré",
+      "resetMargins": "Réinitialiser les marges",
+      "marginsLinked": "Identiques sur tous les côtés",
+      "links": "Liens des projets",
+      "linksHint": "Comment les liens GitHub et web s’impriment dans Projets.",
+      "linkStyles": {
+        "chip": "Bouton",
+        "url": "Lien complet",
+        "text": "Texte lié"
+      },
+      "lists": "Listes",
+      "listStyles": {
+        "pills": "Étiquettes",
+        "comma": "Virgules"
+      }
     },
     "personalInfoForm": {
       "placeholders": {
@@ -545,6 +584,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Contenu",
+      "designView": "Mise en forme",
       "editorPanel": "Panneau d'édition",
       "coverLetterEditor": "Éditeur de lettre de motivation",
       "outreachEditor": "Éditeur de message de contact",
@@ -714,6 +755,13 @@
       "discard": "Ignorer",
       "applyChanges": "Appliquer les changements",
       "checkError": "Impossible de noter la rédaction."
+    },
+    "resizePanels": "Redimensionner l’éditeur et l’aperçu",
+    "dragEntry": "Faites glisser pour réordonner",
+    "entry": {
+      "untitled": "Entrée sans titre",
+      "collapse": "Réduire {item}",
+      "expand": "Développer {item}"
     }
   },
   "enrichment": {
@@ -767,10 +815,9 @@
   },
   "tailor": {
     "title": "Personnaliser le CV",
-    "subtitle": "Optimisez votre CV pour un poste spécifique",
-    "heroTitle": "Personnalisez votre CV",
+    "heroTitle": "Personnaliser",
     "selectResume": "Sélectionner un CV",
-    "pasteJobDescription": "Coller la fiche de poste",
+    "pasteJobDescription": "Fiche de poste",
     "pasteJobDescriptionBelow": "Collez la fiche de poste ci-dessous",
     "jobDescriptionPlaceholder": "Collez la fiche de poste ici...",
     "promptLabel": "Intensité de personnalisation",
@@ -879,14 +926,8 @@
       "previewUnavailable": "Cet aperçu a expiré ou le CV source a changé. Générez un nouvel aperçu avant de sauvegarder."
     },
     "selectResumeDescription": "Les puces sont tirées de ce CV principal.",
-    "tailoringLabel": "CV à personnaliser :",
+    "tailoringLabel": "CV principal",
     "jobDescriptionHint": "Collez la fiche de poste complète, avec les missions et les exigences (50 caractères minimum).",
-    "steps": {
-      "label": "Étapes de la personnalisation",
-      "paste": "Collez la fiche de poste",
-      "generate": "Générez un aperçu",
-      "review": "Vérifiez et enregistrez"
-    },
     "selectionSummary": "Puces conservées : {kept} sur {total} (jusqu'à {max} par poste ou projet)",
     "selectionSummaryAll": "{kept} puces conservées sur {total}",
     "pageFit": {
@@ -963,11 +1004,18 @@
       "error": "Impossible d'appliquer les mots-clés. Veuillez réessayer.",
       "scoreChange": "Score ATS {before} → {after}",
       "limitReached": "Vous pouvez ajouter jusqu'à {max} mots-clés à un CV."
+    },
+    "optionsTitle": "Options de personnalisation",
+    "queued": "Ajouté à la file de personnalisation.",
+    "addToQueue": "Ajouter à la file",
+    "changeOptions": "Modifier",
+    "blocked": {
+      "noJob": "Collez d'abord une fiche de poste",
+      "noMaster": "Chargement de votre CV principal"
     }
   },
   "settings": {
     "title": "Paramètres",
-    "subtitle": "Configurez vos préférences",
     "aiProvider": "Fournisseur d'IA",
     "aiProviderDescription": "Sélectionnez votre fournisseur d'IA préféré pour l'analyse de CV",
     "apiKey": "Clé API",
@@ -975,14 +1023,10 @@
     "saveApiKey": "Enregistrer la clé API",
     "contentLanguage": "Langue du contenu",
     "contentLanguageDescription": "Langue pour le contenu généré (CV, lettres de motivation)",
+    "contentLanguageSaveFailed": "Impossible d'enregistrer la langue du contenu. Veuillez réessayer.",
     "uiLanguage": "Langue de l'interface",
     "uiLanguageDescription": "Langue pour l'interface utilisateur",
     "languageTitle": "Langue",
-    "display": {
-      "title": "Affichage",
-      "backgroundEffects": "Effets d'arrière-plan",
-      "backgroundEffectsDescription": "Arrière-plans animés derrière les pages et pendant que l'IA travaille. Désactivez-les pour un arrière-plan uni."
-    },
     "theme": "Thème",
     "themeDescription": "Choisissez votre thème de couleur préféré",
     "lightMode": "Clair",
@@ -1032,21 +1076,19 @@
         "justNow": "À l'instant",
         "minutesAgo": "Il y a {minutes} min",
         "hoursAgo": "Il y a {hours} h"
-      }
+      },
+      "updated": "Mis à jour",
+      "refreshFailed": "Échec de l'actualisation"
     },
     "llmConfiguration": {
-      "selectedProvider": "SÉLECTIONNÉ : {provider}",
       "claudeCliNote": "Exécute la CLI Claude Code installée et connectée sur cette machine, aucune clé API n'est donc nécessaire ici. Claude Code envoie toujours vos prompts à Anthropic via votre compte.",
       "claudeCliDefaultModel": "Modèle par défaut de Claude Code",
       "claudeCliModelHint": "Chaque alias utilise le modèle le plus récent de sa famille. Votre forfait Claude détermine ceux que vous pouvez utiliser.",
-      "claudeCliName": "Abonnement Claude (via Claude Code)",
       "claudeCliShortName": "Forfait Claude",
       "claudeCliWarningTitle": "À vos risques",
       "claudeCliWarning": "Anthropic n'autorise pas les applications tierces à faire passer des requêtes par les forfaits Claude Free, Pro ou Max, et cette option pourrait en relever. Anthropic peut faire respecter cette règle sans préavis ; pour un accès garanti, utilisez une clé API Anthropic. Resume Matcher ne voit ni ne stocke jamais vos identifiants Claude : il exécute votre propre CLI Claude Code, à laquelle vous vous connectez vous-même avec `claude auth login`. Les requêtes comptent dans les limites d'utilisation de votre forfait Claude, et Anthropic peut les imputer à des crédits d'utilisation à la place.",
       "communityBuilt": "Fonctionnalité créée par la communauté.",
-      "chatgptName": "Forfait ChatGPT (Se connecter avec ChatGPT)",
       "agentShortName": "Agent de code",
-      "agentName": "Votre agent de code (Claude Code, Codex, Cursor ou Copilot)",
       "agentNoteTitle": "Aucune clé d'API nécessaire",
       "agentNote": "Votre agent de code fait le travail d'IA : il lit votre CV et les offres d'emploi, rédige les versions adaptées et les enregistre ici avec la commande resume-matcher. L'application ne fait aucun appel d'IA elle-même, donc ses boutons d'IA vous donnent un prompt à coller dans votre agent.",
       "agentGuideLink": "Guide de configuration de l'agent",
@@ -1101,7 +1143,15 @@
       },
       "healthWarnings": {
         "empty_content": "Le LLM a retourné un contenu vide lors de la vérification de l'état."
-      }
+      },
+      "providerGroups": {
+        "apiKey": "Clé d'API",
+        "local": "Local",
+        "subscription": "Abonnement",
+        "agent": "Agent de code"
+      },
+      "advanced": "Avancé",
+      "unsavedChanges": "Modifications non enregistrées"
     },
     "chatgpt": {
       "continue": "Continuer avec ChatGPT",
@@ -1163,8 +1213,8 @@
       }
     },
     "promptSettings": {
-      "title": "Paramètres d'invite",
-      "description": "Choisissez l'invite par défaut utilisée pour la personnalisation du CV.",
+      "title": "Intensité de personnalisation par défaut",
+      "description": "Le degré de réécriture par défaut. Vous pouvez le changer pour chaque offre.",
       "defaultLabel": "Invite de personnalisation par défaut"
     },
     "footer": {
@@ -1190,7 +1240,15 @@
       "deleteAria": "Supprimer la clé {provider}",
       "deleteConfirmTitle": "Supprimer la clé API ?",
       "deleteConfirmDescription": "Supprimer la clé API {provider} enregistrée ? Vous pourrez la rajouter ultérieurement."
-    }
+    },
+    "sectionsNav": "Sections des paramètres",
+    "yourData": "Vos données",
+    "notes": {
+      "llm": "Les clés sont enregistrées chiffrées dans la base de données de l'application, une par fournisseur : changer de fournisseur conserve les autres. Un fournisseur par abonnement utilise votre forfait Claude ou ChatGPT au lieu d'une clé.",
+      "content": "Les interrupteurs décident de ce qui est rédigé automatiquement à l'enregistrement d'un CV personnalisé. Ce qui est désactivé peut toujours être généré depuis l'éditeur.",
+      "language": "La langue de l'interface change les textes de l'application. La langue du contenu est celle dans laquelle l'IA rédige CV, lettres et messages."
+    },
+    "yourDataUnavailable": "Les décomptes sont indisponibles : la base de données n'a pas répondu."
   },
   "resumeViewer": {
     "resumeNotFound": "CV introuvable",
@@ -1218,7 +1276,7 @@
     "titlePlaceholder": "Saisissez le titre du CV...",
     "downloadFailedTitle": "Échec du téléchargement",
     "renameFailedTitle": "Échec du renommage",
-    "renameTitle": "Renommer le CV",
+    "renameTitle": "Modifier le titre",
     "defaultBadge": "CV principal par défaut",
     "setDefault": "Définir comme CV principal par défaut",
     "setDefaultSuccess": "Ce CV principal est désormais celui utilisé par défaut pour la personnalisation.",
@@ -1245,7 +1303,31 @@
       "location": "Lieu",
       "website": "Site web",
       "linkedin": "LinkedIn",
-      "github": "GitHub"
+      "github": "GitHub",
+      "photo": {
+        "label": "Photo",
+        "hint": "Pour les CV avec photo : attendue en Allemagne, en Autriche, en Suisse et au Japon, généralement absente au Royaume-Uni et aux États-Unis. Recadrée au format passeport 35 × 45 mm.",
+        "add": "Ajouter une photo",
+        "change": "Changer de photo",
+        "remove": "Supprimer la photo",
+        "uploading": "Envoi...",
+        "previewAlt": "La photo de votre CV",
+        "errors": {
+          "tooLarge": "Cette photo dépasse 5 Mo. Choisissez-en une plus légère.",
+          "tooManyPixels": "Cette photo contient trop de pixels (plus de 40 mégapixels). Choisissez-en une plus petite.",
+          "unsupported": "Utilisez une photo JPEG, PNG ou WebP.",
+          "failed": "Impossible d'enregistrer la photo. Veuillez réessayer."
+        },
+        "crop": {
+          "title": "Recadrer votre photo",
+          "hint": "Faites glisser la photo pour placer votre visage dans le cadre, puis zoomez pour l’ajuster.",
+          "zoom": "Zoom",
+          "rotate": "Pivoter d’un quart de tour",
+          "apply": "Utiliser la photo",
+          "cancel": "Annuler",
+          "failed": "Impossible de recadrer cette photo. Essayez une autre photo ou annulez."
+        }
+      }
     },
     "sections": {
       "personalInfo": "Informations personnelles",
@@ -1439,12 +1521,9 @@
       "close": "Terminé"
     },
     "scroll": {
-      "prev": "Faire défiler à gauche",
-      "next": "Faire défiler à droite",
-      "hint": "Faites défiler pour voir d'autres étapes"
+      "rail": "Étapes"
     },
     "title": "Suivi des candidatures",
-    "subtitle": "Suivez l'avancement de chaque CV personnalisé dans votre pipeline.",
     "addApplication": "Ajouter une candidature",
     "columns": {
       "saved": "Enregistré",
@@ -1454,7 +1533,9 @@
       "interview": "Entretien",
       "accepted": "Accepté",
       "rejected": "Refusé",
-      "empty": "Rien ici pour l'instant"
+      "empty": "Déposez une candidature ici",
+      "add": "Ajouter",
+      "addTo": "Ajouter à {stage}"
     },
     "empty": {
       "title": "Aucune candidature pour l'instant",
@@ -1463,9 +1544,10 @@
     "card": {
       "companyUnknown": "Entreprise inconnue",
       "roleUnknown": "Poste sans titre",
-      "sharedResume": "CV partagé",
       "selectAria": "Sélectionner la candidature",
-      "dragAria": "Faire glisser pour réorganiser"
+      "dragAria": "Faire glisser pour réorganiser",
+      "appliedAgo": "Candidature envoyée {when}",
+      "viewResume": "Voir le CV"
     },
     "modal": {
       "jobDescription": "Fiche de poste",
@@ -1522,6 +1604,7 @@
   "interviewPrep": {
     "title": "Préparation à l'entretien",
     "regenerate": "Régénérer",
+    "regenerateDescription": "Cela remplace la préparation à l'entretien par de nouvelles questions. Vos marques « pratiquée » et vos notes sont réinitialisées.",
     "unavailableTitle": "Préparation à l'entretien non disponible",
     "loadingContextDescription": "Vérification du contexte du poste pour ce CV personnalisé avant la génération.",
     "missingContextDescription": "Ce CV personnalisé ne dispose pas du contexte de poste enregistré nécessaire pour générer la préparation à l'entretien. Personnalisez à nouveau le CV avec une fiche de poste pour utiliser ce flux.",
@@ -1531,16 +1614,32 @@
     "whyItMatters": "Pourquoi c'est important",
     "preparationSuggestion": "Suggestion de préparation",
     "sections": {
-      "roleFit": "Analyse d'adéquation au poste",
       "resumeQuestions": "Questions basées sur le CV",
-      "projectFollowUps": "Questions de suivi sur les projets",
-      "skillGaps": "Écarts de compétences",
-      "talkingPoints": "Arguments clés"
+      "projectFollowUps": "Questions de suivi sur les projets"
+    },
+    "brief": {
+      "preparingFor": "Préparation pour",
+      "lookingFor": "Ce qu'ils recherchent",
+      "fullDescription": "Description complète du poste",
+      "strong": "Vos points forts",
+      "prepare": "À préparer",
+      "points": "Points à faire valoir",
+      "pending": "Générez la préparation à l'entretien pour voir vos points forts, ce qu'il faut préparer et les points à faire valoir."
+    },
+    "practice": {
+      "title": "Entraînement",
+      "progress": "{done} sur {total} pratiquées",
+      "localNote": "Les marques et les notes sont enregistrées uniquement dans ce navigateur.",
+      "practised": "Pratiquée",
+      "showPoints": "Afficher les éléments de réponse",
+      "hidePoints": "Masquer les éléments de réponse",
+      "notes": "Notes",
+      "notesLabel": "Vos notes pour cette question",
+      "saveFailed": "Ce navigateur n'enregistre pas vos coches et vos notes : elles disparaîtront quand vous partirez."
     }
   },
   "queue": {
     "title": "File d'adaptation",
-    "subtitle": "Mettez des offres en file d'attente et adaptez-les l'une après l'autre en arrière-plan",
     "form": {
       "title": "Ajouter une offre",
       "masterDescription": "Chaque offre en file est adaptée à partir de ce CV principal.",
@@ -1561,16 +1660,17 @@
     },
     "monitor": {
       "title": "File",
-      "count": "Offres : {count}",
       "refresh": "Actualiser",
       "clearCompleted": "Retirer les terminées",
       "clearAll": "Tout vider",
       "emptyTitle": "Aucune offre dans la file",
-      "emptyDescription": "Ajoutez une description de poste pour commencer l'adaptation.",
+      "emptyDescription": "Aucune offre pour l'instant. Collez une fiche de poste à gauche. Les offres sont traitées une par une en arrière-plan, et vous pouvez quitter cette page.",
       "untitled": "Poste sans titre",
       "jobId": "ID {id}",
       "viewResume": "Voir le CV",
-      "remove": "Retirer de la file"
+      "remove": "Retirer de la file",
+      "updated": "Mis à jour {when}",
+      "cooldown": "Pause {seconds} s"
     },
     "status": {
       "pending": "En attente",
@@ -1583,13 +1683,15 @@
       "item": {
         "not_found": "Le CV principal ou l'offre a été supprimé.",
         "too_large": "La description du poste ou le CV est trop long pour être adapté.",
-        "timeout": "L'adaptation a expiré. Ajoutez de nouveau l'offre pour réessayer.",
-        "failed": "L'adaptation a échoué. Vérifiez votre fournisseur d'IA dans les Paramètres, puis ajoutez de nouveau l'offre."
+        "timeout": "L'adaptation a expiré. Réessayez pour la relancer.",
+        "failed": "L'adaptation a échoué. Vérifiez votre fournisseur d'IA dans les Paramètres, puis réessayez."
       },
       "loadFailed": "Impossible de charger la file.",
       "deleteFailed": "Impossible de retirer l'offre. Veuillez réessayer.",
       "deleteInProgress": "Cette offre est en cours d'adaptation. Retirez-la une fois terminée.",
-      "clearFailed": "Impossible de vider la file. Veuillez réessayer."
+      "retryFailed": "Impossible de relancer l'offre. Veuillez réessayer.",
+      "clearFailed": "Impossible de vider la file. Veuillez réessayer.",
+      "resumesLoadFailed": "Impossible de charger vos CV maîtres. Actualisez la page pour réessayer."
     }
   },
   "agentPrompt": {
@@ -1635,6 +1737,43 @@
     "improveWriting": {
       "title": "Améliorer la rédaction",
       "prompt": "Utilise Resume Matcher pour améliorer la rédaction du CV {resumeId} : fais deux tours de rédaction (relis chaque ligne selon la grille, réécris les plus faibles en gardant chaque fait, vérifie), puis enregistre."
+    }
+  },
+  "jobInput": {
+    "role": "Poste",
+    "rolePlaceholder": "ex. Ingénieur frontend",
+    "company": "Entreprise",
+    "companyPlaceholder": "ex. Stripe",
+    "jobId": "ID de l'offre",
+    "emptyTitle": "Collez la fiche de poste",
+    "paste": "Coller depuis le presse-papiers",
+    "pasteFailed": "Impossible de lire le presse-papiers. Collez avec Cmd+V ou Ctrl+V.",
+    "minimum": "Min. {min}",
+    "pasteEmpty": "Le presse-papiers ne contient aucun texte à coller."
+  },
+  "processingErrors": {
+    "model_output": "La réponse du modèle d'IA n'était pas un CV exploitable. Les petits modèles locaux en sont souvent incapables : réessayez, ou choisissez un modèle plus grand dans les Paramètres.",
+    "model_unreachable": "Impossible de joindre le modèle d'IA. Vérifiez qu'il est lancé, utilisez Tester la connexion dans les Paramètres, puis réessayez.",
+    "model_auth": "Le fournisseur d'IA a refusé la clé d'API. Vérifiez la clé dans les Paramètres, puis réessayez.",
+    "model_timeout": "Le modèle d'IA a mis trop de temps à répondre. Réessayez, ou choisissez un modèle plus rapide dans les Paramètres.",
+    "model_rate_limited": "La limite de requêtes du fournisseur d'IA est atteinte. Attendez une minute, puis réessayez.",
+    "model_rejected": "Le serveur du modèle d'IA a refusé la requête. Vérifiez que le modèle choisi dans les Paramètres est bien servi par ce serveur, puis réessayez. Le journal du serveur en donne la raison.",
+    "model_setup": "Le modèle d'IA n'est pas configuré pour cela. Vérifiez le modèle et sa clé dans les Paramètres, puis réessayez."
+  },
+  "richText": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "link": "Lien",
+    "linkDialog": {
+      "addTitle": "Ajouter un lien",
+      "editTitle": "Modifier le lien",
+      "textLabel": "Texte affiché",
+      "textPlaceholder": "Texte du lien",
+      "urlLabel": "URL",
+      "remove": "Supprimer le lien",
+      "add": "Ajouter le lien",
+      "update": "Mettre à jour le lien"
     }
   }
 }

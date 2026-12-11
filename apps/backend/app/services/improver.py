@@ -4,6 +4,7 @@ import copy
 import json
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any, Callable
@@ -13,6 +14,7 @@ from app.llm import (
     get_llm_config,
     get_model_name,
     get_safe_max_tokens,
+    warm_model_limits,
 )
 from app.prompts import (
     CRITICAL_TRUTHFULNESS_RULES,
@@ -36,6 +38,7 @@ from app.schemas.models import (
     skills_end_in_open_label,
 )
 from app.services.parser import has_meaningful_resume_content
+from app.services.resume_preservation import pair_with_source
 from app.services.text_match import keyword_in_text, normalize_skill_key
 
 logger = logging.getLogger(__name__)
@@ -66,18 +69,31 @@ def _validate_string_list_field(
     return [item.strip() for item in value]
 
 
+def _text_items(value: Any) -> list[str]:
+    """The text in ``value`` as a list: a string is one item, anything else none."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+
+
 def _validate_keyword_result(result: dict[str, Any]) -> dict[str, Any]:
     """Validate keyword fields consumed by tailoring while allowing sparse output."""
     validated = dict(result)
     for field in ("required_skills", "preferred_skills", "keywords"):
         validated[field] = _validate_string_list_field(result, field)
-    for field in (
-        "experience_requirements",
-        "education_requirements",
-        "key_responsibilities",
-    ):
+    if "key_responsibilities" in result:
+        validated["key_responsibilities"] = _validate_string_list_field(
+            result, "key_responsibilities"
+        )
+    # Stored with the job but read by no step of tailoring, so a shape the model
+    # got wrong is tidied, never a reason to refuse the answer: a posting that
+    # names no degree comes back as null or "", and refusing that three times
+    # failed the whole request.
+    for field in ("experience_requirements", "education_requirements"):
         if field in result:
-            validated[field] = _validate_string_list_field(result, field)
+            validated[field] = _text_items(result[field])
     return validated
 
 
@@ -365,6 +381,24 @@ def _apply_bullet_order(result: dict[str, Any], path: str, order: list[int]) -> 
     return True
 
 
+def _names_unsupported_skill(
+    change: ResumeChange, unsupported_skills: Sequence[str]
+) -> bool:
+    """Whether a rewrite's text names a job skill the resume names nowhere."""
+    if not isinstance(change.value, str) or change.path.startswith("additional."):
+        return False
+    named = [
+        skill for skill in unsupported_skills if keyword_in_text(skill, change.value)
+    ]
+    if named:
+        logger.info(
+            "Diff rejected (names a skill the resume lacks): path=%s skills=%s",
+            change.path,
+            named,
+        )
+    return bool(named)
+
+
 def apply_diffs(
     original: dict[str, Any],
     changes: list[ResumeChange],
@@ -372,6 +406,7 @@ def apply_diffs(
     *,
     fixed_row_sections: tuple[str, ...] = (),
     allow_bullet_reorder: bool = False,
+    unsupported_skills: Sequence[str] = (),
 ) -> tuple[dict[str, Any], list[ResumeChange], list[ResumeChange]]:
     """Apply verified diffs to original resume.
 
@@ -393,6 +428,10 @@ def apply_diffs(
             bullets is allowed (heavy rewrite). It names the original bullets in
             their new order and is applied after every other change, so replaces
             keep addressing the original indices.
+        unsupported_skills: Job skills the resume names nowhere (see
+            ``jd_skills_missing_from_resume``). A replace or append whose text
+            names one is rejected and the original row stays: such a skill may
+            join the skills list through add_skill, never the summary or a bullet.
 
     Returns:
         (result_dict, applied_changes, rejected_changes)
@@ -444,6 +483,10 @@ def apply_diffs(
                 rejected.append(change)
                 continue
 
+            if _names_unsupported_skill(change, unsupported_skills):
+                rejected.append(change)
+                continue
+
             if not _set_at_path(result, path, change.value):
                 rejected.append(change)
                 continue
@@ -463,6 +506,9 @@ def apply_diffs(
                 logger.info(
                     "Diff rejected (append non-string or empty value): %s", path
                 )
+                rejected.append(change)
+                continue
+            if _names_unsupported_skill(change, unsupported_skills):
                 rejected.append(change)
                 continue
             actual_value.append(change.value)
@@ -788,6 +834,7 @@ async def generate_resume_diffs(
     )
 
     config = get_llm_config()
+    await warm_model_limits(config)
     model_name = get_model_name(config)
     result = await complete_json(
         prompt=prompt,
@@ -795,6 +842,7 @@ async def generate_resume_diffs(
         max_tokens=get_safe_max_tokens(model_name, config=config),
         schema_type="diff",
         response_validator=_validate_diff_result,
+        operation="resume_diff",
     )
 
     return ImproveDiffResult.model_validate(_validate_diff_result(result))
@@ -818,6 +866,7 @@ async def extract_job_keywords(job_description: str) -> dict[str, Any]:
         system_prompt="You are an expert job description analyzer.",
         schema_type="keywords",
         response_validator=_validate_keyword_result,
+        operation="job_keywords",
     )
     return _validate_keyword_result(result)
 
@@ -943,6 +992,213 @@ def _skill_present_in_resume_text(skill: str, resume_data: dict[str, Any]) -> bo
     return keyword_in_text(skill, text)
 
 
+def jd_skills_missing_from_resume(
+    job_keywords: dict[str, Any],
+    job_description: str,
+    resume_data: dict[str, Any],
+) -> list[str]:
+    """Required and preferred job skills that the resume names nowhere.
+
+    These are the skills ``verify_skill_target_plan`` accepts as ``jd_added``:
+    the user may add them to the skills list, but no summary or bullet may
+    claim them.
+    """
+    resume_text = json.dumps(resume_data, ensure_ascii=False)
+    return [
+        skill
+        for skill in _extract_jd_skill_index(job_keywords, job_description).values()
+        if not keyword_in_text(skill, resume_text)
+    ]
+
+
+def _newly_named(skills: Sequence[str], before: Any, after: Any) -> bool:
+    """Whether ``after`` names one of ``skills`` that ``before`` does not."""
+    if not isinstance(after, str):
+        return False
+    earlier = before if isinstance(before, str) else ""
+    return any(
+        keyword_in_text(skill, after) and not keyword_in_text(skill, earlier)
+        for skill in skills
+    )
+
+
+def restore_unsupported_skill_claims(
+    trusted: dict[str, Any],
+    written: dict[str, Any],
+    unsupported_skills: Sequence[str],
+) -> dict[str, Any]:
+    """``written`` without the claims a later writing step added.
+
+    ``apply_diffs`` keeps ``unsupported_skills`` out of the summary and the
+    bullets; ``trusted`` is the text it left. The keyword pass and the writing
+    loop write after it, so a summary, an education description or a bullet of
+    ``written`` that names such a skill where ``trusted`` did not goes back to
+    the trusted text, with its row style. An entry whose rows no longer line up
+    goes back whole. Entries are paired as ``finalize_ai_resume`` pairs them, by
+    identity, since a later step may reorder or drop one. The skills list is
+    not touched.
+    """
+    if not unsupported_skills:
+        return written
+    result = copy.deepcopy(written)
+
+    if _newly_named(unsupported_skills, trusted.get("summary"), result.get("summary")):
+        logger.info("Summary restored (names a skill the resume lacks)")
+        result["summary"] = trusted.get("summary")
+
+    for key, section in _custom_sections(result).items():
+        source_text = _custom_sections(trusted).get(key, {}).get("text")
+        if _newly_named(unsupported_skills, source_text, section.get("text")):
+            logger.info("Custom text restored (names a skill the resume lacks)")
+            section["text"] = source_text
+
+    trusted_lists = _entry_lists(trusted)
+    for label, (section, entries) in _entry_lists(result).items():
+        sources = trusted_lists.get(label, (section, []))[1]
+        paired = pair_with_source(sources, entries, section)
+        for index, (entry, source) in enumerate(zip(entries, paired)):
+            if not isinstance(entry, dict) or source is None:
+                continue
+            rows, source_rows = entry.get("description"), source.get("description")
+            if not isinstance(rows, list) or not isinstance(source_rows, list):
+                # Education's description is one string.
+                if _newly_named(unsupported_skills, source_rows, rows):
+                    entry["description"] = source_rows
+                continue
+            if len(rows) == len(source_rows):
+                claims = [
+                    row
+                    for row, (after, before) in enumerate(zip(rows, source_rows))
+                    if _newly_named(unsupported_skills, before, after)
+                ]
+                styles = entry.get("descriptionStyles")
+                source_styles = source.get("descriptionStyles")
+                for row in claims:
+                    rows[row] = source_rows[row]
+                    if (
+                        isinstance(styles, list)
+                        and isinstance(source_styles, list)
+                        and row < len(styles)
+                        and row < len(source_styles)
+                    ):
+                        styles[row] = source_styles[row]
+            else:
+                source_text = "\n".join(r for r in source_rows if isinstance(r, str))
+                claims = [
+                    row
+                    for row, after in enumerate(rows)
+                    if _newly_named(unsupported_skills, source_text, after)
+                ]
+                if claims:
+                    entry["description"] = copy.deepcopy(source_rows)
+                    if "descriptionStyles" in source:
+                        entry["descriptionStyles"] = copy.deepcopy(
+                            source["descriptionStyles"]
+                        )
+                    else:
+                        entry.pop("descriptionStyles", None)
+            if claims:
+                logger.info(
+                    "Rows restored (name a skill the resume lacks): %s[%d]",
+                    label,
+                    index,
+                )
+    return result
+
+
+def _custom_sections(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    sections = data.get("customSections")
+    if not isinstance(sections, dict):
+        return {}
+    return {key: value for key, value in sections.items() if isinstance(value, dict)}
+
+
+def _entry_lists(data: dict[str, Any]) -> dict[str, tuple[str, list[Any]]]:
+    """Every list of entries that carry a description, under a stable label.
+
+    The value is the section name entries are paired by, and the entries: the
+    three built-in sections, and the items of each custom section.
+    """
+    lists: dict[str, tuple[str, Any]] = {
+        section: (section, data.get(section))
+        for section in ("workExperience", "personalProjects", "education")
+    }
+    for key, section in _custom_sections(data).items():
+        lists[f"customSections.{key}"] = ("customItems", section.get("items"))
+    return {
+        label: (section, entries)
+        for label, (section, entries) in lists.items()
+        if isinstance(entries, list)
+    }
+
+
+def skills_claimed_in_text(data: dict[str, Any], skills: Sequence[str]) -> list[str]:
+    """The ``skills`` that the summary, a description or custom text of ``data`` names."""
+    texts: list[Any] = [data.get("summary")]
+    texts.extend(section.get("text") for section in _custom_sections(data).values())
+    for _, entries in _entry_lists(data).values():
+        for entry in entries:
+            rows = entry.get("description") if isinstance(entry, dict) else None
+            texts.extend(rows if isinstance(rows, list) else [rows])
+    text = "\n".join(item for item in texts if isinstance(item, str))
+    return [skill for skill in skills if keyword_in_text(skill, text)]
+
+
+# A sentence ends at ASCII punctuation followed by a space ("Node.js" stays
+# whole), at CJK punctuation, or at a line break.
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|(?<=[。！？])|\n+")
+
+
+def _without_claims(text: Any, skills: Sequence[str]) -> Any:
+    """``text`` without the sentences that name one of ``skills``."""
+    if not isinstance(text, str) or not any(keyword_in_text(s, text) for s in skills):
+        return text
+    kept = " ".join(
+        sentence
+        for sentence in _SENTENCE_END.split(text)
+        if sentence and not any(keyword_in_text(s, sentence) for s in skills)
+    )
+    # A name the split cut in two ("Vue. js") is whole again after the join.
+    return "" if any(keyword_in_text(s, kept) for s in skills) else kept
+
+
+def remove_skill_claims(data: dict[str, Any], skills: Sequence[str]) -> dict[str, Any]:
+    """``data`` without the text that names one of ``skills``.
+
+    For text with no trusted version to go back to: a bullet that names one is
+    left out, with its style, and running text loses the sentences that do
+    (cut at sentence punctuation; all of it goes if a name still shows after).
+    The skills list is not touched, nor a custom section's list of strings,
+    which is a list of the same kind.
+    """
+    result = copy.deepcopy(data)
+    if isinstance(result.get("summary"), str):
+        result["summary"] = _without_claims(result["summary"], skills)
+    for section in _custom_sections(result).values():
+        if isinstance(section.get("text"), str):
+            section["text"] = _without_claims(section["text"], skills)
+    for _, entries in _entry_lists(result).values():
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            rows = entry.get("description")
+            if isinstance(rows, str):
+                entry["description"] = _without_claims(rows, skills)
+            if not isinstance(rows, list):
+                continue
+            keep = [
+                index
+                for index, row in enumerate(rows)
+                if not isinstance(row, str)
+                or not any(keyword_in_text(s, row) for s in skills)
+            ]
+            styles = entry.get("descriptionStyles")
+            if isinstance(styles, list) and len(styles) == len(rows):
+                entry["descriptionStyles"] = [styles[index] for index in keep]
+            entry["description"] = [rows[index] for index in keep]
+    return result
+
+
 def verify_skill_target_plan(
     raw_plan: dict[str, Any],
     original_resume_data: dict[str, Any],
@@ -1057,26 +1313,50 @@ async def generate_skill_target_plan(
         max_tokens=2048,
         schema_type="diff",
         response_validator=_validate_skill_plan_result,
+        operation="skill_target_plan",
     )
     return _validate_skill_plan_result(result)
+
+
+# The diff prompt's two groups of skill targets. A JD skill the resume does not
+# show is offered for the skills list only: under one "verified" heading the model
+# also wrote such skills into bullets (e2e sweeps of 2026-12-04).
+_SHOWN_TARGETS_HEADING = (
+    "Shown by the resume (you may use these words in the summary and bullets, "
+    "where the text already demonstrates them):"
+)
+_JD_ONLY_TARGETS_HEADING = (
+    "NOT shown by the resume (the only allowed use is add_skill on "
+    "additional.technicalSkills; never in the summary or any description):"
+)
 
 
 def _prepare_skill_targets_for_prompt(
     skill_targets: list[dict[str, Any]] | None,
 ) -> str:
-    """Format verified skill targets for the diff prompt."""
-    if not skill_targets:
-        return "No verified skill targets."
-    lines: list[str] = []
-    for target in skill_targets:
+    """Format the planned skill targets for the diff prompt, in two groups."""
+    shown: list[str] = []
+    jd_only: list[str] = []
+    for target in skill_targets or []:
         skill = str(target.get("skill", "")).strip()
         if not skill:
             continue
         source = str(target.get("source", "unknown")).strip() or "unknown"
         reason = str(target.get("reason", "")).strip()
         suffix = f": {reason}" if reason else ""
-        lines.append(f"- {skill} ({source}){suffix}")
-    return "\n".join(lines) if lines else "No verified skill targets."
+        # Only the two sources that verify_skill_target_plan found in the resume
+        # count as shown; anything else is treated as the stricter group.
+        group = shown if source in ("existing", "supported_by_resume") else jd_only
+        group.append(f"- {skill} ({source}){suffix}")
+    sections = [
+        "\n".join([heading, *lines])
+        for heading, lines in (
+            (_SHOWN_TARGETS_HEADING, shown),
+            (_JD_ONLY_TARGETS_HEADING, jd_only),
+        )
+        if lines
+    ]
+    return "\n\n".join(sections) if sections else "No skill targets."
 
 
 async def improve_resume(
@@ -1152,6 +1432,7 @@ async def improve_resume(
         system_prompt="You are an expert resume editor. Output only valid JSON.",
         max_tokens=8192,
         response_validator=_validate_resume_result,
+        operation="improve_resume",
     )
     return _validate_resume_result(result)
 

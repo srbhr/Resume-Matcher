@@ -64,7 +64,7 @@ function openDropdown() {
   render(
     <Dropdown label="Stage" options={[{ id: 'a', label: 'Alpha' }]} value="a" onChange={vi.fn()} />
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Stage Alpha' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Stage' }));
   return screen.getByRole('listbox');
 }
 
@@ -87,18 +87,14 @@ describe('reduced motion: surfaces only fade', () => {
     expect(JSON.parse(dialog.getAttribute('data-initial') ?? '{}').opacity).toBe(0);
   });
 
-  it('scales the menu from 0.98 normally', () => {
+  // The menu is ui-sdk's Select: a CSS fade, which the global rule below stops under
+  // reduced motion. It must never scale, so there is nothing for reduced motion to undo.
+  it('only fades the menu in and out, never scales it', () => {
     const listbox = openDropdown();
-    expect(scaleOf(listbox, 'data-initial')).toBe(0.98);
-    expect(scaleOf(listbox, 'data-exit')).toBe(0.98);
-  });
-
-  it('keeps the menu at scale 1 on enter and exit under reduced motion', () => {
-    motion.reduced = true;
-    const listbox = openDropdown();
-    expect(scaleOf(listbox, 'data-initial')).toBe(1);
-    expect(scaleOf(listbox, 'data-exit')).toBe(1);
-    expect(JSON.parse(listbox.getAttribute('data-initial') ?? '{}').opacity).toBe(0);
+    expect(listbox.className).toMatch(/\btransition-opacity\b/);
+    expect(listbox.className).toMatch(/data-starting-style:opacity-0/);
+    expect(listbox.className).toMatch(/data-ending-style:opacity-0/);
+    expect(listbox.className).not.toMatch(/scale/);
   });
 });
 

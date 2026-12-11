@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowSquareOut, SignOut, SpinnerGap } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@/components/ui/icons/arrow-square-out';
+import { SignOut } from '@/components/ui/icons/sign-out';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import {
   CHATGPT_USAGE_URL,
   ChatGptRequestError,

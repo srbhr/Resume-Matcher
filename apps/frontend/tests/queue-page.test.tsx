@@ -3,12 +3,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QueuePage from '@/app/(default)/queue/page';
 import { QueueItemInProgressError, type QueueItem } from '@/lib/api/resume';
+import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
+import { readTailorLength, writeTailorLength } from '@/lib/utils/tailor-length-settings';
 
 const listResumes = vi.fn();
 const fetchQueue = vi.fn();
 const addJob = vi.fn();
 const removeItem = vi.fn();
 const clearItems = vi.fn();
+const retryItem = vi.fn();
 const parseMetadata = vi.fn();
 
 const translate = (key: string, params?: Record<string, string | number>) =>
@@ -35,7 +38,12 @@ vi.mock('@/lib/api/resume', () => ({
   addJobToQueue: (...args: unknown[]) => addJob(...args),
   deleteQueueItem: (...args: unknown[]) => removeItem(...args),
   clearQueueItems: (...args: unknown[]) => clearItems(...args),
+  retryQueueItem: (...args: unknown[]) => retryItem(...args),
   parseJobMetadata: (...args: unknown[]) => parseMetadata(...args),
+  toPageFitSettings: (settings: { template: string; pageSize: string }) => ({
+    template: settings.template,
+    pageSize: settings.pageSize,
+  }),
   QueueItemInProgressError: class QueueItemInProgressError extends Error {},
 }));
 
@@ -64,7 +72,15 @@ const item = (id: string, status: QueueItem['status'], extra: Partial<QueueItem>
 beforeEach(() => {
   vi.clearAllMocks();
   // Drop queued one-off results a failed test may leave behind.
-  for (const fn of [listResumes, fetchQueue, addJob, removeItem, clearItems, parseMetadata]) {
+  for (const fn of [
+    listResumes,
+    fetchQueue,
+    addJob,
+    removeItem,
+    clearItems,
+    retryItem,
+    parseMetadata,
+  ]) {
     fn.mockReset();
   }
   localStorage.clear();
@@ -110,18 +126,18 @@ describe('queue page', () => {
     parseMetadata.mockResolvedValue({ role: 'Staff Engineer', company: 'Acme', job_req_id: '' });
     addJob.mockResolvedValue(item('new', 'pending'));
     render(<QueuePage />);
-    await screen.findByText('Backend track');
+    await screen.findByText(/Backend track/);
 
     fireEvent.change(screen.getByLabelText('queue.form.jobDescriptionLabel'), {
       target: { value: JOB_DESCRIPTION },
     });
     await waitFor(() =>
-      expect((screen.getByLabelText('queue.form.roleLabel') as HTMLInputElement).value).toBe(
+      expect((screen.getByLabelText('jobInput.role') as HTMLInputElement).value).toBe(
         'Staff Engineer'
       )
     );
     expect(parseMetadata).toHaveBeenCalledWith(JOB_DESCRIPTION);
-    fireEvent.change(screen.getByLabelText('queue.form.jobReqIdLabel'), {
+    fireEvent.change(screen.getByLabelText('jobInput.jobId'), {
       target: { value: 'REQ-1' },
     });
     await act(async () => {
@@ -135,7 +151,8 @@ describe('queue page', () => {
       'Staff Engineer',
       'Acme',
       'REQ-1',
-      'keywords'
+      'keywords',
+      { pageFit: { template: 'swiss-single', pageSize: 'A4' }, maxPages: 2 }
     );
     expect(await screen.findByText('queue.form.added')).toBeTruthy();
     expect(screen.getByText('new role')).toBeTruthy();
@@ -144,9 +161,35 @@ describe('queue page', () => {
     ).toBe('');
   });
 
+  it('puts focus back in the description after adding, for the next posting', async () => {
+    addJob.mockResolvedValue(item('new', 'pending'));
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+    const field = screen.getByLabelText('queue.form.jobDescriptionLabel');
+    fireEvent.change(field, { target: { value: JOB_DESCRIPTION } });
+    const submit = screen.getByRole('button', { name: 'queue.form.submit' });
+    submit.focus();
+
+    await act(async () => {
+      fireEvent.click(submit);
+    });
+
+    await screen.findByText('queue.form.added');
+    expect(field).not.toBeDisabled();
+    expect(field).toHaveFocus();
+  });
+
+  it('says the master resumes did not load, instead of "no master" and an empty queue', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    listResumes.mockRejectedValue(new Error('offline'));
+    render(<QueuePage />);
+
+    expect(await screen.findByText('queue.errors.resumesLoadFailed')).toBeInTheDocument();
+  });
+
   it('refuses a description too short to tailor without calling the API', async () => {
     render(<QueuePage />);
-    await screen.findByText('Backend track');
+    await screen.findByText(/Backend track/);
     fireEvent.change(screen.getByLabelText('queue.form.jobDescriptionLabel'), {
       target: { value: 'Too short' },
     });
@@ -239,8 +282,15 @@ const masterRow = (id: string, title: string, isDefault = false) => ({
   parent_id: null,
 });
 
+/** Master, intensity and cooldown are folded behind "Change"; open them once. */
+const openSettings = () => {
+  const change = screen.queryByRole('button', { name: 'tailor.changeOptions' });
+  if (change?.getAttribute('aria-expanded') === 'false') fireEvent.click(change);
+};
+
 const chooseMaster = (title: string) => {
-  fireEvent.click(screen.getByRole('button', { name: /tailor\.selectResume/ }));
+  openSettings();
+  fireEvent.click(screen.getByRole('combobox', { name: /tailor\.selectResume/ }));
   fireEvent.click(screen.getByRole('option', { name: new RegExp(title) }));
 };
 
@@ -432,7 +482,12 @@ describe('queue actions', () => {
       fireEvent.click(within(row).getByRole('button', { name: 'queue.monitor.remove' }));
     });
     expect(screen.getByText('queue.errors.deleteInProgress')).toBeTruthy();
-    expect(await screen.findByText('queue.status.processing')).toBeTruthy();
+    // The row's own status, not the count strip's label of the same name.
+    await waitFor(() =>
+      expect(
+        within(screen.getByText('a role').closest('li')!).getByText('queue.status.processing')
+      ).toBeTruthy()
+    );
   });
 
   it('explains a failed clear and keeps the list', async () => {
@@ -448,6 +503,106 @@ describe('queue actions', () => {
   });
 });
 
+describe('a failed job', () => {
+  it.each([
+    'model_output',
+    'model_unreachable',
+    'model_auth',
+    'model_rate_limited',
+    'model_rejected',
+    'model_setup',
+  ])('says why the model failed (%s), in the words the upload page uses', async (code) => {
+    fetchQueue.mockResolvedValue([item('a', 'failed', { error: code })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(within(row).getByText(`processingErrors.${code}`)).toBeTruthy();
+  });
+
+  it('goes back in line on Retry, and the page polls it again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fetchQueue.mockResolvedValue([item('a', 'failed', { error: 'timeout' })]);
+      retryItem.mockResolvedValue(item('a', 'pending'));
+      render(<QueuePage />);
+      const row = (await screen.findByText('a role')).closest('li')!;
+      const reads = fetchQueue.mock.calls.length;
+      await act(async () => {
+        fireEvent.click(within(row).getByRole('button', { name: 'common.retry' }));
+      });
+      expect(retryItem).toHaveBeenCalledWith('a');
+      const waiting = screen.getByText('a role').closest('li')!;
+      expect(within(waiting).getByText('queue.status.pending')).toBeTruthy();
+      expect(within(waiting).queryByText('queue.errors.item.timeout')).toBeNull();
+      expect(within(waiting).queryByRole('button', { name: 'common.retry' })).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2600);
+      });
+      expect(fetchQueue.mock.calls.length).toBeGreaterThan(reads);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says a retry failed, and reads the queue again for what the row is now', async () => {
+    fetchQueue
+      .mockResolvedValueOnce([item('a', 'failed')])
+      .mockResolvedValue([item('a', 'completed')]);
+    retryItem.mockRejectedValue(new Error('Only a failed item can be retried.'));
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    await act(async () => {
+      fireEvent.click(within(row).getByRole('button', { name: 'common.retry' }));
+    });
+    expect(screen.getByText('queue.errors.retryFailed')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        within(screen.getByText('a role').closest('li')!).getByText('queue.status.completed')
+      ).toBeTruthy()
+    );
+  });
+
+  it('offers no Retry on a job that is waiting, running or done', async () => {
+    fetchQueue.mockResolvedValue([
+      item('w', 'pending'),
+      item('r', 'processing'),
+      item('d', 'completed'),
+    ]);
+    render(<QueuePage />);
+    await screen.findByText('w role');
+    expect(screen.queryByRole('button', { name: 'common.retry' })).toBeNull();
+  });
+});
+
+describe('a finished job', () => {
+  const selection = {
+    max_per_entry: 3,
+    max_pages: 1,
+    bullets_before: 14,
+    bullets_after: 9,
+    trimmed_for_fit: 0,
+    scoring: 'llm' as const,
+    page_fit: 'over' as const,
+    final_pages: 2,
+    final_check: 'ok' as const,
+  };
+
+  it('says how many bullets it kept and that it still ran over the page limit', async () => {
+    fetchQueue.mockResolvedValue([item('a', 'completed', { bullet_selection: selection })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(
+      within(row).getByText('tailor.selectionSummary:9,14,3 · tailor.pageFit.over')
+    ).toBeTruthy();
+  });
+
+  it('says nothing about length when the job was queued without a limit', async () => {
+    fetchQueue.mockResolvedValue([item('a', 'completed', { bullet_selection: null })]);
+    render(<QueuePage />);
+    const row = (await screen.findByText('a role')).closest('li')!;
+    expect(within(row).queryByText(/tailor\./)).toBeNull();
+  });
+});
+
 describe('detected job details', () => {
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
   const describeJob = (text: string) =>
@@ -460,17 +615,17 @@ describe('detected job details', () => {
       .mockResolvedValueOnce({ role: 'Staff Engineer', company: 'Acme', job_req_id: 'R1' })
       .mockResolvedValueOnce({ role: 'Designer', company: '', job_req_id: '' });
     render(<QueuePage />);
-    await screen.findByText('Backend track');
+    await screen.findByText(/Backend track/);
 
     describeJob(JOB_DESCRIPTION);
-    await waitFor(() => expect(field('queue.form.companyLabel').value).toBe('Acme'));
-    fireEvent.change(field('queue.form.roleLabel'), { target: { value: 'My title' } });
+    await waitFor(() => expect(field('jobInput.company').value).toBe('Acme'));
+    fireEvent.change(field('jobInput.role'), { target: { value: 'My title' } });
 
     describeJob('Product Designer\nWe are a small studio hiring a designer to join us.');
     await waitFor(() => expect(parseMetadata).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(field('queue.form.companyLabel').value).toBe(''));
-    expect(field('queue.form.jobReqIdLabel').value).toBe('');
-    expect(field('queue.form.roleLabel').value).toBe('My title');
+    await waitFor(() => expect(field('jobInput.company').value).toBe(''));
+    expect(field('jobInput.jobId').value).toBe('');
+    expect(field('jobInput.role').value).toBe('My title');
   });
 });
 
@@ -483,7 +638,8 @@ describe('cooldown', () => {
   ])('keeps %s within the 0-60 seconds the backend accepts', async (typed, expected) => {
     addJob.mockResolvedValue(item('new', 'pending'));
     render(<QueuePage />);
-    await screen.findByText('Backend track');
+    await screen.findByText(/Backend track/);
+    openSettings();
     fireEvent.change(screen.getByLabelText('queue.form.cooldownLabel'), {
       target: { value: typed },
     });
@@ -520,9 +676,118 @@ describe('provider status', () => {
   it('says it is checking, not that a key is missing, while the status loads', async () => {
     systemStatus.loading = true;
     render(<QueuePage />);
-    await screen.findByText('Backend track');
+    await screen.findByText(/Backend track/);
     const add = screen.getByRole('button', { name: 'common.checking' });
     expect(add).toBeDisabled();
     expect(screen.queryByText('tailor.configureApiKeyFirst')).toBeNull();
+  });
+});
+
+describe('the queue at a glance', () => {
+  it('counts waiting, running, done and failed jobs in one strip', async () => {
+    fetchQueue.mockResolvedValue([
+      item('a', 'pending'),
+      item('b', 'pending'),
+      item('c', 'processing'),
+      item('d', 'completed'),
+    ]);
+    render(<QueuePage />);
+    await screen.findByText('a role');
+    const strip = document.querySelector('dl') as HTMLElement;
+    const count = (status: string) =>
+      within(strip).getByText(`queue.status.${status}`).nextElementSibling?.textContent;
+    expect(count('pending')).toBe('2');
+    expect(count('processing')).toBe('1');
+    expect(count('completed')).toBe('1');
+    expect(count('failed')).toBe('0');
+  });
+
+  it('numbers waiting jobs from the oldest, though the list runs newest first', async () => {
+    // The API lists newest first.
+    fetchQueue.mockResolvedValue([
+      item('newest', 'pending', { created_at: '2026-10-03T10:00:00Z' }),
+      item('running', 'processing', { created_at: '2026-10-02T10:00:00Z' }),
+      item('oldest', 'pending', { created_at: '2026-10-01T10:00:00Z' }),
+    ]);
+    render(<QueuePage />);
+    const row = async (name: string) => (await screen.findByText(`${name} role`)).closest('li')!;
+    expect((await row('oldest')).firstElementChild).toHaveTextContent('01');
+    expect((await row('newest')).firstElementChild).toHaveTextContent('02');
+    // A running job has no place in line.
+    expect((await row('running')).firstElementChild).toHaveTextContent('');
+  });
+
+  it('folds master, intensity and cooldown to one line until asked', async () => {
+    render(<QueuePage />);
+    const summary = await screen.findByText(/Backend track/);
+    expect(summary).toHaveTextContent('tailor.promptOptions.keywords.label');
+    expect(screen.queryByLabelText('queue.form.cooldownLabel')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.changeOptions' }));
+    expect(screen.getByLabelText('queue.form.cooldownLabel')).toBeInTheDocument();
+  });
+
+  async function addTheJob() {
+    addJob.mockResolvedValue(item('new', 'pending'));
+    fireEvent.change(screen.getByLabelText('queue.form.jobDescriptionLabel'), {
+      target: { value: JOB_DESCRIPTION },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'queue.form.submit' }));
+    });
+    return addJob.mock.calls[0][7];
+  }
+
+  it('queues the job with the page limit and bullets per role chosen under Change', async () => {
+    render(<QueuePage />);
+    const summary = await screen.findByText(/Backend track/);
+    openSettings();
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.pageLimitLabel/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'tailor.length.pageLimitOptions.1' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.bulletsLabel/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'tailor.length.bulletOptions.3' }));
+
+    expect(summary).toHaveTextContent('tailor.length.pageLimitOptions.1');
+    expect(summary).toHaveTextContent('tailor.length.bulletsLabel: tailor.length.bulletOptions.3');
+    expect(await addTheJob()).toEqual({
+      maxBulletsPerEntry: 3,
+      pageFit: { template: 'swiss-single', pageSize: 'A4' },
+      maxPages: 1,
+    });
+    // The Tailor page starts from the same choice.
+    expect(readTailorLength()).toEqual({ maxPages: 1, maxBulletsPerEntry: 3 });
+  });
+
+  it('starts from the Tailor page choice and fits pages the way the master is formatted', async () => {
+    writeTailorLength({ maxPages: 3, maxBulletsPerEntry: null });
+    listResumes.mockResolvedValue([
+      {
+        ...masterRow('m1', 'Backend track', true),
+        template_settings: { ...DEFAULT_TEMPLATE_SETTINGS, pageSize: 'LETTER' },
+      },
+    ]);
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+
+    expect(await addTheJob()).toEqual({
+      pageFit: { template: 'swiss-single', pageSize: 'LETTER' },
+      maxPages: 3,
+    });
+  });
+
+  it('queues the job with no length options when no limit or cap is chosen', async () => {
+    writeTailorLength({ maxPages: null, maxBulletsPerEntry: null });
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+
+    expect(await addTheJob()).toEqual({});
+  });
+
+  it('teaches the empty queue on the cross field', async () => {
+    render(<QueuePage />);
+    const title = await screen.findByText('queue.monitor.emptyTitle');
+    expect(screen.getByText('queue.monitor.emptyDescription')).toBeInTheDocument();
+    // A canvas plate over the crosses.
+    expect(title.parentElement).toHaveClass('bg-canvas');
+    expect(title.parentElement?.parentElement?.querySelector('svg')).not.toBeNull();
   });
 });

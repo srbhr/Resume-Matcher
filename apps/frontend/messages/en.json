@@ -34,7 +34,10 @@
     "keysCleared": "API keys cleared successfully",
     "databaseReset": "Database reset successfully",
     "popupBlocked": "Popup blocked. Please allow popups or open this URL manually: {url}",
-    "resumeDeleted": "This resume was deleted. Upload or select another resume."
+    "resumeDeleted": "This resume was deleted. Upload or select another resume.",
+    "on": "On",
+    "off": "Off",
+    "partLoadFailed": "This part of the page didn't load. Refresh the page to try again."
   },
   "home": {
     "brandLine1": "Resume",
@@ -63,7 +66,8 @@
     "backToDashboard": "Back to Dashboard",
     "goToSettings": "Go to Settings",
     "applicationTracker": "Application Tracker",
-    "queue": "Tailoring Queue"
+    "queue": "Tailoring Queue",
+    "primary": "Go to"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -80,8 +84,7 @@
     "editResume": "Edit Resume",
     "deleteResume": "Delete Resume",
     "downloadPdf": "Download PDF",
-    "tailorResume": "Tailor for Job",
-    "selectModule": "Select Module",
+    "tailorResume": "Tailor a resume",
     "modulesHeading": "Resume modules",
     "masterResume": "Master Resume",
     "tailoredResume": "Tailored Resume",
@@ -94,8 +97,27 @@
     "processingFailedHint": "We couldn't read this file. Retry or upload a different one.",
     "retrySuccess": "Processing succeeded!",
     "retryFailed": "Retry failed. Try uploading a different file.",
-    "createResume": "Create Resume",
     "edited": "Edited {date}",
+    "groups": {
+      "masters": "Masters · {count} of {max}",
+      "tailored": "Tailored · {count}"
+    },
+    "noTailored": "No tailored resumes yet.",
+    "filter": {
+      "all": "All masters",
+      "label": "Filter by master resume"
+    },
+    "sort": {
+      "label": "Sort tailored resumes",
+      "recent": "Recent",
+      "name": "A to Z"
+    },
+    "tileActions": {
+      "open": "Open {title}",
+      "edit": "Edit {title}",
+      "download": "Download {title} as PDF",
+      "more": "More actions for {title}"
+    },
     "statusLine": "STATUS: {status}",
     "status": {
       "checking": "Checking...",
@@ -118,7 +140,10 @@
       "dropzoneTitle": "Click or Drag File",
       "dropzoneSubtitle": "PDF, DOCX (Max 4MB)",
       "tryDifferentFile": "Try Different File",
-      "parsingFailedKeepOpen": "AI parsing failed. Try a different file or close this dialog."
+      "parsingFailedKeepOpen": "AI parsing failed. Try a different file or close this dialog.",
+      "fileTooLarge": "{name} is larger than 4 MB. Upload a smaller PDF or DOCX file.",
+      "legacyDoc": "{name} is an old-format Word file (.doc). Open it in Word, save it as DOCX or PDF, and upload that.",
+      "wrongFileType": "{name} is not a PDF or DOCX file. Save your resume as PDF or DOCX and upload that."
     },
     "errors": {
       "loadFailed": "Unable to load resumes. Please try again.",
@@ -138,9 +163,7 @@
     },
     "title": "Resume Builder",
     "copySuffix": "(Copy)",
-    "editMode": "Edit Mode",
     "previewMode": "Preview Mode",
-    "createAndPreview": "Create & Preview",
     "unsavedDraft": "Unsaved Draft",
     "autoSave": {
       "saving": "Syncing...",
@@ -148,7 +171,6 @@
       "localDraft": "Draft saved locally",
       "saveNow": "Save now",
       "retrySave": "Retry save",
-      "savedButton": "Saved",
       "localDraftUnavailable": "Local draft unavailable"
     },
     "agentUpdate": {
@@ -236,6 +258,7 @@
       "moveDown": "Move down",
       "deleteSection": "Delete section",
       "duplicateSection": "Duplicate section",
+      "dragSection": "Drag to reorder section",
       "deleteTitle": "Delete Section",
       "deleteDescription": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
     },
@@ -501,17 +524,18 @@
         "top": "Top",
         "bottom": "Bottom",
         "left": "Left",
-        "right": "Right"
+        "right": "Right",
+        "all": "All sides"
       },
       "spacing": "Spacing",
-      "spacingSection": "Section",
-      "spacingItems": "Items",
-      "spacingLines": "Lines",
+      "spacingSection": "Between sections",
+      "spacingItems": "Between entries",
+      "spacingLines": "Line height",
       "fontSize": "Font Size",
-      "baseFontSize": "Base",
-      "headerScale": "Headers",
-      "headerFontFamily": "Headers",
-      "bodyFontFamily": "Body",
+      "baseFontSize": "Base size",
+      "headerScale": "Heading size",
+      "headerFontFamily": "Heading font",
+      "bodyFontFamily": "Body font",
       "fontNames": {
         "serif": "Serif",
         "sans": "Sans",
@@ -521,7 +545,6 @@
       "compactMode": "Compact Mode",
       "contactIcons": "Contact Icons",
       "effectiveOutput": "Effective Output",
-      "effectiveMargins": "Margins (mm): T{top} B{bottom} L{left} R{right}",
       "effectiveSectionGap": "Section Gap",
       "effectiveItemGap": "Item Gap",
       "effectiveLineHeight": "Line Height",
@@ -530,7 +553,23 @@
       "effectiveHeaderFont": "Header Font",
       "effectiveBodyFont": "Body Font",
       "compactHint": "Compact mode tightens spacing and line height. Margins and base font size stay literal.",
-      "resetDefaults": "Reset to Defaults"
+      "resetDefaults": "Reset to Defaults",
+      "tight": "Tight",
+      "loose": "Loose",
+      "resetMargins": "Reset margins",
+      "marginsLinked": "Same on all sides",
+      "links": "Project links",
+      "linksHint": "How GitHub and website links print in Projects.",
+      "linkStyles": {
+        "chip": "Button",
+        "url": "Full link",
+        "text": "Linked text"
+      },
+      "lists": "Lists",
+      "listStyles": {
+        "pills": "Pills",
+        "comma": "Commas"
+      }
     },
     "personalInfoForm": {
       "placeholders": {
@@ -545,6 +584,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Content",
+      "designView": "Design",
       "editorPanel": "Editor Panel",
       "coverLetterEditor": "Cover Letter Editor",
       "outreachEditor": "Outreach Message Editor",
@@ -714,6 +755,13 @@
       "discard": "Discard",
       "applyChanges": "Apply changes",
       "checkError": "Could not score the writing."
+    },
+    "resizePanels": "Resize editor and preview",
+    "dragEntry": "Drag to reorder",
+    "entry": {
+      "untitled": "Untitled entry",
+      "collapse": "Collapse {item}",
+      "expand": "Expand {item}"
     }
   },
   "enrichment": {
@@ -767,10 +815,9 @@
   },
   "tailor": {
     "title": "Tailor Resume",
-    "subtitle": "Optimize your resume for a specific job",
-    "heroTitle": "Tailor Your Resume",
+    "heroTitle": "Tailor",
     "selectResume": "Select Resume",
-    "pasteJobDescription": "Paste Job Description",
+    "pasteJobDescription": "Job description",
     "pasteJobDescriptionBelow": "Paste Job Description Below",
     "jobDescriptionPlaceholder": "Paste the job description here...",
     "promptLabel": "Tailoring intensity",
@@ -816,7 +863,7 @@
     "noApiKeyMessage": "> No API key configured. Resume tailoring requires an LLM provider.",
     "configureApiKey": "Configure API Key",
     "configureApiKeyFirst": "Configure API Key First",
-    "charactersCount": "{count} chars",
+    "charactersCount": "{count} characters",
     "matchScore": "Match Score",
     "suggestions": "Suggestions",
     "keywords": "Keywords to Include",
@@ -879,14 +926,8 @@
       "previewUnavailable": "This preview expired or the source resume changed. Generate a fresh preview before saving."
     },
     "selectResumeDescription": "Bullets are drawn from this master resume.",
-    "tailoringLabel": "Tailoring:",
+    "tailoringLabel": "Master resume",
     "jobDescriptionHint": "Paste the full job posting, including responsibilities and requirements (at least 50 characters).",
-    "steps": {
-      "label": "How tailoring works",
-      "paste": "Paste the job description",
-      "generate": "Generate a preview",
-      "review": "Review the changes and save"
-    },
     "selectionSummary": "Kept {kept} of {total} bullets (up to {max} per job or project)",
     "selectionSummaryAll": "Kept {kept} of {total} bullets",
     "pageFit": {
@@ -963,11 +1004,18 @@
       "error": "Could not apply the keywords. Please try again.",
       "scoreChange": "ATS score {before} → {after}",
       "limitReached": "You can add up to {max} keywords to one resume."
+    },
+    "optionsTitle": "Tailoring options",
+    "queued": "Added to the tailoring queue.",
+    "addToQueue": "Add to queue",
+    "changeOptions": "Change",
+    "blocked": {
+      "noJob": "Paste a job description first",
+      "noMaster": "Loading your master resume"
     }
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Configure your preferences",
     "aiProvider": "AI Provider",
     "aiProviderDescription": "Select your preferred AI provider for resume analysis",
     "apiKey": "API Key",
@@ -975,14 +1023,10 @@
     "saveApiKey": "Save API Key",
     "contentLanguage": "Content Language",
     "contentLanguageDescription": "Language for generated content (resumes, cover letters)",
+    "contentLanguageSaveFailed": "Couldn't save the content language. Please try again.",
     "uiLanguage": "UI Language",
     "uiLanguageDescription": "Language for the user interface",
     "languageTitle": "Language",
-    "display": {
-      "title": "Display",
-      "backgroundEffects": "Background effects",
-      "backgroundEffectsDescription": "Animated backgrounds behind pages and while AI is working. Turn off for a plain background."
-    },
     "theme": "Theme",
     "themeDescription": "Choose your preferred color theme",
     "lightMode": "Light",
@@ -1032,21 +1076,19 @@
         "justNow": "Just now",
         "minutesAgo": "{minutes}m ago",
         "hoursAgo": "{hours}h ago"
-      }
+      },
+      "updated": "Updated",
+      "refreshFailed": "Refresh failed"
     },
     "llmConfiguration": {
-      "selectedProvider": "SELECTED: {provider}",
       "claudeCliNote": "Runs the Claude Code CLI installed and signed in on this machine, so no API key is needed here. Claude Code still sends your prompts to Anthropic through your account.",
       "claudeCliDefaultModel": "Claude Code default",
       "claudeCliModelHint": "Each alias runs the newest model in its family. Your Claude plan decides which ones you can use.",
-      "claudeCliName": "Claude subscription (via Claude Code)",
       "claudeCliShortName": "Claude plan",
       "claudeCliWarningTitle": "Use at your own risk",
       "claudeCliWarning": "Anthropic doesn't allow third-party apps to route requests through Claude Free, Pro or Max plans, and this option may count as one. Anthropic can enforce that without notice; for guaranteed access, use an Anthropic API key. Resume Matcher never sees or stores your Claude credentials: it runs your own Claude Code CLI, which you sign in to yourself with `claude auth login`. Requests count toward your Claude plan's usage limits, and Anthropic may draw them from usage credits instead.",
       "communityBuilt": "Community-built feature.",
-      "chatgptName": "ChatGPT plan (Sign in with ChatGPT)",
       "agentShortName": "Coding agent",
-      "agentName": "Your coding agent (Claude Code, Codex, Cursor or Copilot)",
       "agentNoteTitle": "No API key needed",
       "agentNote": "Your coding agent does the AI work: it reads your resume and job descriptions, writes tailored versions and saves them here with the resume-matcher command. The app makes no AI calls of its own, so its AI buttons give you a prompt to paste into your agent.",
       "agentGuideLink": "Agent setup guide",
@@ -1101,7 +1143,15 @@
       },
       "healthWarnings": {
         "empty_content": "LLM returned empty content for the health check."
-      }
+      },
+      "providerGroups": {
+        "apiKey": "API key",
+        "local": "Local",
+        "subscription": "Subscription",
+        "agent": "Coding agent"
+      },
+      "advanced": "Advanced",
+      "unsavedChanges": "Unsaved changes"
     },
     "chatgpt": {
       "continue": "Continue with ChatGPT",
@@ -1163,8 +1213,8 @@
       }
     },
     "promptSettings": {
-      "title": "Prompt Settings",
-      "description": "Choose the default prompt used for resume tailoring.",
+      "title": "Default tailoring intensity",
+      "description": "How much tailoring rewrites by default. You can change it for each job.",
       "defaultLabel": "Default tailoring prompt"
     },
     "footer": {
@@ -1190,7 +1240,15 @@
       "deleteAria": "Delete {provider} key",
       "deleteConfirmTitle": "Delete API key?",
       "deleteConfirmDescription": "Remove the saved {provider} API key? You can add it again later."
-    }
+    },
+    "sectionsNav": "Settings sections",
+    "yourData": "Your data",
+    "notes": {
+      "llm": "Keys are saved encrypted in the app's database, one per provider, so switching providers keeps the others. A subscription provider uses your Claude or ChatGPT plan instead of a key.",
+      "content": "The switches decide what is written automatically when a tailored resume is saved. Anything switched off can still be generated from the builder.",
+      "language": "The interface language changes this app's text. The content language is the one the AI writes resumes, letters and messages in."
+    },
+    "yourDataUnavailable": "The counts are unavailable: the database didn't answer."
   },
   "resumeViewer": {
     "resumeNotFound": "Resume not found",
@@ -1218,7 +1276,7 @@
     "titlePlaceholder": "Enter resume title...",
     "downloadFailedTitle": "Download Failed",
     "renameFailedTitle": "Rename Failed",
-    "renameTitle": "Rename resume",
+    "renameTitle": "Edit title",
     "defaultBadge": "Default master",
     "setDefault": "Set as default master",
     "setDefaultSuccess": "This master is now the default for tailoring.",
@@ -1245,7 +1303,31 @@
       "location": "Location",
       "website": "Website",
       "linkedin": "LinkedIn",
-      "github": "GitHub"
+      "github": "GitHub",
+      "photo": {
+        "label": "Photo",
+        "hint": "For photo CVs: expected in Germany, Austria, Switzerland and Japan, usually left out in the UK and US. Cropped to the 35 × 45 mm passport format.",
+        "add": "Add photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "uploading": "Uploading...",
+        "previewAlt": "Your resume photo",
+        "errors": {
+          "tooLarge": "That photo is over 5 MB. Choose a smaller one.",
+          "tooManyPixels": "That photo has too many pixels (over 40 megapixels). Choose a smaller one.",
+          "unsupported": "Use a JPEG, PNG or WebP photo.",
+          "failed": "Couldn't save the photo. Please try again."
+        },
+        "crop": {
+          "title": "Crop your photo",
+          "hint": "Drag the photo to place your face in the frame, and zoom to fit.",
+          "zoom": "Zoom",
+          "rotate": "Rotate a quarter turn",
+          "apply": "Use photo",
+          "cancel": "Cancel",
+          "failed": "Couldn't crop this photo. Try another photo, or cancel."
+        }
+      }
     },
     "sections": {
       "personalInfo": "Personal Info",
@@ -1439,12 +1521,9 @@
       "close": "Done"
     },
     "scroll": {
-      "prev": "Scroll left",
-      "next": "Scroll right",
-      "hint": "Scroll for more stages"
+      "rail": "Stages"
     },
     "title": "Application Tracker",
-    "subtitle": "Track where each tailored resume stands in your pipeline.",
     "addApplication": "Add Application",
     "columns": {
       "saved": "Saved",
@@ -1454,7 +1533,9 @@
       "interview": "Interview",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "empty": "Nothing here yet"
+      "empty": "Drop an application here",
+      "add": "Add",
+      "addTo": "Add to {stage}"
     },
     "empty": {
       "title": "No applications yet",
@@ -1463,9 +1544,10 @@
     "card": {
       "companyUnknown": "Unknown company",
       "roleUnknown": "Untitled role",
-      "sharedResume": "Shared resume",
       "selectAria": "Select application",
-      "dragAria": "Drag to reorder"
+      "dragAria": "Drag to reorder",
+      "appliedAgo": "Applied {when}",
+      "viewResume": "View resume"
     },
     "modal": {
       "jobDescription": "Job Description",
@@ -1522,6 +1604,7 @@
   "interviewPrep": {
     "title": "Interview Prep",
     "regenerate": "Regenerate",
+    "regenerateDescription": "This replaces the interview prep with new questions. Your practised marks and notes reset.",
     "unavailableTitle": "Interview Prep Not Available",
     "loadingContextDescription": "Checking the job context for this tailored resume before generation.",
     "missingContextDescription": "This tailored resume does not have the saved job context required to generate interview preparation. Re-tailor the resume with a job description to use this workflow.",
@@ -1531,16 +1614,32 @@
     "whyItMatters": "Why it matters",
     "preparationSuggestion": "Preparation suggestion",
     "sections": {
-      "roleFit": "Role-Fit Analysis",
       "resumeQuestions": "Resume-Based Questions",
-      "projectFollowUps": "Project Follow-Ups",
-      "skillGaps": "Skill Gaps",
-      "talkingPoints": "Talking Points"
+      "projectFollowUps": "Project Follow-Ups"
+    },
+    "brief": {
+      "preparingFor": "Preparing for",
+      "lookingFor": "What they are looking for",
+      "fullDescription": "Full job description",
+      "strong": "Where you are strong",
+      "prepare": "Where to prepare",
+      "points": "Points to make",
+      "pending": "Generate the interview prep to see where you are strong, where to prepare and the points to make."
+    },
+    "practice": {
+      "title": "Practice",
+      "progress": "{done} of {total} practised",
+      "localNote": "Practised marks and notes are saved in this browser only.",
+      "practised": "Practised",
+      "showPoints": "Show answer points",
+      "hidePoints": "Hide answer points",
+      "notes": "Notes",
+      "notesLabel": "Your notes for this question",
+      "saveFailed": "This browser isn't saving your marks and notes, so they will be gone when you leave."
     }
   },
   "queue": {
     "title": "Tailoring Queue",
-    "subtitle": "Queue job descriptions and tailor them one after another in the background",
     "form": {
       "title": "Add a job",
       "masterDescription": "Every queued job is tailored from this master resume.",
@@ -1561,16 +1660,17 @@
     },
     "monitor": {
       "title": "Queue",
-      "count": "Jobs: {count}",
       "refresh": "Refresh",
       "clearCompleted": "Clear completed",
       "clearAll": "Clear all",
       "emptyTitle": "No jobs in the queue",
-      "emptyDescription": "Add a job description to start tailoring.",
+      "emptyDescription": "No jobs yet. Paste a job description on the left. Jobs are tailored one at a time in the background, and you can leave this page.",
       "untitled": "Untitled role",
       "jobId": "ID {id}",
       "viewResume": "View resume",
-      "remove": "Remove from queue"
+      "remove": "Remove from queue",
+      "updated": "Updated {when}",
+      "cooldown": "Cooldown {seconds}s"
     },
     "status": {
       "pending": "Queued",
@@ -1583,13 +1683,15 @@
       "item": {
         "not_found": "The master resume or job was deleted.",
         "too_large": "The job description or resume is too long to tailor.",
-        "timeout": "Tailoring timed out. Add the job again to retry.",
-        "failed": "Tailoring failed. Check your AI provider in Settings, then add the job again."
+        "timeout": "Tailoring timed out. Retry to run it again.",
+        "failed": "Tailoring failed. Check your AI provider in Settings, then retry."
       },
       "loadFailed": "Couldn't load the queue.",
       "deleteFailed": "Couldn't remove the job. Please try again.",
       "deleteInProgress": "This job is being tailored. Remove it once it finishes.",
-      "clearFailed": "Couldn't clear the queue. Please try again."
+      "retryFailed": "Couldn't retry the job. Please try again.",
+      "clearFailed": "Couldn't clear the queue. Please try again.",
+      "resumesLoadFailed": "Couldn't load your master resumes. Refresh the page to try again."
     }
   },
   "agentPrompt": {
@@ -1635,6 +1737,43 @@
     "improveWriting": {
       "title": "Improve the writing",
       "prompt": "Use Resume Matcher to improve the writing of resume {resumeId}: run two writing rounds (critique every line against the rubric, rewrite the weak ones keeping every fact, verify), then save."
+    }
+  },
+  "jobInput": {
+    "role": "Role",
+    "rolePlaceholder": "e.g. Frontend Engineer",
+    "company": "Company",
+    "companyPlaceholder": "e.g. Stripe",
+    "jobId": "Job ID",
+    "emptyTitle": "Paste the job description",
+    "paste": "Paste from clipboard",
+    "pasteFailed": "Couldn't read the clipboard. Paste with Cmd+V or Ctrl+V.",
+    "minimum": "Min {min}",
+    "pasteEmpty": "The clipboard has no text to paste."
+  },
+  "processingErrors": {
+    "model_output": "The AI model's answer wasn't a usable resume. Small local models often can't do this: retry, or choose a larger model in Settings.",
+    "model_unreachable": "Couldn't reach the AI model. Check that it's running, use Test connection in Settings, then retry.",
+    "model_auth": "The AI provider refused the API key. Check the key in Settings, then retry.",
+    "model_timeout": "The AI model took too long to answer. Retry, or choose a faster model in Settings.",
+    "model_rate_limited": "The AI provider's rate limit was reached. Wait a minute, then retry.",
+    "model_rejected": "The AI model's server refused the request. Check that the model in Settings is one that server serves, then retry. The server's own log has the reason.",
+    "model_setup": "The AI model isn't set up for this. Check the model and its key in Settings, then retry."
+  },
+  "richText": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "link": "Link",
+    "linkDialog": {
+      "addTitle": "Add link",
+      "editTitle": "Edit link",
+      "textLabel": "Display text",
+      "textPlaceholder": "Link text",
+      "urlLabel": "URL",
+      "remove": "Remove link",
+      "add": "Add link",
+      "update": "Update link"
     }
   }
 }

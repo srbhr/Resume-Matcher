@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, CaretDown } from '@phosphor-icons/react';
-import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'motion/react';
+import * as React from 'react';
+import type { SwissSelect } from './select';
+import { DROPDOWN_LABEL_CLASS, DROPDOWN_TRIGGER_CLASS } from './dropdown-style';
+import { CaretDown } from '@/components/ui/icons/caret-down';
 import { cn } from '@/lib/utils';
-import { labelClass } from '@/components/ui/label';
-import { DURATION, EASE_OUT_EXPO, SPRING } from '@/lib/motion';
 import { useTranslations } from '@/lib/i18n';
 
 export interface DropdownOption {
@@ -14,11 +13,13 @@ export interface DropdownOption {
   description?: string;
 }
 
-interface DropdownProps {
+export interface DropdownProps {
   options: DropdownOption[];
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  /** Keep the label for assistive technology only, where the row around it says what it is. */
+  hideLabel?: boolean;
   description?: string;
   /** Shown, and nothing is marked selected, when `value` matches no option. */
   placeholder?: string;
@@ -26,233 +27,117 @@ interface DropdownProps {
   className?: string;
 }
 
-/** The listbox's `max-h-64`. */
-const MENU_MAX_HEIGHT = 256;
+type Loaded = typeof SwissSelect;
+let loadedSelect: Loaded | null = null;
+let loadingSelect: Promise<Loaded | null> | null = null;
 
-const scrollParent = (el: HTMLElement): HTMLElement | null => {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') return node;
-  }
-  return null;
-};
-
-/** Open upward when the menu would be clipped below but there is more room above. */
-const shouldFlipUp = (trigger: HTMLElement): boolean => {
-  const rect = trigger.getBoundingClientRect();
-  const bounds = scrollParent(trigger)?.getBoundingClientRect();
-  const top = Math.max(bounds?.top ?? 0, 0);
-  const bottom = Math.min(bounds?.bottom ?? window.innerHeight, window.innerHeight);
-  const below = bottom - rect.bottom;
-  const above = rect.top - top;
-  return below < MENU_MAX_HEIGHT && above > below;
-};
-
-/**
- * The listbox AnimatePresence keeps mounted while the menu exits. Its options still have
- * live handlers, so once it is no longer present it is inert and click-through.
- */
-function Listbox({ className, ...props }: React.ComponentProps<typeof m.div>) {
-  const isPresent = useIsPresent();
-  return (
-    <m.div
-      {...props}
-      inert={!isPresent}
-      className={cn(className, !isPresent && 'pointer-events-none')}
-    />
-  );
+function loadSelect(): Promise<Loaded | null> {
+  loadingSelect ??= import('./select')
+    .then((module) => (loadedSelect = module.SwissSelect))
+    .catch((error: unknown) => {
+      console.warn('Select failed to load; keeping the native select.', error);
+      return null;
+    });
+  return loadingSelect;
 }
 
-/** Swiss select: a field-style trigger and a listbox with full keyboard support. */
-export function Dropdown({
+/** A native select drawn like the Swiss trigger, until ui-sdk's Select has loaded. */
+function NativeSelect({
   options,
   value,
   onChange,
   label,
+  hideLabel = false,
   description,
   placeholder,
   disabled = false,
   className,
-}: DropdownProps) {
+  selectRef,
+}: DropdownProps & { selectRef: React.Ref<HTMLSelectElement> }) {
   const { t } = useTranslations();
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [flipUp, setFlipUp] = useState(false);
-  // Reduced motion: the menu only fades, it does not scale (spec §7).
-  const reducedMotion = useReducedMotion();
-  const menuScale = reducedMotion ? 1 : 0.98;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const baseId = useId();
-  const labelId = `${baseId}-label`;
-  const valueId = `${baseId}-value`;
-  const listId = `${baseId}-list`;
-
-  const selectedIndex = options.findIndex((option) => option.id === value);
-  const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node))
-        setIsOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (isOpen && activeIndex >= 0) optionRefs.current[activeIndex]?.focus();
-  }, [isOpen, activeIndex]);
-
-  const openAt = (index: number) => {
-    if (disabled || options.length === 0) return;
-    if (triggerRef.current) setFlipUp(shouldFlipUp(triggerRef.current));
-    setActiveIndex(index);
-    setIsOpen(true);
-  };
-  const close = (returnFocus: boolean) => {
-    setIsOpen(false);
-    setActiveIndex(-1);
-    if (returnFocus) triggerRef.current?.focus();
-  };
-  const choose = (id: string) => {
-    onChange(id);
-    close(true);
-  };
-
-  const onTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      openAt(selectedIndex >= 0 ? selectedIndex : 0);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      openAt(selectedIndex >= 0 ? selectedIndex : options.length - 1);
-    }
-  };
-
-  const onOptionKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = options.length - 1;
-    const moves: Record<string, number> = {
-      ArrowDown: index === last ? 0 : index + 1,
-      ArrowUp: index === 0 ? last : index - 1,
-      Home: 0,
-      End: last,
-    };
-    if (event.key in moves) {
-      event.preventDefault();
-      setActiveIndex(moves[event.key]);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      // A parent Dialog closes on document-level Escape; this one belongs to the listbox.
-      event.stopPropagation();
-      close(true);
-    } else if (event.key === 'Tab') {
-      close(false);
-    }
-  };
+  const id = React.useId();
+  const descriptionId = `${id}-description`;
+  const known = options.some((option) => option.id === value);
+  const placeholderText = placeholder ?? t('common.selectOption');
 
   return (
-    <div ref={containerRef} className={cn('space-y-1', className)}>
+    <div className={cn('space-y-1', className)}>
       {label && (
-        <span id={labelId} className={cn('block', labelClass)}>
+        <label htmlFor={id} className={hideLabel ? 'sr-only' : DROPDOWN_LABEL_CLASS}>
           {label}
-        </span>
+        </label>
       )}
-      {description && <p className="text-sm text-ink-soft">{description}</p>}
+      {description && (
+        <p id={descriptionId} className="text-sm text-ink-soft">
+          {description}
+        </p>
+      )}
       <div className="relative">
-        <button
-          ref={triggerRef}
-          type="button"
+        <select
+          ref={selectRef}
+          id={id}
+          value={known ? value : ''}
           disabled={disabled}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? listId : undefined}
-          aria-labelledby={label ? `${labelId} ${valueId}` : valueId}
-          onClick={() => (isOpen ? close(false) : openAt(selectedIndex >= 0 ? selectedIndex : 0))}
-          onKeyDown={onTriggerKeyDown}
-          className="flex h-10 w-full items-center justify-between gap-2 rounded-none border border-ink bg-white px-3 text-left font-mono text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span
-            id={valueId}
-            className={cn(
-              'min-w-0 flex-1 truncate',
-              selected ? 'font-bold text-ink' : 'text-steel'
-            )}
-          >
-            {selected ? selected.label : (placeholder ?? t('common.selectOption'))}
-          </span>
-          <CaretDown
-            aria-hidden="true"
-            className={cn('size-4 shrink-0 transition-transform', isOpen && 'rotate-180')}
-          />
-        </button>
-
-        <AnimatePresence>
-          {isOpen && (
-            <Listbox
-              key="listbox"
-              id={listId}
-              role="listbox"
-              aria-labelledby={label ? labelId : undefined}
-              initial={{ opacity: 0, scale: menuScale }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                transition: {
-                  opacity: { duration: DURATION.menuIn, ease: EASE_OUT_EXPO },
-                  scale: SPRING,
-                },
-              }}
-              exit={{
-                opacity: 0,
-                scale: menuScale,
-                transition: { duration: DURATION.menuOut, ease: EASE_OUT_EXPO },
-              }}
-              style={{ transformOrigin: flipUp ? 'bottom' : 'top' }}
-              className={cn(
-                'absolute left-0 right-0 z-50 max-h-64 divide-y divide-ink overflow-y-auto rounded-none border border-ink bg-white shadow-sw-default',
-                flipUp ? 'bottom-full mb-1' : 'top-full mt-1'
-              )}
-            >
-              {options.map((option, index) => {
-                const isSelected = option.id === value;
-                return (
-                  <button
-                    key={option.id}
-                    ref={(el) => {
-                      optionRefs.current[index] = el;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    tabIndex={index === activeIndex ? 0 : -1}
-                    onClick={() => choose(option.id)}
-                    onKeyDown={(event) => onOptionKeyDown(event, index)}
-                    className={cn(
-                      'flex w-full items-start justify-between gap-2 px-3 py-2 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
-                      isSelected
-                        ? 'bg-panel font-bold text-ink'
-                        : 'bg-white text-ink hover:bg-panel'
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block">{option.label}</span>
-                      {option.description && (
-                        <span className="mt-1 block text-xs font-normal text-ink-soft">
-                          {option.description}
-                        </span>
-                      )}
-                    </span>
-                    {isSelected && <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
-                  </button>
-                );
-              })}
-            </Listbox>
+          aria-label={label ? undefined : placeholderText}
+          aria-describedby={description ? descriptionId : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            DROPDOWN_TRIGGER_CLASS,
+            'appearance-none truncate pr-9',
+            known ? 'font-bold text-ink' : 'text-steel'
           )}
-        </AnimatePresence>
+        >
+          {!known && (
+            <option value="" disabled hidden>
+              {placeholderText}
+            </option>
+          )}
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <CaretDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2"
+        />
       </div>
     </div>
   );
+}
+
+/**
+ * Swiss select. It paints as a native select drawn like the field, then becomes
+ * ui-sdk's Select (select.tsx) once that code has loaded after paint, which keeps
+ * ui-sdk's runtime out of every page's first load. The swap waits while the native
+ * one is in use (focused, or its list open), and if the code never arrives the
+ * native one stays, working.
+ */
+export function Dropdown(props: DropdownProps) {
+  const [Loaded, setLoaded] = React.useState<Loaded | null>(() => loadedSelect);
+  const nativeRef = React.useRef<HTMLSelectElement>(null);
+
+  React.useEffect(() => {
+    if (Loaded) return;
+    let cancelled = false;
+    const swap = (component: Loaded) => {
+      if (!cancelled) setLoaded(() => component);
+    };
+    void loadSelect().then((component) => {
+      if (!component || cancelled) return;
+      const native = nativeRef.current;
+      if (native && document.activeElement === native) {
+        native.addEventListener('blur', () => swap(component), { once: true });
+      } else {
+        swap(component);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [Loaded]);
+
+  if (Loaded) return <Loaded {...props} />;
+  return <NativeSelect {...props} selectRef={nativeRef} />;
 }

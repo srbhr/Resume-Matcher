@@ -7,6 +7,7 @@ import io
 import logging
 import re
 import tempfile
+import unicodedata
 import zipfile
 import zlib
 from collections.abc import Callable
@@ -48,7 +49,13 @@ from pdfminer.pdftypes import (
 )
 from pdfminer.psparser import PSKeyword, literal_name
 
-from app.llm import complete_json, get_llm_config, get_model_name, get_safe_max_tokens
+from app.llm import (
+    complete_json,
+    get_llm_config,
+    get_model_name,
+    get_safe_max_tokens,
+    warm_model_limits,
+)
 from app.prompts import PARSE_RESUME_PROMPT
 from app.prompts.templates import RESUME_SCHEMA_EXAMPLE
 from app.schemas import ResumeData
@@ -90,7 +97,7 @@ class DocumentPageLimitError(DocumentResourceLimitError):
     """Raised when a PDF has more pages than ``MAX_PDF_PREFLIGHT_PAGES``."""
 
 
-_COMPOUND_FILE_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
+COMPOUND_FILE_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
 
 
 class _PDFDecodeBudget:
@@ -470,7 +477,7 @@ def _validate_doc_container(path: Path) -> None:
     )
     if (
         len(header) != 512
-        or header[:8] != _COMPOUND_FILE_SIGNATURE
+        or header[:8] != COMPOUND_FILE_SIGNATURE
         or header[28:30] != b"\xfe\xff"
         or sector_shift not in (9, 12)
         or mini_sector_shift != 6
@@ -945,13 +952,26 @@ def _parse_document_sync(content: bytes, filename: str) -> str:
             _validate_doc_container(tmp_path)
         elif suffix == ".docx":
             _validate_docx_container(tmp_path)
-        md = MarkItDown()
-        result = md.convert(str(tmp_path))
-        text = result.text_content
+        try:
+            text = MarkItDown().convert(str(tmp_path)).text_content
+        except Exception:
+            if suffix != ".docx":
+                raise
+            # markitdown's Word converter fails on some files Word itself opens
+            # (reported on Discord). Their text is still in the package's XML.
+            logger.warning(
+                "markitdown could not convert a .docx; reading its text directly",
+                exc_info=True,
+            )
+            text = _docx_plain_text(content)
+        else:
+            if suffix == ".docx":
+                text = _with_docx_margin_text(text, content)
         if not isinstance(text, str):
             raise DocumentValidationError(
                 "The uploaded file is not a valid PDF, DOC, or DOCX document."
             )
+        text = _plain_characters(text)
         _validate_extracted_text(text)
         return text
     finally:
@@ -959,9 +979,122 @@ def _parse_document_sync(content: bytes, filename: str) -> str:
             tmp_path.unlink(missing_ok=True)
 
 
+# Latin ligatures (U+FB00-FB06), and the Kangxi and supplementary CJK radicals
+# (U+2E80-2FDF) a PDF font can map in place of the ideographs they look like.
+_LOOK_ALIKE_RE = re.compile("[\ufb00-\ufb06\u2e80-\u2fdf]")
+
+
+def _plain_characters(text: str) -> str:
+    """Replace characters that print like others but do not compare equal.
+
+    A PDF's fonts decide which characters its text extracts as. "officers" can
+    come out with one ligature character for "ffi", and 山田 as two radical code
+    points: they read the same and match nothing, so a skill or a name written
+    with them is missed by every keyword check. Only those two blocks are
+    replaced; the rest of the text is left as written.
+    """
+    return _LOOK_ALIKE_RE.sub(
+        lambda match: unicodedata.normalize("NFKC", match.group()), text
+    )
+
+
+def _with_docx_margin_text(text: Any, content: bytes) -> Any:
+    """Add the header and footer lines the converter left out of a Word file.
+
+    Word templates put the name and the contact line in the page header (some
+    put them in the footer), and markitdown converts the body only. A line the
+    text already has is not added again. Reading the margins is extra: if it
+    fails, the converted text stands.
+    """
+    if not isinstance(text, str):
+        return text
+    # Imported here: the ATS extractor imports this module.
+    from app.services.ats_parse.extract import extract_docx
+
+    try:
+        margin_text = extract_docx(content).header_footer_text
+    except Exception:
+        logger.warning("Could not read a .docx header or footer", exc_info=True)
+        return text
+    present = " ".join(text.split())
+    missing: list[str] = []
+    for line in margin_text.splitlines():
+        line = " ".join(line.split())
+        if line and line not in present and line not in missing:
+            missing.append(line)
+    if not missing:
+        return text
+    return (
+        "\n\n".join(["\n".join(missing), text]) if text.strip() else "\n".join(missing)
+    )
+
+
+def _docx_plain_text(content: bytes) -> str:
+    """The text of a Word file, for when markitdown can't convert it.
+
+    Headers come first (contact details often sit there), then the body's
+    paragraphs and tables in order, then text boxes. The container was already
+    validated, so the package is bounded.
+    """
+    # Imported here: the ATS extractor imports this module.
+    from app.services.ats_parse.extract import extract_docx
+
+    document = extract_docx(content)
+    return "\n\n".join(
+        part
+        for part in (document.header_footer_text, document.text, document.textbox_text)
+        if part.strip()
+    )
+
+
+def _has_text(value: Any) -> bool:
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, list):
+        return any(_has_text(item) for item in value)
+    return False
+
+
+def _drop_empty_custom_sections(parsed_data: dict[str, Any]) -> dict[str, Any]:
+    """Leave out custom-section entries, and whole sections, the model left empty.
+
+    A model sometimes adds a section the resume doesn't have (a "Publications"
+    section for someone with none), with nothing but nulls in it. Printed, that
+    is an empty heading. Only a parse drops them: a section the user adds in the
+    builder may be empty until they fill it in.
+    """
+    custom = parsed_data.get("customSections") or {}
+    dropped: set[str] = set()
+    for key, section in list(custom.items()):
+        items = [
+            item
+            for item in section.get("items") or []
+            if any(
+                _has_text(item.get(field))
+                for field in ("title", "subtitle", "location", "years", "description")
+            )
+        ]
+        if section.get("items") is not None:
+            section["items"] = items
+        if not (
+            items or _has_text(section.get("strings")) or _has_text(section.get("text"))
+        ):
+            del custom[key]
+            dropped.add(key)
+    if dropped:
+        parsed_data["sectionMeta"] = [
+            meta
+            for meta in parsed_data.get("sectionMeta") or []
+            if meta.get("isDefault") or meta.get("key") not in dropped
+        ]
+    return parsed_data
+
+
 def _validate_parsed_resume(result: dict[str, Any]) -> dict[str, Any]:
     """Validate that parsed output is a schema-valid, non-empty resume."""
-    parsed_data = ResumeData.model_validate(result).model_dump()
+    parsed_data = _drop_empty_custom_sections(
+        ResumeData.model_validate(result).model_dump()
+    )
     if not has_meaningful_resume_content(parsed_data):
         raise ValueError("LLM returned an empty structured resume.")
     return parsed_data
@@ -1049,6 +1182,7 @@ async def parse_resume_to_json(markdown_text: str) -> dict[str, Any]:
     )
 
     config = get_llm_config()
+    await warm_model_limits(config)
     model_name = get_model_name(config)
     result = await complete_json(
         prompt=prompt,
@@ -1056,6 +1190,7 @@ async def parse_resume_to_json(markdown_text: str) -> dict[str, Any]:
         max_tokens=get_safe_max_tokens(model_name, config=config),
         retries=3,
         response_validator=_validate_parsed_resume,
+        operation="parse_resume",
     )
 
     # Patch dates: restore months the LLM may have dropped

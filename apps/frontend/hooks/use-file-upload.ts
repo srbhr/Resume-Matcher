@@ -49,6 +49,8 @@ export type FileUploadOptions = {
   maxFiles?: number;
   maxSize?: number; // in bytes
   accept?: string; // Comma-separated string of accepted file types
+  /** The message for a file refused before upload, in place of the English default. */
+  rejectionMessage?: (file: File, reason: 'size' | 'type') => string;
   multiple?: boolean;
   initialFiles?: FileMetadata[]; // To initialize with already uploaded files
   onFilesChange?: (files: FileWithPreview[]) => void;
@@ -103,6 +105,7 @@ export const useFileUpload = (
     maxFiles = Infinity,
     maxSize = Infinity,
     accept = '*/*', // More common default
+    rejectionMessage,
     multiple = false,
     initialFiles = [],
     onFilesChange,
@@ -218,7 +221,10 @@ export const useFileUpload = (
     (file: File): string | null => {
       // Simplified: always validates a File object
       if (file.size > maxSize) {
-        return `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`;
+        return (
+          rejectionMessage?.(file, 'size') ??
+          `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`
+        );
       }
 
       if (accept !== '*/*' && accept !== '*') {
@@ -241,12 +247,15 @@ export const useFileUpload = (
         });
 
         if (!isAccepted) {
-          return `File "${file.name}" type not accepted. Accepted types: ${accept}`;
+          return (
+            rejectionMessage?.(file, 'type') ??
+            `File "${file.name}" type not accepted. Accepted types: ${accept}`
+          );
         }
       }
       return null;
     },
-    [accept, maxSize]
+    [accept, maxSize, rejectionMessage]
   );
 
   const createPreview = useCallback((file: File): string | undefined => {
@@ -333,12 +342,13 @@ export const useFileUpload = (
         const contentType = response.headers.get('content-type');
 
         if (!response.ok) {
-          let errorDetail = `Upload failed for ${fileToUpload.file.name}. Status: ${response.status} ${response.statusText}`;
+          let errorDetail = `Upload failed for ${fileToUpload.file.name} (status ${response.status}).`;
           let conflictDetail: string | null = null;
           try {
             const errorText = await response.text();
+            const serverDetail = parseErrorDetail(errorText);
             // A 409 (e.g. the master limit) carries a user-facing reason in `detail`.
-            if (response.status === 409) conflictDetail = parseErrorDetail(errorText);
+            if (response.status === 409) conflictDetail = serverDetail;
             if (contentType?.includes('application/json')) {
               try {
                 const errorData: unknown = JSON.parse(errorText);
@@ -347,7 +357,10 @@ export const useFileUpload = (
                 // Malformed error bodies retain the ordinary upload failure.
               }
             }
-            errorDetail += ` - Server response: ${errorText.substring(0, 200)}${errorText.length > 200 ? '...' : ''}`;
+            // The server's own words when it gave any, alone: they say what went wrong
+            // and what to do, where "Status: 422 Unprocessable Content" says nothing.
+            // Never the raw body: a proxy's HTML error page means nothing here.
+            if (serverDetail) errorDetail = serverDetail;
           } catch (textError: unknown) {
             console.warn('Could not read error response text:', textError);
           }

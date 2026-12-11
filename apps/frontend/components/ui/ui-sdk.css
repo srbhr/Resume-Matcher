@@ -1,0 +1,20 @@
+/* ui-sdk's default styles (web.css), loaded with the first ui-sdk wrapper a page
+   uses instead of with every page. Only components/ui wrappers import this.
+   It lands in Tailwind's components layer, after Tailwind's base reset, as the
+   ui-sdk setup requires; the layer order and the Swiss token bridge are in
+   app/(default)/css/globals.css. */
+@import '@ui-sdk/core/web.css' layer(components);
+
+/* A tooltip's trigger is one of our own controls (an icon button, a drag handle) and
+   keeps its own look. web.css draws every tooltip trigger as a bordered button, so
+   undo that here, in web.css's own sublayer after it: revert-layer then falls back to
+   Tailwind's base reset, where a rule in the components layer would fall back to
+   web.css itself. */
+@layer components {
+  @layer ui-sdk {
+    [data-slot='tooltip-trigger'],
+    [data-slot='tooltip-trigger']:hover:not([data-disabled]) {
+      all: revert-layer;
+    }
+  }
+}

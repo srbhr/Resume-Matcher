@@ -156,3 +156,12 @@ config.json
 /docs/superpowers/
 /docs/agent/
 /docs/portable/
+
+# Local-only (owner)
+docs/user-guide/*
+/.what-is-resume-matcher
+/template-pdfs/
+
+# SonarQube local server + scanner output (local-only)
+/sonarqube-*/
+/.scannerwork/

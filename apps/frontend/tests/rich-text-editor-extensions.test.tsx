@@ -3,6 +3,8 @@ import { expect, it, vi } from 'vitest';
 
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 
+vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
+
 // Regression: StarterKit (v3) already bundles the `link` and `underline`
 // extensions, so adding them again as standalone extensions makes Tiptap warn
 // "Duplicate extension names found: ['link', 'underline']". Rendering the editor

@@ -34,7 +34,10 @@
     "keysCleared": "APIキーが正常にクリアされました",
     "databaseReset": "データベースが正常にリセットされました",
     "popupBlocked": "ポップアップがブロックされました。ポップアップを許可するか、次のURLを手動で開いてください: {url}",
-    "resumeDeleted": "この履歴書は削除されました。別の履歴書をアップロードするか選択してください。"
+    "resumeDeleted": "この履歴書は削除されました。別の履歴書をアップロードするか選択してください。",
+    "on": "オン",
+    "off": "オフ",
+    "partLoadFailed": "ページのこの部分を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
   },
   "home": {
     "brandLine1": "履歴書",
@@ -63,7 +66,8 @@
     "backToDashboard": "ダッシュボードに戻る",
     "goToSettings": "設定へ",
     "applicationTracker": "応募トラッカー",
-    "queue": "カスタマイズキュー"
+    "queue": "カスタマイズキュー",
+    "primary": "移動先"
   },
   "dashboard": {
     "title": "ダッシュボード",
@@ -80,8 +84,7 @@
     "editResume": "履歴書を編集",
     "deleteResume": "履歴書を削除",
     "downloadPdf": "PDFをダウンロード",
-    "tailorResume": "求人に合わせてカスタマイズ",
-    "selectModule": "モジュールを選択",
+    "tailorResume": "履歴書をカスタマイズ",
     "modulesHeading": "履歴書モジュール",
     "masterResume": "マスター履歴書",
     "tailoredResume": "カスタマイズ履歴書",
@@ -94,8 +97,27 @@
     "processingFailedHint": "このファイルを読み取れませんでした。再試行するか、別のファイルをアップロードしてください。",
     "retrySuccess": "処理に成功しました！",
     "retryFailed": "再処理に失敗しました。別のファイルをアップロードしてください。",
-    "createResume": "履歴書を作成",
-    "edited": "編集 {date}",
+    "edited": "編集: {date}",
+    "groups": {
+      "masters": "マスター · {count} / {max}",
+      "tailored": "カスタマイズ済み · {count}"
+    },
+    "noTailored": "カスタマイズ済みの履歴書はまだありません。",
+    "filter": {
+      "all": "すべてのマスター",
+      "label": "マスター履歴書で絞り込む"
+    },
+    "sort": {
+      "label": "カスタマイズ済み履歴書の並べ替え",
+      "recent": "最近",
+      "name": "名前順"
+    },
+    "tileActions": {
+      "open": "{title}を開く",
+      "edit": "{title}を編集",
+      "download": "{title}をPDFでダウンロード",
+      "more": "{title}のその他の操作"
+    },
     "statusLine": "ステータス: {status}",
     "status": {
       "checking": "確認中...",
@@ -118,7 +140,10 @@
       "dropzoneTitle": "クリックまたはファイルをドラッグ",
       "dropzoneSubtitle": "PDF、DOCX（最大 4MB）",
       "tryDifferentFile": "別のファイルを試す",
-      "parsingFailedKeepOpen": "AI 解析に失敗しました。別のファイルを試すか、このダイアログを閉じてください。"
+      "parsingFailedKeepOpen": "AI 解析に失敗しました。別のファイルを試すか、このダイアログを閉じてください。",
+      "fileTooLarge": "{name} は 4MB を超えています。より小さい PDF または DOCX ファイルをアップロードしてください。",
+      "legacyDoc": "{name} は旧形式の Word ファイル（.doc）です。Word で開いて DOCX または PDF として保存し、そのファイルをアップロードしてください。",
+      "wrongFileType": "{name} は PDF でも DOCX でもありません。履歴書を PDF または DOCX として保存し、そのファイルをアップロードしてください。"
     },
     "errors": {
       "loadFailed": "履歴書を読み込めませんでした。もう一度お試しください。",
@@ -138,9 +163,7 @@
     },
     "title": "履歴書ビルダー",
     "copySuffix": "(コピー)",
-    "editMode": "編集モード",
     "previewMode": "プレビューモード",
-    "createAndPreview": "作成＆プレビュー",
     "unsavedDraft": "未保存の下書き",
     "autoSave": {
       "saving": "同期中...",
@@ -148,7 +171,6 @@
       "localDraft": "下書きをローカルに保存しました",
       "saveNow": "今すぐ保存",
       "retrySave": "保存を再試行",
-      "savedButton": "保存済み",
       "localDraftUnavailable": "ローカル下書きを保存できません"
     },
     "agentUpdate": {
@@ -236,6 +258,7 @@
       "moveDown": "下へ移動",
       "deleteSection": "セクションを削除",
       "duplicateSection": "セクションを複製",
+      "dragSection": "ドラッグしてセクションを並べ替え",
       "deleteTitle": "セクションを削除",
       "deleteDescription": "「{name}」を削除しますか？この操作は元に戻せません。"
     },
@@ -501,17 +524,18 @@
         "top": "上",
         "bottom": "下",
         "left": "左",
-        "right": "右"
+        "right": "右",
+        "all": "すべての辺"
       },
       "spacing": "間隔",
-      "spacingSection": "セクション",
-      "spacingItems": "項目",
+      "spacingSection": "セクション間",
+      "spacingItems": "項目間",
       "spacingLines": "行間",
       "fontSize": "フォントサイズ",
-      "baseFontSize": "本文",
-      "headerScale": "見出し",
-      "headerFontFamily": "見出し",
-      "bodyFontFamily": "本文",
+      "baseFontSize": "基本サイズ",
+      "headerScale": "見出しサイズ",
+      "headerFontFamily": "見出しフォント",
+      "bodyFontFamily": "本文フォント",
       "fontNames": {
         "serif": "セリフ",
         "sans": "サンセリフ",
@@ -521,7 +545,6 @@
       "compactMode": "コンパクトモード",
       "contactIcons": "連絡先アイコン",
       "effectiveOutput": "適用結果",
-      "effectiveMargins": "余白（mm）：上{top} 下{bottom} 左{left} 右{right}",
       "effectiveSectionGap": "セクション間隔",
       "effectiveItemGap": "項目間隔",
       "effectiveLineHeight": "行間",
@@ -530,7 +553,23 @@
       "effectiveHeaderFont": "見出しフォント",
       "effectiveBodyFont": "本文フォント",
       "compactHint": "コンパクトモードでは間隔と行間が詰まります。余白と本文フォントサイズは維持されます。",
-      "resetDefaults": "デフォルトに戻す"
+      "resetDefaults": "デフォルトに戻す",
+      "tight": "狭い",
+      "loose": "広い",
+      "resetMargins": "余白をリセット",
+      "marginsLinked": "すべての辺を同じにする",
+      "links": "プロジェクトのリンク",
+      "linksHint": "プロジェクト欄の GitHub とウェブサイトのリンクの印刷方法。",
+      "linkStyles": {
+        "chip": "ボタン",
+        "url": "完全なリンク",
+        "text": "リンク付きテキスト"
+      },
+      "lists": "リスト",
+      "listStyles": {
+        "pills": "タグ",
+        "comma": "カンマ区切り"
+      }
     },
     "personalInfoForm": {
       "placeholders": {
@@ -545,6 +584,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "内容",
+      "designView": "デザイン",
       "editorPanel": "編集パネル",
       "coverLetterEditor": "カバーレター編集",
       "outreachEditor": "連絡メール編集",
@@ -714,6 +755,13 @@
       "discard": "破棄",
       "applyChanges": "変更を適用",
       "checkError": "文章を採点できませんでした。"
+    },
+    "resizePanels": "エディターとプレビューのサイズを変更",
+    "dragEntry": "ドラッグして並べ替え",
+    "entry": {
+      "untitled": "無題の項目",
+      "collapse": "{item}を折りたたむ",
+      "expand": "{item}を展開"
     }
   },
   "enrichment": {
@@ -767,10 +815,9 @@
   },
   "tailor": {
     "title": "履歴書をカスタマイズ",
-    "subtitle": "特定の求人に合わせて履歴書を最適化",
-    "heroTitle": "履歴書をカスタマイズ",
+    "heroTitle": "カスタマイズ",
     "selectResume": "履歴書を選択",
-    "pasteJobDescription": "求人内容を貼り付け",
+    "pasteJobDescription": "求人内容",
     "pasteJobDescriptionBelow": "下に求人内容を貼り付け",
     "jobDescriptionPlaceholder": "求人内容をここに貼り付けてください...",
     "promptLabel": "調整の強さ",
@@ -879,14 +926,8 @@
       "previewUnavailable": "プレビューの有効期限が切れたか、元の履歴書が変更されました。保存する前に新しいプレビューを生成してください。"
     },
     "selectResumeDescription": "箇条書きはこのマスター履歴書から選ばれます。",
-    "tailoringLabel": "カスタマイズ対象：",
+    "tailoringLabel": "マスター履歴書",
     "jobDescriptionHint": "職務内容と応募要件を含む求人情報の全文を貼り付けてください（50文字以上）。",
-    "steps": {
-      "label": "カスタマイズの流れ",
-      "paste": "求人内容を貼り付け",
-      "generate": "プレビューを生成",
-      "review": "変更を確認して保存"
-    },
     "selectionSummary": "{total}件中{kept}件の箇条書きを採用（職務・プロジェクトごとに最大{max}件）",
     "selectionSummaryAll": "{total}件中{kept}件の箇条書きを保持",
     "pageFit": {
@@ -963,11 +1004,18 @@
       "error": "キーワードを反映できませんでした。もう一度お試しください。",
       "scoreChange": "ATSスコア {before} → {after}",
       "limitReached": "1つの履歴書に追加できるキーワードは最大{max}個です。"
+    },
+    "optionsTitle": "カスタマイズのオプション",
+    "queued": "カスタマイズのキューに追加しました。",
+    "addToQueue": "キューに追加",
+    "changeOptions": "変更",
+    "blocked": {
+      "noJob": "まず求人内容を貼り付けてください",
+      "noMaster": "マスター履歴書を読み込み中"
     }
   },
   "settings": {
     "title": "設定",
-    "subtitle": "設定をカスタマイズ",
     "aiProvider": "AIプロバイダー",
     "aiProviderDescription": "履歴書分析に使用するAIプロバイダーを選択",
     "apiKey": "APIキー",
@@ -975,14 +1023,10 @@
     "saveApiKey": "APIキーを保存",
     "contentLanguage": "コンテンツ言語",
     "contentLanguageDescription": "生成コンテンツの言語（履歴書、カバーレター）",
+    "contentLanguageSaveFailed": "コンテンツの言語を保存できませんでした。もう一度お試しください。",
     "uiLanguage": "UI言語",
     "uiLanguageDescription": "ユーザーインターフェースの言語",
     "languageTitle": "言語",
-    "display": {
-      "title": "表示",
-      "backgroundEffects": "背景エフェクト",
-      "backgroundEffectsDescription": "ページの背景と、AIの処理中に表示されるアニメーション背景です。オフにすると無地の背景になります。"
-    },
     "theme": "テーマ",
     "themeDescription": "お好みのカラーテーマを選択",
     "lightMode": "ライト",
@@ -1032,21 +1076,19 @@
         "justNow": "たった今",
         "minutesAgo": "{minutes} 分前",
         "hoursAgo": "{hours} 時間前"
-      }
+      },
+      "updated": "更新",
+      "refreshFailed": "更新に失敗しました"
     },
     "llmConfiguration": {
-      "selectedProvider": "選択中: {provider}",
       "claudeCliNote": "このマシンにインストール済みでサインイン済みの Claude Code CLI を実行するため、ここで API キーは不要です。Claude Code はお使いのアカウント経由でプロンプトを Anthropic に送信します。",
       "claudeCliDefaultModel": "Claude Code の既定",
       "claudeCliModelHint": "各エイリアスは、そのファミリーの最新モデルを使います。使えるモデルは Claude プランによって決まります。",
-      "claudeCliName": "Claude サブスクリプション（Claude Code 経由）",
       "claudeCliShortName": "Claude プラン",
       "claudeCliWarningTitle": "自己責任でご利用ください",
       "claudeCliWarning": "Anthropic は、サードパーティ製アプリが Claude Free / Pro / Max プラン経由でリクエストを送ることを認めておらず、このオプションもそれに該当する可能性があります。Anthropic は予告なくこれを適用できます（確実に利用するには Anthropic の API キーをご利用ください）。Resume Matcher が Claude の認証情報を見たり保存したりすることはありません。実行するのは、ご自身で `claude auth login` からサインインした Claude Code CLI だけです。リクエストは Claude プランの利用上限に計上され、代わりに利用クレジットから消費される場合もあります。",
       "communityBuilt": "コミュニティが開発した機能です。",
-      "chatgptName": "ChatGPT プラン（Sign in with ChatGPT）",
       "agentShortName": "コーディングエージェント",
-      "agentName": "お使いのコーディングエージェント（Claude Code、Codex、Cursor、Copilot）",
       "agentNoteTitle": "API キーは不要です",
       "agentNote": "AI の作業はコーディングエージェントが行います。履歴書と求人内容を読み、最適化した版を書き、resume-matcher コマンドでここに保存します。アプリ自体は AI を呼び出さないため、AI ボタンを押すとエージェントに貼り付けるプロンプトが表示されます。",
       "agentGuideLink": "エージェント設定ガイド",
@@ -1101,7 +1143,15 @@
       },
       "healthWarnings": {
         "empty_content": "ヘルスチェックで空の内容が返されました。"
-      }
+      },
+      "providerGroups": {
+        "apiKey": "API キー",
+        "local": "ローカル",
+        "subscription": "サブスクリプション",
+        "agent": "コーディングエージェント"
+      },
+      "advanced": "詳細設定",
+      "unsavedChanges": "未保存の変更"
     },
     "chatgpt": {
       "continue": "ChatGPT で続行",
@@ -1163,8 +1213,8 @@
       }
     },
     "promptSettings": {
-      "title": "プロンプト設定",
-      "description": "履歴書カスタマイズで使う既定のプロンプトを選択します。",
+      "title": "既定のカスタマイズ強度",
+      "description": "既定でどの程度書き直すかを決めます。求人ごとに変更できます。",
       "defaultLabel": "既定のカスタマイズプロンプト"
     },
     "footer": {
@@ -1190,7 +1240,15 @@
       "deleteAria": "{provider} のキーを削除",
       "deleteConfirmTitle": "API キーを削除しますか？",
       "deleteConfirmDescription": "保存された {provider} の API キーを削除しますか？後で再度追加できます。"
-    }
+    },
+    "sectionsNav": "設定のセクション",
+    "yourData": "あなたのデータ",
+    "notes": {
+      "llm": "キーはアプリのデータベースに、プロバイダーごとに暗号化して保存されます。プロバイダーを切り替えても他のキーは残ります。サブスクリプション型のプロバイダーは、キーの代わりに Claude または ChatGPT のプランを使います。",
+      "content": "スイッチは、カスタマイズ済み履歴書を保存したときに自動で作成するものを決めます。オフにしたものも、エディターから生成できます。",
+      "language": "表示言語はこのアプリの文字を切り替えます。コンテンツ言語は、AI が履歴書・カバーレター・メッセージを書く言語です。"
+    },
+    "yourDataUnavailable": "件数を表示できません。データベースが応答しませんでした。"
   },
   "resumeViewer": {
     "resumeNotFound": "履歴書が見つかりません",
@@ -1218,7 +1276,7 @@
     "titlePlaceholder": "履歴書のタイトルを入力...",
     "downloadFailedTitle": "ダウンロードに失敗しました",
     "renameFailedTitle": "名前の変更に失敗しました",
-    "renameTitle": "履歴書の名前を変更",
+    "renameTitle": "タイトルを編集",
     "defaultBadge": "デフォルトのマスター",
     "setDefault": "デフォルトのマスターに設定",
     "setDefaultSuccess": "このマスターがカスタマイズのデフォルトになりました。",
@@ -1245,7 +1303,31 @@
       "location": "所在地",
       "website": "ウェブサイト",
       "linkedin": "LinkedIn",
-      "github": "GitHub"
+      "github": "GitHub",
+      "photo": {
+        "label": "写真",
+        "hint": "写真付き履歴書向け：日本、ドイツ、オーストリア、スイスでは一般的ですが、英国や米国では通常付けません。35 × 45 mm のパスポート写真サイズに切り抜かれます。",
+        "add": "写真を追加",
+        "change": "写真を変更",
+        "remove": "写真を削除",
+        "uploading": "アップロード中...",
+        "previewAlt": "履歴書の写真",
+        "errors": {
+          "tooLarge": "写真が 5 MB を超えています。もっと小さい写真を選んでください。",
+          "tooManyPixels": "写真の画素数が多すぎます（40 メガピクセル超）。もっと小さい写真を選んでください。",
+          "unsupported": "JPEG、PNG、WebP のいずれかの写真を使ってください。",
+          "failed": "写真を保存できませんでした。もう一度お試しください。"
+        },
+        "crop": {
+          "title": "写真をトリミング",
+          "hint": "写真をドラッグして顔を枠内に合わせ、ズームで大きさを調整します。",
+          "zoom": "ズーム",
+          "rotate": "90度回転",
+          "apply": "この写真を使う",
+          "cancel": "キャンセル",
+          "failed": "この写真をトリミングできませんでした。別の写真を試すか、キャンセルしてください。"
+        }
+      }
     },
     "sections": {
       "personalInfo": "個人情報",
@@ -1439,12 +1521,9 @@
       "close": "完了"
     },
     "scroll": {
-      "prev": "左へスクロール",
-      "next": "右へスクロール",
-      "hint": "スクロールして他のステージを表示"
+      "rail": "ステージ"
     },
     "title": "応募トラッカー",
-    "subtitle": "各カスタマイズ済み履歴書の選考状況を管理します。",
     "addApplication": "応募を追加",
     "columns": {
       "saved": "保存済み",
@@ -1454,7 +1533,9 @@
       "interview": "面接",
       "accepted": "内定",
       "rejected": "不採用",
-      "empty": "まだ何もありません"
+      "empty": "ここに応募をドロップ",
+      "add": "追加",
+      "addTo": "{stage}に追加"
     },
     "empty": {
       "title": "応募はまだありません",
@@ -1463,9 +1544,10 @@
     "card": {
       "companyUnknown": "会社名不明",
       "roleUnknown": "役職名なし",
-      "sharedResume": "共有された履歴書",
       "selectAria": "応募を選択",
-      "dragAria": "ドラッグして並べ替え"
+      "dragAria": "ドラッグして並べ替え",
+      "appliedAgo": "{when}に応募",
+      "viewResume": "履歴書を見る"
     },
     "modal": {
       "jobDescription": "求人内容",
@@ -1522,6 +1604,7 @@
   "interviewPrep": {
     "title": "面接準備",
     "regenerate": "再生成",
+    "regenerateDescription": "面接準備を新しい質問で置き換えます。練習済みの印とメモはリセットされます。",
     "unavailableTitle": "面接準備は利用できません",
     "loadingContextDescription": "生成前に、このカスタマイズ済み履歴書の求人コンテキストを確認しています。",
     "missingContextDescription": "このカスタマイズ済み履歴書には、面接準備の生成に必要な保存済み求人コンテキストがありません。求人内容で履歴書を再度カスタマイズしてください。",
@@ -1531,16 +1614,32 @@
     "whyItMatters": "重要な理由",
     "preparationSuggestion": "準備の提案",
     "sections": {
-      "roleFit": "職務適合分析",
       "resumeQuestions": "履歴書ベースの質問",
-      "projectFollowUps": "プロジェクト深掘り質問",
-      "skillGaps": "スキルギャップ",
-      "talkingPoints": "話すべき要点"
+      "projectFollowUps": "プロジェクト深掘り質問"
+    },
+    "brief": {
+      "preparingFor": "対象",
+      "lookingFor": "求められていること",
+      "fullDescription": "求人票の全文",
+      "strong": "あなたの強み",
+      "prepare": "準備すべき点",
+      "points": "伝えるべきポイント",
+      "pending": "面接準備を生成すると、あなたの強み、準備すべき点、伝えるべきポイントが表示されます。"
+    },
+    "practice": {
+      "title": "練習",
+      "progress": "{total}問中{done}問を練習済み",
+      "localNote": "練習済みの印とメモはこのブラウザにのみ保存されます。",
+      "practised": "練習済み",
+      "showPoints": "回答のポイントを表示",
+      "hidePoints": "回答のポイントを隠す",
+      "notes": "メモ",
+      "notesLabel": "この質問のメモ",
+      "saveFailed": "このブラウザーはチェックとメモを保存していません。ページを離れると消えます。"
     }
   },
   "queue": {
     "title": "カスタマイズキュー",
-    "subtitle": "求人内容をキューに追加し、バックグラウンドで1件ずつカスタマイズします",
     "form": {
       "title": "求人を追加",
       "masterDescription": "キュー内の各求人は、このマスター履歴書をもとにカスタマイズされます。",
@@ -1561,16 +1660,17 @@
     },
     "monitor": {
       "title": "キュー",
-      "count": "求人数: {count}",
       "refresh": "更新",
       "clearCompleted": "完了分を削除",
       "clearAll": "すべて削除",
       "emptyTitle": "キューに求人はありません",
-      "emptyDescription": "求人内容を追加するとカスタマイズを開始します。",
+      "emptyDescription": "まだジョブはありません。左に求人内容を貼り付けてください。ジョブはバックグラウンドで1件ずつ処理されるので、このページを離れても大丈夫です。",
       "untitled": "職種未設定",
       "jobId": "ID {id}",
       "viewResume": "履歴書を表示",
-      "remove": "キューから削除"
+      "remove": "キューから削除",
+      "updated": "{when}に更新",
+      "cooldown": "待機 {seconds} 秒"
     },
     "status": {
       "pending": "待機中",
@@ -1583,13 +1683,15 @@
       "item": {
         "not_found": "マスター履歴書または求人が削除されました。",
         "too_large": "求人内容または履歴書が長すぎるため、カスタマイズできません。",
-        "timeout": "カスタマイズがタイムアウトしました。再試行するには求人をもう一度追加してください。",
-        "failed": "カスタマイズに失敗しました。設定でAIプロバイダーを確認してから、求人をもう一度追加してください。"
+        "timeout": "カスタマイズがタイムアウトしました。再試行するともう一度実行します。",
+        "failed": "カスタマイズに失敗しました。設定でAIプロバイダーを確認してから、再試行してください。"
       },
       "loadFailed": "キューを読み込めませんでした。",
       "deleteFailed": "求人を削除できませんでした。もう一度お試しください。",
       "deleteInProgress": "この求人はカスタマイズ中です。完了してから削除してください。",
-      "clearFailed": "キューを削除できませんでした。もう一度お試しください。"
+      "retryFailed": "求人を再試行できませんでした。もう一度お試しください。",
+      "clearFailed": "キューを削除できませんでした。もう一度お試しください。",
+      "resumesLoadFailed": "マスター履歴書を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
     }
   },
   "agentPrompt": {
@@ -1635,6 +1737,43 @@
     "improveWriting": {
       "title": "文章を改善",
       "prompt": "Resume Matcher を使って履歴書 {resumeId} の文章を改善してください：文章ラウンドを2回行い（各行を基準で評価し、事実をすべて残したまま弱い行を書き直し、確認する）、保存してください。"
+    }
+  },
+  "jobInput": {
+    "role": "職種",
+    "rolePlaceholder": "例: フロントエンドエンジニア",
+    "company": "会社名",
+    "companyPlaceholder": "例: Stripe",
+    "jobId": "求人ID",
+    "emptyTitle": "求人内容を貼り付けてください",
+    "paste": "クリップボードから貼り付け",
+    "pasteFailed": "クリップボードを読み取れませんでした。Cmd+V または Ctrl+V で貼り付けてください。",
+    "minimum": "最低 {min}",
+    "pasteEmpty": "クリップボードに貼り付けるテキストがありません。"
+  },
+  "processingErrors": {
+    "model_output": "AI モデルの応答は使える履歴書になっていませんでした。小さなローカルモデルではよくあることです。再試行するか、設定でより大きなモデルを選んでください。",
+    "model_unreachable": "AI モデルに接続できませんでした。起動しているか確認し、設定の「接続テスト」を使ってから再試行してください。",
+    "model_auth": "AI プロバイダーが API キーを拒否しました。設定でキーを確認してから再試行してください。",
+    "model_timeout": "AI モデルの応答に時間がかかりすぎました。再試行するか、設定でより速いモデルを選んでください。",
+    "model_rate_limited": "AI プロバイダーのレート制限に達しました。1 分ほど待ってから再試行してください。",
+    "model_rejected": "AI モデルのサーバーがリクエストを拒否しました。設定のモデルがそのサーバーで提供されているか確認してから再試行してください。理由はサーバーのログに記録されています。",
+    "model_setup": "AI モデルがこの処理用に設定されていません。設定でモデルとキーを確認してから再試行してください。"
+  },
+  "richText": {
+    "bold": "太字",
+    "italic": "斜体",
+    "underline": "下線",
+    "link": "リンク",
+    "linkDialog": {
+      "addTitle": "リンクを追加",
+      "editTitle": "リンクを編集",
+      "textLabel": "表示テキスト",
+      "textPlaceholder": "リンクのテキスト",
+      "urlLabel": "URL",
+      "remove": "リンクを削除",
+      "add": "リンクを追加",
+      "update": "リンクを更新"
     }
   }
 }

@@ -1,5 +1,5 @@
 import { safeStorage } from '@/lib/utils/resume-draft-storage';
-import type { PageFitSettings } from '@/lib/api/resume';
+import type { PageFitSettings, TailorLengthOptions } from '@/lib/api/resume';
 
 /** Max pages the tailored resume is fitted to; null = no page fitting. */
 export type TailorPageLimit = 1 | 2 | 3 | null;
@@ -50,11 +50,11 @@ export function writeTailorLength(settings: TailorLengthSettings): void {
   safeStorage.set(TAILOR_LENGTH_STORAGE_KEY, JSON.stringify(settings));
 }
 
-/** Preview request options for a length choice; an off limit sends nothing for it. */
+/** Request options for a length choice (a preview or a queued job); an off limit sends nothing for it. */
 export function buildPreviewLengthOptions(
   length: TailorLengthSettings,
   pageFit: PageFitSettings
-): { maxBulletsPerEntry?: number; pageFit?: PageFitSettings; maxPages?: number } {
+): TailorLengthOptions {
   return {
     ...(length.maxBulletsPerEntry !== null
       ? { maxBulletsPerEntry: length.maxBulletsPerEntry }

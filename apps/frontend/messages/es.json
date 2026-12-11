@@ -34,7 +34,10 @@
     "keysCleared": "Claves API borradas con éxito",
     "databaseReset": "Base de datos restablecida con éxito",
     "popupBlocked": "Se bloqueó la ventana emergente. Permite las ventanas emergentes o abre manualmente esta URL: {url}",
-    "resumeDeleted": "Este currículum se eliminó. Sube o selecciona otro."
+    "resumeDeleted": "Este currículum se eliminó. Sube o selecciona otro.",
+    "on": "Sí",
+    "off": "No",
+    "partLoadFailed": "Esta parte de la página no se cargó. Actualiza la página para volver a intentarlo."
   },
   "home": {
     "brandLine1": "Currículum",
@@ -63,7 +66,8 @@
     "backToDashboard": "Volver al Panel",
     "goToSettings": "Ir a Configuración",
     "applicationTracker": "Seguimiento de candidaturas",
-    "queue": "Cola de adaptación"
+    "queue": "Cola de adaptación",
+    "primary": "Ir a"
   },
   "dashboard": {
     "title": "Panel",
@@ -80,8 +84,7 @@
     "editResume": "Editar Currículum",
     "deleteResume": "Eliminar Currículum",
     "downloadPdf": "Descargar PDF",
-    "tailorResume": "Personalizar para Empleo",
-    "selectModule": "Seleccionar módulo",
+    "tailorResume": "Adaptar un currículum",
     "modulesHeading": "Módulos de currículum",
     "masterResume": "Currículum maestro",
     "tailoredResume": "Currículum personalizado",
@@ -94,8 +97,27 @@
     "processingFailedHint": "No pudimos leer este archivo. Reintenta o sube otro.",
     "retrySuccess": "¡Procesamiento completado!",
     "retryFailed": "El reintento falló. Prueba a subir otro archivo.",
-    "createResume": "Crear currículum",
     "edited": "Editado {date}",
+    "groups": {
+      "masters": "Maestros · {count} de {max}",
+      "tailored": "Personalizados · {count}"
+    },
+    "noTailored": "Aún no hay currículums personalizados.",
+    "filter": {
+      "all": "Todos los maestros",
+      "label": "Filtrar por currículum maestro"
+    },
+    "sort": {
+      "label": "Ordenar currículums personalizados",
+      "recent": "Recientes",
+      "name": "A a Z"
+    },
+    "tileActions": {
+      "open": "Abrir {title}",
+      "edit": "Editar {title}",
+      "download": "Descargar {title} en PDF",
+      "more": "Más acciones para {title}"
+    },
     "statusLine": "ESTADO: {status}",
     "status": {
       "checking": "Comprobando...",
@@ -118,7 +140,10 @@
       "dropzoneTitle": "Haz clic o arrastra un archivo",
       "dropzoneSubtitle": "PDF, DOCX (Máx. 4MB)",
       "tryDifferentFile": "Probar otro archivo",
-      "parsingFailedKeepOpen": "El análisis de IA falló. Prueba otro archivo o cierra este diálogo."
+      "parsingFailedKeepOpen": "El análisis de IA falló. Prueba otro archivo o cierra este diálogo.",
+      "fileTooLarge": "{name} supera los 4 MB. Sube un archivo PDF o DOCX más pequeño.",
+      "legacyDoc": "{name} es un archivo de Word en formato antiguo (.doc). Ábrelo en Word, guárdalo como DOCX o PDF y sube ese archivo.",
+      "wrongFileType": "{name} no es un archivo PDF ni DOCX. Guarda tu currículum como PDF o DOCX y sube ese archivo."
     },
     "errors": {
       "loadFailed": "No se pudieron cargar los currículums. Inténtalo de nuevo.",
@@ -138,9 +163,7 @@
     },
     "title": "Constructor de CV",
     "copySuffix": "(Copia)",
-    "editMode": "Modo Edición",
     "previewMode": "Modo Vista Previa",
-    "createAndPreview": "Crear y previsualizar",
     "unsavedDraft": "Borrador sin guardar",
     "autoSave": {
       "saving": "Sincronizando...",
@@ -148,7 +171,6 @@
       "localDraft": "Borrador guardado localmente",
       "saveNow": "Guardar ahora",
       "retrySave": "Reintentar guardado",
-      "savedButton": "Guardado",
       "localDraftUnavailable": "Borrador local no disponible"
     },
     "agentUpdate": {
@@ -236,6 +258,7 @@
       "moveDown": "Mover abajo",
       "deleteSection": "Eliminar sección",
       "duplicateSection": "Duplicar sección",
+      "dragSection": "Arrastra para reordenar la sección",
       "deleteTitle": "Eliminar sección",
       "deleteDescription": "¿Seguro que quieres eliminar \"{name}\"? Esta acción no se puede deshacer."
     },
@@ -501,17 +524,18 @@
         "top": "Superior",
         "bottom": "Inferior",
         "left": "Izquierdo",
-        "right": "Derecho"
+        "right": "Derecho",
+        "all": "Todos los lados"
       },
       "spacing": "Espaciado",
-      "spacingSection": "Sección",
-      "spacingItems": "Elementos",
-      "spacingLines": "Líneas",
+      "spacingSection": "Entre secciones",
+      "spacingItems": "Entre entradas",
+      "spacingLines": "Interlineado",
       "fontSize": "Tamaño de fuente",
-      "baseFontSize": "Base",
-      "headerScale": "Encabezados",
-      "headerFontFamily": "Encabezados",
-      "bodyFontFamily": "Cuerpo",
+      "baseFontSize": "Tamaño base",
+      "headerScale": "Tamaño de títulos",
+      "headerFontFamily": "Fuente de títulos",
+      "bodyFontFamily": "Fuente del cuerpo",
       "fontNames": {
         "serif": "Serif",
         "sans": "Sans",
@@ -521,7 +545,6 @@
       "compactMode": "Modo compacto",
       "contactIcons": "Iconos de contacto",
       "effectiveOutput": "Salida efectiva",
-      "effectiveMargins": "Márgenes (mm): S{top} I{bottom} Izq{left} Der{right}",
       "effectiveSectionGap": "Espacio entre secciones",
       "effectiveItemGap": "Espacio entre elementos",
       "effectiveLineHeight": "Interlineado",
@@ -530,7 +553,23 @@
       "effectiveHeaderFont": "Fuente de encabezados",
       "effectiveBodyFont": "Fuente del cuerpo",
       "compactHint": "El modo compacto reduce el espaciado y el interlineado. Los márgenes y la fuente base se mantienen.",
-      "resetDefaults": "Restablecer valores"
+      "resetDefaults": "Restablecer valores",
+      "tight": "Compacto",
+      "loose": "Amplio",
+      "resetMargins": "Restablecer márgenes",
+      "marginsLinked": "Igual en todos los lados",
+      "links": "Enlaces de proyectos",
+      "linksHint": "Cómo se imprimen los enlaces de GitHub y web en Proyectos.",
+      "linkStyles": {
+        "chip": "Botón",
+        "url": "Enlace completo",
+        "text": "Texto enlazado"
+      },
+      "lists": "Listas",
+      "listStyles": {
+        "pills": "Etiquetas",
+        "comma": "Comas"
+      }
     },
     "personalInfoForm": {
       "placeholders": {
@@ -545,6 +584,8 @@
       }
     },
     "leftPanel": {
+      "contentView": "Contenido",
+      "designView": "Diseño",
       "editorPanel": "Panel de edición",
       "coverLetterEditor": "Editor de carta",
       "outreachEditor": "Editor de mensaje",
@@ -714,6 +755,13 @@
       "discard": "Descartar",
       "applyChanges": "Aplicar cambios",
       "checkError": "No se pudo puntuar la redacción."
+    },
+    "resizePanels": "Redimensionar el editor y la vista previa",
+    "dragEntry": "Arrastra para reordenar",
+    "entry": {
+      "untitled": "Entrada sin título",
+      "collapse": "Contraer {item}",
+      "expand": "Expandir {item}"
     }
   },
   "enrichment": {
@@ -767,10 +815,9 @@
   },
   "tailor": {
     "title": "Personalizar CV",
-    "subtitle": "Optimiza tu currículum para un trabajo específico",
-    "heroTitle": "Personaliza tu currículum",
+    "heroTitle": "Personalizar",
     "selectResume": "Seleccionar Currículum",
-    "pasteJobDescription": "Pegar Descripción del Trabajo",
+    "pasteJobDescription": "Descripción del puesto",
     "pasteJobDescriptionBelow": "Pega la descripción del trabajo abajo",
     "jobDescriptionPlaceholder": "Pega la descripción del trabajo aquí...",
     "promptLabel": "Intensidad de ajuste",
@@ -879,14 +926,8 @@
       "previewUnavailable": "La vista previa caducó o el currículum original cambió. Genera una nueva vista previa antes de guardar."
     },
     "selectResumeDescription": "Las viñetas se toman de este currículum maestro.",
-    "tailoringLabel": "Personalizando:",
+    "tailoringLabel": "Currículum maestro",
     "jobDescriptionHint": "Pega la oferta completa, con responsabilidades y requisitos (mínimo 50 caracteres).",
-    "steps": {
-      "label": "Cómo funciona la personalización",
-      "paste": "Pega la descripción del trabajo",
-      "generate": "Genera una vista previa",
-      "review": "Revisa los cambios y guarda"
-    },
     "selectionSummary": "Viñetas conservadas: {kept} de {total} (hasta {max} por puesto o proyecto)",
     "selectionSummaryAll": "Se conservaron {kept} de {total} puntos",
     "pageFit": {
@@ -963,11 +1004,18 @@
       "error": "No se pudieron aplicar las palabras clave. Inténtalo de nuevo.",
       "scoreChange": "Puntuación ATS {before} → {after}",
       "limitReached": "Puedes añadir hasta {max} palabras clave a un currículum."
+    },
+    "optionsTitle": "Opciones de personalización",
+    "queued": "Añadido a la cola de personalización.",
+    "addToQueue": "Añadir a la cola",
+    "changeOptions": "Cambiar",
+    "blocked": {
+      "noJob": "Primero pega una descripción del puesto",
+      "noMaster": "Cargando tu currículum maestro"
     }
   },
   "settings": {
     "title": "Configuración",
-    "subtitle": "Configura tus preferencias",
     "aiProvider": "Proveedor de IA",
     "aiProviderDescription": "Selecciona tu proveedor de IA preferido para el análisis de CV",
     "apiKey": "Clave API",
@@ -975,14 +1023,10 @@
     "saveApiKey": "Guardar Clave API",
     "contentLanguage": "Idioma del Contenido",
     "contentLanguageDescription": "Idioma para contenido generado (currículums, cartas de presentación)",
+    "contentLanguageSaveFailed": "No se pudo guardar el idioma del contenido. Inténtalo de nuevo.",
     "uiLanguage": "Idioma de la Interfaz",
     "uiLanguageDescription": "Idioma para la interfaz de usuario",
     "languageTitle": "Idioma",
-    "display": {
-      "title": "Visualización",
-      "backgroundEffects": "Efectos de fondo",
-      "backgroundEffectsDescription": "Fondos animados detrás de las páginas y mientras la IA trabaja. Desactívalos para tener un fondo liso."
-    },
     "theme": "Tema",
     "themeDescription": "Elige tu tema de color preferido",
     "lightMode": "Claro",
@@ -1032,21 +1076,19 @@
         "justNow": "Justo ahora",
         "minutesAgo": "hace {minutes} min",
         "hoursAgo": "hace {hours} h"
-      }
+      },
+      "updated": "Actualizado",
+      "refreshFailed": "No se pudo actualizar"
     },
     "llmConfiguration": {
-      "selectedProvider": "SELECCIONADO: {provider}",
       "claudeCliNote": "Ejecuta la CLI de Claude Code instalada y con sesión iniciada en este equipo, por lo que no se necesita clave de API aquí. Claude Code sigue enviando tus prompts a Anthropic a través de tu cuenta.",
       "claudeCliDefaultModel": "Predeterminado de Claude Code",
       "claudeCliModelHint": "Cada alias usa el modelo más reciente de su familia. Tu plan de Claude decide cuáles puedes usar.",
-      "claudeCliName": "Suscripción a Claude (vía Claude Code)",
       "claudeCliShortName": "Plan Claude",
       "claudeCliWarningTitle": "Úsalo bajo tu propio riesgo",
       "claudeCliWarning": "Anthropic no permite que aplicaciones de terceros envíen solicitudes a través de los planes Claude Free, Pro o Max, y esta opción podría considerarse una de ellas. Anthropic puede aplicar esta norma sin previo aviso; para un acceso garantizado, usa una clave de API de Anthropic. Resume Matcher nunca ve ni almacena tus credenciales de Claude: ejecuta tu propia CLI de Claude Code, en la que inicias sesión tú mismo con `claude auth login`. Las solicitudes cuentan para los límites de uso de tu plan de Claude, y Anthropic puede cargarlas a créditos de uso en su lugar.",
       "communityBuilt": "Función creada por la comunidad.",
-      "chatgptName": "Plan de ChatGPT (Iniciar sesión con ChatGPT)",
       "agentShortName": "Agente de código",
-      "agentName": "Tu agente de código (Claude Code, Codex, Cursor o Copilot)",
       "agentNoteTitle": "No necesitas clave de API",
       "agentNote": "Tu agente de código hace el trabajo de IA: lee tu currículum y las descripciones de empleo, escribe las versiones adaptadas y las guarda aquí con el comando resume-matcher. La aplicación no hace llamadas de IA propias, así que sus botones de IA te dan un prompt para pegar en tu agente.",
       "agentGuideLink": "Guía de configuración del agente",
@@ -1101,7 +1143,15 @@
       },
       "healthWarnings": {
         "empty_content": "El LLM devolvió contenido vacío en la verificación de salud."
-      }
+      },
+      "providerGroups": {
+        "apiKey": "Clave de API",
+        "local": "Local",
+        "subscription": "Suscripción",
+        "agent": "Agente de código"
+      },
+      "advanced": "Avanzado",
+      "unsavedChanges": "Cambios sin guardar"
     },
     "chatgpt": {
       "continue": "Continuar con ChatGPT",
@@ -1163,8 +1213,8 @@
       }
     },
     "promptSettings": {
-      "title": "Configuración de Prompts",
-      "description": "Elige el prompt predeterminado para personalizar el currículum.",
+      "title": "Intensidad de personalización predeterminada",
+      "description": "Cuánto reescribe la personalización por defecto. Puedes cambiarla en cada oferta.",
       "defaultLabel": "Prompt de personalización predeterminado"
     },
     "footer": {
@@ -1190,7 +1240,15 @@
       "deleteAria": "Eliminar la clave de {provider}",
       "deleteConfirmTitle": "¿Eliminar clave de API?",
       "deleteConfirmDescription": "¿Eliminar la clave de API de {provider} guardada? Puedes volver a añadirla más tarde."
-    }
+    },
+    "sectionsNav": "Secciones de ajustes",
+    "yourData": "Tus datos",
+    "notes": {
+      "llm": "Las claves se guardan cifradas en la base de datos de la aplicación, una por proveedor, así que cambiar de proveedor conserva las demás. Un proveedor de suscripción usa tu plan de Claude o ChatGPT en lugar de una clave.",
+      "content": "Los interruptores deciden qué se escribe automáticamente al guardar un currículum personalizado. Lo que esté desactivado se puede generar igualmente desde el editor.",
+      "language": "El idioma de la interfaz cambia los textos de esta aplicación. El idioma del contenido es en el que la IA escribe currículums, cartas y mensajes."
+    },
+    "yourDataUnavailable": "Los recuentos no están disponibles: la base de datos no respondió."
   },
   "resumeViewer": {
     "resumeNotFound": "Currículum no encontrado",
@@ -1218,7 +1276,7 @@
     "titlePlaceholder": "Ingrese el título del currículum...",
     "downloadFailedTitle": "Error de descarga",
     "renameFailedTitle": "Error al cambiar el nombre",
-    "renameTitle": "Renombrar currículum",
+    "renameTitle": "Editar título",
     "defaultBadge": "Maestro predeterminado",
     "setDefault": "Establecer como maestro predeterminado",
     "setDefaultSuccess": "Este maestro ahora es el predeterminado para la personalización.",
@@ -1245,7 +1303,31 @@
       "location": "Ubicación",
       "website": "Sitio Web",
       "linkedin": "LinkedIn",
-      "github": "GitHub"
+      "github": "GitHub",
+      "photo": {
+        "label": "Foto",
+        "hint": "Para CV con foto: se espera en Alemania, Austria, Suiza y Japón; en Reino Unido y EE. UU. no suele incluirse. Se recorta al formato pasaporte de 35 × 45 mm.",
+        "add": "Añadir foto",
+        "change": "Cambiar foto",
+        "remove": "Quitar foto",
+        "uploading": "Subiendo...",
+        "previewAlt": "La foto de tu currículum",
+        "errors": {
+          "tooLarge": "La foto supera los 5 MB. Elige una más pequeña.",
+          "tooManyPixels": "La foto tiene demasiados píxeles (más de 40 megapíxeles). Elige una más pequeña.",
+          "unsupported": "Usa una foto JPEG, PNG o WebP.",
+          "failed": "No se pudo guardar la foto. Inténtalo de nuevo."
+        },
+        "crop": {
+          "title": "Recorta tu foto",
+          "hint": "Arrastra la foto para situar tu cara en el marco y usa el zoom para ajustarla.",
+          "zoom": "Zoom",
+          "rotate": "Girar un cuarto de vuelta",
+          "apply": "Usar foto",
+          "cancel": "Cancelar",
+          "failed": "No se pudo recortar esta foto. Prueba con otra foto o cancela."
+        }
+      }
     },
     "sections": {
       "personalInfo": "Información Personal",
@@ -1439,12 +1521,9 @@
       "close": "Listo"
     },
     "scroll": {
-      "prev": "Desplazar a la izquierda",
-      "next": "Desplazar a la derecha",
-      "hint": "Desplázate para ver más etapas"
+      "rail": "Etapas"
     },
     "title": "Seguimiento de candidaturas",
-    "subtitle": "Controla en qué punto está cada currículum adaptado de tu proceso.",
     "addApplication": "Añadir candidatura",
     "columns": {
       "saved": "Guardado",
@@ -1454,7 +1533,9 @@
       "interview": "Entrevista",
       "accepted": "Aceptado",
       "rejected": "Rechazado",
-      "empty": "Aún no hay nada aquí"
+      "empty": "Suelta una candidatura aquí",
+      "add": "Añadir",
+      "addTo": "Añadir a {stage}"
     },
     "empty": {
       "title": "Aún no hay candidaturas",
@@ -1463,9 +1544,10 @@
     "card": {
       "companyUnknown": "Empresa desconocida",
       "roleUnknown": "Puesto sin título",
-      "sharedResume": "Currículum compartido",
       "selectAria": "Seleccionar candidatura",
-      "dragAria": "Arrastra para reordenar"
+      "dragAria": "Arrastra para reordenar",
+      "appliedAgo": "Enviada {when}",
+      "viewResume": "Ver currículum"
     },
     "modal": {
       "jobDescription": "Descripción del empleo",
@@ -1522,6 +1604,7 @@
   "interviewPrep": {
     "title": "Preparación de entrevista",
     "regenerate": "Regenerar",
+    "regenerateDescription": "Esto reemplaza la preparación de la entrevista con preguntas nuevas. Tus marcas de practicada y tus notas se reinician.",
     "unavailableTitle": "Preparación no disponible",
     "loadingContextDescription": "Comprobando el contexto del puesto para este currículum adaptado antes de generar.",
     "missingContextDescription": "Este currículum adaptado no tiene el contexto del puesto guardado que se necesita para generar preparación de entrevista. Vuelve a adaptar el currículum con una descripción del puesto.",
@@ -1531,16 +1614,32 @@
     "whyItMatters": "Por qué importa",
     "preparationSuggestion": "Sugerencia de preparación",
     "sections": {
-      "roleFit": "Análisis de encaje",
       "resumeQuestions": "Preguntas basadas en el currículum",
-      "projectFollowUps": "Seguimiento de proyectos",
-      "skillGaps": "Brechas de habilidades",
-      "talkingPoints": "Puntos clave"
+      "projectFollowUps": "Seguimiento de proyectos"
+    },
+    "brief": {
+      "preparingFor": "Preparación para",
+      "lookingFor": "Lo que buscan",
+      "fullDescription": "Descripción completa del puesto",
+      "strong": "Tus puntos fuertes",
+      "prepare": "Qué preparar",
+      "points": "Puntos a destacar",
+      "pending": "Genera la preparación de la entrevista para ver tus puntos fuertes, qué preparar y los puntos a destacar."
+    },
+    "practice": {
+      "title": "Práctica",
+      "progress": "{done} de {total} practicadas",
+      "localNote": "Las marcas de practicada y las notas se guardan solo en este navegador.",
+      "practised": "Practicada",
+      "showPoints": "Mostrar puntos de respuesta",
+      "hidePoints": "Ocultar puntos de respuesta",
+      "notes": "Notas",
+      "notesLabel": "Tus notas para esta pregunta",
+      "saveFailed": "Este navegador no está guardando tus marcas y notas, así que se perderán al salir."
     }
   },
   "queue": {
     "title": "Cola de adaptación",
-    "subtitle": "Pon ofertas de empleo en cola y adáptalas una tras otra en segundo plano",
     "form": {
       "title": "Añadir una oferta",
       "masterDescription": "Cada oferta en cola se adapta a partir de este currículum maestro.",
@@ -1561,16 +1660,17 @@
     },
     "monitor": {
       "title": "Cola",
-      "count": "Ofertas: {count}",
       "refresh": "Actualizar",
       "clearCompleted": "Quitar completadas",
       "clearAll": "Vaciar todo",
       "emptyTitle": "No hay ofertas en la cola",
-      "emptyDescription": "Añade una descripción del puesto para empezar a adaptar.",
+      "emptyDescription": "Aún no hay trabajos. Pega una descripción del puesto a la izquierda. Los trabajos se personalizan de uno en uno en segundo plano, y puedes salir de esta página.",
       "untitled": "Puesto sin título",
       "jobId": "ID {id}",
       "viewResume": "Ver currículum",
-      "remove": "Quitar de la cola"
+      "remove": "Quitar de la cola",
+      "updated": "Actualizado {when}",
+      "cooldown": "Pausa {seconds} s"
     },
     "status": {
       "pending": "En cola",
@@ -1583,13 +1683,15 @@
       "item": {
         "not_found": "Se eliminó el currículum maestro o la oferta.",
         "too_large": "La descripción del puesto o el currículum es demasiado largo para adaptarlo.",
-        "timeout": "Se agotó el tiempo de adaptación. Vuelve a añadir la oferta para reintentarlo.",
-        "failed": "La adaptación falló. Revisa tu proveedor de IA en Ajustes y vuelve a añadir la oferta."
+        "timeout": "Se agotó el tiempo de adaptación. Reinténtalo para volver a ejecutarla.",
+        "failed": "La adaptación falló. Revisa tu proveedor de IA en Ajustes y reinténtalo."
       },
       "loadFailed": "No se pudo cargar la cola.",
       "deleteFailed": "No se pudo quitar la oferta. Inténtalo de nuevo.",
       "deleteInProgress": "Esta oferta se está adaptando. Quítala cuando termine.",
-      "clearFailed": "No se pudo vaciar la cola. Inténtalo de nuevo."
+      "retryFailed": "No se pudo reintentar la oferta. Inténtalo de nuevo.",
+      "clearFailed": "No se pudo vaciar la cola. Inténtalo de nuevo.",
+      "resumesLoadFailed": "No se pudieron cargar tus currículums maestros. Actualiza la página para volver a intentarlo."
     }
   },
   "agentPrompt": {
@@ -1635,6 +1737,43 @@
     "improveWriting": {
       "title": "Mejorar la redacción",
       "prompt": "Usa Resume Matcher para mejorar la redacción del currículum {resumeId}: haz dos rondas de redacción (revisa cada línea con la rúbrica, reescribe las débiles conservando cada hecho, verifica) y guarda."
+    }
+  },
+  "jobInput": {
+    "role": "Puesto",
+    "rolePlaceholder": "p. ej. Ingeniero frontend",
+    "company": "Empresa",
+    "companyPlaceholder": "p. ej. Stripe",
+    "jobId": "ID de la oferta",
+    "emptyTitle": "Pega la descripción del puesto",
+    "paste": "Pegar del portapapeles",
+    "pasteFailed": "No se pudo leer el portapapeles. Pega con Cmd+V o Ctrl+V.",
+    "minimum": "Mín. {min}",
+    "pasteEmpty": "El portapapeles no tiene texto para pegar."
+  },
+  "processingErrors": {
+    "model_output": "La respuesta del modelo de IA no era un currículum utilizable. Los modelos locales pequeños a menudo no pueden hacerlo: vuelve a intentarlo o elige un modelo más grande en Configuración.",
+    "model_unreachable": "No se pudo contactar con el modelo de IA. Comprueba que está en marcha, usa Probar conexión en Configuración y vuelve a intentarlo.",
+    "model_auth": "El proveedor de IA rechazó la clave de API. Revisa la clave en Configuración y vuelve a intentarlo.",
+    "model_timeout": "El modelo de IA tardó demasiado en responder. Vuelve a intentarlo o elige un modelo más rápido en Configuración.",
+    "model_rate_limited": "Se alcanzó el límite de uso del proveedor de IA. Espera un minuto y vuelve a intentarlo.",
+    "model_rejected": "El servidor del modelo de IA rechazó la solicitud. Comprueba que el modelo de Configuración sea uno que ese servidor ofrece y vuelve a intentarlo. El registro del propio servidor indica el motivo.",
+    "model_setup": "El modelo de IA no está configurado para esto. Revisa el modelo y su clave en Configuración y vuelve a intentarlo."
+  },
+  "richText": {
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "underline": "Subrayado",
+    "link": "Enlace",
+    "linkDialog": {
+      "addTitle": "Añadir enlace",
+      "editTitle": "Editar enlace",
+      "textLabel": "Texto visible",
+      "textPlaceholder": "Texto del enlace",
+      "urlLabel": "URL",
+      "remove": "Quitar enlace",
+      "add": "Añadir enlace",
+      "update": "Actualizar enlace"
     }
   }
 }

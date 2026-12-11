@@ -1,12 +1,16 @@
 import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import { ATSScoreCard } from '@/components/tailor/ats-score-card';
 import type { ResumeListItem } from '@/lib/api/resume';
+import { writeTailorLength } from '@/lib/utils/tailor-length-settings';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
+  addToQueue: vi.fn(),
+  upload: vi.fn(),
+  parse: vi.fn(),
   push: vi.fn(),
   llmConfigured: true,
 }));
@@ -14,8 +18,11 @@ const router = { push: api.push, back: vi.fn() };
 const t = (key: string) => key;
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t, locale: 'en' }) }));
+vi.mock('@/components/ui/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/api/resume', () => ({
-  uploadJobDescriptions: vi.fn(),
+  addJobToQueue: api.addToQueue,
+  parseJobMetadata: api.parse,
+  uploadJobDescriptions: api.upload,
   previewImproveResume: vi.fn(),
   confirmImproveResume: vi.fn(),
   fetchResumeList: api.list,
@@ -59,6 +66,9 @@ beforeEach(() => {
   localStorage.clear();
   api.llmConfigured = true;
   api.list.mockResolvedValue([master('m1', true, 'DevRel')]);
+  api.parse.mockResolvedValue({ role: 'Platform Engineer', company: 'Acme', job_req_id: '' });
+  // Generate stops after the upload; these tests only read what was sent.
+  api.upload.mockRejectedValue(new Error('stop here'));
 });
 
 async function renderPage() {
@@ -69,31 +79,212 @@ async function renderPage() {
 
 const generateButton = () => screen.getByRole('button', { name: 'tailor.generateTailored' });
 
-describe('tailor page: narrow centred card', () => {
-  it('sits in the narrow page frame', async () => {
-    await renderPage();
-    const frame = screen
-      .getByRole('heading', { level: 1, name: 'tailor.heroTitle' })
-      .closest('.shadow-sw-lg') as HTMLElement;
-    expect(frame).not.toBeNull();
-    expect(frame.className).toMatch(/(^|\s)max-w-4xl(\s|$)/);
-    expect(frame.className).not.toContain('max-w-[86rem]');
+describe('tailor page: a portrait card on the cross field', () => {
+  it('is a full-height card on the crosses, under one compact header row', async () => {
+    const { container } = await renderPage();
+    const title = screen.getByRole('heading', { level: 1, name: 'tailor.heroTitle' });
+    const frame = title.closest('.shadow-sw-lg') as HTMLElement;
+    expect(frame).toHaveClass('max-w-[42rem]', 'md:h-full');
+    // The field of crosses behind the card, from md up.
+    const ground = (container.firstChild as HTMLElement).querySelector(':scope > svg');
+    expect(ground).toHaveClass('md:block');
+    const header = title.closest('header') as HTMLElement;
+    expect(within(header).getByRole('link', { name: 'common.back' })).toHaveAttribute(
+      'href',
+      '/dashboard'
+    );
   });
 
-  it('shows the three steps in order, with step 1 current and nothing clickable', async () => {
+  it('has no steps strip: there is only this page and the review', async () => {
     await renderPage();
-    const strip = screen.getByRole('list', { name: 'tailor.steps.label' });
-    const steps = within(strip).getAllByRole('listitem');
-    expect(steps.map((step) => step.textContent)).toEqual([
-      '1tailor.steps.paste',
-      '2tailor.steps.generate',
-      '3tailor.steps.review',
-    ]);
-    expect(steps[0]).toHaveAttribute('aria-current', 'step');
-    expect(steps[1]).not.toHaveAttribute('aria-current');
-    expect(steps[2]).not.toHaveAttribute('aria-current');
-    expect(within(strip).queryAllByRole('button')).toHaveLength(0);
-    expect(within(strip).queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByRole('list', { name: /steps/ })).toBeNull();
+  });
+
+  it('runs top to bottom: the job, the options, then the action bar', async () => {
+    await renderPage();
+    const field = screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' });
+    const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(field, options)).toBe(true);
+    expect(follows(options, generateButton())).toBe(true);
+    for (const label of [
+      'tailor.tailoringLabel',
+      'tailor.promptLabel',
+      'tailor.length.pageLimitLabel',
+      'tailor.length.bulletsLabel',
+    ]) {
+      expect(within(options).getByText(label)).toBeInTheDocument();
+    }
+    // One line of help, for the chosen intensity only.
+    expect(
+      within(options).getByText('tailor.promptOptions.keywords.description')
+    ).toBeInTheDocument();
+    expect(within(options).queryByText('tailor.length.pageLimitDescription')).toBeNull();
+  });
+
+  it('fills role and company from the pasted job, without an AI call', async () => {
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    // Detection runs after a short debounce: wait for its result, not a fixed time.
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.role' })).toHaveValue(
+        'Platform Engineer'
+      )
+    );
+    expect(screen.getByRole('textbox', { name: 'jobInput.company' })).toHaveValue('Acme');
+    // From the server's heuristics, given the pasted description.
+    expect(api.parse).toHaveBeenCalledWith(JOB);
+  });
+
+  it('sends a role or company the user typed with Generate, and leaves detected ones out', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.role' })).toHaveValue(
+        'Platform Engineer'
+      )
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'jobInput.company' }), {
+      target: { value: 'Acme Bank' },
+    });
+
+    await act(async () => {
+      fireEvent.click(generateButton());
+    });
+
+    expect(api.upload).toHaveBeenCalledWith([JOB], 'm1', {
+      role: undefined,
+      company: 'Acme Bank',
+    });
+  });
+
+  it('queues the detected details once detection has caught up with the text', async () => {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.company' })).toHaveValue('Acme')
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    expect(api.addToQueue).toHaveBeenCalledWith(
+      'm1',
+      JOB,
+      undefined,
+      'Platform Engineer',
+      'Acme',
+      undefined,
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
+    );
+  });
+
+  it('never queues the previous job’s details while detection catches up with new text', async () => {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    const field = screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' });
+    fireEvent.change(field, { target: { value: JOB } });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.company' })).toHaveValue('Acme')
+    );
+    // A different job, sent before its own details are detected.
+    const next = `${JOB} At Globex, a different employer.`;
+    fireEvent.change(field, { target: { value: next } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    expect(api.addToQueue).toHaveBeenCalledWith(
+      'm1',
+      next,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
+    );
+  });
+
+  async function queueJob() {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    return api.addToQueue.mock.calls[0][7];
+  }
+
+  it('queues the job with the page limit and bullets per role chosen here', async () => {
+    writeTailorLength({ maxPages: 1, maxBulletsPerEntry: 3 });
+    expect(await queueJob()).toEqual({ maxBulletsPerEntry: 3, pageFit: {}, maxPages: 1 });
+  });
+
+  it('queues the job with no length options when no limit or cap is chosen', async () => {
+    writeTailorLength({ maxPages: null, maxBulletsPerEntry: null });
+    expect(await queueJob()).toEqual({});
+  });
+
+  it('leaves out the master row, instead of "Loading" for good, when the list fails', async () => {
+    api.list.mockRejectedValue(new Error('offline'));
+    localStorage.setItem('master_resume_id', 'm1');
+    await renderPage();
+    expect(screen.queryByText('common.loading')).toBeNull();
+    expect(screen.queryByText('tailor.tailoringLabel')).toBeNull();
+  });
+
+  it('says why Generate is grey, beside it', async () => {
+    await renderPage();
+    expect(generateButton()).toBeDisabled();
+    expect(screen.getByText('tailor.blocked.noJob')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    expect(screen.queryByText('tailor.blocked.noJob')).toBeNull();
+  });
+
+  it('hands the job to the queue, then clears the field for the next one', async () => {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    const field = screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' });
+    fireEvent.change(field, { target: { value: JOB } });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+
+    expect(api.addToQueue).toHaveBeenCalledWith(
+      'm1',
+      JOB,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'keywords',
+      { pageFit: {}, maxPages: 2 }
+    );
+    expect(field).toHaveValue('');
+  });
+
+  it('keeps the 50-character rule for the queue too', async () => {
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: 'Too short' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    expect(api.addToQueue).not.toHaveBeenCalled();
+    expect(screen.getByText('tailor.errors.jobDescriptionTooShort')).toBeInTheDocument();
   });
 
   it('offers the tailoring queue from the header as a link, not a nested button', async () => {
@@ -107,13 +298,13 @@ describe('tailor page: narrow centred card', () => {
     await renderPage();
     const line = screen.getByText('tailor.tailoringLabel').parentElement as HTMLElement;
     expect(within(line).getByText('DevRel')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PICKER_NAME })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: PICKER_NAME })).toBeNull();
   });
 
   it('uses the picker instead of a name line when there are several masters', async () => {
     api.list.mockResolvedValue([master('m1', false, 'DevRel'), master('m2', true, 'SWE')]);
     await renderPage();
-    expect(screen.getByRole('button', { name: PICKER_NAME })).toHaveTextContent('SWE');
+    expect(screen.getByRole('combobox', { name: PICKER_NAME })).toHaveTextContent('SWE');
     expect(screen.queryByText('tailor.tailoringLabel')).toBeNull();
   });
 
@@ -122,7 +313,9 @@ describe('tailor page: narrow centred card', () => {
     await renderPage();
     const line = screen.getByText('tailor.tailoringLabel').parentElement as HTMLElement;
     expect(within(line).getByText('common.loading')).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: JOB } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
     expect(generateButton()).toBeDisabled();
   });
 
@@ -140,15 +333,21 @@ describe('tailor page: Generate enablement is unchanged', () => {
   it('is disabled while the job description is empty or blank, enabled once filled', async () => {
     await renderPage();
     expect(generateButton()).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '   \n ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: '   \n ' },
+    });
     expect(generateButton()).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: JOB } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
     expect(generateButton()).toBeEnabled();
   });
 
   it('stays enabled for a short description (the 50-character rule runs on click)', async () => {
     await renderPage();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Too short' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: 'Too short' },
+    });
     expect(generateButton()).toBeEnabled();
     fireEvent.click(generateButton());
     expect(screen.getByText('tailor.errors.jobDescriptionTooShort')).toBeInTheDocument();
@@ -157,7 +356,9 @@ describe('tailor page: Generate enablement is unchanged', () => {
   it('is disabled and says why when no LLM is configured', async () => {
     api.llmConfigured = false;
     await renderPage();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: JOB } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
     expect(screen.getByRole('button', { name: 'tailor.configureApiKeyFirst' })).toBeDisabled();
   });
 });

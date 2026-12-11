@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { SpinnerGap, PencilSimple } from '@phosphor-icons/react';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
 import {
   Dialog,
   DialogBody,

@@ -4,7 +4,10 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { PanelHeader } from '@/components/ui/panel-header';
 import { Textarea } from '@/components/ui/textarea';
-import { FloppyDisk, SpinnerGap, Copy, Check } from '@phosphor-icons/react';
+import { FloppyDisk } from '@/components/ui/icons/floppy-disk';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { Copy } from '@/components/ui/icons/copy';
+import { Check } from '@/components/ui/icons/check';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
 

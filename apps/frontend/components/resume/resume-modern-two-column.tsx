@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Globe, Linkedin, Github, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin, Globe, Linkedin, Github } from 'lucide-react';
 import type {
   ResumeData,
   ResumeSectionHeadings,
@@ -12,12 +12,17 @@ import { DynamicResumeSection } from './dynamic-resume-section';
 import { DescriptionList } from './description-list';
 import { EarlierExperience, splitCondensed } from './earlier-experience';
 import { RESUME_SECTION, RESUME_SECTION_TITLE, resumeItem } from './page-break-attrs';
+import { ProjectLink } from './project-link';
+import { TagList } from './tag-list';
 import baseStyles from './styles/_base.module.css';
 import styles from './styles/modern-two-column.module.css';
+import { ResumePhoto, photoHeaderClass } from './resume-photo';
 
 interface ResumeModernTwoColumnProps {
   earlierExperienceLabel?: string;
   data: ResumeData;
+  /** A photo CV's photo (a data URL); null or absent for none. */
+  photo?: string | null;
   showContactIcons?: boolean;
   sectionHeadings?: Partial<ResumeSectionHeadings>;
   fallbackLabels?: Partial<ResumeFallbackLabels>;
@@ -36,6 +41,7 @@ interface ResumeModernTwoColumnProps {
  */
 export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
   data,
+  photo,
   showContactIcons = false,
   sectionHeadings,
   fallbackLabels,
@@ -151,7 +157,7 @@ export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
   return (
     <>
       {/* Header */}
-      <div className={baseStyles['resume-header']}>
+      <div className={`${baseStyles['resume-header']}${photoHeaderClass(photo, false)}`}>
         <h1 className={`${baseStyles['resume-name']} ${styles.nameAccent}`}>
           {personalInfo?.name || nameFallback}
         </h1>
@@ -168,6 +174,7 @@ export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
             {renderContactDetail('GitHub', personalInfo.github)}
           </div>
         )}
+        <ResumePhoto src={photo} />
       </div>
 
       {/* Two-Column Grid */}
@@ -254,41 +261,9 @@ export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
                           <h4 className={baseStyles['resume-item-title-sm']}>{project.name}</h4>
                           {(project.github || project.website) && (
                             <span className="flex gap-1">
-                              {project.github && (
-                                <a
-                                  href={
-                                    project.github.startsWith('http')
-                                      ? project.github
-                                      : `https://${project.github}`
-                                  }
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={baseStyles['resume-link-pill']}
-                                >
-                                  <Github size={9} />
-                                  {project.github
-                                    .replace(/^https?:\/\//, '')
-                                    .replace(/^www\./, '')
-                                    .replace(/\/$/, '')}
-                                </a>
-                              )}
+                              {project.github && <ProjectLink kind="github" url={project.github} />}
                               {project.website && (
-                                <a
-                                  href={
-                                    project.website.startsWith('http')
-                                      ? project.website
-                                      : `https://${project.website}`
-                                  }
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={baseStyles['resume-link-pill']}
-                                >
-                                  <ExternalLink size={9} />
-                                  {project.website
-                                    .replace(/^https?:\/\//, '')
-                                    .replace(/^www\./, '')
-                                    .replace(/\/$/, '')}
-                                </a>
+                                <ProjectLink kind="website" url={project.website} />
                               )}
                             </span>
                           )}
@@ -389,12 +364,8 @@ export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
                 {headingFallbacks.skills}
               </h3>
               {isPlainSkillList(skillRows) ? (
-                <div className="flex flex-wrap gap-1">
-                  {skillRows[0].items.map((skill, index) => (
-                    <span key={index} className={baseStyles['resume-skill-pill']}>
-                      {skill}
-                    </span>
-                  ))}
+                <div>
+                  <TagList items={skillRows[0].items} row="skills" tight />
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -405,12 +376,8 @@ export const ResumeModernTwoColumn: React.FC<ResumeModernTwoColumnProps> = ({
                           {row.label}:
                         </p>
                       )}
-                      <div className="flex flex-wrap gap-1">
-                        {row.items.map((skill, index) => (
-                          <span key={index} className={baseStyles['resume-skill-pill']}>
-                            {skill}
-                          </span>
-                        ))}
+                      <div>
+                        <TagList items={row.items} row="skills" tight />
                       </div>
                     </div>
                   ))}

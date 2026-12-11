@@ -110,17 +110,17 @@ async function renderPage() {
 }
 
 async function fillJobDescriptionAndGenerate() {
-  fireEvent.change(screen.getByRole('textbox'), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
     target: { value: 'A software engineer role building useful tools with Python and SQL.' },
   });
   await act(async () => screen.getByRole('button', { name: 'tailor.generateTailored' }).click());
 }
 
-// The Dropdown trigger announces "<label> <current value>", so match on the label prefix.
+// The picker is a combobox named by its label.
 const PICKER_NAME = /^tailor\.selectResume\b/;
 
 function chooseMaster(label: string, options: { hidden?: boolean } = {}) {
-  fireEvent.click(screen.getByRole('button', { name: PICKER_NAME, ...options }));
+  fireEvent.click(screen.getByRole('combobox', { name: PICKER_NAME, ...options }));
   fireEvent.click(screen.getByRole('option', { name: new RegExp(label), ...options }));
 }
 
@@ -181,9 +181,9 @@ describe('tailor page master picker', () => {
   it('sends and remembers the chosen page limit and bullet cap', async () => {
     api.list.mockResolvedValue([master('m1', true, 'DevRel')]);
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /tailor\.length\.pageLimitLabel/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.pageLimitLabel/ }));
     fireEvent.click(screen.getByRole('option', { name: /tailor\.length\.pageLimitOptions\.none/ }));
-    fireEvent.click(screen.getByRole('button', { name: /tailor\.length\.bulletsLabel/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.bulletsLabel/ }));
     fireEvent.click(screen.getByRole('option', { name: /tailor\.length\.bulletOptions\.5/ }));
     await fillJobDescriptionAndGenerate();
     // No page limit: no page fit is requested, only the per-role cap.
@@ -200,7 +200,7 @@ describe('tailor page master picker', () => {
   it('keeps Generate disabled until a source master is resolved', async () => {
     api.list.mockReturnValue(new Promise(() => {})); // the resume list never arrives
     await renderPage();
-    fireEvent.change(screen.getByRole('textbox'), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
       target: { value: 'A software engineer role building useful tools with Python and SQL.' },
     });
     expect(screen.getByRole('button', { name: 'tailor.generateTailored' })).toBeDisabled();
@@ -209,7 +209,7 @@ describe('tailor page master picker', () => {
   it('shows no picker when there is a single ready master', async () => {
     api.list.mockResolvedValue([master('m1', true, 'DevRel')]);
     await renderPage();
-    expect(screen.queryByRole('button', { name: PICKER_NAME })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: PICKER_NAME })).toBeNull();
   });
 
   it('lists only ready masters in the picker', async () => {
@@ -220,7 +220,7 @@ describe('tailor page master picker', () => {
       master('m4', false, 'SWE'),
     ]);
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: PICKER_NAME }));
+    fireEvent.click(screen.getByRole('combobox', { name: PICKER_NAME }));
     expect(screen.getAllByRole('option').map((el) => el.textContent)).toEqual([
       expect.stringContaining('DevRel'),
       expect.stringContaining('SWE'),
@@ -266,10 +266,11 @@ describe('tailor page pinned preview source', () => {
     await renderPage();
     await fillJobDescriptionAndGenerate();
     expect(api.preview).toHaveBeenCalledWith('m1', 'job', PROMPT_ID, expect.anything());
-    const picker = screen.getByRole('button', { name: PICKER_NAME });
-    expect(picker).toBeDisabled();
+    // While the preview runs, the progress list takes the options' place: no picker to change.
+    expect(screen.queryByRole('combobox', { name: PICKER_NAME })).toBeNull();
     await act(async () => resolvePreview(PREVIEW_RESULT));
-    expect(picker).toBeDisabled(); // still locked while the diff modal is open
+    // Back once the preview is in, but locked while the diff modal is open.
+    expect(screen.getByRole('combobox', { name: PICKER_NAME, hidden: true })).toBeDisabled();
     await confirmDiff();
     expect(api.confirm).toHaveBeenCalledWith(expect.objectContaining({ resume_id: 'm1' }));
   });
@@ -336,7 +337,9 @@ describe('tailor page in agent mode', () => {
       expect(screen.queryByText('tailor.noApiKeyMessage')).toBeNull();
 
       const job = 'A software engineer role building useful tools with Python and SQL.';
-      fireEvent.change(screen.getByRole('textbox'), { target: { value: job } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+        target: { value: job },
+      });
       await act(async () => screen.getByRole('button', { name: 'agentPrompt.getPrompt' }).click());
 
       expect(screen.getByRole('dialog', { name: 'agentPrompt.tailor.title' })).toBeInTheDocument();

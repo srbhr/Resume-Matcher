@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowSquareOut } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@/components/ui/icons/arrow-square-out';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {

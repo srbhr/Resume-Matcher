@@ -1,11 +1,100 @@
+/* ui-sdk's styles go in the components layer, after Tailwind's base, so the
+   base reset doesn't undo them; Tailwind utilities still win over them.
+   web.css (about 12.6 KB gzip) is imported by components/ui/ui-sdk.css, which
+   only the ui-sdk wrappers import, so it arrives with the first one a page
+   loads instead of blocking every page. */
+@layer ui-sdk;
 @import 'tailwindcss';
+
+/* ui-sdk's tokens in Swiss terms. Unlayered, so they beat web.css's own
+   values; also on ::backdrop for browsers whose backdrop inherits nothing.
+   Selection is ink, action is blue (the Swiss rule), corners are square, and
+   the page is light only (web.css otherwise follows the OS theme). */
+:root,
+::backdrop {
+  color-scheme: light;
+  --ui-background: var(--sw-white);
+  --ui-foreground: var(--sw-ink);
+  --ui-muted: var(--sw-panel);
+  --ui-muted-foreground: var(--sw-ink-soft);
+  --ui-border: var(--sw-ink);
+  --ui-input: var(--sw-ink);
+  --ui-primary: var(--sw-ink);
+  --ui-primary-foreground: var(--sw-white);
+  --ui-destructive: var(--sw-destructive);
+  --ui-ring: var(--sw-primary);
+  --ui-ring-border: var(--sw-primary);
+  --ui-overlay: var(--sw-overlay);
+  --ui-shadow: 4px 4px 0px 0px var(--sw-ink);
+  --ui-radius: 0;
+  --ui-font-size: 0.875rem;
+  --ui-font-sans: Helvetica, Arial, sans-serif;
+}
+
+/* web.css also styles every a, hr, code and kbd, and a focused link's outline,
+   and in the components layer those rules beat Tailwind's base reset: links
+   were underlined app-wide and the deedy template's rule took ui-sdk spacing.
+   A layer's own rules beat its nested ui-sdk sublayer, so outside ui-sdk's
+   parts the reset's values come back here; Tailwind utilities still win. */
+@layer components {
+  a:not([data-slot]) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  :is(a, summary):not([data-slot]):focus-visible {
+    outline: revert;
+    @apply outline-primary;
+  }
+  hr:not([data-slot]) {
+    align-self: auto;
+    height: 0;
+    margin: 0;
+    border: 0 solid;
+    border-top-width: 1px;
+    background: none;
+    color: inherit;
+  }
+  /* ui-sdk draws a 4px outline with no offset; Swiss focus is a 2px blue ring, offset 2. */
+  [data-slot]:focus-visible {
+    outline: 2px solid var(--sw-primary);
+    outline-offset: 2px;
+  }
+  :is(code, kbd):not([data-slot]) {
+    padding: 0;
+    border: 0 solid;
+    border-radius: 0;
+    background: none;
+    font-family: var(--default-mono-font-family);
+    font-size: 1em;
+  }
+  /* A collapsible takes its look from where it's used: a plain button and panel,
+     with no chevron of ui-sdk's own. */
+  [data-slot='collapsible-trigger'] {
+    display: inline-block;
+    gap: 0;
+    min-height: 0;
+    color: inherit;
+    font: inherit;
+  }
+  [data-slot='collapsible-trigger']::after {
+    content: none;
+  }
+  [data-slot='collapsible-panel'] {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+}
 
 @source "../../../{app,components,hooks,lib,messages}/**/*.{js,ts,jsx,tsx,mdx}";
 
 /* Swiss palette — the single source of colour (spec §4.1). Hex values (oklch in
    comments). tests/swiss-contrast.test.ts asserts WCAG 2.2 AA for every pairing
-   the UI uses; run it after any change. */
-:root {
+   the UI uses; run it after any change. Also on ::backdrop: before Chrome 122 and
+   Safari 17.4 a dialog's backdrop inherits no custom properties, so
+   backdrop:bg-overlay would have no colour there. */
+:root,
+::backdrop {
   --sw-canvas: #f0f0e8;
   --sw-white: #ffffff;
   --sw-ink: #000000;
@@ -57,11 +146,11 @@
 
   /* Hard offset shadows — never blurred. Roles (spec §4.3, owner amendment 2026-10-10):
      solid ink for what floats or presses: sm = controls, default = menus,
-     lg = dialogs and page frame, xl = home hero, card = resume sheet.
-     nested = translucent ink for every card, panel or box inside a page or dialog. */
+     lg = dialogs and page frame, xl = home hero.
+     nested = translucent ink for every card, panel, box or sheet inside a page or dialog
+     (the resume sheet included: its trim marks carry its edge). */
   --shadow-sw-sm: 2px 2px 0px 0px #000000;
   --shadow-sw-default: 4px 4px 0px 0px #000000;
-  --shadow-sw-card: 6px 6px 0px 0px #000000;
   --shadow-sw-lg: 8px 8px 0px 0px #000000;
   --shadow-sw-xl: 12px 12px 0px 0px #000000;
   --shadow-sw-nested: 4px 4px 0px 0px rgb(0 0 0 / 0.15);

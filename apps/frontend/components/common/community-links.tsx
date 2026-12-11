@@ -1,7 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { DiscordLogo, HandHeart, UserPlus, UsersThree } from '@phosphor-icons/react';
+import { DiscordLogo } from '@/components/ui/icons/discord-logo';
+import { HandHeart } from '@/components/ui/icons/hand-heart';
+import { UserPlus } from '@/components/ui/icons/user-plus';
+import { UsersThree } from '@/components/ui/icons/users-three';
 import { BrandIcon } from '@/components/ui/brand-icon';
 import { buttonClass } from '@/components/ui/button';
 import { COMMUNITY_LINKS, type CommunityLinkId } from '@/lib/constants/community-links';
@@ -62,19 +65,12 @@ const QUIET_LINK = cn(
   'focus-visible:ring-offset-2 focus-visible:ring-offset-canvas'
 );
 
-/**
- * `label` set means the label collapses to an icon below 2xl (still read aloud, and shown as
- * a tooltip), so the builder header keeps its single row at laptop widths.
- */
-const STYLES: Record<CommunityLinksVariant, { list: string; link: string; label?: string }> = {
+const STYLES: Record<CommunityLinksVariant, { list: string; link: string }> = {
   hero: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
   strip: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
   settings: { list: 'gap-x-4 gap-y-1', link: cn(QUIET_LINK, 'text-primary underline') },
-  builder: {
-    list: 'gap-x-1 gap-y-1',
-    link: cn(buttonClass({ variant: 'ghost', size: 'sm' }), 'max-2xl:px-2'),
-    label: 'max-2xl:sr-only',
-  },
+  // The builder's footer.
+  builder: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
   about: { list: 'gap-3', link: buttonClass({ variant: 'outline', size: 'sm' }) },
 };
 
@@ -82,22 +78,14 @@ const STYLES: Record<CommunityLinksVariant, { list: string; link: string; label?
 export function CommunityLink({
   id,
   className,
-  title,
   children,
 }: {
   id: CommunityLinkId;
   className?: string;
-  title?: string;
   children: ReactNode;
 }) {
   return (
-    <a
-      href={COMMUNITY_LINKS[id]}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={title}
-      className={className}
-    >
+    <a href={COMMUNITY_LINKS[id]} target="_blank" rel="noopener noreferrer" className={className}>
       {ICONS[id]}
       {children}
     </a>
@@ -119,8 +107,8 @@ export function CommunityLinks({
     <ul className={cn('flex flex-wrap items-center', style.list, className)}>
       {LAYOUTS[variant].map(([id, labelKey]) => (
         <li key={id}>
-          <CommunityLink id={id} className={style.link} title={style.label && t(labelKey)}>
-            {style.label ? <span className={style.label}>{t(labelKey)}</span> : t(labelKey)}
+          <CommunityLink id={id} className={style.link}>
+            {t(labelKey)}
           </CommunityLink>
         </li>
       ))}

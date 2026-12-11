@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.routers import resumes
 from app.schemas.models import ResumeData
 from app.schemas.refinement import RefinementConfig
+from app.services import tailoring
 from app.services.parser import restore_dates_from_markdown
 from app.services.refiner import refine_resume
 from app.services.resume_preservation import (
@@ -713,12 +713,12 @@ def test_ats_score_uses_post_preservation_resume_match() -> None:
         "recommendations": [],
     }
     with (
-        patch("app.routers.resumes.calculate_keyword_match", return_value=25.0),
+        patch("app.services.tailoring.calculate_keyword_match", return_value=25.0),
         patch(
-            "app.routers.resumes.compute_ats_score", return_value=ats_payload
+            "app.services.tailoring.compute_ats_score", return_value=ats_payload
         ) as score,
     ):
-        resumes._build_ats_score(
+        tailoring._build_ats_score(
             {"summary": "Finalized"},
             {"keywords": ["Python"]},
             SimpleNamespace(
@@ -875,3 +875,67 @@ Jan 2020 - Dec 2020
     result = restore_dates_from_markdown(parsed, markdown)
 
     assert result["workExperience"][0]["years"] == "Jan 2020 - Dec 2020"
+
+
+_PAYMENTS = "Developed payment processing system handling $2M monthly"
+_TESTS = "Wrote unit and integration tests improving coverage from 40% to 85%"
+# Reads more like the tests row than the payments row it replaced, and adds a metric.
+_INVENTED = (
+    "Built accessible checkout components with React and TypeScript, "
+    "improving conversion by 12%"
+)
+
+
+def _two_bullet_source() -> dict[str, Any]:
+    source = _source_resume()
+    source["workExperience"][0]["description"] = [_PAYMENTS, _TESTS]
+    source["workExperience"][0]["descriptionStyles"] = ["plain", "bullet"]
+    return source
+
+
+def test_a_restored_row_goes_back_to_the_row_it_replaced() -> None:
+    """Found by the 2026-12-04 e2e sweep: the repair kept two copies of one bullet."""
+    source = _two_bullet_source()
+    candidate = copy.deepcopy(source)
+    candidate["workExperience"][0]["description"] = [_INVENTED, _TESTS]
+
+    finalized = finalize_ai_resume(source, candidate)
+
+    assert finalized["workExperience"][0]["description"] == [_PAYMENTS, _TESTS]
+    assert finalized["workExperience"][0]["descriptionStyles"] == ["plain", "bullet"]
+    assert validate_confirmed_resume(source, finalized) == []
+
+
+def test_a_restored_row_does_not_take_the_source_of_a_real_rewrite() -> None:
+    """The sweep's exact shape: the invented row came back as the tests bullet,
+    and the rewrite of the tests bullet then replaced the payments bullet."""
+    source = _two_bullet_source()
+    rewrite = (
+        "Wrote unit tests with Jest and integration tests improving coverage "
+        "from 40% to 85%, ensuring accessibility standards across components"
+    )
+    candidate = copy.deepcopy(source)
+    candidate["workExperience"][0]["description"] = [_INVENTED, rewrite]
+
+    finalized = finalize_ai_resume(source, candidate)
+
+    assert finalized["workExperience"][0]["description"] == [_PAYMENTS, rewrite]
+    assert finalized["workExperience"][0]["descriptionStyles"] == ["plain", "bullet"]
+    assert validate_confirmed_resume(source, finalized) == []
+
+
+def test_a_restored_row_of_a_reordered_entry_goes_back_to_its_own_bullet() -> None:
+    """Heavy rewrite may reorder bullets: a row's place then says nothing."""
+    source = _two_bullet_source()
+    tests_rewrite = "Raised automated test coverage to 85% across 12 services"
+    payments_rewrite = (
+        "Developed payment processing system handling $2M monthly for merchants"
+    )
+    candidate = copy.deepcopy(source)
+    candidate["workExperience"][0]["description"] = [tests_rewrite, payments_rewrite]
+
+    finalized = finalize_ai_resume(source, candidate)
+
+    assert finalized["workExperience"][0]["description"] == [_TESTS, payments_rewrite]
+    assert finalized["workExperience"][0]["descriptionStyles"] == ["bullet", "plain"]
+    assert validate_confirmed_resume(source, finalized) == []

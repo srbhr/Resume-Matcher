@@ -1,3 +1,4 @@
+import type React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ResumeViewerPage from '@/app/(default)/resumes/[id]/page';
@@ -19,8 +20,17 @@ vi.mock('@/lib/context/language-context', () => ({
 }));
 vi.mock('@/components/enrichment/enrichment-modal', () => ({ EnrichmentModal: () => null }));
 vi.mock('@/components/dashboard/resume-component', () => ({ default: () => null }));
-vi.mock('@/components/preview', () => ({ PaginatedPreview: () => null }));
+const preview = vi.hoisted(() => ({
+  props: null as null | { variant?: string; action?: React.ReactNode },
+}));
+vi.mock('@/components/preview', () => ({
+  PaginatedPreview: (props: { variant?: string; action?: React.ReactNode }) => {
+    preview.props = props;
+    return null;
+  },
+}));
 vi.mock('@/lib/api/resume', () => ({
+  fetchResumePhoto: vi.fn(() => Promise.resolve(null)),
   fetchResume: vi.fn(),
   deleteResume: vi.fn(),
   retryProcessing: vi.fn(),
@@ -47,13 +57,27 @@ beforeEach(() => {
 });
 
 describe('resume viewer layout', () => {
+  it('offers Edit once, above the resume, and not again in the header', async () => {
+    mockResume({ title: 'SWE track' });
+    render(<ResumeViewerPage />);
+    await screen.findByRole('heading', { level: 1, name: 'SWE track' });
+
+    expect(preview.props?.variant).toBe('page');
+    expect(screen.queryByRole('button', { name: 'dashboard.editResume' })).toBeNull();
+    // The preview shows its action beside the page count; here it is rendered alone.
+    const { container: action } = render(<>{preview.props?.action}</>);
+    fireEvent.click(within(action).getByRole('button', { name: 'dashboard.editResume' }));
+    expect(push).toHaveBeenCalledWith('/builder?id=r1');
+  });
+
   it('frames the loaded viewer with one PageHeader h1 and a back link', async () => {
     mockResume({ title: 'SWE track', is_master: true, is_default_master: true });
     const { container } = render(<ResumeViewerPage />);
 
     const title = await screen.findByRole('heading', { level: 1, name: 'SWE track' });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(title).toHaveClass('font-serif', 'uppercase', 'text-4xl');
+    // The compact one-row header: a smaller title, clipped after two lines.
+    expect(title).toHaveClass('font-serif', 'uppercase', 'md:text-2xl', 'line-clamp-2');
     expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-canvas');
     expect(screen.getByRole('link', { name: 'nav.backToDashboard' })).toHaveAttribute(
       'href',
@@ -85,6 +109,8 @@ describe('resume viewer layout', () => {
 
     const rename = await screen.findByRole('button', { name: 'resumeViewer.renameTitle' });
     expect(rename).toHaveAttribute('type', 'button');
+    // Hovering the pencil says what it does.
+    expect(rename).toHaveAttribute('title', 'resumeViewer.renameTitle');
     expect(rename).toHaveClass('h-8', 'w-8');
     fireEvent.click(rename);
 
@@ -92,6 +118,19 @@ describe('resume viewer layout', () => {
     expect(input).toHaveValue('SWE track');
     expect(input).toHaveClass('border-ink', 'bg-white');
     expect(input).toHaveAttribute('maxLength', '80');
+  });
+
+  it('adds why the AI could not read the resume under the failure', async () => {
+    mockResume({
+      title: 'Broken',
+      processed_resume: null,
+      raw_resume: { content: '', processing_status: 'failed', processing_error: 'model_timeout' },
+    });
+    render(<ResumeViewerPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('resumeViewer.errors.processingFailed');
+    expect(alert).toHaveTextContent('processingErrors.model_timeout');
   });
 
   it('shows the failed state as a framed warning alert with primary retry and outline delete', async () => {

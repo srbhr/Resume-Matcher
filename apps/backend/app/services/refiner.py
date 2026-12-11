@@ -35,7 +35,6 @@ logger = logging.getLogger(__name__)
 
 # LLM-012: Job description truncation limits
 MAX_JD_LENGTH = 2000
-MIN_TRUNCATION_WARNING_LENGTH = 1500
 
 
 def count_retained_keywords(keywords: list[str], resume: dict[str, Any]) -> int:
@@ -689,6 +688,7 @@ async def inject_keywords(
             ),
             max_tokens=8192,
             response_validator=validate_writer_result,
+            operation="keyword_injection",
         )
 
         # LLM-014: Validate the result maintains required structure

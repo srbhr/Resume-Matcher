@@ -11,7 +11,6 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from app.ai_limits import PromptSizeError
-from app.config import settings
 
 logger = logging.getLogger(__name__)
 _deadline: ContextVar[float | None] = ContextVar("ai_operation_deadline", default=None)
@@ -21,16 +20,30 @@ class AIOperationDeadlineExceeded(TimeoutError):
     """The request's shared AI operation budget has been exhausted."""
 
 
+def operation_timeout_seconds() -> float:
+    """The budget for one AI operation: longer for a model on the user's own server."""
+    # app.llm imports this module, so it is imported here on first use.
+    from app.llm import operation_timeout_seconds as for_configured_model
+
+    return for_configured_model()
+
+
 def remaining_timeout(preferred: float | None = None) -> float:
     """Cap a stage timeout at the operation's remaining monotonic budget."""
-    limit = settings.request_timeout_seconds if preferred is None else preferred
     deadline = _deadline.get()
     if deadline is None:
-        return float(limit)
+        return float(operation_timeout_seconds() if preferred is None else preferred)
     remaining = deadline - asyncio.get_running_loop().time()
     if remaining <= 0:
         raise AIOperationDeadlineExceeded("AI operation deadline exceeded")
-    return min(float(limit), remaining)
+    # What remains is already within the operation's budget.
+    return remaining if preferred is None else min(float(preferred), remaining)
+
+
+def deadline_passed() -> bool:
+    """Whether this operation's budget has run out (its cancellation was the deadline)."""
+    deadline = _deadline.get()
+    return deadline is not None and asyncio.get_running_loop().time() >= deadline
 
 
 @asynccontextmanager
@@ -69,7 +82,7 @@ class AIOperationRoute(APIRoute):
         async def bounded_handler(request: Request) -> Response:
             started = asyncio.get_running_loop().time()
             try:
-                async with operation_budget(settings.request_timeout_seconds):
+                async with operation_budget(operation_timeout_seconds()):
                     return await handler(request)
             except PromptSizeError as error:
                 logger.info("AI prompt rejected by input limit: route=%s", self.path)

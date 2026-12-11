@@ -1,29 +1,23 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import {
   Dialog,
-  DialogContent,
-  DialogHeader,
   DialogBody,
-  DialogTitle,
+  DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from './dialog';
-import { Alert } from './alert';
 import { Button } from './button';
 import { useTranslations } from '@/lib/i18n';
 
 /**
- * Swiss International Style Confirm Dialog Component
- *
- * A modal dialog for confirming user actions with semantic variants:
- * - danger: Destructive actions (delete, remove)
- * - warning: Caution actions (reset, overwrite)
- * - success: Positive confirmations
- * - default: Neutral confirmations
+ * A question with two answers, in Swiss style. Variants colour the confirm button:
+ * danger (delete, remove), warning (reset, overwrite), success, default.
  */
-
 export interface ConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,7 +28,7 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;
-  /** False makes it a forced choice: no Close button, Escape and backdrop click do nothing. */
+  /** False makes it a forced choice: no Close button, and Escape does nothing. */
   dismissible?: boolean;
   variant?: 'danger' | 'warning' | 'success' | 'default';
   closeOnConfirm?: boolean;
@@ -43,84 +37,44 @@ export interface ConfirmDialogProps {
   showCancelButton?: boolean;
 }
 
-export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
-  open,
-  onOpenChange,
-  title,
-  description,
-  errorMessage,
-  confirmLabel,
-  cancelLabel,
-  confirmDisabled = false,
-  cancelDisabled = false,
-  dismissible = true,
-  variant = 'default',
-  closeOnConfirm = true,
-  onConfirm,
-  onCancel,
-  showCancelButton = true,
-}) => {
+/** In place of the dialog when its code failed to load: the question can't be answered. */
+function ConfirmLoadFailed({ open, onOpenChange }: ConfirmDialogProps) {
   const { t } = useTranslations();
-  const finalConfirmLabel = confirmLabel ?? t('common.confirm');
-  const finalCancelLabel = cancelLabel ?? t('common.cancel');
-
-  const handleConfirm = () => {
-    if (confirmDisabled) return;
-    onConfirm();
-    if (closeOnConfirm) {
-      onOpenChange(false);
-    }
-  };
-
-  const handleCancel = () => {
-    if (cancelDisabled) return;
-    onCancel?.();
-    onOpenChange(false);
-  };
-
-  const buttonVariant = (
-    { danger: 'destructive', warning: 'warning', success: 'success', default: 'default' } as const
-  )[variant];
-
   return (
-    <Dialog
-      open={open}
-      dismissible={dismissible && !cancelDisabled}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && cancelDisabled) return;
-        onOpenChange(nextOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{t('common.error')}</DialogTitle>
         </DialogHeader>
-        <DialogBody className="space-y-4">
-          <div className="min-w-0 flex-1">
-            <DialogDescription className="max-h-60 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {description}
-            </DialogDescription>
-          </div>
-          {errorMessage && (
-            <Alert
-              tone="error"
-              className="max-h-60 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
-            >
-              {errorMessage}
-            </Alert>
-          )}
+        <DialogBody>
+          <DialogDescription>{t('common.partLoadFailed')}</DialogDescription>
         </DialogBody>
         <DialogFooter>
-          {showCancelButton && (
-            <Button variant="outline" onClick={handleCancel} disabled={cancelDisabled}>
-              {finalCancelLabel}
-            </Button>
-          )}
-          <Button variant={buttonVariant} onClick={handleConfirm} disabled={confirmDisabled}>
-            {finalConfirmLabel}
-          </Button>
+          <Button onClick={() => onOpenChange(false)}>{t('common.ok')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-};
+}
+
+// The import stays inline in the loader, where Next finds it to split the chunk.
+const AlertConfirm = dynamic(
+  () =>
+    import('./alert-confirm')
+      .then((m) => m.AlertConfirm)
+      .catch((error: unknown) => {
+        console.warn('Confirm dialog failed to load.', error);
+        return ConfirmLoadFailed;
+      }),
+  { ssr: false }
+);
+
+/**
+ * Renders nothing until it first opens, then loads ui-sdk's AlertDialog (see
+ * alert-confirm.tsx) and stays mounted, so it can animate closed.
+ */
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  const [opened, setOpened] = React.useState(props.open);
+  if (props.open && !opened) setOpened(true);
+  return opened ? <AlertConfirm {...props} /> : null;
+}

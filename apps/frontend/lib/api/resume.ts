@@ -4,18 +4,11 @@ import type {
   InterviewPrepData,
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
-import { type TemplateSettings } from '@/lib/types/template-settings';
+import { DEFAULT_TEMPLATE_SETTINGS, type TemplateSettings } from '@/lib/types/template-settings';
 import { type Locale } from '@/i18n/config';
 import { clearResumeWizardCompletion } from '@/lib/utils/resume-wizard-storage';
-import {
-  API_BASE,
-  DEFAULT_TIMEOUT_MS,
-  apiPost,
-  apiPatch,
-  apiDelete,
-  apiFetch,
-  parseErrorDetail,
-} from './client';
+import { clearInterviewPractice } from '@/lib/utils/interview-practice-storage';
+import { API_BASE, apiPost, apiPatch, apiDelete, apiFetch, apiError } from './client';
 
 // Matches backend schemas/models.py ResumeData
 interface ProcessedResume {
@@ -85,6 +78,11 @@ export interface PageFitSettings {
   compactMode: boolean;
   showContactIcons: boolean;
   accentColor: string;
+  linkStyle: string;
+  listSkills: string;
+  listLanguages: string;
+  listCertifications: string;
+  listAwards: string;
   lang?: string;
 }
 
@@ -102,6 +100,20 @@ export interface BulletSelectionSummary {
   final_pages: number | null;
   /** Re-render of the rewritten result: 'skipped' means final_pages predates the rewrite. */
   final_check?: 'ok' | 'skipped' | null;
+}
+
+/**
+ * The list-row styles as print parameters. Settings saved before the option
+ * existed have no listStyle; they print with the default, pills.
+ */
+function listStyleQuery(settings: TemplateSettings) {
+  const list = { ...DEFAULT_TEMPLATE_SETTINGS.listStyle, ...settings.listStyle };
+  return {
+    listSkills: list.skills,
+    listLanguages: list.languages,
+    listCertifications: list.certifications,
+    listAwards: list.awards,
+  };
 }
 
 /** Maps builder template settings onto the PDF/page-fit parameter names. */
@@ -123,6 +135,8 @@ export function toPageFitSettings(settings: TemplateSettings, locale?: string): 
     compactMode: settings.compactMode,
     showContactIcons: settings.showContactIcons,
     accentColor: settings.accentColor,
+    linkStyle: settings.linkStyle ?? DEFAULT_TEMPLATE_SETTINGS.linkStyle,
+    ...listStyleQuery(settings),
     ...(locale ? { lang: locale } : {}),
   };
 }
@@ -137,6 +151,8 @@ interface ResumeResponse {
       content_type: string;
       created_at: string;
       processing_status: 'pending' | 'processing' | 'ready' | 'failed';
+      /** Why the last AI parse failed (lib/processing-errors), when it did. */
+      processing_error?: string | null;
     };
     processed_resume: ProcessedResume | null;
     cover_letter?: string | null;
@@ -157,6 +173,8 @@ export interface ResumeUploadResponse {
   request_id: string;
   resume_id: string;
   processing_status: 'pending' | 'processing' | 'ready' | 'failed';
+  /** Why the AI parse failed (lib/processing-errors), when it did. */
+  processing_error?: string | null;
   is_master: boolean;
   is_default_master?: boolean;
 }
@@ -205,19 +223,18 @@ async function postImprove(
 ): Promise<ImprovedResult> {
   let response: Response;
   try {
-    // Use the configurable request timeout so NEXT_PUBLIC_REQUEST_TIMEOUT_MS
-    // actually applies to the long-running improve/preview/confirm calls (#776).
-    response = await apiPost(endpoint, payload, DEFAULT_TIMEOUT_MS);
+    response = await apiPost(endpoint, payload);
   } catch (networkError) {
     console.error(`Network error during ${endpoint}:`, networkError);
     throw networkError;
   }
 
-  const text = await response.text();
   if (!response.ok) {
-    console.error('Improve failed response body:', text);
-    throw new Error(`Improve failed with status ${response.status}: ${text}`);
+    const error = await apiError(response, `Improve failed (status ${response.status}).`);
+    console.error('Improve failed:', error.status, error.detail);
+    throw error;
   }
+  const text = await response.text();
 
   try {
     return JSON.parse(text) as ImprovedResult;
@@ -227,16 +244,23 @@ async function postImprove(
   }
 }
 
-/** Uploads job descriptions and returns a job_id */
+/**
+ * Uploads job descriptions and returns a job_id. `details` are the role and
+ * company the user typed for a single description; they win over what tailoring
+ * extracts for the tracker card.
+ */
 export async function uploadJobDescriptions(
   descriptions: string[],
-  resumeId: string
+  resumeId: string,
+  details?: { role?: string; company?: string }
 ): Promise<string> {
   const res = await apiPost('/jobs/upload', {
     job_descriptions: descriptions,
     resume_id: resumeId,
+    ...(details?.role ? { role: details.role } : {}),
+    ...(details?.company ? { company: details.company } : {}),
   });
-  if (!res.ok) throw new Error(`Upload failed with status ${res.status}`);
+  if (!res.ok) throw await apiError(res, `Upload failed with status ${res.status}`);
   const data = await res.json();
   return data.job_id[0];
 }
@@ -254,15 +278,30 @@ export async function improveResume(
   });
 }
 
+/** How long a tailored resume may be: bullets kept per entry, and pages to fit. */
+export interface TailorLengthOptions {
+  maxBulletsPerEntry?: number;
+  pageFit?: PageFitSettings;
+  maxPages?: number;
+}
+
+/** The request fields for length options, the same for a preview and a queued job. */
+function lengthFields(options?: TailorLengthOptions) {
+  return {
+    ...(options?.maxBulletsPerEntry !== undefined
+      ? { max_bullets_per_entry: options.maxBulletsPerEntry }
+      : {}),
+    ...(options?.pageFit !== undefined ? { page_fit: options.pageFit } : {}),
+    ...(options?.maxPages !== undefined ? { max_pages: options.maxPages } : {}),
+  };
+}
+
 /** Previews the resume improvement without saving */
 export async function previewImproveResume(
   resumeId: string,
   jobId: string,
   promptId?: string,
-  options?: {
-    maxBulletsPerEntry?: number;
-    pageFit?: PageFitSettings;
-    maxPages?: number;
+  options?: TailorLengthOptions & {
     /** Id to follow the live stages with subscribeToProgress. */
     progressId?: string;
   }
@@ -272,11 +311,7 @@ export async function previewImproveResume(
     job_id: jobId,
     prompt_id: promptId ?? null,
     ...(options?.progressId ? { progress_id: options.progressId } : {}),
-    ...(options?.maxBulletsPerEntry !== undefined
-      ? { max_bullets_per_entry: options.maxBulletsPerEntry }
-      : {}),
-    ...(options?.pageFit !== undefined ? { page_fit: options.pageFit } : {}),
-    ...(options?.maxPages !== undefined ? { max_pages: options.maxPages } : {}),
+    ...lengthFields(options),
   });
 }
 
@@ -314,9 +349,7 @@ export async function confirmImproveResume(
 /** Fetches a raw resume record for previewing the original upload */
 export async function fetchResume(resumeId: string): Promise<ResumeResponse['data']> {
   const res = await apiFetch(`/resumes?resume_id=${encodeURIComponent(resumeId)}`);
-  if (!res.ok) {
-    throw new Error(`Failed to load resume (status ${res.status}).`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to load resume (status ${res.status}).`);
   const payload = (await res.json()) as ResumeResponse;
   // Support both raw_resume content (initial) and processed_resume (if available)
   // The viewer/builder logic should prioritize processed data if present
@@ -325,9 +358,7 @@ export async function fetchResume(resumeId: string): Promise<ResumeResponse['dat
 
 export async function fetchResumeList(includeMaster = false): Promise<ResumeListItem[]> {
   const res = await apiFetch(`/resumes/list?include_master=${includeMaster ? 'true' : 'false'}`);
-  if (!res.ok) {
-    throw new Error(`Failed to load resumes list (status ${res.status}).`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to load resumes list (status ${res.status}).`);
   const payload = (await res.json()) as { data: ResumeListItem[] };
   return payload.data;
 }
@@ -337,10 +368,7 @@ export async function updateResume(
   resumeData: ProcessedResume
 ): Promise<ResumeResponse['data']> {
   const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}`, resumeData);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update resume (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to update resume (status ${res.status}).`);
   const payload = (await res.json()) as ResumeResponse;
   return payload.data;
 }
@@ -351,32 +379,15 @@ export function getResumePdfUrl(
   locale?: Locale
 ): string {
   const normalizedId = normalizeResumeId(resumeId);
-  const params = new URLSearchParams();
-
-  if (settings) {
-    params.set('template', settings.template);
-    params.set('pageSize', settings.pageSize);
-    params.set('marginTop', String(settings.margins.top));
-    params.set('marginBottom', String(settings.margins.bottom));
-    params.set('marginLeft', String(settings.margins.left));
-    params.set('marginRight', String(settings.margins.right));
-    params.set('sectionSpacing', String(settings.spacing.section));
-    params.set('itemSpacing', String(settings.spacing.item));
-    params.set('lineHeight', String(settings.spacing.lineHeight));
-    params.set('fontSize', String(settings.fontSize.base));
-    params.set('headerScale', String(settings.fontSize.headerScale));
-    params.set('headerFont', settings.fontSize.headerFont);
-    params.set('bodyFont', settings.fontSize.bodyFont);
-    params.set('compactMode', String(settings.compactMode));
-    params.set('showContactIcons', String(settings.showContactIcons));
-    params.set('accentColor', settings.accentColor);
-  } else {
-    params.set('template', 'swiss-single');
-    params.set('pageSize', 'A4');
-  }
-  if (locale) {
-    params.set('lang', locale);
-  }
+  // The same settings, in the same names, as page fitting sends: one mapping.
+  const params = new URLSearchParams(
+    settings
+      ? Object.entries(toPageFitSettings(settings, locale)).map(([name, value]) => [
+          name,
+          String(value),
+        ])
+      : [['template', 'swiss-single'], ['pageSize', 'A4'], ...(locale ? [['lang', locale]] : [])]
+  );
 
   return `${API_BASE}/resumes/${encodeURIComponent(normalizedId)}/pdf?${params.toString()}`;
 }
@@ -388,30 +399,58 @@ export async function downloadResumePdf(
 ): Promise<Blob> {
   const url = getResumePdfUrl(resumeId, settings, locale);
   const res = await apiFetch(url);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to download resume (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to download resume (status ${res.status}).`);
   return await res.blob();
 }
 
 /** Deletes a resume by ID */
 export async function deleteResume(resumeId: string): Promise<void> {
   const res = await apiDelete(`/resumes/${encodeURIComponent(resumeId)}`);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to delete resume (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to delete resume (status ${res.status}).`);
   clearResumeWizardCompletion(resumeId);
+  // Its practice notes are the user's own text; they go with the resume.
+  clearInterviewPractice(resumeId);
+}
+
+/**
+ * The photo of a photo CV (a JPEG data URL), or null when the resume has none.
+ * It is its own resource: resume JSON never carries it.
+ */
+export async function fetchResumePhoto(resumeId: string): Promise<string | null> {
+  const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/photo`);
+  if (!res.ok) throw await apiError(res, `Failed to load the photo (status ${res.status}).`);
+  return ((await res.json()) as { photo: string | null }).photo;
+}
+
+/** Image types the photo upload accepts; the server checks the bytes too. */
+export const RESUME_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** The server's upload limit (MAX_PHOTO_BYTES in app/services/resume_photo.py). */
+export const RESUME_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+/** The `code` of the 422 for a photo with too many pixels to decode. */
+export const RESUME_PHOTO_TOO_MANY_PIXELS = 'photo_too_many_pixels';
+
+/** Stores a photo; the server crops it to 35:45 and returns it as a data URL. */
+export async function uploadResumePhoto(resumeId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/photo`, {
+    method: 'PUT',
+    body: form,
+  });
+  if (!res.ok) throw await apiError(res, `Failed to upload the photo (status ${res.status}).`);
+  return ((await res.json()) as { photo: string }).photo;
+}
+
+/** Removes the resume's photo. */
+export async function deleteResumePhoto(resumeId: string): Promise<void> {
+  const res = await apiDelete(`/resumes/${encodeURIComponent(resumeId)}/photo`);
+  if (!res.ok) throw await apiError(res, `Failed to remove the photo (status ${res.status}).`);
 }
 
 /** Updates the cover letter for a resume */
 export async function updateCoverLetter(resumeId: string, content: string): Promise<void> {
   const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}/cover-letter`, { content });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update cover letter (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to update cover letter (status ${res.status}).`);
 }
 
 /** Updates the outreach message for a resume */
@@ -419,19 +458,14 @@ export async function updateOutreachMessage(resumeId: string, content: string): 
   const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}/outreach-message`, {
     content,
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update outreach message (status ${res.status}): ${text}`);
-  }
+  if (!res.ok)
+    throw await apiError(res, `Failed to update outreach message (status ${res.status}).`);
 }
 
 /** Renames a resume by updating its title */
 export async function renameResume(resumeId: string, title: string): Promise<void> {
   const res = await apiPatch(`/resumes/${encodeURIComponent(resumeId)}/title`, { title });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to rename resume (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to rename resume (status ${res.status}).`);
 }
 
 /**
@@ -451,10 +485,8 @@ export async function updateResumeTemplateSettings(
     body: JSON.stringify({ ...settings, ...order }),
     keepalive: true,
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to save resume formatting (status ${res.status}): ${text}`);
-  }
+  if (!res.ok)
+    throw await apiError(res, `Failed to save resume formatting (status ${res.status}).`);
 }
 
 /** Marks a master resume as the default one used for tailoring */
@@ -463,10 +495,8 @@ export async function setDefaultMasterResume(
 ): Promise<{ resume_id: string; is_default_master: boolean }> {
   const normalizedId = normalizeResumeId(resumeId);
   const res = await apiPost(`/resumes/${encodeURIComponent(normalizedId)}/default`, {});
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to set default master resume (status ${res.status}): ${text}`);
-  }
+  if (!res.ok)
+    throw await apiError(res, `Failed to set default master resume (status ${res.status}).`);
   return res.json();
 }
 
@@ -495,13 +525,9 @@ export async function duplicateResume(resumeId: string): Promise<DuplicateResume
   const normalizedId = normalizeResumeId(resumeId);
   const res = await apiPost(`/resumes/${encodeURIComponent(normalizedId)}/duplicate`, {});
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
     // A 409 (not ready yet, or master limit reached) carries a user-facing reason in `detail`.
-    const detail = res.status === 409 ? parseErrorDetail(text) : null;
-    throw new DuplicateResumeError(
-      detail ?? `Failed to duplicate resume (status ${res.status}): ${text}`,
-      res.status
-    );
+    const error = await apiError(res, `Failed to duplicate resume (status ${res.status}).`);
+    throw new DuplicateResumeError(error.message, error.status);
   }
   return res.json();
 }
@@ -527,20 +553,14 @@ export async function downloadCoverLetterPdf(
 ): Promise<Blob> {
   const url = getCoverLetterPdfUrl(resumeId, pageSize, locale);
   const res = await apiFetch(url);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to download cover letter (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to download cover letter (status ${res.status}).`);
   return await res.blob();
 }
 
 /** Generates a cover letter on-demand for a tailored resume */
 export async function generateCoverLetter(resumeId: string): Promise<string> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/generate-cover-letter`, {});
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to generate cover letter (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to generate cover letter (status ${res.status}).`);
   const data = await res.json();
   return data.content;
 }
@@ -548,10 +568,8 @@ export async function generateCoverLetter(resumeId: string): Promise<string> {
 /** Generates an outreach message on-demand for a tailored resume */
 export async function generateOutreachMessage(resumeId: string): Promise<string> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/generate-outreach`, {});
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to generate outreach message (status ${res.status}): ${text}`);
-  }
+  if (!res.ok)
+    throw await apiError(res, `Failed to generate outreach message (status ${res.status}).`);
   const data = await res.json();
   return data.content;
 }
@@ -559,10 +577,8 @@ export async function generateOutreachMessage(resumeId: string): Promise<string>
 /** Generates interview preparation on-demand for a tailored resume */
 export async function generateInterviewPrep(resumeId: string): Promise<InterviewPrepData> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/generate-interview-prep`, {});
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to generate interview preparation (status ${res.status}): ${text}`);
-  }
+  if (!res.ok)
+    throw await apiError(res, `Failed to generate interview preparation (status ${res.status}).`);
   const data = (await res.json()) as { interview_prep: InterviewPrepData };
   return data.interview_prep;
 }
@@ -570,17 +586,18 @@ export async function generateInterviewPrep(resumeId: string): Promise<Interview
 /** Retries AI processing for a failed resume */
 export async function retryProcessing(
   resumeId: string
-): Promise<Pick<ResumeUploadResponse, 'resume_id' | 'processing_status'>> {
+): Promise<Pick<ResumeUploadResponse, 'resume_id' | 'processing_status' | 'processing_error'>> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/retry-processing`, {});
   if (res.status === 409) {
     // Another attempt owns the row. Observe it instead of labeling it failed.
     const current = await fetchResume(resumeId);
-    return { resume_id: resumeId, processing_status: current.raw_resume.processing_status };
+    return {
+      resume_id: resumeId,
+      processing_status: current.raw_resume.processing_status,
+      processing_error: current.raw_resume.processing_error ?? null,
+    };
   }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to retry processing (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to retry processing (status ${res.status}).`);
   return res.json();
 }
 
@@ -594,20 +611,14 @@ export interface ATSScoreRecord {
 /** Last calculated ATS score, or null when it was never calculated. */
 export async function fetchLastAtsScore(resumeId: string): Promise<ATSScoreRecord | null> {
   const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/ats-score`);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch ATS score (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to fetch ATS score (status ${res.status}).`);
   return res.json();
 }
 
 /** Recalculates the ATS score from the saved resume and stores it as the last score. */
 export async function recalculateAtsScore(resumeId: string): Promise<ATSScoreRecord> {
   const res = await apiPost(`/resumes/${encodeURIComponent(resumeId)}/ats-score`, {});
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to recalculate ATS score (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to recalculate ATS score (status ${res.status}).`);
   return res.json();
 }
 
@@ -625,10 +636,7 @@ export interface ResumeJobDescription {
 /** Fetches the job description used to tailor a resume */
 export async function fetchJobDescription(resumeId: string): Promise<ResumeJobDescription> {
   const res = await apiFetch(`/resumes/${encodeURIComponent(resumeId)}/job-description`);
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch job description (status ${res.status}): ${text}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to fetch job description (status ${res.status}).`);
   return res.json();
 }
 
@@ -645,8 +653,13 @@ export interface QueueItem {
   tailored_resume_id: string | null;
   title: string | null;
   job_id: string | null;
-  /** Failure code when status is 'failed': not_found, too_large, timeout or failed. */
+  /**
+   * Failure code when status is 'failed': not_found, too_large, timeout, failed,
+   * or a `model_*` code from lib/processing-errors.ts.
+   */
   error: string | null;
+  /** How the bullets were chosen and whether the result fits; null without length options. */
+  bullet_selection?: BulletSelectionSummary | null;
   rate_limit_seconds: number;
   created_at: string;
   updated_at: string;
@@ -666,7 +679,8 @@ export async function addJobToQueue(
   role?: string,
   company?: string,
   jobReqId?: string,
-  promptId?: string
+  promptId?: string,
+  length?: TailorLengthOptions
 ): Promise<QueueItem> {
   const res = await apiPost('/jobs/queue', {
     resume_id: resumeId,
@@ -676,11 +690,9 @@ export async function addJobToQueue(
     company: company || undefined,
     job_req_id: jobReqId || undefined,
     prompt_id: promptId || undefined,
+    ...lengthFields(length),
   });
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Failed to queue job (${res.status}): ${errorText}`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to queue job (status ${res.status}).`);
   return res.json();
 }
 
@@ -688,9 +700,7 @@ export async function addJobToQueue(
 export async function fetchJobQueue(resumeId?: string): Promise<QueueItem[]> {
   const path = resumeId ? `/jobs/queue?resume_id=${encodeURIComponent(resumeId)}` : '/jobs/queue';
   const res = await apiFetch(path);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch job queue (${res.status})`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to fetch job queue (${res.status})`);
   return res.json();
 }
 
@@ -703,9 +713,14 @@ export async function deleteQueueItem(itemId: string): Promise<void> {
   if (res.status === 409) {
     throw new QueueItemInProgressError('Queue item is being tailored');
   }
-  if (!res.ok) {
-    throw new Error(`Failed to delete queue item (${res.status})`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to delete queue item (${res.status})`);
+}
+
+/** Put a failed item back in line; it keeps its job, options and place. */
+export async function retryQueueItem(itemId: string): Promise<QueueItem> {
+  const res = await apiPost(`/jobs/queue/${encodeURIComponent(itemId)}/retry`, {});
+  if (!res.ok) throw await apiError(res, `Failed to retry queue item (${res.status})`);
+  return res.json();
 }
 
 /** Clear one master resume's queue items, optionally only those in one status */
@@ -713,9 +728,7 @@ export async function clearQueueItems(resumeId: string, status?: QueueItemStatus
   const params = new URLSearchParams({ resume_id: resumeId });
   if (status) params.set('status', status);
   const res = await apiDelete(`/jobs/queue?${params}`);
-  if (!res.ok) {
-    throw new Error(`Failed to clear queue (${res.status})`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to clear queue (${res.status})`);
 }
 
 /** Instantly parse job metadata using heuristics without LLM calls */
@@ -723,8 +736,6 @@ export async function parseJobMetadata(jobDescription: string): Promise<JobMetad
   const res = await apiPost('/jobs/parse-metadata', {
     job_description: jobDescription,
   });
-  if (!res.ok) {
-    throw new Error(`Failed to detect job details (${res.status})`);
-  }
+  if (!res.ok) throw await apiError(res, `Failed to detect job details (${res.status})`);
   return res.json();
 }

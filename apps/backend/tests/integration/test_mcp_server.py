@@ -28,9 +28,9 @@ from app.mcp_server.server import INSTRUCTIONS, build_server
 from app.models import Job
 from app.pdf import PDFRenderError
 from app.routers import resumes as resumes_router
-from app.routers.resumes import _hash_job_content
 from app.services import ats_parse
 from app.services.ats_parse.extract import ExtractedDocument
+from app.services.tailoring import hash_job_content
 from tests.ats_fixtures import john_doe, render
 from tests.unit.test_page_fit import _pdf
 
@@ -257,7 +257,7 @@ async def test_add_job_caches_keywords_under_the_pipeline_hash(
     async with connect() as mcp:
         job_id = await _job(mcp, sample_job_description, sample_job_keywords)
         stored = await isolated_db.get_job(job_id)
-        assert stored["job_keywords_hash"] == _hash_job_content(stored["content"])
+        assert stored["job_keywords_hash"] == hash_job_content(stored["content"])
         assert (
             stored["job_keywords"]["required_skills"]
             == sample_job_keywords["required_skills"]
@@ -1070,9 +1070,19 @@ async def test_get_resume_job_rejects_a_deleted_tailored_resume(
             },
         )
         await isolated_db.delete_resume(saved["resume_id"])
-        assert await isolated_db.get_improvement_by_tailored_resume(
-            saved["resume_id"]
-        ), "the improvement row outlives the resume"
+        # Deleting a tailored resume now deletes its improvement row, but databases
+        # written before that fix can still hold the orphan. Recreate it so the tool
+        # is still shown to check the resume itself, not just the job link.
+        assert (
+            await isolated_db.get_improvement_by_tailored_resume(saved["resume_id"])
+            is None
+        )
+        await isolated_db.create_improvement(
+            original_resume_id=master["resume_id"],
+            tailored_resume_id=saved["resume_id"],
+            job_id=job_id,
+            improvements=[],
+        )
         message = await call_error(
             mcp, "get_resume_job", {"resume_id": saved["resume_id"]}
         )

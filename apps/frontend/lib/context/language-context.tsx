@@ -90,6 +90,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         // Revert on error
         setContentLanguageState(previousLang);
         localStorage.setItem(CONTENT_STORAGE_KEY, previousLang);
+        // The caller tells the user: the choice they made did not stick.
+        throw error;
       }
     },
     [contentLanguage]

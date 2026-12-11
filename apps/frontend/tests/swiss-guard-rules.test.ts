@@ -34,6 +34,7 @@ describe('Swiss guard rules', () => {
     ['decorative-icon', "import {\n  X,\n  Lightning,\n} from '@phosphor-icons/react';"],
     ['decorative-icon', "import { Star, Heart, Rocket } from '@phosphor-icons/react';"],
     ['decorative-icon', "import { RocketLaunch, Confetti } from '@phosphor-icons/react';"],
+    ['decorative-icon', "import { Sparkle } from '@/components/ui/icons/sparkle';"],
     ['lucide-import', "import { Check } from 'lucide-react';"],
     ['lucide-import', "import {\n  Check,\n  Plus,\n} from 'lucide-react';"],
     ['lucide-import', "import Loader2 from 'lucide-react/dist/esm/icons/loader-2';"],
@@ -56,6 +57,7 @@ describe('Swiss guard rules', () => {
     '<div className="transition-colors animate-spin top-5 w-2.5" />',
     "import { Check, Plus, Gear } from '@phosphor-icons/react';",
     "import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';",
+    "import { Check } from '@/components/ui/icons/check';",
   ])('allows %s', (src) => {
     expect(rulesIn(src)).toEqual([]);
   });

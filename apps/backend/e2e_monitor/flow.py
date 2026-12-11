@@ -67,8 +67,13 @@ def tailor(
     original: dict[str, Any],
     *,
     api_base: str = API_BASE,
+    prompt_id: str | None = None,
 ) -> dict[str, Any]:
-    """jobs/upload -> improve/preview -> improve/confirm; returns tailored + scores."""
+    """jobs/upload -> improve/preview -> improve/confirm; returns tailored + scores.
+
+    ``prompt_id`` is the tailoring intensity; without one the app uses its saved
+    default.
+    """
     jobs_resp = httpx.post(
         f"{api_base}/jobs/upload",
         json={"job_descriptions": [jd_text], "resume_id": resume_id},
@@ -82,7 +87,8 @@ def tailor(
 
     preview_resp = httpx.post(
         f"{api_base}/resumes/improve/preview",
-        json={"resume_id": resume_id, "job_id": job_id},
+        json={"resume_id": resume_id, "job_id": job_id}
+        | ({"prompt_id": prompt_id} if prompt_id else {}),
         timeout=240,
     )
     preview_resp.raise_for_status()

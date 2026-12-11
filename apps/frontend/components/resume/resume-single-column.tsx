@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Globe, Linkedin, Github, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin, Globe, Linkedin, Github } from 'lucide-react';
 import type {
   ResumeData,
   SectionMeta,
@@ -12,7 +12,9 @@ import { DynamicResumeSection } from './dynamic-resume-section';
 import { DescriptionList } from './description-list';
 import { TagList } from './tag-list';
 import { EarlierExperience, splitCondensed } from './earlier-experience';
+import { ResumePhoto, photoHeaderClass } from './resume-photo';
 import { RESUME_SECTION, RESUME_SECTION_TITLE, resumeItem } from './page-break-attrs';
+import { ProjectLink } from './project-link';
 import baseStyles from './styles/_base.module.css';
 import styles from './styles/swiss-single.module.css';
 import modernStyles from './styles/modern.module.css';
@@ -20,6 +22,8 @@ import modernStyles from './styles/modern.module.css';
 interface ResumeSingleColumnProps {
   earlierExperienceLabel?: string;
   data: ResumeData;
+  /** A photo CV's photo (a data URL); null or absent for none. */
+  photo?: string | null;
   showContactIcons?: boolean;
   additionalSectionLabels?: Partial<AdditionalSectionLabels>;
   /** Modern variant: accent-coloured section titles and a name underline. */
@@ -37,6 +41,7 @@ interface ResumeSingleColumnProps {
  */
 export const ResumeSingleColumn: React.FC<ResumeSingleColumnProps> = ({
   data,
+  photo,
   showContactIcons = false,
   additionalSectionLabels,
   earlierExperienceLabel,
@@ -183,42 +188,8 @@ export const ResumeSingleColumn: React.FC<ResumeSingleColumnProps> = ({
                       <h4 className={baseStyles['resume-item-title']}>{project.name}</h4>
                       {(project.github || project.website) && (
                         <span className="flex gap-1.5">
-                          {project.github && (
-                            <a
-                              href={
-                                project.github.startsWith('http')
-                                  ? project.github
-                                  : `https://${project.github}`
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={baseStyles['resume-link-pill']}
-                            >
-                              <Github size={10} />
-                              {project.github
-                                .replace(/^https?:\/\//, '')
-                                .replace(/^www\./, '')
-                                .replace(/\/$/, '')}
-                            </a>
-                          )}
-                          {project.website && (
-                            <a
-                              href={
-                                project.website.startsWith('http')
-                                  ? project.website
-                                  : `https://${project.website}`
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={baseStyles['resume-link-pill']}
-                            >
-                              <ExternalLink size={10} />
-                              {project.website
-                                .replace(/^https?:\/\//, '')
-                                .replace(/^www\./, '')
-                                .replace(/\/$/, '')}
-                            </a>
-                          )}
+                          {project.github && <ProjectLink kind="github" url={project.github} />}
+                          {project.website && <ProjectLink kind="website" url={project.website} />}
                         </span>
                       )}
                     </div>
@@ -308,7 +279,7 @@ export const ResumeSingleColumn: React.FC<ResumeSingleColumnProps> = ({
       {/* Header Section - Centered Layout (always first) */}
       {personalInfo && (
         <header
-          className={`text-center ${baseStyles['resume-header']}${accent ? '' : ' border-b'}`}
+          className={`text-center ${baseStyles['resume-header']}${accent ? '' : ' border-b'}${photoHeaderClass(photo, true)}`}
           style={accent ? undefined : { borderColor: 'var(--resume-border-primary)' }}
         >
           {/* Name - Centered */}
@@ -366,6 +337,7 @@ export const ResumeSingleColumn: React.FC<ResumeSingleColumnProps> = ({
               </>
             )}
           </div>
+          <ResumePhoto src={photo} />
         </header>
       )}
 
@@ -439,29 +411,29 @@ const AdditionalSection: React.FC<{
             {row.label ? (
               <span className="min-w-0">
                 <span className="font-bold">{row.label}: </span>
-                <TagList items={row.items} />
+                <TagList items={row.items} row="skills" />
               </span>
             ) : (
-              <TagList items={row.items} />
+              <TagList items={row.items} row="skills" />
             )}
           </div>
         ))}
         {languages.length > 0 && (
           <div {...resumeItem()} className="flex items-baseline">
             <span className="font-bold w-32 shrink-0">{mergedLabels.languages}</span>
-            <TagList items={languages} />
+            <TagList items={languages} row="languages" />
           </div>
         )}
         {certificationsTraining.length > 0 && (
           <div {...resumeItem()} className="flex items-baseline">
             <span className="font-bold w-32 shrink-0">{mergedLabels.certifications}</span>
-            <TagList items={certificationsTraining} />
+            <TagList items={certificationsTraining} row="certifications" />
           </div>
         )}
         {awards.length > 0 && (
           <div {...resumeItem()} className="flex items-baseline">
             <span className="font-bold w-32 shrink-0">{mergedLabels.awards}</span>
-            <TagList items={awards} />
+            <TagList items={awards} row="awards" />
           </div>
         )}
       </div>

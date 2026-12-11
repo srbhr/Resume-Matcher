@@ -1,6 +1,10 @@
 'use client';
 
-import { CheckCircle, Info, Warning, WarningCircle, X } from '@phosphor-icons/react';
+import { CheckCircle } from '@/components/ui/icons/check-circle';
+import { Info } from '@/components/ui/icons/info';
+import { Warning } from '@/components/ui/icons/warning';
+import { WarningCircle } from '@/components/ui/icons/warning-circle';
+import { X } from '@/components/ui/icons/x';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { useTranslations } from '@/lib/i18n';
 import { buttonClass } from './button';
@@ -8,12 +12,16 @@ import { buttonClass } from './button';
 /**
  * Non-blocking notifications. Call `toast.success(message)` (or `.error`,
  * `.warning`, `.info`) from anywhere under the `(default)` layout, which mounts
- * one `<Toaster />` (through `LazyToaster`). Import `toast` from here, not from
- * `sonner`, so toasts keep one home. The styling lives on the mounted Toaster, so
+ * one `<Toaster />` (through `LazyToaster`). Pages import `toast` from `./toast`,
+ * which loads sonner on the first toast, never from `sonner` or from here (that
+ * would put sonner in their first-load JS), so toasts keep one home. The styling lives on the mounted Toaster, so
  * it applies to every toast; never mount sonner's own `<Toaster />` beside it.
  *
  * Use a toast for an outcome the user doesn't have to act on ("Resume
  * downloaded"). Keep `ConfirmDialog` for choices and for errors that offer a retry.
+ * Don't toast while a Dialog is open: the dialog is modal in the browser's top
+ * layer, so the stack sits under its backdrop and can't be clicked. Show the
+ * message in the dialog instead (an `Alert`).
  */
 export { toast };
 

@@ -14,10 +14,14 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { StatusIndicator } from '@/components/ui/status-indicator';
-import { UploadSimple, SpinnerGap, FileIcon, X } from '@phosphor-icons/react';
+import { UploadSimple } from '@/components/ui/icons/upload-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { FileIcon } from '@/components/ui/icons/file-icon';
+import { X } from '@/components/ui/icons/x';
 import { useFileUpload, formatBytes } from '@/hooks/use-file-upload';
-import { getUploadUrl } from '@/lib/api/client';
+import { ApiError, getUploadUrl } from '@/lib/api/client';
 import { useTranslations } from '@/lib/i18n';
+import { processingErrorKey } from '@/lib/processing-errors';
 import { deleteResume, retryProcessing } from '@/lib/api/resume';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -115,6 +119,17 @@ export function ResumeUploadDialog({
     onUploadComplete?.(resumeId);
   };
 
+  const rejectionMessage = useCallback(
+    (file: File, reason: 'size' | 'type') => {
+      const params = { name: file.name };
+      if (reason === 'size') return t('dashboard.uploadDialog.fileTooLarge', params);
+      return file.name.toLowerCase().endsWith('.doc')
+        ? t('dashboard.uploadDialog.legacyDoc', params)
+        : t('dashboard.uploadDialog.wrongFileType', params);
+    },
+    [t]
+  );
+
   const [
     { files, isDragging, errors, isUploadingGlobal },
     {
@@ -130,12 +145,14 @@ export function ResumeUploadDialog({
   ] = useFileUpload({
     maxSize: MAX_FILE_SIZE,
     accept: ACCEPTED_FILE_TYPES.join(','),
+    rejectionMessage,
     multiple: false,
     uploadUrl: UPLOAD_URL,
     onUploadSuccess: (uploadedFile, response) => {
       const data = response as {
         resume_id?: string;
         processing_status?: 'pending' | 'processing' | 'ready' | 'failed';
+        processing_error?: string | null;
         is_master?: boolean;
         is_default_master?: boolean;
       };
@@ -148,10 +165,13 @@ export function ResumeUploadDialog({
             ? t('dashboard.uploadDialog.successMasterTrack')
             : t('dashboard.uploadDialog.successMaster');
         if (processingFailed) {
-          // Keep dialog open on failure so users can retry processing.
+          // Keep dialog open on failure so users can retry processing. Say why it
+          // failed when the backend knows: a small model needs different advice
+          // from a refused API key.
+          const reason = processingErrorKey(data.processing_error);
           setUploadFeedback({
             type: 'error',
-            message: t('dashboard.uploadDialog.parsingFailedKeepOpen'),
+            message: reason ? t(reason) : t('dashboard.uploadDialog.parsingFailedKeepOpen'),
           });
           setFailedResumeId(data.resume_id);
           setFailedIsMaster(data.is_master === true);
@@ -242,9 +262,10 @@ export function ResumeUploadDialog({
       const result = await retryProcessing(resumeIdToRetry);
       if (owner !== recoveryOwnerRef.current) return;
       if (result.processing_status !== 'ready') {
+        const reason = processingErrorKey(result.processing_error);
         setUploadFeedback(
           result.processing_status === 'failed'
-            ? { type: 'error', message: t('dashboard.retryFailed') }
+            ? { type: 'error', message: reason ? t(reason) : t('dashboard.retryFailed') }
             : { type: 'pending', message: t(`dashboard.status.${result.processing_status}`) }
         );
         return;
@@ -258,7 +279,7 @@ export function ResumeUploadDialog({
     } catch (err) {
       if (owner !== recoveryOwnerRef.current) return;
       console.error('Retry processing failed:', err);
-      if (err instanceof Error && err.message.includes('status 404')) {
+      if (err instanceof ApiError && err.status === 404) {
         clearFiles();
         setFailedResumeId(null);
         setUploadFeedback({ type: 'error', message: t('common.resumeDeleted') });
@@ -287,7 +308,7 @@ export function ResumeUploadDialog({
     } catch (err) {
       if (owner !== recoveryOwnerRef.current) return;
       console.error('Failed to delete saved upload:', err);
-      if (err instanceof Error && err.message.includes('status 404')) {
+      if (err instanceof ApiError && err.status === 404) {
         clearFiles();
         setUploadFeedback({ type: 'error', message: t('common.resumeDeleted') });
         return;

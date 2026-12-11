@@ -34,11 +34,26 @@ async def upload_job_descriptions(request: JobUploadRequest) -> JobUploadRespons
     descriptions = [jd.strip() for jd in request.job_descriptions]
     if any(not jd for jd in descriptions):
         raise HTTPException(status_code=400, detail="Empty job description")
-    try:
-        jobs = await db.create_jobs(
-            contents=descriptions,
-            resume_id=request.resume_id,
+    user_details = _user_job_details(request)
+    if user_details and len(descriptions) != 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Role and company can only be given for one job description.",
         )
+    try:
+        if user_details:
+            jobs = [
+                await db.create_job(
+                    content=descriptions[0],
+                    resume_id=request.resume_id,
+                    metadata=user_details,
+                )
+            ]
+        else:
+            jobs = await db.create_jobs(
+                contents=descriptions,
+                resume_id=request.resume_id,
+            )
     except DatabaseBusyError:
         raise
     except Exception as exc:
@@ -58,6 +73,25 @@ async def upload_job_descriptions(request: JobUploadRequest) -> JobUploadRespons
     )
 
 
+def _user_job_details(request: JobUploadRequest) -> dict[str, str | list[str]]:
+    """The role and company the user gave, keyed as tailoring stores them.
+
+    Each is recorded in ``user_details`` too, so the extraction that runs during
+    tailoring leaves it alone (see ``tailoring._cache_job_keywords``).
+    """
+    details: dict[str, str | list[str]] = {
+        key: value
+        for key, value in (
+            ("role", (request.role or "").strip()),
+            ("company", (request.company or "").strip()),
+        )
+        if value
+    }
+    if details:
+        details["user_details"] = sorted(details)
+    return details
+
+
 def _format_queue_item(item: dict) -> JobQueueItemResponse:
     desc = item.get("job_description", "")
     snippet = (desc[:120] + "...") if len(desc) > 120 else desc
@@ -74,6 +108,7 @@ def _format_queue_item(item: dict) -> JobQueueItemResponse:
         job_id=item.get("job_id"),
         error=item.get("error"),
         rate_limit_seconds=float(item.get("rate_limit_seconds", 5.0)),
+        bullet_selection=item.get("bullet_selection"),
         created_at=item.get("created_at", ""),
         updated_at=item.get("updated_at", ""),
     )
@@ -123,6 +158,9 @@ async def add_to_queue(request: JobQueueAddRequest) -> JobQueueItemResponse:
         job_req_id=job_req_id,
         rate_limit_seconds=request.rate_limit_seconds,
         prompt_id=request.prompt_id,
+        max_bullets_per_entry=request.max_bullets_per_entry,
+        page_fit=request.page_fit.model_dump() if request.page_fit else None,
+        max_pages=request.max_pages if request.page_fit else None,
     )
 
     queue_manager.notify()
@@ -148,6 +186,21 @@ async def delete_queue_item(item_id: str) -> dict:
             detail="This item is being tailored. Try again when it finishes.",
         )
     return {"deleted": True, "item_id": item_id}
+
+
+@router.post("/queue/{item_id}/retry", response_model=JobQueueItemResponse)
+async def retry_queue_item(item_id: str) -> JobQueueItemResponse:
+    """Put a failed item back in line, with the options it was queued with."""
+    outcome = await db.retry_queue_item(item_id)
+    item = await db.get_queue_item(item_id) if outcome == "requeued" else None
+    if outcome == "missing" or (outcome == "requeued" and item is None):
+        raise HTTPException(status_code=404, detail="Queue item not found")
+    if item is None:
+        raise HTTPException(
+            status_code=409, detail="Only a failed item can be retried."
+        )
+    queue_manager.notify()
+    return _format_queue_item(item)
 
 
 @router.delete("/queue")

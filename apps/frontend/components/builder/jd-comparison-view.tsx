@@ -9,7 +9,8 @@ import {
 } from '@/lib/utils/keyword-matcher';
 import { JDDisplay } from './jd-display';
 import { HighlightedResumeView } from './highlighted-resume-view';
-import { CheckCircle, Target } from '@phosphor-icons/react';
+import { CheckCircle } from '@/components/ui/icons/check-circle';
+import { Target } from '@/components/ui/icons/target';
 import { useTranslations } from '@/lib/i18n';
 
 interface JDComparisonViewProps {

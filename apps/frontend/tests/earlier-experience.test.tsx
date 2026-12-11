@@ -9,6 +9,7 @@ import {
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { TEMPLATE_OPTIONS } from '@/lib/types/template-settings';
 import { ExperienceForm } from '@/components/builder/forms/experience-form';
+import { renderResume } from './support/resume';
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({ t: (key: string) => key }),
@@ -66,8 +67,8 @@ describe('every template renders condensed roles as one-liners', () => {
     workExperience: jobs,
   } as ResumeData;
 
-  it.each(TEMPLATE_OPTIONS.map((o) => o.id))('%s', (template) => {
-    const { container, unmount } = render(
+  it.each(TEMPLATE_OPTIONS.map((o) => o.id))('%s', async (template) => {
+    const { container, unmount } = await renderResume(
       <Resume
         resumeData={data}
         template={template}
