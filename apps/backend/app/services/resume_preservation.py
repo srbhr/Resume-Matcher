@@ -146,7 +146,7 @@ def _source_indexes(
     """For each candidate, the index of the source entry it is a version of.
 
     The one pairing loop: the finalizer, its validation, the grounding warnings
-    and ``pair_with_source`` all read it, so they cannot pair differently.
+    and ``pair_with_source`` all read it, so the matching rule lives in one place.
     """
     available = set(range(len(source_dicts)))
     indexes: list[int | None] = []
