@@ -63,7 +63,7 @@ describe('KanbanBoard header', () => {
 
     const back = screen.getByRole('link', { name: 'nav.backToDashboard' });
     expect(back).toHaveAttribute('href', '/dashboard');
-    expect(back).toHaveClass('border-ink', 'h-8', 'w-8');
+    expect(back).toHaveClass('key', 'h-8', 'w-8');
     expect(back).not.toHaveClass('mb-8');
     // The arrow alone, named by its label, as on every page. Its hint is the
     // Hint around it (loaded here, so no native title beside the tooltip).

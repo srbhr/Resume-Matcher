@@ -48,7 +48,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageFrame } from '@/components/ui/page-frame';
-import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
+import { Led } from '@/components/ui/led';
+import { STATUS_FILL, StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
 import { LlmSetupAlert } from '@/components/common/llm-setup-alert';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { FadePresence } from '@/components/common/presence';
@@ -58,6 +59,9 @@ const POLL_INTERVAL_MS = 2500;
 const MAX_COOLDOWN_SECONDS = 60;
 const clampCooldown = (value: number) =>
   Number.isFinite(value) ? Math.min(MAX_COOLDOWN_SECONDS, Math.max(0, value)) : 0;
+
+// The counters' places: unlit digits fill those in front of the number.
+const COUNTER_DIGITS = 3;
 
 const STATUS_TONE: Record<QueueItemStatus, StatusTone> = {
   pending: 'neutral',
@@ -398,7 +402,7 @@ export default function QueuePage() {
       : t('queue.monitor.updated', { when: formatTimeAgo(lastUpdated, locale, now) });
 
   return (
-    <PageFrame ground="crosses-wide">
+    <PageFrame>
       {/* One compact toolbar row, as on the other pages. */}
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-ink px-6 py-3">
         <BackLink label={t('common.back')} />
@@ -407,17 +411,32 @@ export default function QueuePage() {
         </h1>
       </header>
 
-      {/* Counts, drawn like the settings status strip. */}
-      <dl className="grid grid-cols-2 gap-px border-b border-ink bg-ink sm:grid-cols-4">
-        {(['pending', 'processing', 'completed', 'failed'] as const).map((status) => (
-          <div key={status} className="bg-canvas px-6 py-3">
-            <dt className="font-mono text-xs uppercase text-steel">
-              {t(`queue.status.${status}`)}
-            </dt>
-            <dd className="font-mono text-2xl font-bold tabular-nums text-ink">{counts[status]}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Counts on one display, a cell per state: its lamp, its name, its number, with unlit
+          digits filling the places in front of it. */}
+      <div className="border-b border-ink px-6 py-4">
+        <dl className="display-panel grid grid-cols-2 sm:grid-cols-4">
+          {(['pending', 'processing', 'completed', 'failed'] as const).map((status) => (
+            <div
+              key={status}
+              className="flex flex-col gap-3 border-display-ghost px-6 py-3 even:border-l sm:border-l sm:first:border-l-0 [&:nth-child(n+3)]:border-t sm:[&:nth-child(n+3)]:border-t-0"
+            >
+              <dt className="readout-label flex items-center gap-3">
+                <Led on className={STATUS_FILL[STATUS_TONE[status]]} />
+                {t(`queue.status.${status}`)}
+              </dt>
+              <dd
+                className="readout-value text-right font-mono text-5xl leading-none"
+                data-ghost={
+                  '8'.repeat(Math.max(0, COUNTER_DIGITS - String(counts[status]).length)) ||
+                  undefined
+                }
+              >
+                {counts[status]}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* Add a job */}

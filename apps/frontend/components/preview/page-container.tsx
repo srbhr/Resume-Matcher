@@ -5,8 +5,13 @@ import { type PageSize, type MarginSettings } from '@/lib/types/template-setting
 import { PAGE_DIMENSIONS, mmToPx } from '@/lib/constants/page-dimensions';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { MmRuler, RULER_THICKNESS } from './mm-ruler';
 
-/** One pair of marks per corner, anchored on the sheet's outer corner (the border is 1px). */
+// The gap between a rule and the sheet's edge.
+const RULER_GAP = 4;
+
+/** One pair of marks per corner, anchored on the sheet's outer corner (the border is 1px).
+ *  The top-left pair comes first: on a ruled page the rules mark that corner instead. */
 const TRIM_MARKS = [
   { anchor: '-left-px -top-px', horizontal: 'right-3 top-0', vertical: 'bottom-3 left-0' },
   { anchor: '-right-px -top-px', horizontal: 'left-3 top-0', vertical: 'bottom-3 right-0' },
@@ -24,6 +29,8 @@ interface PageContainerProps {
   children: React.ReactNode;
   contentOffset?: number; // Where this page's content starts (in px)
   contentEnd?: number; // Where this page's content ends (in px)
+  /** Rules in mm along the top and left edge (the first page only). */
+  rulers?: boolean;
 }
 
 /**
@@ -42,6 +49,7 @@ export function PageContainer({
   children,
   contentOffset = 0,
   contentEnd,
+  rulers = false,
 }: PageContainerProps) {
   const { t } = useTranslations();
   const pageDims = PAGE_DIMENSIONS[pageSize];
@@ -62,8 +70,26 @@ export function PageContainer({
     ? Math.min(maxContentHeight, contentEnd - contentOffset)
     : maxContentHeight;
 
+  // The sheet as drawn: scaled about its top centre, inside this box's width.
+  const sheetLeft = `calc(50% - ${(pageWidthPx * scale) / 2}px)`;
+
   return (
     <div className="relative flex flex-col items-center">
+      {rulers && (
+        <>
+          <MmRuler
+            mm={pageDims.width}
+            pxPerMm={mmToPx(1) * scale}
+            style={{ left: sheetLeft, top: -(RULER_THICKNESS + RULER_GAP) }}
+          />
+          <MmRuler
+            vertical
+            mm={pageDims.height}
+            pxPerMm={mmToPx(1) * scale}
+            style={{ left: `calc(${sheetLeft} - ${RULER_THICKNESS + RULER_GAP}px)`, top: 0 }}
+          />
+        </>
+      )}
       {/* Page wrapper with scale transform */}
       <div
         className="relative bg-white border border-ink shadow-sw-nested origin-top"
@@ -76,7 +102,7 @@ export function PageContainer({
         }}
       >
         {/* Trim marks: where the paper ends. Kept 1px and 12px at every zoom. */}
-        {TRIM_MARKS.map((mark) => (
+        {(rulers ? TRIM_MARKS.slice(1) : TRIM_MARKS).map((mark) => (
           <span
             key={mark.anchor}
             aria-hidden="true"

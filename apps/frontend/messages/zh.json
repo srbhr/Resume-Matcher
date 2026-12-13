@@ -248,6 +248,7 @@
       "unknownSectionType": "未知板块类型：{type}",
       "unknownDefaultSection": "未知默认板块：{section}"
     },
+    "sectionRail": "板块",
     "sectionHeader": {
       "renameSection": "重命名板块",
       "customTag": "自定义",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "粘贴职位描述",
     "paste": "从剪贴板粘贴",
     "pasteFailed": "无法读取剪贴板。请使用 Cmd+V 或 Ctrl+V 粘贴。",
-    "minimum": "至少 {min}",
     "pasteEmpty": "剪贴板中没有可粘贴的文本。"
   },
   "processingErrors": {

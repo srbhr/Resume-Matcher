@@ -59,6 +59,7 @@ import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { LevelDots } from '@/components/ui/level-dots';
 import { BrandIcon, hasBrandIcon } from '@/components/ui/brand-icon';
 import { PageFrame } from '@/components/ui/page-frame';
 import { SettingsAbout, SettingsSupportStrip } from '@/components/settings/community';
@@ -905,7 +906,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageFrame width="wide" height="screen-md" ground="crosses-wide" className="md:h-full">
+      <PageFrame width="wide" height="screen-md" className="md:h-full">
         {/* One compact toolbar row, as on the tracker: Settings is a working view. */}
         <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-ink px-6 py-3">
           <BackLink label={t('nav.backToDashboard')} />
@@ -1535,15 +1536,34 @@ export default function SettingsPage() {
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-paper">
-                        <Dropdown
-                          options={localizedPromptOptions}
+                      <div className="space-y-2 border-t border-paper pt-4">
+                        <Label id="intensity-label">{t('settings.promptSettings.title')}</Label>
+                        <p className="text-sm text-ink-soft">
+                          {t('settings.promptSettings.description')}
+                        </p>
+                        {/* Mildest first, so the dots climb with the option. */}
+                        <SegmentedControl
+                          variant="row"
+                          aria-labelledby="intensity-label"
+                          items={localizedPromptOptions.map((option, index) => ({
+                            value: option.id,
+                            disabled: promptConfigLoading,
+                            label: (
+                              <span className="flex flex-col items-center gap-2 py-2 text-center text-xs">
+                                <LevelDots level={index + 1} of={localizedPromptOptions.length} />
+                                {option.label}
+                              </span>
+                            ),
+                          }))}
                           value={defaultPromptId}
-                          onChange={handlePromptConfigChange}
-                          label={t('settings.promptSettings.title')}
-                          description={t('settings.promptSettings.description')}
-                          disabled={promptConfigLoading}
+                          onChange={(value) => void handlePromptConfigChange(value)}
                         />
+                        <p className="text-xs text-steel">
+                          {
+                            localizedPromptOptions.find((option) => option.id === defaultPromptId)
+                              ?.description
+                          }
+                        </p>
                       </div>
                     </div>
                   </section>

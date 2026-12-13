@@ -36,21 +36,27 @@ describe('PageFrame ground', () => {
   const ground = (container: HTMLElement) =>
     (container.firstChild as HTMLElement).querySelector(':scope > svg');
 
-  it('has no ground unless asked', () => {
-    const { container } = render(<PageFrame>content</PageFrame>);
-    expect(ground(container)).toBeNull();
-  });
-
-  it('shows the field from md behind a card, and only from 2xl behind a wide frame', () => {
-    const { container, unmount } = render(<PageFrame ground="crosses">content</PageFrame>);
-    expect(ground(container)).toHaveClass('hidden', 'md:block', '-z-10', 'text-steel');
+  it('stands every frame on the plus field from md up, unless asked for none', () => {
+    const { container, unmount } = render(<PageFrame>content</PageFrame>);
+    expect(ground(container)).toHaveClass('hidden', 'md:block', '-z-10', 'text-shade');
+    // A 24px module with 5px arms, strokes on whole pixels.
+    expect(container.querySelector('pattern')).toHaveAttribute('width', '24');
+    expect(container.querySelector('path')).toHaveAttribute('d', 'M10 12.5h5M12.5 10v5');
     unmount();
 
-    const wide = render(<PageFrame ground="crosses-wide">content</PageFrame>);
-    expect(ground(wide.container)).toHaveClass('hidden', '2xl:block');
-    expect(ground(wide.container)).not.toHaveClass('md:block');
-    // A wide frame opens the module to 48px; the card keeps the owner's 32px.
-    expect(wide.container.querySelector('pattern')).toHaveAttribute('width', '48');
+    const plain = render(<PageFrame ground="none">content</PageFrame>);
+    expect(ground(plain.container)).toBeNull();
+  });
+
+  it('marks the frame corners with decorative crop marks anchored to the frame', () => {
+    const { container } = render(<PageFrame>content</PageFrame>);
+    const frame = screen.getByText('content');
+    expect(frame).toHaveClass('page-frame');
+    const marks = (container.firstChild as HTMLElement).querySelector(':scope > .crop-marks');
+    expect(marks).toHaveAttribute('aria-hidden', 'true');
+    expect(marks).toHaveClass('print:hidden');
+    // After the frame, so the frame is laid out before the marks that anchor to it.
+    expect(frame.nextElementSibling).toBe(marks);
   });
 
   it('offers a portrait card width for one focused task', () => {
@@ -60,12 +66,19 @@ describe('PageFrame ground', () => {
 });
 
 describe('EmptyState field', () => {
-  it('sets the message on a canvas plate over the crosses', () => {
+  it('sets the message on a white plate, centred over a field of arrows', () => {
     const { container } = render(
       <EmptyState variant="field" title="No jobs yet" description="Paste a job description." />
     );
     const plate = screen.getByText('No jobs yet').parentElement as HTMLElement;
-    expect(plate).toHaveClass('bg-canvas', 'border-ink');
-    expect(container.querySelector('svg')).toHaveClass('-z-10');
+    expect(plate).toHaveClass('bg-white', 'border-ink', 'shadow-sw-nested');
+    expect(plate.parentElement).toHaveClass('items-center', 'justify-center', 'border-ink');
+    const field = container.querySelector('svg') as SVGElement;
+    expect(field).toHaveClass('-z-10', 'text-shade');
+    expect(field).toHaveAttribute('aria-hidden', 'true');
+    // Each tile of the field is one arrow: a shaft and a head.
+    const arrow = field.querySelectorAll('pattern path');
+    expect(arrow[0]).toHaveAttribute('d', 'M13 20.5h12');
+    expect(arrow[1]).toHaveAttribute('d', 'M23 17.5l4.5 3-4.5 3z');
   });
 });

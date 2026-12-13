@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
@@ -29,21 +32,45 @@ describe('ToggleSwitch', () => {
     expect(screen.getByRole('switch', { name: 'Inline' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('spells its state out: the live half of Off | On is filled ink, never blue', () => {
+  it('spells its state out in the track, and goes lime when on, never blue', () => {
     const { rerender } = render(
       <ToggleSwitch checked onCheckedChange={vi.fn()} label="Show photo" />
     );
     const toggle = screen.getByRole('switch', { name: 'Show photo' });
-    const [off, on] = Array.from(toggle.children);
-    expect(off).toHaveTextContent('common.off');
-    expect(on).toHaveTextContent('common.on');
-    expect(on).toHaveClass('bg-ink', 'text-white');
-    expect(off).not.toHaveClass('bg-ink');
+    expect(toggle).toHaveClass('switch');
+    expect(toggle).toHaveTextContent('common.on');
+    expect(toggle).not.toHaveTextContent('common.off');
+    expect(toggle.querySelector('.switch-knob')).toHaveAttribute('aria-hidden', 'true');
     expect(toggle.className).not.toContain('bg-primary');
 
     rerender(<ToggleSwitch checked={false} onCheckedChange={vi.fn()} label="Show photo" />);
-    expect(off).toHaveClass('bg-ink', 'text-white');
-    expect(on).not.toHaveClass('bg-ink');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(toggle).toHaveTextContent('common.off');
+
+    // The lime track and the knob's slide follow aria-checked, so the look can't drift.
+    const css = fs
+      .readFileSync(
+        path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          '../app/(default)/css/hardware.css'
+        ),
+        'utf8'
+      )
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const on = css.match(/\.switch\[aria-checked='true'\]\s*\{([^}]*)\}/)?.[1];
+    expect(on).toMatch(/linear-gradient\(var\(--sw-on\), var\(--sw-on-light\)\)/);
+    expect(on).toMatch(/color:\s*var\(--sw-ink\)/);
+    expect(css).toMatch(
+      /\.switch\[aria-checked='true'\] \.switch-knob\s*\{\s*transform: translateX\(40px\)/
+    );
+  });
+
+  it('does not flip when disabled', () => {
+    const onChange = vi.fn();
+    render(<ToggleSwitch checked={false} onCheckedChange={onChange} label="Beta" disabled />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Beta' }));
+    fireEvent.click(screen.getByText('Beta'));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('labels the row in sentence case, not the mono uppercase face', () => {

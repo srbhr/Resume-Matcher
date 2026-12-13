@@ -8,13 +8,11 @@ export type PageFrameWidth = 'card' | 'narrow' | 'default' | 'wide';
 export type PageFrameHeight = 'auto' | 'screen' | 'screen-md';
 
 /**
- * The page ground behind the frame. crosses: the drawing-board field from md up
- * (a narrow card leaves room for it at every desktop width). crosses-wide: the
- * same field only from 2xl (1536px), for full-width frames, whose 32px side
- * margins are too thin for a pattern to read below that. Beside a wide frame (and
- * the dashboard's hatched cells) the 32px module reads busy, so it opens to 48px.
+ * The page ground behind the frame. plus (v3): a light field of 5px plus marks on
+ * a 24px module, from md up; small and pale enough to read in a wide frame's 32px
+ * margins. none: the plain ground.
  */
-export type PageFrameGround = 'none' | 'crosses' | 'crosses-wide';
+export type PageFrameGround = 'none' | 'plus';
 
 const WIDTH: Record<PageFrameWidth, string> = {
   card: 'max-w-[42rem]',
@@ -23,11 +21,15 @@ const WIDTH: Record<PageFrameWidth, string> = {
   wide: 'max-w-[104rem]',
 };
 
-/** The house page frame: Canvas page, 1px ink frame, 8px hard shadow. Server-safe. */
+/**
+ * The house page frame: a canvas frame on the ground, 1px ink border, 8px hard
+ * shade shadow, and crop marks outside its corners (anchored to it in
+ * hardware.css). Server-safe.
+ */
 export function PageFrame({
   width = 'default',
   height = 'auto',
-  ground = 'none',
+  ground = 'plus',
   className,
   children,
 }: {
@@ -40,7 +42,7 @@ export function PageFrame({
   return (
     <div
       className={cn(
-        'relative isolate flex w-full items-start justify-center bg-canvas px-4 py-12 md:px-8',
+        'relative isolate flex w-full items-start justify-center bg-ground px-4 py-12 md:px-8',
         height === 'screen'
           ? 'h-dvh overflow-hidden'
           : height === 'screen-md'
@@ -48,15 +50,12 @@ export function PageFrame({
             : 'min-h-screen'
       )}
     >
-      {ground !== 'none' && (
-        <Crosses
-          pitch={ground === 'crosses' ? 32 : 48}
-          className={cn('-z-10 hidden text-steel', ground === 'crosses' ? 'md:block' : '2xl:block')}
-        />
+      {ground === 'plus' && (
+        <Crosses pitch={24} arm={5} className="-z-10 hidden text-shade md:block" />
       )}
       <div
         className={cn(
-          'flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
+          'page-frame flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
           WIDTH[width],
           height === 'screen' && 'max-h-full overflow-hidden',
           height === 'screen-md' && 'md:max-h-full md:overflow-hidden',
@@ -65,6 +64,7 @@ export function PageFrame({
       >
         {children}
       </div>
+      <span aria-hidden="true" className="crop-marks print:hidden" />
     </div>
   );
 }

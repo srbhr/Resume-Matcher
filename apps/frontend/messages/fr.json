@@ -248,6 +248,7 @@
       "unknownSectionType": "Type de section inconnu : {type}",
       "unknownDefaultSection": "Section par défaut inconnue : {section}"
     },
+    "sectionRail": "Sections",
     "sectionHeader": {
       "renameSection": "Renommer la section",
       "customTag": "Personnalisée",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "Collez la fiche de poste",
     "paste": "Coller depuis le presse-papiers",
     "pasteFailed": "Impossible de lire le presse-papiers. Collez avec Cmd+V ou Ctrl+V.",
-    "minimum": "Min. {min}",
     "pasteEmpty": "Le presse-papiers ne contient aucun texte à coller."
   },
   "processingErrors": {

@@ -219,6 +219,7 @@
       "unknownSectionType": "알 수 없는 섹션 유형: {type}",
       "unknownDefaultSection": "알 수 없는 기본 섹션: {section}"
     },
+    "sectionRail": "섹션",
     "sectionHeader": {
       "renameSection": "섹션 이름 바꾸기",
       "customTag": "사용자 지정",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "채용 공고를 붙여넣으세요",
     "paste": "클립보드에서 붙여넣기",
     "pasteFailed": "클립보드를 읽을 수 없습니다. Cmd+V 또는 Ctrl+V로 붙여넣으세요.",
-    "minimum": "최소 {min}",
     "pasteEmpty": "클립보드에 붙여넣을 텍스트가 없습니다."
   },
   "processingErrors": {

@@ -270,10 +270,19 @@ describe('FormattingControls', () => {
     );
   });
 
-  it('says which way the spacing scales run', () => {
+  it('says which way the spacing scales run, once, on the spacing bracket', () => {
     renderControls();
-    expect(screen.getAllByText('builder.formatting.tight')).toHaveLength(3);
-    expect(screen.getAllByText('builder.formatting.loose')).toHaveLength(3);
+    const spacing = screen.getByRole('group', { name: 'builder.formatting.spacing' });
+    expect(spacing).toHaveClass('bracket');
+    expect(
+      within(spacing).getByText(/builder\.formatting\.tight → builder\.formatting\.loose/)
+    ).toBeInTheDocument();
+    // Each level is a step meter: every step up to the chosen one lit.
+    const section = within(spacing).getByRole('radiogroup', {
+      name: 'builder.formatting.spacingSection',
+    });
+    const lit = section.querySelectorAll('[role="radio"][data-lit]');
+    expect(lit).toHaveLength(DEFAULT_TEMPLATE_SETTINGS.spacing.section);
   });
 
   it('keeps the effective output closed until asked for, then shows it as a table', () => {

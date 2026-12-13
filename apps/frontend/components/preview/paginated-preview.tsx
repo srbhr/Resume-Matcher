@@ -3,19 +3,21 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { MagnifyingGlassPlus } from '@/components/ui/icons/magnifying-glass-plus';
 import { MagnifyingGlassMinus } from '@/components/ui/icons/magnifying-glass-minus';
-import { Eye } from '@/components/ui/icons/eye';
-import { EyeSlash } from '@/components/ui/icons/eye-slash';
-import { FileText } from '@/components/ui/icons/file-text';
 import { Button } from '@/components/ui/button';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { type TemplateSettings } from '@/lib/types/template-settings';
-import { Hatch } from '@/components/ui/hatch';
+import { Desk } from '@/components/ui/desk';
+import { ToggleSwitch } from '@/components/ui/toggle-switch';
+import { Readout } from '@/components/ui/readout';
 import { cn } from '@/lib/utils';
 import { PageContainer } from './page-container';
 import { usePagination } from './use-pagination';
 import { PAGE_DIMENSIONS, mmToPx, getContentAreaPx } from '@/lib/constants/page-dimensions';
 import { useTranslations } from '@/lib/i18n';
 import { useLanguage } from '@/lib/context/language-context';
+
+// Stands in for the page count while its label is split around it.
+const COUNT_SLOT = '\u0000';
 
 interface PaginatedPreviewProps {
   resumeData: ResumeData;
@@ -138,28 +140,33 @@ export function PaginatedPreview({
     setZoom((z) => Math.max(z - ZOOM_STEP, MIN_ZOOM));
   };
 
-  const toggleMargins = () => setShowMargins((s) => !s);
-
   // Get content area dimensions for the hidden measurement container
   const contentArea = getContentAreaPx(settings.pageSize, settings.margins);
 
-  const pageCount = (
-    <div className="flex items-center gap-2 text-ink-soft">
-      <FileText aria-hidden="true" className="size-4" />
-      <span
-        className={cn(
-          'font-mono text-xs uppercase tabular-nums',
-          // On the viewer's hatch the label needs a canvas backing; the panel's toolbar is solid.
-          variant === 'page' && '-mx-1 bg-canvas px-1'
-        )}
-      >
-        {isCalculating
-          ? t('preview.calculating')
-          : pages.length === 1
-            ? t('preview.pageCountSingular', { count: pages.length })
-            : t('preview.pageCountPlural', { count: pages.length })}
-      </span>
-    </div>
+  // The count leads the page-count string in every locale: the readout draws the number,
+  // and the words after it are its unit.
+  const pageWords = t(
+    pages.length === 1 ? 'preview.pageCountSingular' : 'preview.pageCountPlural',
+    {
+      count: COUNT_SLOT,
+    }
+  );
+  const pageCount = isCalculating ? (
+    <span
+      className={cn(
+        'font-mono text-xs uppercase text-ink-soft',
+        // On the viewer's hatch the label needs a canvas backing; the panel's toolbar is solid.
+        variant === 'page' && '-mx-1 bg-canvas px-1'
+      )}
+    >
+      {t('preview.calculating')}
+    </span>
+  ) : (
+    <Readout
+      value={pages.length}
+      digits={1}
+      unit={(pageWords.split(COUNT_SLOT)[1] ?? pageWords).trim()}
+    />
   );
 
   const isPanel = variant === 'panel';
@@ -182,25 +189,21 @@ export function PaginatedPreview({
           <div className="flex items-center gap-2">
             {/* Zoom controls */}
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
               onClick={handleZoomOut}
               disabled={zoom <= MIN_ZOOM}
-              className="hover:bg-panel-hover"
               aria-label={t('preview.zoomOut')}
               title={t('preview.zoomOut')}
             >
               <MagnifyingGlassMinus aria-hidden="true" />
             </Button>
-            <span className="font-mono text-xs w-12 text-center text-ink-soft tabular-nums">
-              {Math.round(zoom * 100)}%
-            </span>
+            <Readout value={Math.round(zoom * 100)} digits={3} unit="%" />
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
               onClick={handleZoomIn}
               disabled={zoom >= MAX_ZOOM}
-              className="hover:bg-panel-hover"
               aria-label={t('preview.zoomIn')}
               title={t('preview.zoomIn')}
             >
@@ -209,17 +212,12 @@ export function PaginatedPreview({
 
             <div aria-hidden="true" className="w-px h-4 bg-steel mx-2" />
 
-            {/* Margin toggle */}
-            <Button
-              variant={showMargins ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={toggleMargins}
-              aria-pressed={showMargins}
-              className="hover:bg-panel-hover"
-            >
-              {showMargins ? <Eye aria-hidden="true" /> : <EyeSlash aria-hidden="true" />}
-              <span className="font-mono text-xs uppercase">{t('preview.margins')}</span>
-            </Button>
+            <ToggleSwitch
+              variant="inline"
+              label={t('preview.margins')}
+              checked={showMargins}
+              onCheckedChange={setShowMargins}
+            />
           </div>
 
           {/* Page count */}
@@ -255,8 +253,8 @@ export function PaginatedPreview({
           />
         </div>
 
-        {/* Visible pages. In the panel they sit on a quiet hatch that grows with them;
-            the viewer page hatches its own body instead. */}
+        {/* Visible pages. In the panel they lie on a drafting desk that grows with them;
+            the viewer page lays its own body out as the desk instead. */}
         <div
           className={
             isPanel
@@ -264,7 +262,7 @@ export function PaginatedPreview({
               : 'flex flex-col items-center gap-4'
           }
         >
-          {isPanel && <Hatch className="-z-10 text-panel-hover" />}
+          {isPanel && <Desk className="-z-10" />}
           {pages.map((page, index) => (
             <React.Fragment key={page.pageNumber}>
               {index > 0 && (
@@ -283,6 +281,7 @@ export function PaginatedPreview({
                 totalPages={pages.length}
                 scale={zoom}
                 showMarginGuides={showMargins}
+                rulers={index === 0}
                 contentOffset={page.contentOffset}
                 contentEnd={page.contentEnd}
               >

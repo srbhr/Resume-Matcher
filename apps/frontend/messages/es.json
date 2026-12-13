@@ -248,6 +248,7 @@
       "unknownSectionType": "Tipo de sección desconocido: {type}",
       "unknownDefaultSection": "Sección predeterminada desconocida: {section}"
     },
+    "sectionRail": "Secciones",
     "sectionHeader": {
       "renameSection": "Renombrar sección",
       "customTag": "Personalizada",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "Pega la descripción del puesto",
     "paste": "Pegar del portapapeles",
     "pasteFailed": "No se pudo leer el portapapeles. Pega con Cmd+V o Ctrl+V.",
-    "minimum": "Mín. {min}",
     "pasteEmpty": "El portapapeles no tiene texto para pegar."
   },
   "processingErrors": {

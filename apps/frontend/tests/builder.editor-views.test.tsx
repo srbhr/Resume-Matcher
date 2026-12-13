@@ -158,6 +158,27 @@ describe('builder preview sections', () => {
     expect(scrollTo.mock.contexts[0]).toBe(pane);
   });
 
+  it('lists the sections on a rail in page order, and a click jumps the editor there', async () => {
+    renderBuilder();
+    await loaded();
+    const rail = screen.getByRole('navigation', { name: en.builder.sectionRail });
+    const cells = within(rail).getAllByRole('button');
+    // One cell per section in the editor, in the same order.
+    const editorOrder = [...document.querySelectorAll<HTMLElement>('[data-section-id]')].map(
+      (el) => el.dataset.sectionId
+    );
+    expect(cells).toHaveLength(editorOrder.length);
+    expect(cells[0]).toHaveTextContent('01');
+    // Every section of this resume is on the page, so every lamp is lit.
+    expect(rail.querySelectorAll('.led[data-on]')).toHaveLength(editorOrder.length);
+
+    fireEvent.click(within(rail).getByRole('button', { name: en.resume.sections.summary }));
+
+    const pane = document.getElementById('editor-panel-content')?.parentElement?.parentElement;
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo.mock.contexts[0]).toBe(pane);
+  });
+
   it('jumps instead of gliding when the user asks for reduced motion', async () => {
     vi.mocked(useReducedMotion).mockReturnValue(true);
     renderBuilder();

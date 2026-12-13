@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { withFallback } from '@/components/common/lazy-fallback';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Hatch } from '@/components/ui/hatch';
+import { DotMatrix } from '@/components/ui/dot-matrix';
 import { Dropdown } from '@/components/ui/dropdown';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
@@ -104,6 +105,35 @@ function UploadDialogFailed({
 const GROUP_ROW =
   'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-canvas px-6 py-3';
 const GROUP_LABEL = 'font-mono text-xs font-bold uppercase tracking-wider text-ink';
+
+// Stands in for the count while a label is split around it, so the count can be drawn.
+const COUNT_SLOT = '\u0000';
+
+/**
+ * A group label as the panel reads it: the translated words around a dot-matrix count,
+ * and, for a capped group, one box per slot with the used ones filled. Hidden from
+ * assistive tech, which reads the sentence from the group's heading instead.
+ */
+function GroupCount({ label, count, max }: { label: string; count: number; max?: number }) {
+  const [before, after = ''] = label.split(COUNT_SLOT);
+  return (
+    <p aria-hidden="true" className={cn(GROUP_LABEL, 'flex items-center gap-3')}>
+      <span>{before.replace(/\s*·\s*$/, '')}</span>
+      <DotMatrix value={String(count)} dot={2.6} gap={1.2} />
+      {after && <span className="text-steel">{after}</span>}
+      {max !== undefined && (
+        <span className="flex gap-1">
+          {Array.from({ length: max }, (_, i) => (
+            <i
+              key={i}
+              className={cn('size-3 border border-ink', i < count ? 'bg-ink' : 'bg-white')}
+            />
+          ))}
+        </span>
+      )}
+    </p>
+  );
+}
 
 /**
  * Hatched cells that finish a group's last row (plus, with `spareRow`, one whole row more)
@@ -702,9 +732,14 @@ export default function DashboardPage() {
         <>
           {/* Masters: the label row, then the default, the other tracks and Add track. */}
           <div className={GROUP_ROW}>
-            <h2 className={GROUP_LABEL}>
+            <h2 className="sr-only">
               {t('dashboard.groups.masters', { count: masterCount, max: MAX_MASTER_RESUMES })}
             </h2>
+            <GroupCount
+              label={t('dashboard.groups.masters', { count: COUNT_SLOT, max: MAX_MASTER_RESUMES })}
+              count={masterCount}
+              max={MAX_MASTER_RESUMES}
+            />
           </div>
 
           {/* 1. Master Resume Logic */}
@@ -966,11 +1001,11 @@ export default function DashboardPage() {
                 noPadding
                 className={cn(
                   TILE_SHAPE,
-                  'pointer-events-none relative bg-canvas text-steel',
+                  'pointer-events-none relative bg-canvas text-shade',
                   visibility
                 )}
               >
-                <Hatch />
+                <Hatch pitch={11} />
               </Card>
             )
           )}
@@ -979,9 +1014,13 @@ export default function DashboardPage() {
           {(masterResumeId || tailoredResumes.length > 0) && (
             <>
               <div className={GROUP_ROW}>
-                <h2 className={GROUP_LABEL}>
+                <h2 className="sr-only">
                   {t('dashboard.groups.tailored', { count: shownTailored.length })}
                 </h2>
+                <GroupCount
+                  label={t('dashboard.groups.tailored', { count: COUNT_SLOT })}
+                  count={shownTailored.length}
+                />
                 {tailoredResumes.length === 0 ? (
                   <p className="text-sm text-ink-soft">{t('dashboard.noTailored')}</p>
                 ) : (
@@ -1039,11 +1078,11 @@ export default function DashboardPage() {
                   noPadding
                   className={cn(
                     TILE_SHAPE,
-                    'pointer-events-none relative bg-canvas text-steel',
+                    'pointer-events-none relative bg-canvas text-shade',
                     visibility
                   )}
                 >
-                  <Hatch />
+                  <Hatch pitch={11} />
                 </Card>
               ))}
             </>

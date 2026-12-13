@@ -587,9 +587,15 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
       (element) => element.dataset.sectionId === scrollTarget?.sectionId
     );
     if (!pane || !section) return;
-    // Only the editor pane scrolls, not the page around it.
+    // Only the editor pane scrolls, not the page around it. The section's scroll margin
+    // keeps it clear of the sticky section rail.
+    const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
     pane.scrollTo({
-      top: pane.scrollTop + section.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+      top:
+        pane.scrollTop +
+        section.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        margin,
       behavior: reducedMotion ? 'auto' : 'smooth',
     });
   }, [scrollTarget, reducedMotion]);
@@ -1748,6 +1754,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                           key={resumeFormKey}
                           resumeData={resumeData}
                           onUpdate={handleUpdate}
+                          onJumpToSection={(sectionId) => setScrollTarget({ sectionId })}
                           photoField={
                             resumeId && (
                               <ResumePhotoField

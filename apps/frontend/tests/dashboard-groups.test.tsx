@@ -118,6 +118,29 @@ describe('dashboard groups', () => {
     expect(follows(tailored, screen.getByText('T-one'))).toBe(true);
   });
 
+  it('draws each count in dot-matrix, with one box per master slot, beside the read-out sentence', async () => {
+    api.list.mockResolvedValue([master, row('T-one'), row('T-two')]);
+    render(<DashboardPage />);
+    await screen.findByText('T-one');
+
+    const mastersRow = screen.getByText('dashboard.groups.masters:1|5').parentElement!;
+    const panel = mastersRow.querySelector('p[aria-hidden="true"]')!;
+    expect(panel.querySelector('svg[role="img"]')).toHaveAttribute('aria-label', '1');
+    const boxes = panel.querySelectorAll('i');
+    expect(boxes).toHaveLength(5);
+    expect(Array.from(boxes).filter((box) => box.classList.contains('bg-ink'))).toHaveLength(1);
+    // The heading keeps the whole translated sentence for assistive tech.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'dashboard.groups.masters:1|5' })
+    ).toHaveClass('sr-only');
+
+    const tailoredRow = screen.getByText('dashboard.groups.tailored:2').parentElement!;
+    const tailoredPanel = tailoredRow.querySelector('p[aria-hidden="true"]')!;
+    expect(tailoredPanel.querySelector('svg[role="img"]')).toHaveAttribute('aria-label', '2');
+    // An uncapped group has no slot boxes.
+    expect(tailoredPanel.querySelectorAll('i')).toHaveLength(0);
+  });
+
   it('finishes each group row with hatched cells at 2, 3, 4 and 5 columns', async () => {
     // Masters holds two cells: the default and Add master track.
     api.list.mockResolvedValue([master, row('T-one')]);

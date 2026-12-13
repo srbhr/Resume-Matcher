@@ -5,6 +5,7 @@
    loads instead of blocking every page. */
 @layer ui-sdk;
 @import 'tailwindcss';
+@import './hardware.css';
 
 /* ui-sdk's tokens in Swiss terms. Unlayered, so they beat web.css's own
    values; also on ::backdrop for browsers whose backdrop inherits nothing.
@@ -25,7 +26,7 @@
   --ui-ring: var(--sw-primary);
   --ui-ring-border: var(--sw-primary);
   --ui-overlay: var(--sw-overlay);
-  --ui-shadow: 4px 4px 0px 0px var(--sw-ink);
+  --ui-shadow: 4px 4px 0px 0px var(--sw-shade);
   --ui-radius: 0;
   --ui-font-size: 0.875rem;
   --ui-font-sans: Helvetica, Arial, sans-serif;
@@ -37,7 +38,8 @@
    A layer's own rules beat its nested ui-sdk sublayer, so outside ui-sdk's
    parts the reset's values come back here; Tailwind utilities still win. */
 @layer components {
-  a:not([data-slot]) {
+  /* A key drawn as a link sets its own colour (hardware.css). */
+  a:not([data-slot], .key) {
     color: inherit;
     text-decoration: inherit;
   }
@@ -95,16 +97,27 @@
    backdrop:bg-overlay would have no colour there. */
 :root,
 ::backdrop {
-  --sw-canvas: #f0f0e8;
+  --sw-ground: #e4e6e9; /* the page around the frame, and the browser theme colour */
+  --sw-canvas: #eff1f3; /* inside the frame: the working surface */
   --sw-white: #ffffff;
-  --sw-ink: #000000;
-  --sw-ink-soft: #3d424c; /* oklch(37.8% 0.018 264) body text (house) */
-  --sw-steel: #696d75; /* oklch(53.4% 0.013 264) secondary text, placeholders, hairlines. Never on panel. */
-  --sw-paper: #f5f5f0; /* sub-panel and header tint */
-  --sw-panel: #e5e5e0; /* secondary fills, dialog footer */
-  --sw-panel-hover: #d8d8d2;
+  --sw-ink: #111317;
+  --sw-ink-soft: #3a3f47; /* body text */
+  --sw-steel: #5c6169; /* secondary text, placeholders. Never on panel. */
+  --sw-paper: #f6f7f8; /* sub-panel and header tint */
+  --sw-panel: #d6d9de; /* secondary fills, dialog footer */
+  --sw-panel-hover: #c9cdd3;
+  --sw-hairline: #c4c8ce; /* dividers inside a key row or a card */
+  --sw-key-edge: #8f959e; /* the under-edge of a raised key, LED rims, display labels */
+  --sw-shade: #9aa0a8; /* every hard shadow */
+  --sw-on: #78b822; /* a switch that is on: lime, with ink text */
+  --sw-on-light: #92cc36;
+  --sw-display: #16181c; /* readout windows */
+  --sw-display-text: #f1f2f4;
+  --sw-display-ghost: #2e323a; /* unlit digits */
+  --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
   --sw-primary: #1d4ed8; /* Hyper Blue */
   --sw-primary-hover: #193cb8;
+  --sw-primary-deep: #13308c; /* the under-edge of the blue key */
   --sw-success: #127e3b;
   --sw-success-hover: #016630;
   --sw-destructive: #d61e21;
@@ -121,6 +134,7 @@
 }
 
 @theme inline {
+  --color-ground: var(--sw-ground);
   --color-canvas: var(--sw-canvas);
   --color-ink: var(--sw-ink);
   --color-ink-soft: var(--sw-ink-soft);
@@ -128,6 +142,13 @@
   --color-paper: var(--sw-paper);
   --color-panel: var(--sw-panel);
   --color-panel-hover: var(--sw-panel-hover);
+  --color-hairline: var(--sw-hairline);
+  --color-key-edge: var(--sw-key-edge);
+  --color-shade: var(--sw-shade);
+  --color-on: var(--sw-on);
+  --color-display: var(--sw-display);
+  --color-display-text: var(--sw-display-text);
+  --color-display-ghost: var(--sw-display-ghost);
   --color-primary: var(--sw-primary);
   --color-primary-hover: var(--sw-primary-hover);
   --color-success: var(--sw-success);
@@ -144,16 +165,17 @@
   --color-highlight: var(--sw-highlight);
   --color-overlay: var(--sw-overlay);
 
-  /* Hard offset shadows — never blurred. Roles (spec §4.3, owner amendment 2026-10-10):
-     solid ink for what floats or presses: sm = controls, default = menus,
+  /* Hard offset shadows, never blurred (v3, 2026-12-14: grey shade, not black).
+     Solid shade for what floats: sm = small controls, default = menus,
      lg = dialogs and page frame, xl = home hero.
      nested = translucent ink for every card, panel, box or sheet inside a page or dialog
-     (the resume sheet included: its trim marks carry its edge). */
-  --shadow-sw-sm: 2px 2px 0px 0px #000000;
-  --shadow-sw-default: 4px 4px 0px 0px #000000;
-  --shadow-sw-lg: 8px 8px 0px 0px #000000;
-  --shadow-sw-xl: 12px 12px 0px 0px #000000;
-  --shadow-sw-nested: 4px 4px 0px 0px rgb(0 0 0 / 0.15);
+     (the resume sheet included: its trim marks carry its edge). Raised keys carry
+     their own lift in hardware.css; it is the one composite shadow. */
+  --shadow-sw-sm: 2px 2px 0px 0px #9aa0a8;
+  --shadow-sw-default: 4px 4px 0px 0px #9aa0a8;
+  --shadow-sw-lg: 8px 8px 0px 0px #9aa0a8;
+  --shadow-sw-xl: 12px 12px 0px 0px #9aa0a8;
+  --shadow-sw-nested: 4px 4px 0px 0px rgb(17 19 23 / 0.12);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
   --font-sans: Helvetica, Arial, sans-serif;
@@ -172,7 +194,10 @@
     @apply border-ink outline-primary/50;
   }
   body {
-    @apply bg-canvas text-ink;
+    @apply bg-ground text-ink caret-ink;
+  }
+  ::selection {
+    @apply bg-ink text-white;
   }
 }
 

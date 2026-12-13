@@ -34,7 +34,7 @@ interface JobInputProps {
  * The job being tailored for: a ruled strip of Role and Company (filled from the
  * text, editable), then the description field, which grows to the height it is
  * given. Empty, it says what to paste and offers to paste from the clipboard;
- * under it, the character count and the minimum while the text is too short.
+ * under it, the character count, read against the minimum while the text is too short.
  */
 export function JobInput({
   id,
@@ -52,6 +52,7 @@ export function JobInput({
   const fieldHint = hint ?? t('tailor.jobDescriptionHint');
   const hintId = `${id}-hint`;
   const length = value.trim().length;
+  const format = (n: number) => new Intl.NumberFormat(locale).format(n);
   // The clipboard API exists only in secure contexts; decide after mount so the
   // server and client render the same thing.
   const [canPaste, setCanPaste] = useState(false);
@@ -161,18 +162,19 @@ export function JobInput({
             {fieldHint}
           </p>
         )}
-        <div className="flex justify-between gap-4 font-mono text-xs uppercase tracking-wider text-steel tabular-nums">
-          <span>
-            {t('tailor.charactersCount', {
-              count: new Intl.NumberFormat(locale).format(value.length),
-            })}
-          </span>
-          {length > 0 && length < MIN_JOB_DESCRIPTION_LENGTH && (
-            <span className="text-warning-text">
-              {t('jobInput.minimum', { min: MIN_JOB_DESCRIPTION_LENGTH })}
-            </span>
+        <p
+          className={cn(
+            'font-mono text-xs uppercase tracking-wider tabular-nums',
+            length > 0 && length < MIN_JOB_DESCRIPTION_LENGTH ? 'text-warning-text' : 'text-steel'
           )}
-        </div>
+        >
+          {t('tailor.charactersCount', {
+            count:
+              length < MIN_JOB_DESCRIPTION_LENGTH
+                ? `${format(length)} / ${format(MIN_JOB_DESCRIPTION_LENGTH)}`
+                : format(value.length),
+          })}
+        </p>
       </div>
     </div>
   );

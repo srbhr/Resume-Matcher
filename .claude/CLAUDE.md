@@ -171,12 +171,16 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 
 | Element | Value |
 |---------|-------|
-| Canvas background (`canvas`) | `#F0F0E8` |
-| White (cards, inputs, dialogs) | `#FFFFFF` |
-| Ink (headings, borders) | `#000000` |
-| Body text (`ink-soft`) | `#3D424C` |
-| Steel (secondary text; never on `panel`) | `#696D75` |
-| `paper` / `panel` / `panel-hover` | `#F5F5F0` / `#E5E5E0` / `#D8D8D2` |
+| Ground around the frame (`ground`, theme colour) | `#E4E6E9` |
+| Canvas inside the frame (`canvas`) | `#EFF1F3` |
+| White (cards, inputs, dialogs, key faces) | `#FFFFFF` |
+| Ink (headings, borders) | `#111317` |
+| Body text (`ink-soft`) | `#3A3F47` |
+| Steel (secondary text; never on `panel`) | `#5C6169` |
+| `paper` / `panel` / `panel-hover` | `#F6F7F8` / `#D6D9DE` / `#C9CDD3` |
+| Hardware: `hairline` / `key-edge` / `shade` | `#C4C8CE` / `#8F959E` / `#9AA0A8` |
+| Switch on (`on`, lime, ink text) | `#78B822` → `#92CC36` |
+| Readout (`display` / `display-text`) | `#16181C` / `#F1F2F4` |
 | Hyper Blue (`primary`, links) | `#1D4ED8` |
 | Signal Green (`success`) | `#127E3B` |
 | Alert Orange (`warning` fill, ink text only) | `#F97316` |
@@ -186,8 +190,9 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Headers font | `font-serif` (Tailwind default stack) |
 | Body font | `font-sans` (Helvetica, Arial) |
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
-| Borders | `rounded-none`; 1px ink controls, 2px alerts |
-| Shadows | Hard, by role. Solid ink: `shadow-sw-sm` controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
+| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 2px alerts |
+| Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket, crop marks |
+| Shadows | Hard, by role, in grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
 | Motion | `import { m } from 'motion/react'` only; feedback only |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 

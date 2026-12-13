@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils';
 
 /**
  * Swiss toggle: the row's label (sentence case, with an optional description)
- * and a switch that spells its state out, an "Off | On" pair whose live half is
- * filled ink. Clicking the label or either half flips it.
+ * and a switch drawn as a recessed pill with a knurled knob (`.switch` in
+ * hardware.css). It spells its state out in the track: OFF beside the knob, or
+ * ON on a lime track once the knob has slid across. Clicking the label or the
+ * switch flips it.
  */
 
 export interface ToggleSwitchProps {
@@ -31,7 +33,6 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
 }) => {
   const { t } = useTranslations();
   const switchId = React.useId();
-  const half = 'flex h-full items-center px-2 transition-colors';
   return (
     <div
       className={cn(
@@ -54,26 +55,10 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => !disabled && onCheckedChange(!checked)}
-        className={cn(
-          'inline-flex h-8 shrink-0 items-stretch border border-ink bg-white font-mono text-xs uppercase tracking-wider',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-          'disabled:cursor-not-allowed'
-        )}
+        className="switch font-mono text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed"
       >
-        <span
-          aria-hidden="true"
-          data-state={checked ? 'idle' : 'live'}
-          className={cn(half, !checked ? 'bg-ink text-white' : 'text-steel')}
-        >
-          {t('common.off')}
-        </span>
-        <span
-          aria-hidden="true"
-          data-state={checked ? 'live' : 'idle'}
-          className={cn(half, 'border-l border-ink', checked ? 'bg-ink text-white' : 'text-steel')}
-        >
-          {t('common.on')}
-        </span>
+        <span aria-hidden="true">{checked ? t('common.on') : t('common.off')}</span>
+        <span aria-hidden="true" className="switch-knob" />
       </button>
     </div>
   );

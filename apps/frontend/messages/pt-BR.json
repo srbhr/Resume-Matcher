@@ -248,6 +248,7 @@
       "unknownSectionType": "Tipo de seção desconhecido: {type}",
       "unknownDefaultSection": "Seção padrão desconhecida: {section}"
     },
+    "sectionRail": "Seções",
     "sectionHeader": {
       "renameSection": "Renomear seção",
       "customTag": "Personalizado",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "Cole a descrição da vaga",
     "paste": "Colar da área de transferência",
     "pasteFailed": "Não foi possível ler a área de transferência. Cole com Cmd+V ou Ctrl+V.",
-    "minimum": "Mín. {min}",
     "pasteEmpty": "A área de transferência não tem texto para colar."
   },
   "processingErrors": {

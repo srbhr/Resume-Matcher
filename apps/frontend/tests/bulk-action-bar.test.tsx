@@ -32,7 +32,7 @@ describe('BulkActionBar', () => {
     const confirm = within(screen.getByRole('alertdialog')).getByRole('button', {
       name: 'common.delete',
     });
-    expect(confirm).toHaveClass('bg-destructive');
+    expect(confirm).toHaveClass('key-destructive');
 
     fireEvent.click(confirm);
     expect(onDelete).toHaveBeenCalledTimes(1);

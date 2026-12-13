@@ -66,6 +66,14 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['ink-soft', 'success-tint'],
   ['ink-soft', 'warning-tint'],
   ['ink-soft', 'destructive-tint'],
+  // v3: the ground around the frame, the lime switch track, and readout windows.
+  ['ink', 'ground'],
+  ['ink-soft', 'ground'],
+  ['steel', 'ground'],
+  ['ink', 'on'],
+  ['ink', 'on-light'],
+  ['display-text', 'display'],
+  ['key-edge', 'display'],
 ];
 
 // Non-text graphics that carry meaning on their own (SC 1.4.11). 3:1 each.
@@ -78,6 +86,9 @@ const GRAPHIC_PAIRS: Array<[string, string]> = [
   ['destructive', 'white'],
   ['ink', 'canvas'],
   ['ink', 'white'],
+  ['ink', 'ground'],
+  // A lamp on a display panel: its rim, since a steel or blue fill alone is under 3:1 there.
+  ['key-edge', 'display'],
 ];
 
 describe('Swiss palette contrast (WCAG 2.2 AA)', () => {
@@ -97,12 +108,12 @@ describe('Swiss palette contrast (WCAG 2.2 AA)', () => {
     expect(contrast(token('ink'), token('warning'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps steel off panel (4.11:1 fails)', () => {
+  it('keeps steel off panel (4.40:1 fails)', () => {
     expect(contrast(token('steel'), token('panel'))).toBeLessThan(4.5);
   });
 
-  it('keeps the browser theme colour in sync with canvas', () => {
-    expect(THEME_COLOR.toLowerCase()).toBe(token('canvas'));
+  it('keeps the browser theme colour in sync with the ground around the frame', () => {
+    expect(THEME_COLOR.toLowerCase()).toBe(token('ground'));
   });
 
   it('declares the palette on ::backdrop too, so older browsers dim behind a dialog', () => {
