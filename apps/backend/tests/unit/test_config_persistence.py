@@ -176,3 +176,24 @@ def test_concurrent_snapshot_replacements_are_serialized(
     assert maximum_active_replacements == 1
     assert json.loads(config_path.read_text()) in snapshots
     assert list(tmp_path.glob(".config.json.*.tmp")) == []
+
+
+def test_hand_written_utf8_config_is_read_on_any_code_page(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """config.json is written as UTF-8; a non-ASCII value must load everywhere.
+
+    The default text encoding is cp1252 on Windows, so reading the file without
+    an explicit encoding raised UnicodeDecodeError and returned an empty config.
+    """
+    config_path = tmp_path / "config.json"
+    monkeypatch.setattr(config_module, "CONFIG_FILE_PATH", config_path)
+    config_path.write_text(
+        json.dumps({"provider": "ollama", "note": "Bewerbung – naïve"}),
+        encoding="utf-8",
+    )
+
+    invalidate_config_cache()
+
+    assert load_config_file()["note"] == "Bewerbung – naïve"
