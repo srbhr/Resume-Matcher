@@ -117,7 +117,6 @@
   --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
   --sw-primary: #1d4ed8; /* Hyper Blue */
   --sw-primary-hover: #193cb8;
-  --sw-primary-deep: #13308c; /* the under-edge of the blue key */
   --sw-success: #127e3b;
   --sw-success-hover: #016630;
   --sw-destructive: #d61e21;

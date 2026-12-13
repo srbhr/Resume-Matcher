@@ -104,7 +104,7 @@ describe('resume viewer layout', () => {
     expect(download).not.toHaveClass('key-primary');
   });
 
-  it('makes Download the one primary action on a resume that is not a master, on a drafting desk', async () => {
+  it('makes Download the one primary action on a resume that is not a master, on the plain canvas', async () => {
     mockResume({ title: 'SWE track' });
     const { container } = render(<ResumeViewerPage />);
     await screen.findByRole('heading', { level: 1, name: 'SWE track' });
@@ -114,10 +114,9 @@ describe('resume viewer layout', () => {
       .getAllByRole('button')
       .filter((button) => button.classList.contains('key-primary'));
     expect(primaries).toEqual([download]);
-    // The sheet lies on the desk, not on the old hatch.
-    const desk = container.querySelector('svg.desk-fade');
-    expect(desk).toHaveAttribute('aria-hidden', 'true');
-    expect(desk).toHaveClass('-z-10', 'print:hidden');
+    // No grid or hatch behind the sheet (owner decision, 2026-12-14): the only svg
+    // pattern on the page is the plus field on the ground, outside the frame.
+    expect(container.querySelectorAll('pattern')).toHaveLength(1);
   });
 
   it('renames through an icon button and the Input primitive', async () => {

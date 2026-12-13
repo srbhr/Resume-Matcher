@@ -61,8 +61,12 @@ describe('ToggleSwitch', () => {
     expect(on).toMatch(/linear-gradient\(var\(--sw-on\), var\(--sw-on-light\)\)/);
     expect(on).toMatch(/color:\s*var\(--sw-ink\)/);
     expect(css).toMatch(
-      /\.switch\[aria-checked='true'\] \.switch-knob\s*\{\s*transform: translateX\(40px\)/
+      /\.switch\[aria-checked='true'\] \.switch-knob\s*\{\s*transform: translateX\(38px\)/
     );
+    // A plain, nearly flat knob (owner decision, 2026-12-14): no hatch, no gloss.
+    const knob = css.match(/\.switch-knob\s*\{([^}]*)\}/)?.[1];
+    expect(knob).toMatch(/background-color:\s*var\(--sw-white\)/);
+    expect(knob).not.toMatch(/gradient/);
   });
 
   it('does not flip when disabled', () => {

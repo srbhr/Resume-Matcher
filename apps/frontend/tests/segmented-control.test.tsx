@@ -43,7 +43,7 @@ describe('SegmentedControl', () => {
     );
     expect(latched?.[1]).toMatch(/background-color:\s*var\(--sw-ink\)/);
     expect(latched?.[1]).toMatch(/color:\s*var\(--sw-white\)/);
-    expect(latched?.[1]).toMatch(/translateY\(3px\)/);
+    expect(latched?.[1]).toMatch(/translate\(2px, 2px\)/);
     expect(screen.getByRole('radio', { name: 'Letter' })).toHaveAttribute('tabindex', '-1');
   });
 
@@ -67,7 +67,7 @@ describe('SegmentedControl', () => {
     expect(selected).not.toHaveClass('outline-2', 'bg-ink');
     // The selected tile only goes down: its own rule keeps the white face.
     const down = HARDWARE.match(/\.key-tile\[aria-checked='true'\]\s*\{([^}]*)\}/);
-    expect(down?.[1]).toMatch(/translateY\(3px\)/);
+    expect(down?.[1]).toMatch(/translate\(2px, 2px\)/);
     expect(down?.[1]).not.toMatch(/background/);
   });
 

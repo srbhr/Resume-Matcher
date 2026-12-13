@@ -6,7 +6,6 @@ import { MagnifyingGlassMinus } from '@/components/ui/icons/magnifying-glass-min
 import { Button } from '@/components/ui/button';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { type TemplateSettings } from '@/lib/types/template-settings';
-import { Desk } from '@/components/ui/desk';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Readout } from '@/components/ui/readout';
 import { cn } from '@/lib/utils';
@@ -253,16 +252,14 @@ export function PaginatedPreview({
           />
         </div>
 
-        {/* Visible pages. In the panel they lie on a drafting desk that grows with them;
-            the viewer page lays its own body out as the desk instead. */}
+        {/* Visible pages, on the plain canvas. */}
         <div
           className={
             isPanel
-              ? 'relative isolate flex min-h-full flex-col items-center gap-4 p-8'
+              ? 'flex min-h-full flex-col items-center gap-4 p-8'
               : 'flex flex-col items-center gap-4'
           }
         >
-          {isPanel && <Desk className="-z-10" />}
           {pages.map((page, index) => (
             <React.Fragment key={page.pageNumber}>
               {index > 0 && (

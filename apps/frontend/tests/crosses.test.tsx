@@ -48,15 +48,12 @@ describe('PageFrame ground', () => {
     expect(ground(plain.container)).toBeNull();
   });
 
-  it('marks the frame corners with decorative crop marks anchored to the frame', () => {
+  it('leaves the frame corners bare: no crop marks (owner decision, 2026-12-14)', () => {
     const { container } = render(<PageFrame>content</PageFrame>);
-    const frame = screen.getByText('content');
-    expect(frame).toHaveClass('page-frame');
-    const marks = (container.firstChild as HTMLElement).querySelector(':scope > .crop-marks');
-    expect(marks).toHaveAttribute('aria-hidden', 'true');
-    expect(marks).toHaveClass('print:hidden');
-    // After the frame, so the frame is laid out before the marks that anchor to it.
-    expect(frame.nextElementSibling).toBe(marks);
+    // The frame is the ground's last child: nothing is drawn after it at its corners.
+    expect((container.firstChild as HTMLElement).lastElementChild).toBe(
+      screen.getByText('content')
+    );
   });
 
   it('offers a portrait card width for one focused task', () => {

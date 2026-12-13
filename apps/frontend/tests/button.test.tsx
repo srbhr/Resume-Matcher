@@ -98,9 +98,20 @@ describe('Button', () => {
     expect(buttonClass({ variant: 'outline-destructive' })).toContain('border-destructive');
   });
 
+  it('casts every key one soft grey edge down and to the right, like the house shadows', () => {
+    // The first rule in the layer, so read it directly.
+    const key = HARDWARE.match(/\.key\s*\{([^}]*)\}/)?.[1];
+    expect(key).toMatch(/\b3px 3px 0 var\(--sw-shade\)/);
+    // No variant brings back a coloured edge of its own.
+    expect(HARDWARE).not.toMatch(/--key-edge/);
+    expect(rule('.key:active,\n  .key[data-pressed]')).toMatch(
+      /transform:\s*translate\(2px, 2px\)/
+    );
+  });
+
   it('sends a disabled key down and flat in ground and ink-soft, not a faded colour', () => {
     const disabled = rule(".key:disabled,\n  .key[aria-disabled='true']");
-    expect(disabled).toMatch(/transform:\s*translateY\(3px\)/);
+    expect(disabled).toMatch(/transform:\s*translate\(2px, 2px\)/);
     expect(disabled).toMatch(/background-image:\s*none/);
     expect(disabled).toMatch(/background-color:\s*var\(--sw-ground\)/);
     expect(disabled).toMatch(/color:\s*var\(--sw-ink-soft\)/);

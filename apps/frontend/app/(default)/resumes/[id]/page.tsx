@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { BackLink } from '@/components/ui/back-link';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Desk } from '@/components/ui/desk';
 import { Input } from '@/components/ui/input';
 import { PageFrame } from '@/components/ui/page-frame';
 import { PageHeader } from '@/components/ui/page-header';
@@ -656,9 +655,7 @@ export default function ResumeViewerPage() {
         </div>
       </PageHeader>
 
-      {/* The sheet lies on a drafting desk; only buttons and backed labels sit on it. */}
-      <div className="relative isolate px-8 py-6 md:px-12 md:py-8">
-        <Desk className="-z-10" />
+      <div className="px-8 py-6 md:px-12 md:py-8">
         {/* Resume Viewer */}
         <div className="flex justify-center pb-4">
           <div className="no-print w-full max-w-[250mm]">

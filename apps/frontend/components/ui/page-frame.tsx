@@ -23,8 +23,7 @@ const WIDTH: Record<PageFrameWidth, string> = {
 
 /**
  * The house page frame: a canvas frame on the ground, 1px ink border, 8px hard
- * shade shadow, and crop marks outside its corners (anchored to it in
- * hardware.css). Server-safe.
+ * shade shadow. Server-safe.
  */
 export function PageFrame({
   width = 'default',
@@ -55,7 +54,7 @@ export function PageFrame({
       )}
       <div
         className={cn(
-          'page-frame flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
+          'flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
           WIDTH[width],
           height === 'screen' && 'max-h-full overflow-hidden',
           height === 'screen-md' && 'md:max-h-full md:overflow-hidden',
@@ -64,7 +63,6 @@ export function PageFrame({
       >
         {children}
       </div>
-      <span aria-hidden="true" className="crop-marks print:hidden" />
     </div>
   );
 }

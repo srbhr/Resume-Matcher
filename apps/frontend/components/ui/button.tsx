@@ -2,8 +2,8 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Swiss button, drawn as a raised key (v3): it stands on an under-edge and drops
- * 3px when pressed (`.key` in app/(default)/css/hardware.css, which holds the
+ * Swiss button, drawn as a raised key (v3): it stands on an under-edge cast down
+ * and to the right, and presses 2px into it (`.key` in app/(default)/css/hardware.css, which holds the
  * edge, the face and the disabled look). Ghost and link stay flat.
  *
  * - default: Hyper Blue, the one primary action per region

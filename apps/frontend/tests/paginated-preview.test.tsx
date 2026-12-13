@@ -188,9 +188,10 @@ describe('PaginatedPreview', () => {
     const sheets = container.querySelectorAll('.bg-white.border-ink');
     expect(sheets[0].querySelectorAll(':scope > span.size-0')).toHaveLength(3);
     expect(sheets[1].querySelectorAll(':scope > span.size-0')).toHaveLength(4);
-    expect(top.querySelector('rect')).toHaveClass('fill-canvas');
-    // The pages lie on the drafting desk.
-    expect(container.querySelector('svg.desk-fade')).toHaveClass('-z-10');
+    // Pale grey, so the eye stays on the sheet; no grid or hatch behind the pages.
+    expect(top.querySelector('path')).toHaveClass('stroke-shade');
+    expect(top.querySelector('text')).toHaveClass('fill-key-edge');
+    expect(container.querySelector('pattern')).toBeNull();
   });
 
   it('shows the margin guides from a switch in the toolbar', () => {

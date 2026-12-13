@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Swiss toggle: the row's label (sentence case, with an optional description)
- * and a switch drawn as a recessed pill with a knurled knob (`.switch` in
+ * and a switch drawn as a slim, nearly flat pill with a plain knob (`.switch` in
  * hardware.css). It spells its state out in the track: OFF beside the knob, or
  * ON on a lime track once the knob has slid across. Clicking the label or the
  * switch flips it.
