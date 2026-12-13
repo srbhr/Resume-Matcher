@@ -110,9 +110,11 @@ def test_owned_backend_reads_seed_and_selected_credentials_then_tears_down(
                 "LITELLM_LOCAL_MODEL_COST_MAP": "True",
                 # Windows needs SYSTEMROOT to load Winsock in a child process;
                 # the monitor's own allowlist keeps it for the same reason.
-                **({"SYSTEMROOT": os.environ["SYSTEMROOT"]}
-                   if "SYSTEMROOT" in os.environ
-                   else {}),
+                **(
+                    {"SYSTEMROOT": os.environ["SYSTEMROOT"]}
+                    if "SYSTEMROOT" in os.environ
+                    else {}
+                ),
             },
             text=True,
             capture_output=True,
