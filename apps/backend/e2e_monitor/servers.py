@@ -265,9 +265,13 @@ class Servers:
         self.log_files.clear()
         self.frontend_up = False
         if self._credentials_prepared:
-            self._clear_credentials()
-            (self.bundle.data_dir / ".secret_key").unlink(missing_ok=True)
-            self._credentials_prepared = False
+            # Remove the decryption secret even when clearing the keys fails, so a
+            # retained bundle never holds the encrypted keys and their secret together.
+            try:
+                self._clear_credentials()
+            finally:
+                (self.bundle.data_dir / ".secret_key").unlink(missing_ok=True)
+                self._credentials_prepared = False
 
     def _clear_credentials(self) -> None:
         """Clear the run's stored keys, waiting out a late Windows handle release.

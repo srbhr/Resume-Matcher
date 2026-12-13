@@ -506,7 +506,9 @@ def test_teardown_retries_while_windows_releases_the_database_handle(
     def flaky_clear() -> None:
         attempts.append(1)
         if len(attempts) < 3:
-            raise OperationalError("PRAGMA journal_mode=WAL", None, OSError("disk I/O error"))
+            raise OperationalError(
+                "PRAGMA journal_mode=WAL", None, OSError("disk I/O error")
+            )
 
     def database(*args: Any, **kwargs: Any) -> Any:
         handle = Mock()
@@ -539,7 +541,9 @@ def test_teardown_does_not_retry_other_database_errors(
 
     def failing_clear() -> None:
         attempts.append(1)
-        raise OperationalError("PRAGMA journal_mode=WAL", None, OSError("unable to open"))
+        raise OperationalError(
+            "PRAGMA journal_mode=WAL", None, OSError("unable to open")
+        )
 
     def database(*args: Any, **kwargs: Any) -> Any:
         handle = Mock()
@@ -554,3 +558,56 @@ def test_teardown_does_not_retry_other_database_errors(
         servers.teardown()
 
     assert len(attempts) == 1
+    assert not (bundle.data_dir / ".secret_key").exists()
+    assert servers._credentials_prepared is False
+
+
+def test_teardown_gives_up_when_the_database_handle_never_is_released(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A lasting disk failure must raise at the deadline, not retry forever."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    from sqlalchemy.exc import OperationalError
+
+    from app import database as database_module
+    from e2e_monitor import servers as servers_module
+
+    bundle = Bundle(tmp_path, "lasting-disk-failure")
+    bundle.ensure()
+    (bundle.data_dir / ".secret_key").write_text("synthetic-secret")
+    attempts: list[int] = []
+    clock = SimpleNamespace(now=0.0)
+
+    def fake_sleep(seconds: float) -> None:
+        clock.now += seconds
+
+    monkeypatch.setattr(
+        servers_module,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock.now, sleep=fake_sleep),
+    )
+
+    def failing_clear() -> None:
+        attempts.append(1)
+        raise OperationalError(
+            "PRAGMA journal_mode=WAL", None, OSError("disk I/O error")
+        )
+
+    def database(*args: Any, **kwargs: Any) -> Any:
+        handle = Mock()
+        handle.clear_api_keys = failing_clear
+        handle.close = AsyncMock()
+        return handle
+
+    monkeypatch.setattr(database_module, "Database", database)
+    servers = Servers(bundle)
+    servers._credentials_prepared = True
+    with pytest.raises(OperationalError):
+        servers.teardown()
+
+    assert len(attempts) > 1
+    assert clock.now >= servers_module._HANDLE_RELEASE_TIMEOUT_SECONDS
+    assert not (bundle.data_dir / ".secret_key").exists()
+    assert servers._credentials_prepared is False
