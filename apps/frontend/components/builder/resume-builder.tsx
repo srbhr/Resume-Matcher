@@ -1785,6 +1785,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                           <FormattingControls
                             settings={templateSettings}
                             onChange={handleSettingsChange}
+                            hasPhoto={Boolean(photo)}
                           />
                         </div>
                       )}

@@ -559,6 +559,11 @@
       "loose": "واسع",
       "resetMargins": "إعادة ضبط الهوامش",
       "marginsLinked": "متساوية على كل الجوانب",
+      "photo": "الصورة",
+      "photoSides": {
+        "left": "يسار",
+        "right": "يمين"
+      },
       "links": "روابط المشاريع",
       "linksHint": "كيف تُطبع روابط GitHub والمواقع في قسم المشاريع.",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "تغييرات الجوائز",
       "rejectButton": "رفض وإعادة الإنشاء",
       "confirmButton": "تأكيد وحفظ",
+      "saveKept": "حفظ {count} محفوظة",
+      "undo": "تراجع",
+      "undoRefused": "لا يمكن التراجع عن هذه التغييرات واحدًا تلو الآخر. احتفظ بها أو ارفض هذه المعاينة.",
       "heavyTag": "إعادة كتابة شاملة"
     },
     "atsScore": {

@@ -4,10 +4,12 @@ import copy
 import json
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import Any, Callable
+from typing import Any, Callable, Literal
+
+from pydantic import BaseModel, ValidationError
 
 from app.llm import (
     complete_json,
@@ -31,7 +33,10 @@ from app.prompts.templates import IMPROVE_SCHEMA_EXAMPLE
 from app.schemas import ResumeData, ResumeDiffSummary, ResumeFieldDiff
 from app.schemas.models import (
     SKILL_ROW_BREAK,
+    Education,
+    Experience,
     ImproveDiffResult,
+    Project,
     ResumeChange,
     has_skill_row_layout,
     skill_names,
@@ -1489,6 +1494,18 @@ def _normalize_entry(
     return {key: value for key, value in entry.items() if key not in ignore_keys}
 
 
+def _entries_as_saved(items: list[Any], model: type[BaseModel]) -> list[Any]:
+    """Each entry as the schema saves it, with its defaults filled in, so a field a
+    stored resume never wrote (``condensed``, ``descriptionStyles``) is no change."""
+    saved: list[Any] = []
+    for item in items:
+        try:
+            saved.append(model.model_validate(item).model_dump())
+        except ValidationError:
+            saved.append(item)
+    return saved
+
+
 def _append_entry_changes(
     changes: list[ResumeFieldDiff],
     field_key: str,
@@ -1496,8 +1513,11 @@ def _append_entry_changes(
     original_items: list[dict[str, Any]],
     improved_items: list[dict[str, Any]],
     formatter: Callable[[dict[str, Any], int], str],
+    model: type[BaseModel],
     ignore_keys: set[str] | None = None,
 ) -> None:
+    original_items = _entries_as_saved(original_items, model)
+    improved_items = _entries_as_saved(improved_items, model)
     min_len = min(len(original_items), len(improved_items))
 
     for idx in range(min_len):
@@ -1587,12 +1607,56 @@ def _build_string_index(value: Any, field_name: str) -> dict[str, str]:
     return index
 
 
-def _extract_description_list(entry: Any) -> list[str]:
+def description_rows(entry: Any) -> list[str]:
+    """An entry's description rows, stripped, as the diff compares them."""
     if not isinstance(entry, dict):
         return []
     return _normalize_string_list(
         entry.get("description", []), "workExperience.description"
     )
+
+
+ListChange = tuple[
+    Literal["added", "removed", "modified"] | None, str | None, str | None
+]
+
+
+def walk_list_changes(
+    original_items: list[str], improved_items: list[str]
+) -> Iterator[ListChange]:
+    """Walk two row lists the way the diff aligns them, one row at a time.
+
+    Yields ``(change_type, original, new)``: ``change_type`` is None for an
+    unchanged row. Rows come in reading order, so keeping a row's ``new`` text
+    (or, to undo its change, its ``original``) rebuilds the list.
+    """
+    matcher = SequenceMatcher(a=original_items, b=improved_items, autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for item in improved_items[j1:j2]:
+                yield None, item, item
+        elif tag == "delete":
+            for item in original_items[i1:i2]:
+                yield "removed", item, None
+        elif tag == "insert":
+            for item in improved_items[j1:j2]:
+                yield "added", None, item
+        else:
+            original_segment = original_items[i1:i2]
+            improved_segment = improved_items[j1:j2]
+            for offset in range(max(len(original_segment), len(improved_segment))):
+                original_value = (
+                    original_segment[offset] if offset < len(original_segment) else None
+                )
+                new_value = (
+                    improved_segment[offset] if offset < len(improved_segment) else None
+                )
+                if original_value is not None and new_value is not None:
+                    yield "modified", original_value, new_value
+                elif new_value is not None:
+                    yield "added", None, new_value
+                else:
+                    yield "removed", original_value, None
 
 
 def _append_list_changes(
@@ -1603,74 +1667,21 @@ def _append_list_changes(
     improved_items: list[str],
     confidences: DiffConfidence,
 ) -> None:
-    matcher = SequenceMatcher(a=original_items, b=improved_items, autojunk=False)
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal":
+    for change_type, original_value, new_value in walk_list_changes(
+        original_items, improved_items
+    ):
+        if change_type is None:
             continue
-        if tag == "delete":
-            for item in original_items[i1:i2]:
-                changes.append(
-                    ResumeFieldDiff(
-                        field_path=field_path,
-                        field_type=field_type,
-                        change_type="removed",
-                        original_value=item,
-                        confidence=confidences.removed,
-                    )
-                )
-        elif tag == "insert":
-            for item in improved_items[j1:j2]:
-                changes.append(
-                    ResumeFieldDiff(
-                        field_path=field_path,
-                        field_type=field_type,
-                        change_type="added",
-                        new_value=item,
-                        confidence=confidences.added,
-                    )
-                )
-        elif tag == "replace":
-            original_segment = original_items[i1:i2]
-            improved_segment = improved_items[j1:j2]
-            segment_len = max(len(original_segment), len(improved_segment))
-            for offset in range(segment_len):
-                original_value = (
-                    original_segment[offset] if offset < len(original_segment) else None
-                )
-                new_value = (
-                    improved_segment[offset] if offset < len(improved_segment) else None
-                )
-                if original_value is not None and new_value is not None:
-                    changes.append(
-                        ResumeFieldDiff(
-                            field_path=field_path,
-                            field_type=field_type,
-                            change_type="modified",
-                            original_value=original_value,
-                            new_value=new_value,
-                            confidence=confidences.modified,
-                        )
-                    )
-                elif new_value is not None:
-                    changes.append(
-                        ResumeFieldDiff(
-                            field_path=field_path,
-                            field_type=field_type,
-                            change_type="added",
-                            new_value=new_value,
-                            confidence=confidences.added,
-                        )
-                    )
-                elif original_value is not None:
-                    changes.append(
-                        ResumeFieldDiff(
-                            field_path=field_path,
-                            field_type=field_type,
-                            change_type="removed",
-                            original_value=original_value,
-                            confidence=confidences.removed,
-                        )
-                    )
+        changes.append(
+            ResumeFieldDiff(
+                field_path=field_path,
+                field_type=field_type,
+                change_type=change_type,
+                original_value=original_value,
+                new_value=new_value,
+                confidence=getattr(confidences, change_type),
+            )
+        )
 
 
 def calculate_resume_diff(
@@ -1709,7 +1720,8 @@ def calculate_resume_diff(
             )
         )
 
-    # 2. Compare skills (order changes are intentionally ignored)
+    # 2. Compare skills (order changes are intentionally ignored). A row break
+    # ("---") lays the skills out; it is not a skill.
     orig_skills = _build_string_index(
         original.get("additional", {}).get("technicalSkills", []),
         "additional.technicalSkills",
@@ -1718,6 +1730,8 @@ def calculate_resume_diff(
         improved.get("additional", {}).get("technicalSkills", []),
         "additional.technicalSkills",
     )
+    orig_skills.pop(SKILL_ROW_BREAK, None)
+    new_skills.pop(SKILL_ROW_BREAK, None)
     orig_skill_keys = set(orig_skills)
     new_skill_keys = set(new_skills)
     for skill_key in new_skill_keys - orig_skill_keys:
@@ -1742,28 +1756,31 @@ def calculate_resume_diff(
             )
         )
 
-    # 3. Compare work experience descriptions
-    original_experiences = original.get("workExperience", [])
-    improved_experiences = improved.get("workExperience", [])
-    max_experience_len = max(len(original_experiences), len(improved_experiences))
+    # 3. Compare the bullet rows of jobs and projects, one change per row
     confidences = DiffConfidence(added="medium", removed="low", modified="medium")
-    for idx in range(max_experience_len):
-        original_entry = (
-            original_experiences[idx] if idx < len(original_experiences) else None
-        )
-        improved_entry = (
-            improved_experiences[idx] if idx < len(improved_experiences) else None
-        )
-        if not original_entry and not improved_entry:
-            continue
-        _append_list_changes(
-            changes,
-            field_path=f"workExperience[{idx}].description",
-            field_type="description",
-            original_items=_extract_description_list(original_entry),
-            improved_items=_extract_description_list(improved_entry),
-            confidences=confidences,
-        )
+    for section, field_type in (
+        ("workExperience", "description"),
+        ("personalProjects", "project"),
+    ):
+        original_entries = original.get(section, [])
+        improved_entries = improved.get(section, [])
+        for idx in range(max(len(original_entries), len(improved_entries))):
+            original_entry = (
+                original_entries[idx] if idx < len(original_entries) else None
+            )
+            improved_entry = (
+                improved_entries[idx] if idx < len(improved_entries) else None
+            )
+            if not original_entry and not improved_entry:
+                continue
+            _append_list_changes(
+                changes,
+                field_path=f"{section}[{idx}].description",
+                field_type=field_type,
+                original_items=description_rows(original_entry),
+                improved_items=description_rows(improved_entry),
+                confidences=confidences,
+            )
 
     # 4. Compare certifications (order changes are intentionally ignored)
     orig_certs = _build_string_index(
@@ -1894,7 +1911,8 @@ def calculate_resume_diff(
         )
 
     # 5. Compare added/removed/modified entries
-    # Descriptions are diffed separately; ignore them when detecting entry-level changes.
+    # Descriptions (and their row styles) are diffed separately; ignore them when
+    # detecting entry-level changes.
     _append_entry_changes(
         changes,
         "workExperience",
@@ -1902,7 +1920,8 @@ def calculate_resume_diff(
         original.get("workExperience", []),
         improved.get("workExperience", []),
         _format_experience_entry,
-        {"description"},
+        Experience,
+        {"description", "descriptionStyles"},
     )
     _append_entry_changes(
         changes,
@@ -1911,6 +1930,7 @@ def calculate_resume_diff(
         original.get("education", []),
         improved.get("education", []),
         _format_education_entry,
+        Education,
         {
             "description"
         },  # diffed separately in step 4b — avoid duplicate entry-level diffs
@@ -1922,6 +1942,8 @@ def calculate_resume_diff(
         original.get("personalProjects", []),
         improved.get("personalProjects", []),
         _format_project_entry,
+        Project,
+        {"description", "descriptionStyles"},
     )
 
     # 6. Build summary

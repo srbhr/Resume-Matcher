@@ -50,22 +50,32 @@ vi.mock('@/components/tailor/diff-preview-modal', () => ({
     isConfirming,
     errorMessage,
   }: {
-    onConfirm: () => void;
+    onConfirm: (rejected: unknown[]) => void;
     onReject: () => void;
     onClose: () => void;
     isConfirming: boolean;
     errorMessage?: string;
   }) => (
     <div role="dialog">
-      <button onClick={onConfirm} disabled={isConfirming}>
+      <button onClick={() => onConfirm([])} disabled={isConfirming}>
         Confirm preview
       </button>
+      <button onClick={() => onConfirm([undoneSummary])}>Confirm without summary</button>
       <button onClick={onReject}>Reject preview</button>
       <button onClick={onClose}>Close preview</button>
       {errorMessage && <span>{errorMessage}</span>}
     </div>
   ),
 }));
+
+const undoneSummary = {
+  field_path: 'summary',
+  field_type: 'summary',
+  change_type: 'modified',
+  original_value: 'old',
+  new_value: 'new',
+  confidence: 'medium',
+};
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -363,4 +373,32 @@ it('names the job description field with a visible label and keeps the counter o
   const counter = screen.getByText('tailor.charactersCount');
   expect(field.contains(counter)).toBe(false);
   expect(field.parentElement?.contains(counter)).toBe(false);
+});
+
+it('sends the changes the user undid with the confirmation, and none otherwise', async () => {
+  api.confirm.mockRejectedValueOnce(new Error('Lost response')).mockResolvedValue(confirmed);
+  render(<TailorPage />);
+  await act(async () => {});
+  await generate();
+  await act(async () => screen.getByRole('button', { name: 'Confirm preview' }).click());
+  await act(async () => screen.getByRole('button', { name: 'Confirm without summary' }).click());
+
+  expect(api.confirm.mock.calls[0][0]).not.toHaveProperty('rejected_changes');
+  expect(api.confirm.mock.calls[1][0].rejected_changes).toEqual([undoneSummary]);
+  expect(api.confirm.mock.calls[1][0].preview_id).toBe('preview');
+});
+
+it('says in the dialog when the undone changes cannot be undone one at a time', async () => {
+  const detail = { code: 'changes_not_undoable', message: 'Not one at a time.' };
+  api.confirm.mockRejectedValueOnce(new ApiError(detail.message, 422, detail));
+  render(<TailorPage />);
+  await act(async () => {});
+  await generate();
+  await act(async () => screen.getByRole('button', { name: 'Confirm without summary' }).click());
+
+  expect(screen.getByRole('dialog')).toHaveTextContent('tailor.diffModal.undoRefused');
+  expect(
+    screen.queryByRole('button', { name: 'tailor.regenerateDialog.confirmLabel' })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Confirm preview' })).toBeEnabled();
 });

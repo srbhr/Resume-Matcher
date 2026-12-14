@@ -354,3 +354,84 @@ def test_award_add() -> None:
         c for c in changes if c.field_type == "award" and c.change_type == "added"
     ]
     assert [c.new_value for c in awards] == ["Employee of the Year 2022"]
+
+
+def test_a_new_bullet_is_one_change_not_also_a_changed_entry() -> None:
+    # descriptionStyles grows with the rows; that is the bullet's change, not the
+    # entry's, so the entry must not show as modified with identical labels.
+    entry = {"id": 1, "title": "Eng", "company": "Acme", "years": "2020"}
+    original = {
+        "workExperience": [
+            {**entry, "description": ["a", "b"], "descriptionStyles": ["bullet"] * 2}
+        ]
+    }
+    improved = {
+        "workExperience": [
+            {
+                **entry,
+                "description": ["a", "b", "c"],
+                "descriptionStyles": ["bullet"] * 3,
+            }
+        ]
+    }
+
+    _summary, changes = calculate_resume_diff(original, improved)
+
+    assert [(c.field_path, c.change_type, c.new_value) for c in changes] == [
+        ("workExperience[0].description", "added", "c")
+    ]
+
+
+def test_a_skill_row_break_is_not_a_skill() -> None:
+    original = {"additional": {"technicalSkills": ["Python", "Cloud:"]}}
+    improved = {"additional": {"technicalSkills": ["Python", "Cloud:", "---", "Go"]}}
+
+    summary, changes = calculate_resume_diff(original, improved)
+
+    assert [(c.change_type, c.new_value) for c in changes] == [("added", "Go")]
+    assert summary.skills_added == 1
+
+
+def test_fields_a_stored_resume_never_wrote_are_not_changes() -> None:
+    # A master saved before condensed and descriptionStyles existed lacks them;
+    # the preview has the schema's defaults. Same entry, nothing changed.
+    entry = {"id": 1, "title": "Eng", "company": "Acme", "years": "2020"}
+    project = {"id": 1, "name": "Ledger", "role": "Author", "years": "2022"}
+    original = {
+        "workExperience": [{**entry, "description": ["a"]}],
+        "personalProjects": [{**project, "description": ["b"]}],
+    }
+    improved = {
+        "workExperience": [
+            {
+                **entry,
+                "description": ["a"],
+                "descriptionStyles": ["bullet"],
+                "condensed": False,
+            }
+        ],
+        "personalProjects": [
+            {**project, "description": ["b"], "descriptionStyles": ["bullet"]}
+        ],
+    }
+
+    summary, changes = calculate_resume_diff(original, improved)
+
+    assert changes == []
+    assert summary.descriptions_modified == 0
+
+
+def test_a_rewritten_project_bullet_is_its_own_change() -> None:
+    project = {"id": 1, "name": "Ledger", "role": "Author", "years": "2022"}
+    original = {"personalProjects": [{**project, "description": ["a", "b"]}]}
+    improved = {"personalProjects": [{**project, "description": ["a", "b2", "c"]}]}
+
+    _summary, changes = calculate_resume_diff(original, improved)
+
+    assert [
+        (c.field_path, c.field_type, c.change_type, c.original_value, c.new_value)
+        for c in changes
+    ] == [
+        ("personalProjects[0].description", "project", "modified", "b", "b2"),
+        ("personalProjects[0].description", "project", "added", None, "c"),
+    ]

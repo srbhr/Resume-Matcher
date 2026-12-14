@@ -50,6 +50,18 @@ def test_link_and_list_styles_reach_the_print_query() -> None:
     assert q["listLanguages"] == "pills"
 
 
+def test_photo_side_reaches_the_print_query() -> None:
+    assert PageFitSettings().to_query()["photoSide"] == "right"
+    assert PageFitSettings(photoSide="left").to_query()["photoSide"] == "left"
+
+
+def test_photo_side_rejects_unknown_values() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        PageFitSettings(photoSide="top")
+
+
 def test_link_and_list_styles_reject_unknown_values() -> None:
     from pydantic import ValidationError
 

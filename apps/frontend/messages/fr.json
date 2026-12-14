@@ -559,6 +559,11 @@
       "loose": "Aéré",
       "resetMargins": "Réinitialiser les marges",
       "marginsLinked": "Identiques sur tous les côtés",
+      "photo": "Photo",
+      "photoSides": {
+        "left": "Gauche",
+        "right": "Droite"
+      },
       "links": "Liens des projets",
       "linksHint": "Comment les liens GitHub et web s’impriment dans Projets.",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "Modifications des récompenses",
       "rejectButton": "Rejeter et régénérer",
       "confirmButton": "Confirmer et enregistrer",
+      "saveKept": "Enregistrer {count} conservés",
+      "undo": "Annuler",
+      "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
       "heavyTag": "Réécriture complète"
     },
     "atsScore": {

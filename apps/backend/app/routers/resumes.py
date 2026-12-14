@@ -65,6 +65,7 @@ from app.schemas import (
     normalize_resume_data,
 )
 from app.schemas.writing import ApplyKeywordsRequest
+from app.services.change_review import keep_changes
 from app.services.cover_letter import (
     generate_cover_letter,
     generate_outreach_message,
@@ -1069,6 +1070,40 @@ async def improve_resume_confirm_endpoint(
                 detail="Invalid improved resume data. Please retry preview.",
             ) from e
 
+        if request.rejected_changes:
+            # The review dialog's Undo keys: those changes go back to the baseline
+            # and the rest are saved. 422, not 400: the preview itself is still good.
+            stage = "undo_changes"
+            preview_text = _extract_all_text(improved_data)
+            try:
+                improved_data = keep_changes(
+                    original, improved_data, request.rejected_changes
+                )
+                validate_confirm_payload(
+                    original, improved_data, allow_appended_rows=True
+                )
+            except ValueError as e:
+                logger.warning("Undoing preview changes refused: %s", e)
+                # A code, so the review dialog can say this in the user's language.
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "code": "changes_not_undoable",
+                        "message": "These changes can't be undone one at a time. "
+                        "Keep them, or reject this preview.",
+                    },
+                ) from e
+            # A forced keyword the undo took out of the resume (every placement
+            # undone): don't store it, lead interview prep with it, or add it to
+            # the master's skills. One the preview never placed stays.
+            kept_text = _extract_all_text(improved_data)
+            forced_keywords = [
+                keyword
+                for keyword in forced_keywords
+                if keyword_in_text(keyword, kept_text)
+                or not keyword_in_text(keyword, preview_text)
+            ]
+
         stage = "calculate_diff"
         response_warnings: list[str] = []
         diff_summary, detailed_changes, diff_error = calculate_diff_from_resume(
@@ -1107,7 +1142,7 @@ async def improve_resume_confirm_endpoint(
             request_id=request_id,
             resume_id=None,
             job_id=request.job_id,
-            resume_preview=request.improved_data,
+            resume_preview=ResumeData.model_validate(improved_data),
             improvements=claim.improvements or [],
             markdownOriginal=resume["content"],
             markdownImproved=improved_text,
@@ -1353,6 +1388,7 @@ async def download_resume_pdf(
     - showContactIcons: show icons in contact info
     - linkStyle: project links as chip (button), url (full link) or text (linked text)
     - listSkills/listLanguages/listCertifications/listAwards: pills or comma, per row
+    - photoSide: left or right, the side of the header a photo CV's photo sits on
     - lang: locale used for print page translations
     """
     resume = await db.get_resume(resume_id)

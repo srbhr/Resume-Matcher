@@ -78,6 +78,26 @@ describe('print route template settings from the query string', () => {
     });
   });
 
+  it.each([
+    ['left', 'left'],
+    ['right', 'right'],
+    ['top', 'right'],
+    [undefined, 'right'],
+  ])('reads photoSide=%s as the %s side', async (value, side) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { processed_resume: { personalInfo: { name: 'Jane' } } } }),
+      })
+    );
+
+    await renderWith(value === undefined ? {} : { photoSide: value });
+
+    expect(received.settings?.photoSide).toBe(side);
+  });
+
   it('prints links as chips and lists as pills when the query says nothing', async () => {
     vi.stubGlobal(
       'fetch',

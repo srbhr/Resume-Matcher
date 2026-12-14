@@ -32,6 +32,7 @@ import {
   LINK_STYLES,
   LINK_STYLE_TEMPLATES,
   LIST_STYLE_ROWS,
+  PHOTO_SIDES,
   type ListRow,
 } from '@/lib/types/template-settings';
 
@@ -48,6 +49,8 @@ import { useTranslations } from '@/lib/i18n';
 interface FormattingControlsProps {
   settings: TemplateSettings;
   onChange: (settings: TemplateSettings) => void;
+  /** Whether the resume has a photo: the photo's side is offered only then. */
+  hasPhoto?: boolean;
 }
 
 /**
@@ -63,7 +66,11 @@ interface FormattingControlsProps {
  *
  * Swiss design: Square buttons, monospace labels, high contrast
  */
-export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings, onChange }) => {
+export const FormattingControls: React.FC<FormattingControlsProps> = ({
+  settings,
+  onChange,
+  hasPhoto = false,
+}) => {
   const { t } = useTranslations();
   const contentId = useId();
   const compactMultiplier = settings.compactMode ? COMPACT_MULTIPLIER : 1;
@@ -198,6 +205,7 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
 
   // Settings saved before these options existed have neither; they print the defaults.
   const linkStyle = settings.linkStyle ?? DEFAULT_TEMPLATE_SETTINGS.linkStyle;
+  const photoSide = settings.photoSide ?? DEFAULT_TEMPLATE_SETTINGS.photoSide;
   const listStyle = { ...DEFAULT_TEMPLATE_SETTINGS.listStyle, ...settings.listStyle };
   const listRows = LIST_STYLE_ROWS[settings.template] ?? [];
 
@@ -478,6 +486,23 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
                 />
               </div>
             </BracketLabel>
+
+            {/* Photo: which side of the header it sits on, for a resume that has one. */}
+            {hasPhoto && (
+              <BracketLabel label={t('builder.formatting.photo')}>
+                <SegmentedControl
+                  variant="row"
+                  size="sm"
+                  aria-label={t('builder.formatting.photo')}
+                  value={photoSide}
+                  onChange={(value) => onChange({ ...settings, photoSide: value })}
+                  items={PHOTO_SIDES.map((side) => ({
+                    value: side,
+                    label: t(`builder.formatting.photoSides.${side}`),
+                  }))}
+                />
+              </BracketLabel>
+            )}
 
             {/* Project links: how GitHub and website links print, where the template shows them. */}
             {LINK_STYLE_TEMPLATES.has(settings.template) && (

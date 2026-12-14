@@ -559,6 +559,11 @@
       "loose": "宽松",
       "resetMargins": "重置页边距",
       "marginsLinked": "四边相同",
+      "photo": "照片",
+      "photoSides": {
+        "left": "左侧",
+        "right": "右侧"
+      },
       "links": "项目链接",
       "linksHint": "项目中 GitHub 和网站链接的打印方式。",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "奖项变更",
       "rejectButton": "拒绝并重新生成",
       "confirmButton": "确认并保存",
+      "saveKept": "保存保留的 {count} 项",
+      "undo": "撤销",
+      "undoRefused": "这些更改无法逐项撤销。请保留它们，或拒绝此预览。",
       "heavyTag": "深度改写"
     },
     "atsScore": {

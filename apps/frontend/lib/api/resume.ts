@@ -2,6 +2,7 @@ import type {
   ATSScore,
   ImprovedResult,
   InterviewPrepData,
+  ResumeFieldDiff,
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import { DEFAULT_TEMPLATE_SETTINGS, type TemplateSettings } from '@/lib/types/template-settings';
@@ -83,6 +84,7 @@ export interface PageFitSettings {
   listLanguages: string;
   listCertifications: string;
   listAwards: string;
+  photoSide: string;
   lang?: string;
 }
 
@@ -137,6 +139,7 @@ export function toPageFitSettings(settings: TemplateSettings, locale?: string): 
     accentColor: settings.accentColor,
     linkStyle: settings.linkStyle ?? DEFAULT_TEMPLATE_SETTINGS.linkStyle,
     ...listStyleQuery(settings),
+    photoSide: settings.photoSide ?? DEFAULT_TEMPLATE_SETTINGS.photoSide,
     ...(locale ? { lang: locale } : {}),
   };
 }
@@ -192,6 +195,8 @@ interface ImproveResumeConfirmRequest {
   forced_keywords?: string[];
   /** Confirmed keywords to add to the master resume's skills. */
   master_skills_to_add?: string[];
+  /** Changes from the preview's diff the user undid; they keep the master's text. */
+  rejected_changes?: ResumeFieldDiff[];
 }
 
 function normalizeResumeId(resumeId: string): string {

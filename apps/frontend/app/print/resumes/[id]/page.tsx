@@ -10,9 +10,11 @@ import {
   DEFAULT_TEMPLATE_SETTINGS,
   LINK_STYLES,
   LIST_STYLES,
+  PHOTO_SIDES,
   type LinkStyle,
   type ListRow,
   type ListStyle,
+  type PhotoSide,
 } from '@/lib/types/template-settings';
 import { API_BASE } from '@/lib/api/client';
 import { translate } from '@/lib/i18n/server';
@@ -44,6 +46,7 @@ type PageProps = {
     listLanguages?: string;
     listCertifications?: string;
     listAwards?: string;
+    photoSide?: string;
     lang?: string;
     draft?: string;
   }>;
@@ -84,6 +87,13 @@ function parseLinkStyle(value: string | undefined): LinkStyle {
   return LINK_STYLES.includes(value as LinkStyle)
     ? (value as LinkStyle)
     : DEFAULT_TEMPLATE_SETTINGS.linkStyle;
+}
+
+/** Parse the photo's side; anything unknown prints on the default side. */
+function parsePhotoSide(value: string | undefined): PhotoSide {
+  return PHOTO_SIDES.includes(value as PhotoSide)
+    ? (value as PhotoSide)
+    : DEFAULT_TEMPLATE_SETTINGS.photoSide;
 }
 
 /** Parse one list row's style: pills or commas. */
@@ -326,6 +336,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
       certifications: parseListStyle(resolvedSearchParams?.listCertifications, 'certifications'),
       awards: parseListStyle(resolvedSearchParams?.listAwards, 'awards'),
     },
+    photoSide: parsePhotoSide(resolvedSearchParams?.photoSide),
   };
 
   // Note: Margins are applied by Playwright's PDF renderer (not here)

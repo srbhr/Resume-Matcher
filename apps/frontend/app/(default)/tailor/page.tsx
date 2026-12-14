@@ -11,7 +11,11 @@ import { LlmSetupAlert } from '@/components/common/llm-setup-alert';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { FadePresence } from '@/components/common/presence';
 import { useResumePreview } from '@/components/common/resume_previewer_context';
-import type { ATSScore, ImprovedResult } from '@/components/common/resume_previewer_context';
+import type {
+  ATSScore,
+  ImprovedResult,
+  ResumeFieldDiff,
+} from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import { JobInput, MIN_JOB_DESCRIPTION_LENGTH } from '@/components/jobs/job-input';
 import { useJobDetails } from '@/hooks/use-job-details';
@@ -272,7 +276,7 @@ export default function TailorPage() {
     };
   }, []);
 
-  const buildConfirmPayload = (result: ImprovedResult) => {
+  const buildConfirmPayload = (result: ImprovedResult, rejected: ResumeFieldDiff[]) => {
     const sourceId = previewSourceIdRef.current ?? masterResumeId;
     if (!sourceId) {
       throw new Error('Master resume ID is missing.');
@@ -301,6 +305,7 @@ export default function TailorPage() {
         })) ?? [],
       forced_keywords: forcedKeywords,
       master_skills_to_add: masterSkillsToAdd,
+      ...(rejected.length > 0 ? { rejected_changes: rejected } : {}),
     };
   };
 
@@ -312,14 +317,18 @@ export default function TailorPage() {
     setKeywordBusy(false);
   };
 
-  const confirmAndNavigate = async (result: ImprovedResult, token: number) => {
+  const confirmAndNavigate = async (
+    result: ImprovedResult,
+    token: number,
+    rejected: ResumeFieldDiff[] = []
+  ) => {
     let confirmed = confirmedResponses.current.get(result);
     if (!confirmed) {
       const expiresAt = Date.parse(result.data.preview_expires_at ?? '');
       if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
         throw new Error('Preview expired');
       }
-      confirmed = await confirmImproveResume(buildConfirmPayload(result));
+      confirmed = await confirmImproveResume(buildConfirmPayload(result, rejected));
       // Acknowledgement is durable even if a later client effect fails.
       confirmedResponses.current.set(result, confirmed);
     }
@@ -516,7 +525,7 @@ export default function TailorPage() {
   };
 
   // User confirms changes
-  const handleConfirmChanges = async () => {
+  const handleConfirmChanges = async (rejected: ResumeFieldDiff[] = []) => {
     if (!pendingResult || confirmationBusy.current || keywordBusy) return;
     const token = begin();
     if (token === null) return;
@@ -527,7 +536,7 @@ export default function TailorPage() {
     setDiffConfirmError(null);
 
     try {
-      await confirmAndNavigate(pendingResult, token);
+      await confirmAndNavigate(pendingResult, token, rejected);
       if (!isCurrent(token)) return;
       setShowDiffModal(false);
       setPendingResult(null);
@@ -535,7 +544,10 @@ export default function TailorPage() {
       if (!isCurrent(token)) return;
       console.error(err);
       if (offerFreshPreview(err)) return;
-      const errorMessage = t('tailor.errors.failedToConfirm');
+      const errorMessage =
+        err instanceof ApiError && err.code === 'changes_not_undoable'
+          ? t('tailor.diffModal.undoRefused')
+          : t('tailor.errors.failedToConfirm');
       setError(errorMessage);
       setDiffConfirmError(errorMessage);
     } finally {

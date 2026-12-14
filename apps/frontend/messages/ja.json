@@ -559,6 +559,11 @@
       "loose": "広い",
       "resetMargins": "余白をリセット",
       "marginsLinked": "すべての辺を同じにする",
+      "photo": "写真",
+      "photoSides": {
+        "left": "左",
+        "right": "右"
+      },
       "links": "プロジェクトのリンク",
       "linksHint": "プロジェクト欄の GitHub とウェブサイトのリンクの印刷方法。",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "賞の変更",
       "rejectButton": "拒否して再生成",
       "confirmButton": "確認して保存",
+      "saveKept": "{count} 件を保存",
+      "undo": "元に戻す",
+      "undoRefused": "これらの変更は個別に元に戻せません。そのまま残すか、このプレビューを却下してください。",
       "heavyTag": "大幅な書き直し"
     },
     "atsScore": {

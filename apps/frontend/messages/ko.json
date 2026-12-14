@@ -530,6 +530,11 @@
       "loose": "넓게",
       "resetMargins": "여백 초기화",
       "marginsLinked": "모든 면 동일하게",
+      "photo": "사진",
+      "photoSides": {
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
       "links": "프로젝트 링크",
       "linksHint": "프로젝트의 GitHub 및 웹사이트 링크를 인쇄하는 방식입니다.",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "수상 내역 변경 사항",
       "rejectButton": "거부하고 다시 생성",
       "confirmButton": "확인하고 저장",
+      "saveKept": "{count}개 저장",
+      "undo": "되돌리기",
+      "undoRefused": "이 변경 사항은 하나씩 되돌릴 수 없습니다. 유지하거나 이 미리보기를 거부하세요.",
       "heavyTag": "전면 재작성"
     },
     "atsScore": {

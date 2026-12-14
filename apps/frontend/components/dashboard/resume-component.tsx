@@ -287,12 +287,14 @@ const Resume: React.FC<ResumeProps> = ({
     <div
       className={`${baseStyles['resume-body']} bg-white text-black w-full mx-auto resume-template-${mergedSettings.template}`}
       style={cssVars}
-      // Read by _base.module.css: how project links and each list row print.
+      // Read by _base.module.css: how project links and each list row print, and
+      // which side of the header the photo sits on.
       data-link-style={mergedSettings.linkStyle}
       data-list-skills={mergedSettings.listStyle.skills}
       data-list-languages={mergedSettings.listStyle.languages}
       data-list-certifications={mergedSettings.listStyle.certifications}
       data-list-awards={mergedSettings.listStyle.awards}
+      data-photo-side={mergedSettings.photoSide}
     >
       {mergedSettings.template === 'swiss-single' && (
         <ResumeSingleColumn
