@@ -12,6 +12,7 @@ import ja from '@/messages/ja.json';
 import pt from '@/messages/pt-BR.json';
 import fr from '@/messages/fr.json';
 import ko from '@/messages/ko.json';
+import ar from '@/messages/ar.json';
 
 export type Messages = typeof en;
 
@@ -23,6 +24,7 @@ const allMessages: Record<Locale, Messages> = {
   pt,
   fr,
   ko,
+  ar,
 };
 
 export function getMessages(locale: Locale): Messages {

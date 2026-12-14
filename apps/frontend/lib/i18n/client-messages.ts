@@ -7,7 +7,7 @@ import type { Messages } from './messages';
 
 /**
  * UI messages in the browser. English ships with the page; every other
- * language is its own chunk, fetched when it's picked. Bundling all seven cost
+ * language is its own chunk, fetched when it's picked. Bundling all eight cost
  * about 135 KB gzip on every route. Typing each loader as `Messages` keeps the
  * build-time check that every locale file has en.json's shape. The full,
  * synchronous table in `./messages` is for the server (print pages) and tests.
@@ -19,6 +19,7 @@ export const MESSAGE_LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Messag
   pt: () => import('@/messages/pt-BR.json').then((module) => module.default),
   fr: () => import('@/messages/fr.json').then((module) => module.default),
   ko: () => import('@/messages/ko.json').then((module) => module.default),
+  ar: () => import('@/messages/ar.json').then((module) => module.default),
 };
 
 const loaded = new Map<Locale, Messages>([['en', en]]);

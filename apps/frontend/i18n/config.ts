@@ -2,7 +2,7 @@
  * Internationalization configuration
  */
 
-export const locales = ['en', 'es', 'zh', 'ja', 'pt', 'fr', 'ko'] as const;
+export const locales = ['en', 'es', 'zh', 'ja', 'pt', 'fr', 'ko', 'ar'] as const;
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'en';
@@ -15,4 +15,5 @@ export const localeNames: Record<Locale, string> = {
   pt: 'Português',
   fr: 'Français',
   ko: '한국어',
+  ar: 'العربية',
 };

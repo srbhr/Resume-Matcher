@@ -248,3 +248,10 @@ class TestMeaningfulResumeContent:
         mock_complete_json.return_value = {"workExperience": [{}]}
         with pytest.raises(ValueError, match="empty structured resume"):
             await parse_resume_to_json("Jane Doe")
+
+
+def test_arabic_month_ranges_are_matched_as_dates() -> None:
+    from app.services.parser import _MD_DATE_RE
+
+    assert _MD_DATE_RE.findall("يناير 2020 - الحالي") == ["يناير 2020 - الحالي"]
+    assert _MD_DATE_RE.findall("مارس 2021 - ديسمبر 2023") == ["مارس 2021 - ديسمبر 2023"]
