@@ -61,7 +61,7 @@ export function EntryCard({
             aria-hidden="true"
             className={cn(
               'size-4 shrink-0 text-ink-soft transition-transform',
-              !open && '-rotate-90'
+              !open && '-rotate-90 rtl:rotate-90'
             )}
           />
           <span

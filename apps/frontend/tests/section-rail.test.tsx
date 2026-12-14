@@ -35,6 +35,17 @@ describe('SectionRail', () => {
     expect(cells[2]).toHaveAccessibleName('Experience');
   });
 
+  it('cuts a long name at the end of its own text, aligned with the page', () => {
+    // A section name is resume text: in an Arabic interface an English name is cut at
+    // its right end ("Skills & Aw…"), not its left, and still sits at the cell's start.
+    render(<SectionRail sections={sections} onJump={() => {}} />);
+    const name = screen.getByText('Experience');
+
+    expect(name).toHaveAttribute('dir', 'auto');
+    // Its box fits the text and sits at the column's start, whatever the text's direction.
+    expect(name).toHaveClass('truncate', 'w-fit', 'max-w-full', 'self-start');
+  });
+
   it('jumps to the section clicked', () => {
     const onJump = vi.fn();
     render(<SectionRail sections={sections} onJump={onJump} />);

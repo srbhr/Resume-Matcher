@@ -7,6 +7,8 @@ function FlowField({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
+      // Flipped in a right-to-left page, like the icons that point along the line.
+      data-rtl-mirror
       className={cn('pointer-events-none absolute inset-0 size-full', className)}
     >
       <defs>
