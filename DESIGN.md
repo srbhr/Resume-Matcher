@@ -143,7 +143,7 @@ These files hold the values, so this document doesn't repeat them:
 - `apps/frontend/app/(default)/css/globals.css`: every colour, shadow and motion token.
 - `apps/frontend/app/(default)/css/hardware.css`: keys, key rows, tiles, steps, the switch, the fader, fields, readouts, LEDs and brackets.
 - `apps/frontend/CLAUDE.md` ("Styling"): the working conventions.
-- The Swiss pack in `docs/portable/swiss-design-system/`: kept on the owner's machine only, because `docs/` is gitignored.
+- The Swiss pack in `docs/portable/swiss-design-system/`: kept on the owner's machine only, because `docs/portable/` is gitignored.
 
 `npm run guard` flags drift. `apps/frontend/tests/swiss-contrast.test.ts` fails when a colour pairing drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token changes.
 
@@ -326,6 +326,7 @@ Motion is feedback, never decoration:
 - **Don't** use stripe bands, side-stripe accent borders, gradient text, glassmorphism or decorative blur.
 - **Don't** round frames, cards, menus or dialogs, or round anything with a `rounded-*` utility.
 - **Don't** use blurred or `shadow-[…]` shadows, or a solid shadow on a nested box.
+- **Don't** put a card inside a card (a box inside a frame or dialog takes `shadow-sw-nested` instead).
 - **Don't** use decorative icons, bare emoji, `✨` badges, hero metrics, card carousels or identical icon-headed cards.
 - **Don't** use `left`/`right` utilities, or mirror the resume or PDF.
 - **Don't** import `motion.*` or `framer-motion` (write `import { m } from 'motion/react'`), the Phosphor icon package, or `lucide-react` outside `apps/frontend/components/resume/`.
