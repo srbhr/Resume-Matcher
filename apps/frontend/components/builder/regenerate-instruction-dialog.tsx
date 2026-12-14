@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
-import { ArrowLeft, SpinnerGap } from '@phosphor-icons/react';
+import { ArrowLeft } from '@/components/ui/icons/arrow-left';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { useTranslations } from '@/lib/i18n';
 import type { RegenerateItemInput } from '@/lib/api/enrichment';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
 import Resume, { type ResumeData, type SectionMeta } from '@/components/dashboard/resume-component';
 import { TEMPLATE_OPTIONS } from '@/lib/types/template-settings';
+import { renderResume } from './support/resume';
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (k: string) => k }) }));
 
@@ -52,8 +52,8 @@ const data: ResumeData = {
 describe.each(TEMPLATE_OPTIONS.map((option) => option.id))(
   'page-break hooks in the %s template',
   (template) => {
-    it('marks every heading, inside a marked section', () => {
-      const { container } = render(<Resume resumeData={data} template={template} />);
+    it('marks every heading, inside a marked section', async () => {
+      const { container } = await renderResume(<Resume resumeData={data} template={template} />);
       const headings = Array.from(container.querySelectorAll('h3'));
       expect(headings.length).toBeGreaterThan(3);
       for (const heading of headings) {
@@ -62,8 +62,8 @@ describe.each(TEMPLATE_OPTIONS.map((option) => option.id))(
       }
     });
 
-    it('marks entries, and lets only the four-bullet one split', () => {
-      const { container } = render(<Resume resumeData={data} template={template} />);
+    it('marks entries, and lets only the four-bullet one split', async () => {
+      const { container } = await renderResume(<Resume resumeData={data} template={template} />);
       const entry = (text: string) =>
         Array.from(container.querySelectorAll('[data-resume-item]')).find((el) =>
           el.textContent?.includes(text)

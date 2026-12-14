@@ -9,8 +9,9 @@ import {
 } from '@/lib/utils/keyword-matcher';
 import { JDDisplay } from './jd-display';
 import { HighlightedResumeView } from './highlighted-resume-view';
-import { CheckCircle, Target } from '@phosphor-icons/react';
+import { DotMatrix } from '@/components/ui/dot-matrix';
 import { useTranslations } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 interface JDComparisonViewProps {
   jobDescription: string;
@@ -21,6 +22,58 @@ interface JDComparisonViewProps {
   company?: string | null;
   /** Keywords the user forced in; highlighted in blue. */
   forcedKeywords?: string[];
+}
+
+/** The score's block takes its band's colour: red below, orange between, green above. */
+const BAND_BLOCK = {
+  low: 'bg-destructive text-white',
+  mid: 'bg-warning text-ink',
+  high: 'bg-success text-white',
+} as const;
+
+const FIELD_COLUMNS = 19;
+const FIELD_PITCH = 12;
+const SPOKE = 4.2;
+// Three strokes through the centre, at 90°, 30° and -30°: a six-point mark.
+const SPOKES = [Math.PI / 2, Math.PI / 6, -Math.PI / 6].map((a) => [
+  SPOKE * Math.cos(a),
+  SPOKE * Math.sin(a),
+]);
+
+/**
+ * One mark per keyword, in rows of 19: the matched ones first, as ink asterisks, the
+ * rest as grey dots. Decorative: the counts above it say the same in words.
+ */
+function KeywordField({ total, matched }: { total: number; matched: number }) {
+  if (total === 0) return null;
+  const centre = (i: number) => [
+    (i % FIELD_COLUMNS) * FIELD_PITCH + FIELD_PITCH / 2,
+    Math.floor(i / FIELD_COLUMNS) * FIELD_PITCH + FIELD_PITCH / 2,
+  ];
+  let spokes = '';
+  const dots: [number, number][] = [];
+  for (let i = 0; i < total; i++) {
+    const [x, y] = centre(i);
+    if (i < matched) {
+      for (const [dx, dy] of SPOKES) {
+        spokes += `M${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}L${(x - dx).toFixed(1)} ${(y - dy).toFixed(1)}`;
+      }
+    } else {
+      dots.push([x, y]);
+    }
+  }
+  return (
+    <svg
+      aria-hidden="true"
+      width={Math.min(total, FIELD_COLUMNS) * FIELD_PITCH}
+      height={Math.ceil(total / FIELD_COLUMNS) * FIELD_PITCH}
+    >
+      <path d={spokes} strokeWidth="1.5" className="stroke-ink" />
+      {dots.map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="1.4" className="fill-key-edge" />
+      ))}
+    </svg>
+  );
 }
 
 /**
@@ -49,44 +102,41 @@ export function JDComparisonView({
 
   // Keyword match uses the ATS card's bands; word overlap runs lower, so it keeps its own.
   const [high, mid] = jobKeywords ? [80, 60] : [50, 30];
+  const band =
+    stats.matchPercentage >= high ? 'high' : stats.matchPercentage >= mid ? 'mid' : 'low';
+  const label = jobKeywords
+    ? t('builder.jdMatch.stats.keywordMatchLabel')
+    : t('builder.jdMatch.stats.wordOverlapLabel');
 
   return (
     <div className="h-full flex flex-col">
-      {/* Stats Bar */}
-      <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-paper">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Target aria-hidden="true" className="size-4 text-primary" />
-            <span className="text-sm font-mono tabular-nums">
+      {/* Stats: every keyword as a mark, lit once the resume has it; then the score on a
+          block in its band's colour. */}
+      <div className="grid shrink-0 border-b border-ink bg-white sm:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-wider tabular-nums">
+            <span className="text-steel">
               {jobKeywords
                 ? t('builder.jdMatch.stats.jobKeywords', { count: stats.totalKeywords })
                 : t('builder.jdMatch.stats.keywordsExtracted', { count: stats.totalKeywords })}
             </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle aria-hidden="true" className="size-4 text-success" />
-            <span className="text-sm font-mono tabular-nums">
+            <span className="text-ink">
               {t('builder.jdMatch.stats.matchesFound', { count: stats.matchCount })}
             </span>
           </div>
+          <KeywordField total={stats.totalKeywords} matched={stats.matchCount} />
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-mono text-ink-soft">
-            {jobKeywords
-              ? t('builder.jdMatch.stats.keywordMatchLabel')
-              : t('builder.jdMatch.stats.wordOverlapLabel')}
+        <div
+          className={cn(
+            'flex min-h-28 items-center justify-between gap-4 border-t border-ink px-6 py-4 sm:border-t-0 sm:border-l',
+            BAND_BLOCK[band]
+          )}
+        >
+          {/* The label ends in a colon in every language; on the block it stands alone. */}
+          <span className="font-mono text-xs font-bold uppercase tracking-wider">
+            {label.replace(/\s*[:：]\s*$/, '')}
           </span>
-          <span
-            className={`text-lg font-bold tabular-nums ${
-              stats.matchPercentage >= high
-                ? 'text-success'
-                : stats.matchPercentage >= mid
-                  ? 'text-warning-text'
-                  : 'text-destructive'
-            }`}
-          >
-            {stats.matchPercentage.toFixed(1)}%
-          </span>
+          <DotMatrix value={`${stats.matchPercentage.toFixed(1)}%`} dot={5.2} gap={2.2} />
         </div>
       </div>
 

@@ -3,11 +3,17 @@ import {
   FeaturePromptsError,
   PROVIDER_INFO,
   fetchFeatureConfig,
+  fetchSystemStatus,
   updateFeatureConfig,
   updateFeaturePrompts,
   updateLlmConfig,
   type LLMProvider,
 } from '@/lib/api/config';
+import {
+  DEFAULT_TIMEOUT_MS,
+  getRequestTimeoutMs,
+  setRequestTimeoutSeconds,
+} from '@/lib/api/client';
 
 /**
  * Config-layer contracts: the provider table must stay in sync with the
@@ -150,19 +156,18 @@ describe('feature config API', () => {
 });
 
 describe('updateLlmConfig error surfacing', () => {
-  it('serializes a structured 422 detail instead of rendering [object Object]', async () => {
+  it('exposes a structured 422 detail as a code, with a readable message', async () => {
     const detail = { code: 'missing_base_url', field: 'api_base', missing: ['api_base'] };
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 422 }))
     );
 
-    await expect(updateLlmConfig({ provider: 'azure_foundry' })).rejects.toThrow(
-      /missing_base_url/
-    );
-    await expect(updateLlmConfig({ provider: 'azure_foundry' })).rejects.not.toThrow(
-      /\[object Object\]/
-    );
+    await expect(updateLlmConfig({ provider: 'azure_foundry' })).rejects.toMatchObject({
+      name: 'LlmConfigError',
+      code: 'missing_base_url',
+      message: 'Failed to update LLM config (status 422).',
+    });
 
     vi.unstubAllGlobals();
   });
@@ -176,5 +181,29 @@ describe('updateLlmConfig error surfacing', () => {
     await expect(updateLlmConfig({ provider: 'openai' })).rejects.toThrow('plain failure');
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe('fetchSystemStatus', () => {
+  afterEach(() => {
+    setRequestTimeoutSeconds(DEFAULT_TIMEOUT_MS / 1000);
+    vi.unstubAllGlobals();
+  });
+
+  // The server gives a local model longer; the browser must wait as long, with
+  // no frontend setting to keep in step.
+  it("adopts the server's request timeout for later requests", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ status: 'ready', request_timeout_seconds: 300 }), {
+          status: 200,
+        })
+      )
+    );
+
+    await fetchSystemStatus();
+
+    expect(getRequestTimeoutMs()).toBe(300_000);
   });
 });

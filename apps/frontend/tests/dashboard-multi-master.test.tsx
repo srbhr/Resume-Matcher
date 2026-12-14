@@ -152,14 +152,14 @@ describe('dashboard with several master resumes', () => {
     render(<DashboardPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.setDefault' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('resumeViewer.setDefaultError');
     // The raw server response never reaches the user.
     expect(dialog).not.toHaveTextContent(/status 500|db locked/);
     expect(screen.getByText('dashboard.defaultBadge').parentElement).toHaveTextContent('DevRel');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'common.ok' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('opens the master from its card', async () => {
@@ -264,7 +264,7 @@ describe('dashboard with several master resumes', () => {
       api.list.mockResolvedValue([{ ...row('other', true), is_default_master: true }]);
       await act(async () =>
         fireEvent.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
+          within(screen.getByRole('alertdialog')).getByRole('button', {
             name: 'dashboard.deleteAndReupload',
           })
         )
@@ -324,7 +324,7 @@ describe('dashboard with several master resumes', () => {
       api.list.mockResolvedValue([]);
       await act(async () =>
         fireEvent.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
+          within(screen.getByRole('alertdialog')).getByRole('button', {
             name: 'dashboard.deleteAndReupload',
           })
         )
@@ -346,7 +346,7 @@ describe('dashboard with several master resumes', () => {
       api.list.mockRejectedValue(new Error('offline'));
       await act(async () =>
         fireEvent.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
+          within(screen.getByRole('alertdialog')).getByRole('button', {
             name: 'dashboard.deleteAndReupload',
           })
         )
@@ -368,7 +368,7 @@ describe('dashboard with several master resumes', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'finish upload' }));
 
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('alertdialog');
       expect(dialog).toHaveTextContent('resumeViewer.setDefaultError');
       expect(dialog).not.toHaveTextContent(/status 500|db locked/);
       expect(await screen.findByText('uploaded')).toBeInTheDocument();
@@ -419,9 +419,8 @@ describe('dashboard with several master resumes', () => {
   });
 
   describe('the Tailor entry point', () => {
-    // The only route to /tailor is the icon button on the "create resume" tile.
-    const tailorButton = () =>
-      within(screen.getByText('dashboard.createResume').parentElement!).getByRole('button');
+    // The route to /tailor is the Tailor a resume button in the header.
+    const tailorButton = () => screen.getByRole('button', { name: 'dashboard.tailorResume' });
 
     it('opens the tailor page when the default master failed but another master is ready', async () => {
       api.get.mockResolvedValue(status('failed'));
@@ -576,7 +575,7 @@ describe('dashboard with several master resumes', () => {
       fireEvent.click(screen.getByRole('button', { name: 'dashboard.deleteAndReupload' }));
       await act(async () =>
         fireEvent.click(
-          within(screen.getByRole('dialog')).getByRole('button', {
+          within(screen.getByRole('alertdialog')).getByRole('button', {
             name: 'dashboard.deleteAndReupload',
           })
         )

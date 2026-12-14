@@ -1,7 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+
+// The latched (selected) look lives in hardware.css.
+const HARDWARE = fs
+  .readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/(default)/css/hardware.css'),
+    'utf8'
+  )
+  .replace(/\/\*[\s\S]*?\*\//g, '');
 
 function Harness() {
   const [value, setValue] = useState<'a4' | 'letter' | 'legal'>('a4');
@@ -20,20 +31,27 @@ function Harness() {
 }
 
 describe('SegmentedControl', () => {
-  it('is a radio group with the selected option in ink', () => {
+  it('is a radio group of keys with the selected one latched in ink', () => {
     render(<Harness />);
     expect(screen.getByRole('radiogroup', { name: 'Page size' })).toBeInTheDocument();
     const a4 = screen.getByRole('radio', { name: 'A4' });
     expect(a4).toHaveAttribute('aria-checked', 'true');
-    expect(a4).toHaveClass('bg-ink', 'text-white');
+    expect(a4).toHaveClass('key');
+    // Latching is driven by aria-checked, so the look can't drift from the state.
+    const latched = HARDWARE.match(
+      /\.key\[aria-checked='true'\]:not\(\.key-tile\)[^{]*\{([^}]*)\}/
+    );
+    expect(latched?.[1]).toMatch(/background-color:\s*var\(--sw-ink\)/);
+    expect(latched?.[1]).toMatch(/color:\s*var\(--sw-white\)/);
+    expect(latched?.[1]).toMatch(/translate\(2px, 2px\)/);
     expect(screen.getByRole('radio', { name: 'Letter' })).toHaveAttribute('tabindex', '-1');
   });
 
-  it('keeps the outline variant selection outline when the selected item has keyboard focus', () => {
+  it('draws tile options as keycaps that leave the selection to their label', () => {
     render(
       <SegmentedControl
         aria-label="Template"
-        variant="outline"
+        variant="tile"
         value="a"
         onChange={() => {}}
         items={[
@@ -43,14 +61,57 @@ describe('SegmentedControl', () => {
       />
     );
     const selected = screen.getByRole('radio', { name: 'Single' });
-    expect(selected).toHaveClass('outline-2', 'outline-ink');
-    // focus-visible:outline-none would set outline-style: none and erase the selection outline.
-    expect(selected).not.toHaveClass('focus-visible:outline-none');
-    // The focus ring moves out past the 2px outline so both stay visible.
-    expect(selected).toHaveClass('focus-visible:ring-offset-4');
-    expect(screen.getByRole('radio', { name: 'Two column' })).toHaveClass(
-      'focus-visible:outline-none'
+    expect(selected).toHaveAttribute('aria-checked', 'true');
+    // A keycap with no fill of its own: the label draws the selection band.
+    expect(selected).toHaveClass('key', 'key-tile', 'p-0');
+    expect(selected).not.toHaveClass('outline-2', 'bg-ink');
+    // The selected tile only goes down: its own rule keeps the white face.
+    const down = HARDWARE.match(/\.key-tile\[aria-checked='true'\]\s*\{([^}]*)\}/);
+    expect(down?.[1]).toMatch(/translate\(2px, 2px\)/);
+    expect(down?.[1]).not.toMatch(/background/);
+  });
+
+  it('joins row options into one key bar', () => {
+    render(
+      <SegmentedControl
+        aria-label="Pages"
+        variant="row"
+        value="2"
+        onChange={() => {}}
+        items={[
+          { value: '1', label: '1 page' },
+          { value: '2', label: '2 pages' },
+        ]}
+      />
     );
+    expect(screen.getByRole('radiogroup', { name: 'Pages' })).toHaveClass('key-row');
+    expect(screen.getByRole('radio', { name: '2 pages' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '1 page' })).not.toHaveClass('key');
+  });
+
+  it('lights every step up to the selected level, and names each step by its label', () => {
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl
+        aria-label="Line height"
+        variant="steps"
+        value="3"
+        onChange={onChange}
+        items={['1', '2', '3', '4', '5'].map((level) => ({ value: level, label: level }))}
+      />
+    );
+    const steps = screen.getAllByRole('radio');
+    expect(steps.map((step) => step.hasAttribute('data-lit'))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(screen.getByRole('radio', { name: '3' })).toHaveAttribute('aria-checked', 'true');
+    for (const step of steps) expect(step).toHaveClass('step');
+    fireEvent.keyDown(screen.getByRole('radio', { name: '3' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith('4');
   });
 
   it('keeps the tab stop on an enabled option when the selected one is disabled', () => {
@@ -79,5 +140,54 @@ describe('SegmentedControl', () => {
     expect(letter).toHaveFocus();
     fireEvent.keyDown(letter, { key: 'ArrowRight' });
     expect(screen.getByRole('radio', { name: 'A4' })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('SegmentedControl groups', () => {
+  it('captions runs of grouped options in one radiogroup, and the arrows cross groups', () => {
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl
+        aria-label="Provider"
+        value="a"
+        onChange={onChange}
+        items={[
+          { value: 'a', label: 'A', group: 'Keys' },
+          { value: 'b', label: 'B', group: 'Keys' },
+          { value: 'c', label: 'C', group: 'Local' },
+        ]}
+      />
+    );
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
+    expect(screen.getByText('Keys')).toBeInTheDocument();
+    expect(screen.getByText('Local')).toBeInTheDocument();
+    expect(screen.getByText('Local').nextElementSibling).toContainElement(
+      screen.getByRole('radio', { name: 'C' })
+    );
+
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'B' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith('c');
+  });
+
+  it('keeps a caption that comes back in a later run as its own run, without a key clash', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(
+        <SegmentedControl
+          aria-label="Provider"
+          value="a"
+          onChange={vi.fn()}
+          items={[
+            { value: 'a', label: 'A', group: 'Keys' },
+            { value: 'b', label: 'B', group: 'Local' },
+            { value: 'c', label: 'C', group: 'Keys' },
+          ]}
+        />
+      );
+      expect(screen.getAllByText('Keys')).toHaveLength(2);
+      expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
+    } finally {
+      error.mockRestore();
+    }
   });
 });

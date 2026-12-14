@@ -13,6 +13,7 @@ import pytest
 from uvicorn.logging import AccessFormatter
 
 import app  # noqa: F401  (installs the redaction)
+from app.redaction import redact_credentials
 
 KEY = "sk-proj-abcdef1234567890XYZ"
 
@@ -109,6 +110,20 @@ def test_uvicorn_access_logs_still_format() -> None:
     assert line == '127.0.0.1:5000 - "GET /api/v1/health HTTP/1.1" 200 OK'
 
 
+@pytest.mark.parametrize(
+    "path", ["/api/v1/config/llm-api-key", "/api/v1/config/api-keys/openai"]
+)
+def test_an_api_key_route_in_an_access_log_still_formats(path: str) -> None:
+    """``llm-api-key`` followed by `` HTTP/1.1`` looked like an Azure key header,
+    so the record was flattened and uvicorn's formatter, which unpacks the five
+    request fields, raised a logging error on every Settings page load."""
+    formatter = AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s')
+
+    line = formatter.format(_access_record(path))
+
+    assert line == f'127.0.0.1:5000 - "GET {path} HTTP/1.1" 200 OK'
+
+
 def test_a_key_in_an_access_log_path_is_redacted_and_the_line_still_formats() -> None:
     formatter = AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s')
 
@@ -147,3 +162,53 @@ def test_an_argument_whose_str_raises_is_still_logged_and_redacted(
 
     assert "Provider client: <Client" in stream.getvalue()
     assert KEY not in stream.getvalue()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "api-key {key}",
+        "x-api-key {key}",
+        "api_key\t{key}",
+        "apikey {key}",
+        "Authorization: ApiKey {key}",
+    ],
+)
+def test_a_key_after_whitespace_alone_is_redacted(line: str) -> None:
+    """The ':' or '=' requirement (for the access-log fix) let these leak."""
+    key = "0123456789abcdef0123456789ABCDEF"
+
+    redacted = redact_credentials(line.format(key=key))
+
+    assert key not in redacted
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Base64: "+", "/" and "=" end a run of [A-Za-z0-9_-].
+        "x-api-key {key}",
+        # Quoted.
+        'x-api-key "{key}"',
+        "apikey '{key}'",
+    ],
+)
+def test_a_base64_or_quoted_key_after_whitespace_is_redacted(line: str) -> None:
+    key = "c2VjcmV0+a2V5/Zm9y+dGVzdGluZw=="
+
+    redacted = redact_credentials(line.format(key=key))
+
+    assert key not in redacted
+    # Nor any piece of it: "+" and "/" must not end the match early.
+    for piece in ("c2VjcmV0", "a2V5", "Zm9y", "dGVzdGluZw"):
+        assert piece not in redacted
+
+
+def test_a_sentence_about_the_key_keeps_its_words() -> None:
+    """The OpenAI client's own message must stay readable in the log."""
+    message = (
+        "The api_key client option must be set either by passing api_key to the "
+        "client or by setting the OPENAI_API_KEY environment variable"
+    )
+
+    assert redact_credentials(message) == message

@@ -12,6 +12,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+/**
+ * A click on the backdrop: the browser targets the dialog itself, at a point outside its
+ * box (jsdom's boxes are all zero, so any negative point is outside).
+ */
+function clickOutside() {
+  const dialog = screen.getByRole('dialog');
+  fireEvent.pointerDown(dialog, { clientX: -1, clientY: -1 });
+  fireEvent.click(dialog, { clientX: -1, clientY: -1 });
+}
+
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
 
 function Harness() {
@@ -150,6 +160,31 @@ describe('Dialog', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
+  });
+
+  it.each([
+    ['while composing', { isComposing: true }],
+    ['with the IME keyCode (Safari)', { keyCode: 229 }],
+  ])('stays open on an Escape that cancels an IME candidate (%s)', (_label, init) => {
+    openDialog();
+    // Still prevented: the browser's own Escape must not close the native dialog either.
+    const notPrevented = fireEvent.keyDown(document, { key: 'Escape', ...init });
+    expect(notPrevented).toBe(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('leaves an Escape that a part inside already handled (a confirm, a list) open', () => {
+    openDialog();
+    const field = screen.getByLabelText('first');
+    field.addEventListener('keydown', (e) => e.preventDefault());
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('does not steal focus back when the close handler moved it elsewhere', () => {
@@ -317,8 +352,7 @@ describe('Dialog', () => {
 
     it('ignores a backdrop click', () => {
       const onOpenChange = openForcedChoice();
-      const overlay = document.querySelector('.bg-overlay') as HTMLElement;
-      fireEvent.click(overlay);
+      clickOutside();
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
@@ -335,7 +369,7 @@ describe('Dialog', () => {
         </Dialog>
       );
       fireEvent.keyDown(document, { key: 'Escape' });
-      fireEvent.click(document.querySelector('.bg-overlay') as HTMLElement);
+      clickOutside();
       fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
       expect(onOpenChange).toHaveBeenCalledTimes(3);
     });

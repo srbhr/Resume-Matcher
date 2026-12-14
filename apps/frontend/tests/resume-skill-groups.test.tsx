@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
 import Resume, { type ResumeData } from '@/components/dashboard/resume-component';
 import { TEMPLATE_OPTIONS } from '@/lib/types/template-settings';
+import { renderResume } from './support/resume';
 
 vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (k: string) => k }) }));
 
@@ -36,20 +36,20 @@ function rowOf(container: HTMLElement, first: string, last: string): Element {
 }
 
 describe.each(TEMPLATE_OPTIONS.map((option) => option.id))('%s skill groups', (template) => {
-  it('never shows the "---" marker', () => {
-    const { container } = render(<Resume resumeData={data} template={template} />);
+  it('never shows the "---" marker', async () => {
+    const { container } = await renderResume(<Resume resumeData={data} template={template} />);
     expect(container.textContent).not.toContain('---');
   });
 
-  it('shows every skill', () => {
-    const { container } = render(<Resume resumeData={data} template={template} />);
+  it('shows every skill', async () => {
+    const { container } = await renderResume(<Resume resumeData={data} template={template} />);
     for (const skill of ['PCR', 'qPCR', 'RT-PCR', 'Python', 'Excel', 'Power Query', 'Lab safety']) {
       expect(container.textContent).toContain(skill);
     }
   });
 
-  it('puts each group on its own row, label first', () => {
-    const { container } = render(<Resume resumeData={data} template={template} />);
+  it('puts each group on its own row, label first', async () => {
+    const { container } = await renderResume(<Resume resumeData={data} template={template} />);
 
     const biology = rowOf(container, 'Molecular Biology:', 'RT-PCR');
     expect(biology.textContent).toMatch(/Molecular Biology:\s*PCR/);
@@ -64,8 +64,8 @@ describe.each(TEMPLATE_OPTIONS.map((option) => option.id))('%s skill groups', (t
     expect(unlabeled.textContent).not.toContain('Python');
   });
 
-  it('keeps each group whole as its own page-break unit', () => {
-    const { container } = render(<Resume resumeData={data} template={template} />);
+  it('keeps each group whole as its own page-break unit', async () => {
+    const { container } = await renderResume(<Resume resumeData={data} template={template} />);
 
     const unit = rowOf(container, 'Molecular Biology:', 'RT-PCR').closest('[data-resume-item]');
     expect(unit).not.toBeNull();
@@ -74,12 +74,19 @@ describe.each(TEMPLATE_OPTIONS.map((option) => option.id))('%s skill groups', (t
 
   it.each([[['---']], [['Tools:', '---']]])(
     'renders a list of only %j like no skills at all',
-    (technicalSkills) => {
-      const withMarkers = render(
-        <Resume resumeData={{ ...data, additional: { technicalSkills } }} template={template} />
+    async (technicalSkills) => {
+      const withMarkers = (
+        await renderResume(
+          <Resume resumeData={{ ...data, additional: { technicalSkills } }} template={template} />
+        )
       ).container.innerHTML;
-      const without = render(
-        <Resume resumeData={{ ...data, additional: { technicalSkills: [] } }} template={template} />
+      const without = (
+        await renderResume(
+          <Resume
+            resumeData={{ ...data, additional: { technicalSkills: [] } }}
+            template={template}
+          />
+        )
       ).container.innerHTML;
       expect(withMarkers).toBe(without);
     }

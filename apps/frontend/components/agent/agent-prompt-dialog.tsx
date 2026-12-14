@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Check, Copy } from '@phosphor-icons/react';
+import { Check } from '@/components/ui/icons/check';
+import { Copy } from '@/components/ui/icons/copy';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

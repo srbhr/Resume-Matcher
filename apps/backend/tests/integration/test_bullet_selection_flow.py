@@ -117,7 +117,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> Any:
     with ExitStack() as stack:
         stack.enter_context(
             patch(
-                "app.routers.resumes.extract_job_keywords",
+                "app.services.tailoring.extract_job_keywords",
                 new_callable=AsyncMock,
                 return_value={
                     "keywords": ["Python"],
@@ -128,34 +128,34 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> Any:
         )
         stack.enter_context(
             patch(
-                "app.routers.resumes.generate_skill_target_plan",
+                "app.services.tailoring.generate_skill_target_plan",
                 new_callable=AsyncMock,
                 return_value={"accepted": [], "rejected": []},
             )
         )
         stack.enter_context(
             patch(
-                "app.routers.resumes.verify_skill_target_plan",
+                "app.services.tailoring.verify_skill_target_plan",
                 return_value={"accepted": [], "rejected": []},
             )
         )
         stack.enter_context(
             patch(
-                "app.routers.resumes.generate_resume_diffs",
+                "app.services.tailoring.generate_resume_diffs",
                 new_callable=AsyncMock,
                 return_value=ImproveDiffResult(changes=[]),
             )
         )
         stack.enter_context(
             patch(
-                "app.routers.resumes.refine_resume",
+                "app.services.tailoring.refine_resume",
                 new_callable=AsyncMock,
                 side_effect=RuntimeError("refinement disabled for test"),
             )
         )
         stack.enter_context(
             patch(
-                "app.routers.resumes.generate_resume_title",
+                "app.services.tailoring.generate_resume_title",
                 new_callable=AsyncMock,
                 return_value="Backend Engineer - Example",
             )
@@ -266,7 +266,9 @@ async def test_preview_page_fit_trims_and_reports(
     job: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         total = sum(
             len(e["description"])
             for e in data["workExperience"] + data["personalProjects"]
@@ -305,6 +307,37 @@ async def test_preview_page_fit_trims_and_reports(
     assert confirm.status_code == 200, confirm.text
 
 
+async def test_page_fit_measures_with_the_source_resume_photo(
+    client: AsyncClient,
+    master: dict[str, Any],
+    job: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The tailored copy gets the source's photo, so every render measures with it."""
+    photo_ids: list[str | None] = []
+
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
+        photo_ids.append(photo_resume_id)
+        return 1
+
+    monkeypatch.setattr(tailor_selection, "measure_page_count", measure)
+    res = await client.post(
+        "/api/v1/resumes/improve/preview",
+        json={
+            "resume_id": master["resume_id"],
+            "job_id": job["job_id"],
+            "max_bullets_per_entry": 3,
+            "page_fit": {"template": "swiss-single", "pageSize": "A4"},
+        },
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["bullet_selection"]["final_check"] == "ok"
+    assert len(photo_ids) >= 2  # the selection renders and the final check
+    assert set(photo_ids) == {master["resume_id"]}
+
+
 async def test_final_page_check_warns_when_rewrite_overflows(
     client: AsyncClient,
     master: dict[str, Any],
@@ -313,7 +346,9 @@ async def test_final_page_check_warns_when_rewrite_overflows(
 ) -> None:
     calls: list[int] = []
 
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         calls.append(1)
         # The selection phase fits; the post-rewrite check reports two pages.
         return 1 if len(calls) == 1 else 2
@@ -360,7 +395,9 @@ async def test_selection_summary_says_whether_the_final_check_ran(
     """A stale selection-phase page count must not pass for a verified final fit."""
     results = iter(renders)
 
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         pages = next(results)
         if pages == _RENDER_FAILS:
             raise PageMeasureError("renderer busy")
@@ -392,7 +429,9 @@ async def test_slow_final_render_never_fails_the_preview(
     calls: list[int] = []
     never = asyncio.Event()
 
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         calls.append(1)
         if len(calls) == 1:
             return 1  # the selection phase fits at once
@@ -443,7 +482,7 @@ async def _selection_preview(
     diff: ImproveDiffResult,
 ) -> dict[str, Any]:
     with patch(
-        "app.routers.resumes.generate_resume_diffs",
+        "app.services.tailoring.generate_resume_diffs",
         new_callable=AsyncMock,
         return_value=diff,
     ):
@@ -523,7 +562,7 @@ async def test_selection_tells_the_diff_llm_the_bullet_set_is_fixed(
     client: AsyncClient, master: dict[str, Any], job: dict[str, Any]
 ) -> None:
     with patch(
-        "app.routers.resumes.generate_resume_diffs",
+        "app.services.tailoring.generate_resume_diffs",
         new_callable=AsyncMock,
         return_value=ImproveDiffResult(changes=[]),
     ) as diffs:
@@ -566,7 +605,7 @@ async def test_legacy_preview_keeps_bullet_appends_and_rejection_warnings(
         ]
     )
     with patch(
-        "app.routers.resumes.generate_resume_diffs",
+        "app.services.tailoring.generate_resume_diffs",
         new_callable=AsyncMock,
         return_value=diff,
     ) as diffs:
@@ -645,7 +684,7 @@ async def test_split_rewrite_keeps_every_chosen_bullet_through_the_real_refiner(
     )
     with (
         patch(
-            "app.routers.resumes.refine_resume",
+            "app.services.tailoring.refine_resume",
             new_callable=AsyncMock,
             side_effect=real_refine_resume,
         ) as refine,
@@ -675,7 +714,7 @@ async def test_refiner_grounds_on_the_full_master_while_tailoring_the_condensed_
 ) -> None:
     """Spec §4.3: dropped bullets are still true facts, so grounding uses the full master."""
     with patch(
-        "app.routers.resumes.refine_resume",
+        "app.services.tailoring.refine_resume",
         new_callable=AsyncMock,
         side_effect=RuntimeError("stop after capturing the call"),
     ) as refine:
@@ -696,7 +735,7 @@ async def test_diff_llm_sees_only_the_condensed_source(
 ) -> None:
     """The diff LLM gets the fitted JSON, so its indexes address condensed bullets."""
     with patch(
-        "app.routers.resumes.generate_resume_diffs",
+        "app.services.tailoring.generate_resume_diffs",
         new_callable=AsyncMock,
         return_value=ImproveDiffResult(changes=[]),
     ) as diffs:
@@ -824,7 +863,7 @@ async def test_condensed_cjk_source_reaches_the_diff_llm_verbatim(
     )
     job = await isolated_db.create_job("后端工程师 Python", master["resume_id"])
     with patch(
-        "app.routers.resumes.generate_resume_diffs",
+        "app.services.tailoring.generate_resume_diffs",
         new_callable=AsyncMock,
         return_value=ImproveDiffResult(changes=[]),
     ) as diffs:
@@ -976,7 +1015,9 @@ async def test_preview_with_two_page_limit_keeps_a_two_page_master_whole(
     job: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         return 2  # the full master renders on two pages
 
     monkeypatch.setattr(tailor_selection, "measure_page_count", measure)
@@ -1009,7 +1050,9 @@ async def test_preview_over_the_limit_keeps_selected_bullets(
     job: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         return 3  # never fits two pages, whatever is dropped
 
     monkeypatch.setattr(tailor_selection, "measure_page_count", measure)
@@ -1040,7 +1083,9 @@ async def test_final_check_compares_against_the_page_limit(
 ) -> None:
     calls: list[int] = []
 
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         calls.append(1)
         return 2 if len(calls) == 1 else 3  # fits two pages, rewrite spills to three
 
@@ -1068,7 +1113,9 @@ async def test_preview_in_cv_mode_reports_pages_without_a_page_limit(
 ) -> None:
     measured: list[int] = []
 
-    async def measure(data: dict[str, Any], fit: Any) -> int:
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
         measured.append(1)
         return 3 if len(measured) == 1 else 4  # a CV runs long and the rewrite longer
 
@@ -1154,3 +1201,62 @@ async def test_confirmed_score_matches_the_preview_score(
 
     assert saved.json()["score"]["overall_score"] == previewed["overall_score"]
     assert saved.json()["score"]["sub_scores"] == previewed["sub_scores"]
+
+
+class _Stages(dict[str, str]):
+    """A progress record that remembers every stage it was given."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: list[str] = []
+
+    def __setitem__(self, key: str, value: str) -> None:
+        if key == "stage":
+            self.seen.append(value)
+        super().__setitem__(key, value)
+
+
+_STAGES_WATCHED = (
+    "select_bullets",
+    "generate_resume_diffs",
+    "preserve_source_fields",
+    "final_page_check",
+)
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({"max_bullets_per_entry": 3, "page_fit": {}}, list(_STAGES_WATCHED)),
+        ({}, ["generate_resume_diffs", "preserve_source_fields"]),
+    ],
+)
+async def test_the_preview_reports_the_length_steps_only_when_it_runs_them(
+    client: AsyncClient,
+    master: dict[str, Any],
+    job: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    options: dict[str, Any],
+    expected: list[str],
+) -> None:
+    from app.routers import resumes as resumes_router
+
+    stages = _Stages()
+    real_flow = resumes_router.improve_preview_flow
+
+    async def recorded(**kwargs: Any) -> Any:
+        return await real_flow(**{**kwargs, "progress": stages})
+
+    async def measure(
+        data: dict[str, Any], fit: Any, photo_resume_id: str | None = None
+    ) -> int:
+        return 1
+
+    monkeypatch.setattr(resumes_router, "improve_preview_flow", recorded)
+    monkeypatch.setattr(tailor_selection, "measure_page_count", measure)
+    res = await client.post(
+        "/api/v1/resumes/improve/preview",
+        json={"resume_id": master["resume_id"], "job_id": job["job_id"], **options},
+    )
+    assert res.status_code == 200, res.text
+    assert [s for s in stages.seen if s in _STAGES_WATCHED] == expected

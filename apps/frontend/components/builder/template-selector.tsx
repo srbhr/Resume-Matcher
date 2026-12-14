@@ -1,98 +1,7 @@
 'use client';
 
 import React from 'react';
-import { type TemplateType, TEMPLATE_OPTIONS } from '@/lib/types/template-settings';
-import { useTranslations } from '@/lib/i18n';
-
-interface TemplateSelectorProps {
-  value: TemplateType;
-  onChange: (template: TemplateType) => void;
-}
-
-/**
- * Template Selector Component
- *
- * Visual thumbnail buttons for selecting resume templates.
- * Swiss design: Square corners, high contrast, monospace labels.
- */
-export const TemplateSelector: React.FC<TemplateSelectorProps> = ({ value, onChange }) => {
-  const { t } = useTranslations();
-  const templateLabels = {
-    'swiss-single': {
-      name: t('builder.formatting.templates.swissSingle.name'),
-      description: t('builder.formatting.templates.swissSingle.description'),
-    },
-    'swiss-two-column': {
-      name: t('builder.formatting.templates.swissTwoColumn.name'),
-      description: t('builder.formatting.templates.swissTwoColumn.description'),
-    },
-    modern: {
-      name: t('builder.formatting.templates.modern.name'),
-      description: t('builder.formatting.templates.modern.description'),
-    },
-    'modern-two-column': {
-      name: t('builder.formatting.templates.modernTwoColumn.name'),
-      description: t('builder.formatting.templates.modernTwoColumn.description'),
-    },
-    latex: {
-      name: t('builder.formatting.templates.latex.name'),
-      description: t('builder.formatting.templates.latex.description'),
-    },
-    clean: {
-      name: t('builder.formatting.templates.clean.name'),
-      description: t('builder.formatting.templates.clean.description'),
-    },
-    vivid: {
-      name: t('builder.formatting.templates.vivid.name'),
-      description: t('builder.formatting.templates.vivid.description'),
-    },
-    'vivid-single': {
-      name: t('builder.formatting.templates.vividSingle.name'),
-      description: t('builder.formatting.templates.vividSingle.description'),
-    },
-    'modern-deedy': {
-      name: t('builder.formatting.templates.modernDeedy.name'),
-      description: t('builder.formatting.templates.modernDeedy.description'),
-    },
-    deedy: {
-      name: t('builder.formatting.templates.deedy.name'),
-      description: t('builder.formatting.templates.deedy.description'),
-    },
-  };
-
-  return (
-    <div className="flex flex-wrap gap-3">
-      {TEMPLATE_OPTIONS.map((template) => (
-        <button
-          key={template.id}
-          type="button"
-          onClick={() => onChange(template.id)}
-          aria-pressed={value === template.id}
-          className={`group flex flex-col items-center p-3 border border-ink bg-white transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-canvas ${
-            value === template.id
-              ? 'outline-2 outline-offset-2 outline-ink'
-              : 'hover:bg-canvas focus-visible:outline-none'
-          }`}
-          title={templateLabels[template.id].description}
-        >
-          {/* Template Thumbnail */}
-          <div className="mb-2">
-            <TemplateThumbnail type={template.id} isActive={value === template.id} />
-          </div>
-
-          {/* Template Name */}
-          <span
-            className={`font-mono text-xs uppercase tracking-wider font-bold ${
-              value === template.id ? 'text-ink' : 'text-ink-soft'
-            }`}
-          >
-            {templateLabels[template.id].name}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-};
+import { type TemplateType } from '@/lib/types/template-settings';
 
 /**
  * Template Thumbnail
@@ -408,5 +317,3 @@ export const TemplateThumbnail: React.FC<TemplateThumbnailProps> = ({ type, isAc
     </div>
   );
 };
-
-export default TemplateSelector;

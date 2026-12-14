@@ -170,8 +170,9 @@ async def test_upload_rejects_malformed_document_containers(
             )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == (
-        "Failed to parse document. Please upload a valid PDF or DOCX file."
+    # A damaged or fake file is told apart from one the converter couldn't read.
+    assert response.json()["detail"].startswith(
+        "This file isn't a readable PDF or Word document"
     )
     parse_json.assert_not_awaited()
     assert await isolated_db.list_resumes() == []
@@ -515,3 +516,201 @@ async def test_docx_expansion_limit_returns_413(client: AsyncClient) -> None:
         },
     )
     assert response.status_code == 413
+
+
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _docx_with_header(header: str, body: str) -> bytes:
+    document = Document()
+    document.sections[0].header.paragraphs[0].text = header
+    document.add_paragraph(body)
+    stream = io.BytesIO()
+    document.save(stream)
+    return stream.getvalue()
+
+
+async def test_a_failed_parse_says_why_on_upload_and_on_every_later_read(
+    client: AsyncClient, isolated_db: Database
+) -> None:
+    """A model answer that wasn't a resume is stored as `model_output`, so the app
+    can advise a larger model instead of "AI parsing failed"."""
+    with patch(
+        "app.routers.resumes.parse_resume_to_json",
+        new_callable=AsyncMock,
+        side_effect=ValueError("No JSON found in response (response length: 12)"),
+    ):
+        async with client:
+            upload = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": ("resume.docx", _docx_bytes("Ada Lovelace"), DOCX_TYPE)},
+            )
+            resume_id = upload.json()["resume_id"]
+            fetched = await client.get(
+                "/api/v1/resumes", params={"resume_id": resume_id}
+            )
+
+    assert upload.status_code == 200
+    assert upload.json()["processing_status"] == "failed"
+    assert upload.json()["processing_error"] == "model_output"
+    assert fetched.json()["data"]["raw_resume"]["processing_error"] == "model_output"
+
+
+async def test_retry_replaces_the_reason_and_a_success_clears_it(
+    client: AsyncClient, isolated_db: Database, sample_resume: dict[str, object]
+) -> None:
+    resume = await isolated_db.create_resume(
+        content="# Ada", processing_status="failed"
+    )
+    timeout = type("Timeout", (Exception,), {})
+    async with client:
+        with patch(
+            "app.routers.resumes.parse_resume_to_json",
+            new_callable=AsyncMock,
+            side_effect=timeout("model took too long"),
+        ):
+            failed = await client.post(
+                f"/api/v1/resumes/{resume['resume_id']}/retry-processing"
+            )
+        with patch(
+            "app.routers.resumes.parse_resume_to_json",
+            new_callable=AsyncMock,
+            return_value=sample_resume,
+        ):
+            succeeded = await client.post(
+                f"/api/v1/resumes/{resume['resume_id']}/retry-processing"
+            )
+        fetched = await client.get(
+            "/api/v1/resumes", params={"resume_id": resume["resume_id"]}
+        )
+
+    assert failed.json()["processing_error"] == "model_timeout"
+    assert succeeded.json()["processing_status"] == "ready"
+    assert succeeded.json()["processing_error"] is None
+    assert fetched.json()["data"]["raw_resume"]["processing_error"] is None
+
+
+async def test_a_word_file_the_converter_fails_on_is_read_directly(
+    client: AsyncClient, isolated_db: Database, sample_resume: dict[str, object]
+) -> None:
+    """markitdown fails on some .docx files Word opens (reported on Discord):
+    the text, header included, is read from the document itself instead."""
+    seen: list[str] = []
+
+    async def parse(markdown: str) -> dict[str, object]:
+        seen.append(markdown)
+        return sample_resume
+
+    with (
+        patch(
+            "app.services.parser.MarkItDown.convert",
+            side_effect=RuntimeError("unsupported element"),
+        ),
+        patch("app.routers.resumes.parse_resume_to_json", new=parse),
+    ):
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={
+                    "file": (
+                        "resume.docx",
+                        _docx_with_header(
+                            "ada@example.com | 555-0100", "Python engineer"
+                        ),
+                        DOCX_TYPE,
+                    )
+                },
+            )
+
+    assert response.status_code == 200
+    assert response.json()["processing_status"] == "ready"
+    assert "ada@example.com" in seen[0]
+    assert "Python engineer" in seen[0]
+    assert seen[0].index("ada@example.com") < seen[0].index("Python engineer")
+
+
+async def test_a_pdf_the_converter_fails_on_asks_for_a_new_pdf(
+    client: AsyncClient, isolated_db: Database
+) -> None:
+    with patch(
+        "app.services.parser.MarkItDown.convert", side_effect=RuntimeError("bad xref")
+    ):
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": ("resume.pdf", _pdf_bytes("Ada"), "application/pdf")},
+            )
+
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith(
+        "We couldn't read the text in this file."
+    )
+    assert await isolated_db.list_resumes() == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "content_type"),
+    [
+        # The type is the browser's guess from the file's name, and systems
+        # guess differently: a .docx is a zip, and Word's old type is still
+        # mapped to it on some. None of them says the file is not a resume.
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/zip"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/x-zip-compressed"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/msword"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "binary/octet-stream"),
+        ("resume.docx", _docx_bytes("Ada Lovelace"), "application/pdf"),
+        ("resume.pdf", _pdf_bytes("Ada Lovelace"), "application/x-pdf"),
+        ("resume.pdf", _pdf_bytes("Ada Lovelace"), "binary/octet-stream"),
+        ("RESUME.PDF", _pdf_bytes("Ada Lovelace"), "application/acrobat"),
+    ],
+)
+async def test_a_real_document_is_accepted_whatever_type_the_browser_declares(
+    client: AsyncClient,
+    isolated_db: Database,
+    sample_resume: dict[str, object],
+    filename: str,
+    content: bytes,
+    content_type: str,
+) -> None:
+    with patch(
+        "app.routers.resumes.parse_resume_to_json",
+        new_callable=AsyncMock,
+        return_value=sample_resume,
+    ):
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": (filename, content, content_type)},
+            )
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["processing_status"] == "ready"
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/octet-stream",
+        "",
+    ],
+)
+async def test_an_old_format_or_locked_word_file_named_docx_is_told_what_to_do(
+    client: AsyncClient, isolated_db: Database, content_type: str
+) -> None:
+    """A .doc renamed to .docx, and a password-protected .docx, are both the
+    old compound file inside. "It may be damaged" sends the user the wrong way."""
+    with patch("app.routers.resumes.parse_document", new_callable=AsyncMock) as convert:
+        async with client:
+            response = await client.post(
+                "/api/v1/resumes/upload",
+                files={"file": ("resume.docx", _OLE_DOC_HEADER, content_type)},
+            )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "This Word file is password-protected or in the old .doc format. Open it "
+        "in Word, save a copy as DOCX or PDF with no password, and upload that."
+    )
+    convert.assert_not_awaited()
+    assert await isolated_db.list_resumes() == []

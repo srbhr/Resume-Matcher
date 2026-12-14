@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft } from '@/components/ui/icons/caret-left';
+import { CaretRight } from '@/components/ui/icons/caret-right';
 import type { EnrichmentQuestion, EnrichmentItem } from '@/lib/api/enrichment';
 import { useTranslations } from '@/lib/i18n';
 

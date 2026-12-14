@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'react-dom';
 import { deleteResume, retryProcessing } from '@/lib/api/resume';
 import { ResumeUploadDialog } from '@/components/dashboard/resume-upload-dialog';
+import { ApiError } from '@/lib/api/client';
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({ t: (key: string) => key }),
@@ -204,9 +205,7 @@ it('shows a deleted-record message and allows another file after retry returns 4
       headers: { 'content-type': 'application/json' },
     })
   );
-  vi.mocked(retryProcessing).mockRejectedValueOnce(
-    new Error('Failed to retry processing (status 404)')
-  );
+  vi.mocked(retryProcessing).mockRejectedValueOnce(new ApiError('Resume not found', 404));
   render(<ControlledDialog onUploadComplete={vi.fn()} />);
   chooseResume();
   fireEvent.click(await screen.findByRole('button', { name: 'dashboard.retryProcessing' }));
@@ -441,7 +440,7 @@ it('shows the server reason when the master limit refuses the upload', async () 
 
 it('recovers from an already deleted saved upload without retrying creation', async () => {
   vi.mocked(fetch).mockResolvedValueOnce(uploadFailure());
-  vi.mocked(deleteResume).mockRejectedValueOnce(new Error('Failed to delete resume (status 404)'));
+  vi.mocked(deleteResume).mockRejectedValueOnce(new ApiError('Resume not found', 404));
   const onComplete = vi.fn();
   render(<ControlledDialog onUploadComplete={onComplete} />);
   chooseResume();
@@ -538,7 +537,89 @@ describe('ResumeUploadDialog file types', () => {
       target: { files: [new File(['synthetic resume'], 'resume.txt', { type: '' })] },
     });
 
-    await waitFor(() => expect(screen.getByText(/type not accepted/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.wrongFileType')).toBeInTheDocument()
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it('tells the owner of an old Word .doc to save it as DOCX or PDF', async () => {
+    render(<ResumeUploadDialog open onOpenChange={vi.fn()} onUploadComplete={vi.fn()} />);
+
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, {
+      target: {
+        files: [new File(['synthetic resume'], 'Resume.DOC', { type: 'application/msword' })],
+      },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.legacyDoc')).toBeInTheDocument()
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('says a file over the limit is too large, in the app language', async () => {
+    render(<ResumeUploadDialog open onOpenChange={vi.fn()} onUploadComplete={vi.fn()} />);
+
+    const big = new File(['x'], 'resume.pdf', { type: 'application/pdf' });
+    Object.defineProperty(big, 'size', { value: 4 * 1024 * 1024 + 1 });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input!, { target: { files: [big] } });
+
+    await waitFor(() =>
+      expect(screen.getByText('dashboard.uploadDialog.fileTooLarge')).toBeInTheDocument()
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+it('says why the AI could not read the resume, when the backend knows', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        resume_id: 'failed',
+        processing_status: 'failed',
+        processing_error: 'model_output',
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    )
+  );
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  expect(await screen.findByText('processingErrors.model_output')).toBeVisible();
+  expect(screen.queryByText('dashboard.uploadDialog.parsingFailedKeepOpen')).toBeNull();
+});
+
+it('keeps the general failure message when there is no reason to give', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        resume_id: 'failed',
+        processing_status: 'failed',
+        processing_error: 'unknown',
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    )
+  );
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  expect(await screen.findByText('dashboard.uploadDialog.parsingFailedKeepOpen')).toBeVisible();
+});
+
+it('says why a retry failed too', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response(JSON.stringify({ resume_id: 'failed', processing_status: 'failed' }), {
+      headers: { 'content-type': 'application/json' },
+    })
+  );
+  vi.mocked(retryProcessing).mockResolvedValueOnce({
+    resume_id: 'failed',
+    processing_status: 'failed',
+    processing_error: 'model_unreachable',
+  });
+  render(<ControlledDialog onUploadComplete={vi.fn()} />);
+  chooseResume();
+  fireEvent.click(await screen.findByRole('button', { name: 'dashboard.retryProcessing' }));
+  expect(await screen.findByText('processingErrors.model_unreachable')).toBeVisible();
 });

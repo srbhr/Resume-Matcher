@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { X } from '@phosphor-icons/react';
+import { X } from '@/components/ui/icons/x';
 import { Button } from '@/components/ui/button';
 import { useEnrichmentWizard } from '@/hooks/use-enrichment-wizard';
 import { useTranslations } from '@/lib/i18n';

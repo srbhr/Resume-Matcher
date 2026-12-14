@@ -14,7 +14,13 @@ from typing import Any
 
 from app.ai_budget import AIOperationDeadlineExceeded
 from app.ai_limits import PromptSizeError
-from app.llm import complete_json, get_llm_config, get_model_name, get_safe_max_tokens
+from app.llm import (
+    complete_json,
+    get_llm_config,
+    get_model_name,
+    get_safe_max_tokens,
+    warm_model_limits,
+)
 from app.prompts.templates import get_language_name
 from app.prompts.writing import (
     WRITING_CRITIQUE_PROMPT,
@@ -90,6 +96,7 @@ async def critique_writing(
         ),
     )
     config = get_llm_config()
+    await warm_model_limits(config)
     result = await complete_json(
         prompt=prompt,
         system_prompt="You are a strict resume reviewer. Output only valid JSON.",
@@ -98,6 +105,7 @@ async def critique_writing(
         ),
         schema_type="diff",
         response_validator=_validate_critique,
+        operation="writing_critique",
     )
     return {
         item["path"]: item
@@ -136,12 +144,14 @@ async def rewrite_writing(
         ),
     )
     config = get_llm_config()
+    await warm_model_limits(config)
     result = await complete_json(
         prompt=prompt,
         system_prompt="You are an expert resume writer. Output only valid JSON.",
         max_tokens=get_safe_max_tokens(get_model_name(config), config=config),
         schema_type="diff",
         response_validator=_validate_rewrite,
+        operation="writing_rewrite",
     )
     return ImproveDiffResult.model_validate(_validate_rewrite(result)).changes
 

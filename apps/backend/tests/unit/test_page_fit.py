@@ -35,6 +35,30 @@ def test_page_fit_settings_query_matches_pdf_endpoint_params() -> None:
     assert "lang" not in PageFitSettings().to_query()
 
 
+def test_link_and_list_styles_reach_the_print_query() -> None:
+    default = PageFitSettings().to_query()
+    assert default["linkStyle"] == "chip"
+    assert [
+        default[k]
+        for k in ("listSkills", "listLanguages", "listCertifications", "listAwards")
+    ] == ["pills"] * 4
+    q = PageFitSettings(
+        linkStyle="text", listSkills="comma", listAwards="comma"
+    ).to_query()
+    assert q["linkStyle"] == "text"
+    assert q["listSkills"] == "comma" and q["listAwards"] == "comma"
+    assert q["listLanguages"] == "pills"
+
+
+def test_link_and_list_styles_reject_unknown_values() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        PageFitSettings(linkStyle="badge")
+    with pytest.raises(ValidationError):
+        PageFitSettings(listSkills="bullets")
+
+
 def test_cv_mode_is_off_by_default_and_not_a_print_setting() -> None:
     assert PageFitSettings().cv_mode is False
     on = PageFitSettings(cv_mode=True)
@@ -92,6 +116,19 @@ async def test_measure_renders_draft_url_and_discards_token(
     assert render.call_args.kwargs["margins"]["left"] == 12
     token = url.split("draft=")[1].split("&")[0]
     assert page_fit.render_drafts.get(token) is None  # discarded after render
+
+
+async def test_measure_renders_under_the_photo_resume_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The print route adds the photo of the resume in its path; drafts need it too."""
+    render = AsyncMock(return_value=_pdf(1))
+    monkeypatch.setattr(page_fit, "render_resume_pdf", render)
+    await measure_page_count(
+        {"summary": "x"}, PageFitSettings(), photo_resume_id="res 1/a"
+    )
+    url = render.call_args.args[0]
+    assert "/print/resumes/res%201%2Fa?draft=" in url
 
 
 async def test_measure_fails_fast_when_the_print_page_reports_a_missing_draft(

@@ -48,7 +48,7 @@ describe('ResumeWizardPage', () => {
   it('renders inside the page frame with one PageHeader h1 and no nested main', () => {
     const { container } = render(<ResumeWizardPage />);
     expect(container.querySelector('main')).toBeNull();
-    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-ground');
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent('resumeWizard.title');
@@ -57,7 +57,7 @@ describe('ResumeWizardPage', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/Hi — I'll help you/);
     expect(
       screen.getByRole('button', { name: 'resumeWizard.actions.backToDashboard' })
-    ).toHaveClass('border-ink', 'h-8');
+    ).toHaveClass('key', 'h-8');
   });
 
   it('submits the intro answer and shows the next question', async () => {
@@ -640,7 +640,7 @@ describe('ResumeWizardPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'resumeWizard.actions.backToDashboard' }));
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog')).toHaveTextContent(
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
       'resumeWizard.leaveWithoutDraft.description'
     );
 

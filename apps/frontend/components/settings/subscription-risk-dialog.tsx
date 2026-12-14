@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowSquareOut } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@/components/ui/icons/arrow-square-out';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,7 +66,7 @@ export function SubscriptionRiskDialog({
               href={AGENT_SETUP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-primary underline-offset-4 hover:underline"
+              className="mt-2 inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-primary-text underline-offset-4 hover:underline"
             >
               {t('settings.subscriptionRisk.mcpLink')}
               <ArrowSquareOut aria-hidden="true" className="size-3" />

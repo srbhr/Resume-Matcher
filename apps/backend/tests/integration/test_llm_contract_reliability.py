@@ -173,6 +173,65 @@ async def test_content_retry_repairs_malformed_optional_keyword_field(
     ]
 
 
+@pytest.mark.asyncio
+async def test_a_posting_with_no_stated_education_still_gives_its_keywords(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tailoring reads neither field, so neither may cost the whole request:
+    a model answers ``null`` for a posting that names no degree, three times
+    running, and the preview was a 500."""
+    answer = {
+        "required_skills": ["Python"],
+        "preferred_skills": [],
+        "keywords": ["APIs"],
+        "experience_requirements": "5+ years",
+        "education_requirements": None,
+    }
+    router = AsyncMock()
+    router.acompletion.side_effect = [_response(answer)]
+    monkeypatch.setattr(llm, "get_router", lambda _config=None: (router, CONFIG))
+    monkeypatch.setattr(llm, "_supports_json_mode", lambda _model: False)
+
+    result = await llm.complete_json(
+        "synthetic job",
+        retries=2,
+        schema_type="keywords",
+        response_validator=improver._validate_keyword_result,
+    )
+
+    assert router.acompletion.await_count == 1
+    assert result["required_skills"] == ["Python"]
+    assert result["education_requirements"] == []
+    assert result["experience_requirements"] == ["5+ years"]
+
+
+@pytest.mark.parametrize(
+    "given,kept",
+    [
+        (None, []),
+        ("", []),
+        ("Bachelor's in CS", ["Bachelor's in CS"]),
+        (["  Bachelor's in CS ", "", None, 4], ["Bachelor's in CS"]),
+        ({"degree": "BSc"}, []),
+    ],
+)
+def test_a_stored_only_keyword_field_is_tidied_not_refused(
+    given: object, kept: list[str]
+) -> None:
+    result = improver._validate_keyword_result(
+        {
+            "required_skills": [],
+            "preferred_skills": [],
+            "keywords": [],
+            "education_requirements": given,
+            "experience_requirements": given,
+        }
+    )
+
+    assert result["education_requirements"] == kept
+    assert result["experience_requirements"] == kept
+
+
 def test_enrichment_uses_valid_legacy_field_when_canonical_field_is_empty() -> None:
     result = enrichment._validate_enhancement_result(
         {

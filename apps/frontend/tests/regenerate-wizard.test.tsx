@@ -117,6 +117,43 @@ describe('RegenerateDialog', () => {
     expect(continueButton).toBeEnabled();
   });
 
+  it("shows and hides a section's rows from its header", () => {
+    render(
+      <RegenerateDialog
+        open
+        onOpenChange={vi.fn()}
+        experienceItems={[
+          {
+            item_id: 'exp_0',
+            item_type: 'experience',
+            title: 'Senior Software Engineer',
+            subtitle: 'Google',
+            current_content: ['Did thing'],
+          },
+        ]}
+        projectItems={[]}
+        skillsItem={null}
+        selectedItems={[]}
+        onSelectionChange={vi.fn()}
+        onContinue={vi.fn()}
+      />
+    );
+
+    const header = screen.getByRole('button', {
+      name: /builder\.regenerate\.selectDialog\.experience/,
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Senior Software Engineer/ })).toBeInTheDocument();
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /Senior Software Engineer/ })).toBeNull();
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Senior Software Engineer/ })).toBeInTheDocument();
+  });
+
   it('marks a selected row with ink, not blue (selection is ink, blue is action)', () => {
     const experienceItems: RegenerateItemInput[] = [
       {
@@ -227,6 +264,41 @@ describe('RegenerateDiffPreview', () => {
     const chip = screen.getByText('builder.regenerate.diffPreview.changesCount');
     expect(chip.querySelector('svg')).toHaveClass('size-4');
     expect(chip.querySelector('svg')).not.toHaveClass('size-3');
+  });
+
+  it("shows and hides an item's before and after from its header", () => {
+    render(
+      <RegenerateDiffPreview
+        open
+        onOpenChange={vi.fn()}
+        regeneratedItems={[
+          {
+            item_id: 'exp_0',
+            item_type: 'experience',
+            title: 'Senior Software Engineer',
+            subtitle: 'Google',
+            original_content: ['Old bullet'],
+            new_content: ['New bullet'],
+            diff_summary: 'Summary',
+          },
+        ]}
+        error={null}
+        onAccept={vi.fn()}
+        onReject={vi.fn()}
+        isApplying={false}
+      />
+    );
+
+    const header = screen.getByRole('button', {
+      name: 'builder.regenerate.diffPreview.collapseItem',
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('New bullet')).toBeInTheDocument();
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(header).toHaveAccessibleName('builder.regenerate.diffPreview.expandItem');
+    expect(screen.queryByText('New bullet')).toBeNull();
   });
 
   it('shows human-friendly titles instead of technical IDs', () => {

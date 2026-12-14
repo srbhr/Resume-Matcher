@@ -52,7 +52,7 @@ async function confirmMasterDelete(): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: 'dashboard.deleteAndReupload' }));
   await act(async () => {
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
+      within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'dashboard.deleteAndReupload',
       })
     );

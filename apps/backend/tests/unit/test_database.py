@@ -83,6 +83,53 @@ class TestResumeCrud:
             }
         ), columns
 
+    async def test_whole_resume_reads_leave_the_photo_to_its_own_query(
+        self, db: Database
+    ) -> None:
+        # The photo is a 40-80 KB data URL that _resume_to_dict drops anyway.
+        master = await db.create_resume_atomic_master(
+            content="# Resume", processing_status="ready"
+        )
+        await db.set_resume_photo(master["resume_id"], "data:image/jpeg;base64,AAAA")
+        statements: list[str] = []
+
+        def capture(
+            conn: Any,
+            cursor: Any,
+            statement: str,
+            params: Any,
+            context: Any,
+            executemany: bool,
+        ) -> None:
+            statements.append(statement)
+
+        engine = db._async_engine.sync_engine
+        event.listen(engine, "before_cursor_execute", capture)
+        try:
+            await db.get_resume(master["resume_id"])
+            await db.get_master_resume()
+            await db.list_master_resumes()
+        finally:
+            event.remove(engine, "before_cursor_execute", capture)
+
+        selects = [s for s in statements if re.search(r"\bFROM resumes\b", s)]
+        assert selects
+        assert not [s for s in selects if re.search(r"\bresumes\.photo\b", s)]
+        assert (
+            await db.get_resume_photo(master["resume_id"])
+            == "data:image/jpeg;base64,AAAA"
+        )
+
+    async def test_update_resume_can_set_the_deferred_photo(self, db: Database) -> None:
+        created = await db.create_resume(content="# Resume")
+        await db.update_resume(
+            created["resume_id"], {"photo": "data:image/jpeg;base64,BBBB"}
+        )
+        assert (
+            await db.get_resume_photo(created["resume_id"])
+            == "data:image/jpeg;base64,BBBB"
+        )
+
     async def test_list_resumes_returns_the_summary_fields(self, db: Database) -> None:
         created = await db.create_resume(
             content="# Resume",
@@ -382,6 +429,46 @@ class TestImprovements:
 
     async def test_lookup_missing_returns_none(self, db):
         assert await db.get_improvement_by_tailored_resume("nope") is None
+
+    async def test_deleting_a_tailored_resume_deletes_its_improvement(
+        self, db: Database
+    ) -> None:
+        # The improvement row holds the AI change log (resume text) and the ATS
+        # score; once its tailored resume is gone nothing can reach it.
+        tailored = await db.create_resume(content="# T", parent_id="master-1")
+        await db.create_improvement(
+            original_resume_id="master-1",
+            tailored_resume_id=tailored["resume_id"],
+            job_id="job-1",
+            improvements=[{"path": "summary", "new": "Private text"}],
+        )
+
+        assert await db.delete_resume(tailored["resume_id"]) is True
+
+        assert (
+            await db.get_improvement_by_tailored_resume(tailored["resume_id"]) is None
+        )
+        assert await db.get_improvement_by_job("job-1") is None
+
+    async def test_deleting_a_master_keeps_improvements_of_its_tailored_resumes(
+        self, db: Database
+    ) -> None:
+        # `original_resume_id` stays a soft reference: the tailored resume and its
+        # history outlive the master it came from.
+        master = await db.create_resume(content="# M", is_master=True)
+        tailored = await db.create_resume(content="# T", parent_id=master["resume_id"])
+        await db.create_improvement(
+            original_resume_id=master["resume_id"],
+            tailored_resume_id=tailored["resume_id"],
+            job_id="job-2",
+            improvements=[],
+        )
+
+        assert await db.delete_resume(master["resume_id"]) is True
+
+        kept = await db.get_improvement_by_tailored_resume(tailored["resume_id"])
+        assert kept is not None
+        assert kept["original_resume_id"] == master["resume_id"]
 
 
 class TestApplications:

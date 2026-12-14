@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';
-import { UploadSimple, Robot } from '@phosphor-icons/react';
+import { UploadSimple } from '@/components/ui/icons/upload-simple';
+import { Robot } from '@/components/ui/icons/robot';
 
 interface MasterResumeChoiceDialogProps {
   open: boolean;

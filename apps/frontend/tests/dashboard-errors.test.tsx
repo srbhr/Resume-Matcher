@@ -6,6 +6,8 @@ import Dashboard from '@/app/(default)/dashboard/page';
 const list = vi.fn();
 const get = vi.fn();
 const remove = vi.fn();
+const retry = vi.fn();
+const toastError = vi.hoisted(() => vi.fn());
 const translate = (key: string, params?: { status?: string }) =>
   params?.status ? `${key}:${params.status}` : key;
 
@@ -30,10 +32,11 @@ vi.mock('@/lib/api/resume', () => ({
   fetchResumeList: (...args: unknown[]) => list(...args),
   fetchResume: (...args: unknown[]) => get(...args),
   deleteResume: (...args: unknown[]) => remove(...args),
-  retryProcessing: vi.fn(),
+  retryProcessing: (...args: unknown[]) => retry(...args),
   fetchJobDescription: vi.fn().mockResolvedValue(null),
 }));
 vi.mock('@/components/dashboard/resume-upload-dialog', () => ({ ResumeUploadDialog: () => null }));
+vi.mock('@/components/ui/toast', () => ({ toast: { success: vi.fn(), error: toastError } }));
 vi.mock('@/components/dashboard/master-resume-choice-dialog', () => ({
   MasterResumeChoiceDialog: () => null,
 }));
@@ -71,7 +74,7 @@ describe('dashboard recoverable errors', () => {
     render(<Dashboard />);
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.deleteAndReupload' }));
     await act(async () =>
-      within(screen.getByRole('dialog'))
+      within(screen.getByRole('alertdialog'))
         .getByRole('button', { name: 'dashboard.deleteAndReupload' })
         .click()
     );
@@ -114,7 +117,7 @@ describe('dashboard recoverable errors', () => {
     });
     fireEvent.click(deleteButton);
     await act(async () =>
-      within(screen.getByRole('dialog'))
+      within(screen.getByRole('alertdialog'))
         .getByRole('button', { name: 'dashboard.deleteAndReupload' })
         .click()
     );
@@ -134,4 +137,56 @@ it('keeps existing master controls available when a list refresh fails', async (
   fireEvent.focus(window);
   await screen.findByRole('alert');
   expect(screen.getByRole('button', { name: 'dashboard.deleteAndReupload' })).toBeInTheDocument();
+});
+
+it('forgets a stored master that no longer exists, quietly: it is not an error', async () => {
+  const { ApiError } = await import('@/lib/api/client');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  localStorage.setItem('master_resume_id', 'gone');
+  list.mockResolvedValue([]);
+  get.mockRejectedValue(new ApiError('Resume not found', 404));
+  try {
+    render(<Dashboard />);
+    await act(async () => {});
+
+    expect(get).toHaveBeenCalledWith('gone');
+    expect(localStorage.getItem('master_resume_id')).toBeNull();
+    // Next echoes browser errors into the dev terminal; this one is expected.
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/Failed to check resume status/);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+it('still reports a status check that fails for another reason', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  localStorage.setItem('master_resume_id', 'master');
+  list.mockResolvedValue([row('master', true)]);
+  get.mockRejectedValue(new Error('offline'));
+  try {
+    render(<Dashboard />);
+    await act(async () => {});
+    expect(error.mock.calls.flat().join(' ')).toMatch(/Failed to check resume status/);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+it('says why a retry from the dashboard failed, since the tile only says Failed', async () => {
+  localStorage.setItem('master_resume_id', 'master');
+  list.mockResolvedValue([row('master', true)]);
+  get.mockResolvedValue({ processed_resume: null, raw_resume: { processing_status: 'failed' } });
+  retry.mockResolvedValue({
+    resume_id: 'master',
+    processing_status: 'failed',
+    processing_error: 'model_auth',
+  });
+  render(<Dashboard />);
+  const [button] = await screen.findAllByRole('button', { name: 'dashboard.retryProcessing' });
+  await act(async () => {
+    fireEvent.click(button);
+  });
+
+  expect(retry).toHaveBeenCalledWith('master');
+  expect(toastError).toHaveBeenCalledWith('processingErrors.model_auth');
 });

@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, EnvelopeSimple, SpinnerGap } from '@phosphor-icons/react';
+import { Copy } from '@/components/ui/icons/copy';
+import { EnvelopeSimple } from '@/components/ui/icons/envelope-simple';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';

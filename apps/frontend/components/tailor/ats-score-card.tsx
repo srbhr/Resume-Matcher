@@ -118,7 +118,7 @@ function KeywordList({
               'border px-2 py-1 font-mono text-xs',
               tone === 'missing'
                 ? 'border-destructive bg-destructive-tint text-destructive'
-                : 'border-primary bg-info-tint text-primary'
+                : 'border-primary bg-info-tint text-primary-text'
             )}
           >
             {keyword}
@@ -191,7 +191,7 @@ export function ATSScoreCard({ atsScore, template, previousScore }: ATSScoreCard
           <p className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-steel">
             {t('tailor.atsScore.recommendations')}
           </p>
-          <ul className="list-disc space-y-2 pl-4 text-sm text-ink-soft marker:text-primary">
+          <ul className="list-disc space-y-2 pl-4 text-sm text-ink-soft marker:text-primary-text">
             {recommendations.map((tip, i) => (
               <li key={`rec-${i}-${tip.slice(0, 30)}`}>{tip}</li>
             ))}

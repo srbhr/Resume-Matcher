@@ -1,11 +1,14 @@
 """LiteLLM wrapper for multi-provider AI support."""
 
+import asyncio
 import hmac
 import json
 import logging
 import re
 import threading
+import time
 from collections.abc import Callable
+from contextvars import ContextVar
 from functools import cache
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Literal
@@ -20,11 +23,12 @@ from app.chatgpt_auth import is_connected as chatgpt_is_connected
 from app.chatgpt_inference import ChatGPTPlanError, chatgpt_acompletion
 from app.claude_cli import ClaudeCliNotFoundError, claude_acompletion
 from app.config import (
-    load_config_file,
+    OPENAI_API_HOST,
     normalize_provider,
-    save_config_file,
     settings,
+    successor_of_retired_model,
 )
+from app.config_store import load_config_file, save_config_file
 from app.crypto import keyed_digest
 from app.host_guard import LOOPBACK_HOSTS
 from app.redaction import redact_credentials
@@ -275,15 +279,10 @@ def _normalize_api_base(
     if provider == "anthropic" and base.endswith("/v1"):
         base = base[: -len("/v1")].rstrip("/")
 
-    # Gemini handler appends '/v1/models/...'. If base already ends with '/v1',
-    # strip it to avoid '/v1/v1/models/...'.
-    if provider == "gemini" and base.endswith("/v1"):
-        base = base[: -len("/v1")].rstrip("/")
-
-    # OpenRouter base is https://openrouter.ai/api/v1. LiteLLM appends /v1
-    # internally, so strip it to avoid /v1/v1.
-    if provider == "openrouter" and base.endswith("/v1"):
-        base = base[: -len("/v1")].rstrip("/")
+    # OpenRouter and Gemini keep the version segment. LiteLLM adds only the
+    # endpoint to their base ("/chat/completions", "/models/<model>:..."), so
+    # https://openrouter.ai/api/v1 without its /v1 was called at
+    # /api/chat/completions, which does not exist (#1104).
 
     # Ollama doesn't use /v1 paths. Strip common suffixes users might paste:
     # /v1, /api/chat, /api/generate
@@ -355,9 +354,6 @@ def _openai_compatible_supports_json_mode(config: LLMConfig) -> bool:
     return _uses_opencode_zen_hy3(config) or host in JSON_MODE_VERIFIED_HOSTS
 
 
-OPENAI_API_HOST = "api.openai.com"
-
-
 def _is_native_openai(config: LLMConfig) -> bool:
     """Return True when ``config`` targets OpenAI itself.
 
@@ -405,8 +401,73 @@ _ANTHROPIC_THINKING_BUDGETS: dict[str, int] = {
 }
 
 
+#: Providers that serve OpenAI models, whose effort levels the model map lists.
+_OPENAI_MODEL_HOSTS = frozenset({"openai", "azure_foundry", "openrouter"})
+
+
+def _model_basename(config: LLMConfig) -> str:
+    """The model name without provider or namespace prefixes, lowercased."""
+    return config.model.rsplit("/", 1)[-1].lower()
+
+
+def _speaks_anthropic_api(config: LLMConfig) -> bool:
+    """Whether the request goes out in Anthropic's own API shape.
+
+    True for the Anthropic provider and for Claude on Azure AI Foundry, which
+    LiteLLM sends to Foundry's ``/anthropic/v1/messages``. Extended thinking's
+    rules (a budget below ``max_tokens``, no temperature) apply to both.
+    """
+    return config.provider == "anthropic" or (
+        config.provider == "azure_foundry" and "claude" in _model_basename(config)
+    )
+
+
+#: OpenRouter sizes a Claude model's thinking budget as a share of the call's
+#: ``max_tokens``, never below this many tokens, and requires ``max_tokens`` to
+#: be above the budget (openrouter.ai/docs, "Reasoning Max Tokens for Anthropic
+#: Models"). A call at or below it cannot think.
+_OPENROUTER_CLAUDE_MIN_THINKING_BUDGET = 1024
+
+
+def _is_claude_on_openrouter(config: LLMConfig) -> bool:
+    """Claude behind OpenRouter: OpenAI's request shape, Anthropic's thinking rules."""
+    if config.provider != "openrouter":
+        return False
+    # The publisher says it when the name does not ("anthropic/opus-next").
+    return "claude" in _model_basename(config) or "anthropic/" in config.model.lower()
+
+
+def _thinking_budget_floor(config: LLMConfig, reasoning_effort: str) -> int:
+    """The ``max_tokens`` a call must exceed for this effort to be accepted, or 0."""
+    if _speaks_anthropic_api(config):
+        return _ANTHROPIC_THINKING_BUDGETS.get(reasoning_effort, 0)
+    if _is_claude_on_openrouter(config):
+        return _OPENROUTER_CLAUDE_MIN_THINKING_BUDGET
+    return 0
+
+
+def _effort_level_supported(config: LLMConfig, level: str) -> bool | None:
+    """The model map's answer for an effort level on an OpenAI-model host.
+
+    None when the provider is another one, the model isn't in the map, or the
+    map doesn't say.
+    """
+    if config.provider not in _OPENAI_MODEL_HOSTS:
+        return None
+    try:
+        info = _litellm().get_model_info(model=get_model_name(config))
+    except Exception:
+        return None
+    value = info.get(f"supports_{level}_reasoning_effort")
+    return value if isinstance(value, bool) else None
+
+
 def _reasoning_effort_kwarg(
-    config: LLMConfig, reasoning_effort: str | None, max_tokens: int
+    config: LLMConfig,
+    reasoning_effort: str | None,
+    max_tokens: int,
+    *,
+    thought_unasked: bool = False,
 ) -> dict[str, str]:
     """Build the ``reasoning_effort`` kwarg, or nothing when it would 400.
 
@@ -415,16 +476,46 @@ def _reasoning_effort_kwarg(
     1024 tokens, so a call capped at or below that budget (the 64-token health
     probe, short cover-letter calls) is rejected with "`max_tokens` must be
     greater than `thinking.budget_tokens`". Such a call cannot hold the thinking
-    anyway, so it runs without it. Other providers pass the effort through.
+    anyway, so it runs without it. Claude on OpenRouter has the same rule with a
+    1024-token floor. Other providers pass the effort through.
+
+    ``thought_unasked`` lifts that floor: the model has just spent this call's
+    output thinking although no thinking went out with it. That is a Claude
+    that thinks by itself (Sonnet 5 and later, Haiku 5.5), which takes an
+    effort level and no budget, so the effort is what makes room for the
+    answer. A model with a budget never thinks at or below it, as the effort
+    was left out.
+
+    With no effort set, Ollama still gets one: it turns thinking on for every
+    model that supports it unless asked not to, and the thinking spends the
+    output budget the answer needs. ``"none"`` reaches Ollama as
+    ``think: false``, which models that cannot think accept too. gpt-oss is
+    left out under any name (``ollama_chat/gpt-oss:20b``, ``GPT-OSS:20b``): it
+    always reasons and takes only a level.
+
+    On hosts of OpenAI models, a level the model map marks unsupported is not
+    sent (gpt-6-luna has no ``minimal``, which the gpt-5 migration stored);
+    the model then uses its default, as LiteLLM does when it knows the model.
     """
     if not reasoning_effort:
+        if config.provider == "ollama" and not _model_basename(config).startswith(
+            "gpt-oss"
+        ):
+            return {"reasoning_effort": "none"}
         return {}
-    if config.provider == "anthropic" and max_tokens <= (
-        _ANTHROPIC_THINKING_BUDGETS.get(reasoning_effort, 0)
+    if _effort_level_supported(config, reasoning_effort) is False:
+        logging.info(
+            "Omitting reasoning_effort=%s: %s has no such level",
+            reasoning_effort,
+            config.model,
+        )
+        return {}
+    if not thought_unasked and max_tokens <= _thinking_budget_floor(
+        config, reasoning_effort
     ):
         logging.info(
             "Omitting reasoning_effort=%s: max_tokens=%d is not above the "
-            "Anthropic thinking budget",
+            "Claude thinking budget",
             reasoning_effort,
             max_tokens,
         )
@@ -437,15 +528,23 @@ def _apply_reasoning_effort(
     kwargs: dict[str, Any],
     reasoning_effort: str | None,
     max_tokens: int,
+    *,
+    thought_unasked: bool = False,
 ) -> None:
     """Add ``reasoning_effort`` to ``kwargs`` and drop what it conflicts with.
 
     Anthropic rejects extended thinking alongside a temperature other than 1,
-    so a request that carries the effort there goes out without ``temperature``.
+    so a request that carries the effort to Claude goes out without
+    ``temperature``. That includes Claude on OpenRouter, which forwards the
+    sampling parameters it is sent.
     """
-    effort_kwarg = _reasoning_effort_kwarg(config, reasoning_effort, max_tokens)
+    effort_kwarg = _reasoning_effort_kwarg(
+        config, reasoning_effort, max_tokens, thought_unasked=thought_unasked
+    )
     kwargs.update(effort_kwarg)
-    if effort_kwarg and config.provider == "anthropic":
+    if effort_kwarg and (
+        _speaks_anthropic_api(config) or _is_claude_on_openrouter(config)
+    ):
         kwargs.pop("temperature", None)
 
 
@@ -468,6 +567,40 @@ def _is_max_tokens_unsupported(error: Exception) -> bool:
     return "max_completion_tokens" in msg and bool(_MAX_TOKENS_REJECTED_RE.search(msg))
 
 
+#: Words a server uses for the reasoning effort it was sent. LiteLLM sends it as
+#: ``thinking`` to Anthropic, ``think`` to Ollama, ``thinkingConfig`` to Gemini.
+_REASONING_REJECTION_WORDS = ("reasoning", "think", "effort")
+
+
+def _without_refused_parameter(
+    kwargs: dict[str, Any], error: Exception
+) -> dict[str, Any] | None:
+    """The request without the optional parameter a 400 refused, else None.
+
+    Which parameters a model takes is known from its name only when LiteLLM
+    lists it. A preview model, a renamed deployment or a local id is not
+    listed, and the server is the one that knows. Each match removes or
+    replaces the parameter it names, so a request is repeated at most once
+    per parameter.
+
+    A message that names the temperature gives up the temperature, also when
+    it names thinking ("`temperature` may only be set to 1 when thinking is
+    enabled"): the thinking was asked for, the temperature is a default.
+    """
+    msg = str(error).lower()
+    if "max_tokens" in kwargs and _is_max_tokens_unsupported(error):
+        retry = {k: v for k, v in kwargs.items() if k != "max_tokens"}
+        retry["max_completion_tokens"] = kwargs["max_tokens"]
+        return retry
+    if "temperature" in kwargs and "temperature" in msg:
+        return {k: v for k, v in kwargs.items() if k != "temperature"}
+    if "reasoning_effort" in kwargs and any(
+        word in msg for word in _REASONING_REJECTION_WORDS
+    ):
+        return {k: v for k, v in kwargs.items() if k != "reasoning_effort"}
+    return None
+
+
 async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -> Any:
     """Route a completion to the local Claude Code CLI or to LiteLLM.
 
@@ -476,10 +609,11 @@ async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -
     itself still calls Anthropic); otherwise it goes through ``transport`` — the LiteLLM ``Router`` for
     completions, or the ``litellm`` module for the health check.
 
-    Providers other than native OpenAI send ``max_tokens`` (see
-    ``_output_token_kwarg``), but an OpenAI-style one fronting a reasoning model
-    rejects it. When the 400 says exactly that, retry once with
-    ``max_completion_tokens``; every other error propagates unchanged.
+    A 400 that refuses a parameter this module chose to send is answered by
+    asking again without it (see ``_without_refused_parameter``): ``max_tokens``
+    becomes ``max_completion_tokens`` (providers other than native OpenAI send
+    the former, see ``_output_token_kwarg``), and a refused temperature or
+    reasoning effort is left out. Every other error propagates unchanged.
     """
     if not config.endpoint_confirmed:
         raise ValueError(
@@ -492,18 +626,19 @@ async def _route_acompletion(config: LLMConfig, transport: Any, **kwargs: Any) -
         # Signed-in ChatGPT plan: the Responses API with the sign-in token.
         # ``kwargs["model"]`` is the Router alias here, so pass the real slug.
         return await chatgpt_acompletion(config.model, **kwargs)
-    try:
-        return await transport.acompletion(**kwargs)
-    except _litellm().BadRequestError as e:
-        if "max_tokens" not in kwargs or not _is_max_tokens_unsupported(e):
-            raise
-        logging.warning(
-            "Provider %s rejected max_tokens; retrying once with max_completion_tokens",
-            config.provider,
-        )
-        retry_kwargs = {k: v for k, v in kwargs.items() if k != "max_tokens"}
-        retry_kwargs["max_completion_tokens"] = kwargs["max_tokens"]
-        return await transport.acompletion(**retry_kwargs)
+    while True:
+        try:
+            return await transport.acompletion(**kwargs)
+        except _litellm().BadRequestError as e:
+            retry_kwargs = _without_refused_parameter(kwargs, e)
+            if retry_kwargs is None:
+                raise
+            logging.warning(
+                "Provider %s refused %s; asking again without it",
+                config.provider,
+                ", ".join(sorted(kwargs.keys() - retry_kwargs.keys())),
+            )
+            kwargs = retry_kwargs
 
 
 def _extract_text_parts(
@@ -727,6 +862,48 @@ def _extract_choice_primary_text(choice: Any) -> str | None:
     return None
 
 
+def _output_budget_exhausted(response: Any) -> bool:
+    """Return True when the provider stopped because ``max_tokens`` ran out.
+
+    LiteLLM reports every provider's length stop (Anthropic's
+    ``stop_reason: "max_tokens"``) as ``finish_reason == "length"``.
+    """
+    return _safe_get(response.choices[0], "finish_reason") == "length"
+
+
+def _reasoning_tokens(response: Any) -> int:
+    """Return the reasoning tokens a response spent, or 0 when not reported."""
+    details = _safe_get(_safe_get(response, "usage"), "completion_tokens_details")
+    count = _safe_get(details, "reasoning_tokens")
+    return count if isinstance(count, int) else 0
+
+
+def _thinking_used_the_budget(response: Any) -> bool:
+    """Whether a length-stopped response spent its output on reasoning.
+
+    Reasoning tokens say so where the provider counts them. Ollama does not:
+    there the answer is empty and the thinking came back in its own field.
+    """
+    if _reasoning_tokens(response) > 0:
+        return True
+    choice = response.choices[0]
+    if _extract_choice_primary_text(choice):
+        return False
+    message = _safe_get(choice, "message")
+    return any(
+        isinstance(_safe_get(message, field), str) and _safe_get(message, field).strip()
+        for field in ("reasoning_content", "thinking")
+    )
+
+
+def _budget_exhausted_error(max_tokens: int, response: Any) -> ValueError:
+    """Name the exhausted output budget as the cause of an unusable answer."""
+    return ValueError(
+        f"Output token budget ({max_tokens}) exhausted before the JSON answer "
+        f"completed (reasoning tokens: {_reasoning_tokens(response)})"
+    )
+
+
 def _to_code_block(content: str | None, language: str = "text") -> str:
     """Wrap content in a markdown code block for client display."""
     text = (content or "").strip()
@@ -881,6 +1058,25 @@ def get_llm_config() -> LLMConfig:
     provider = stored.get("provider", settings.llm_provider)
     model = stored.get("model", settings.llm_model)
 
+    # OpenAI shut the saved model down: run its replacement, and save it so
+    # Settings shows the model that runs. Before the gpt-5 step below, which
+    # would store an effort the replacement does not have.
+    successor = successor_of_retired_model(
+        provider, model, stored.get("api_base") or settings.llm_api_base
+    )
+    if successor:
+        if "model" in stored:
+            stored["model"] = successor
+            try:
+                save_config_file(stored)
+                logging.info(
+                    "Saved model %s was shut down by OpenAI; now %s", model, successor
+                )
+            except Exception as e:
+                # Non-fatal: the replacement still runs, and the next call retries.
+                logging.warning("Failed to save the replacement model: %s", e)
+        model = successor
+
     # One-shot migration: preserve old gpt-5 reasoning_effort behavior for
     # existing configs. Gated on ABSENT key so users can opt out by clearing
     # the field (PUT handler persists an empty string on clear).
@@ -926,6 +1122,49 @@ def get_llm_config() -> LLMConfig:
     )
 
 
+@cache
+def _litellm_places_bare_name(model: str) -> bool:
+    """Whether LiteLLM finds a provider for a model name without a prefix."""
+    litellm = _litellm()
+    quiet = litellm.suppress_debug_info
+    # A miss prints a provider list to stdout unless this is set.
+    litellm.suppress_debug_info = True
+    try:
+        litellm.get_llm_provider(model=model)
+    except Exception:
+        # A miss, however LiteLLM reports it: the caller names the provider.
+        return False
+    finally:
+        litellm.suppress_debug_info = quiet
+    return True
+
+
+def _compatible_server_model_name(config: LLMConfig) -> str | None:
+    """The LiteLLM name for a model on a server the user runs, else None.
+
+    Such a server's model is its own id and goes out whole. LM Studio and
+    vLLM serve ids such as "openai/gpt-oss-20b", and gateways serve
+    "anthropic/claude-...": taken as LiteLLM's provider prefix, the first lost
+    its publisher and the second was sent as Anthropic's API to the server.
+    """
+    if config.provider == "openai_compatible":
+        return f"openai/{config.model}"
+    # The OpenAI provider with a Base URL is the same kind of server (#751). A
+    # bare local name has no route in LiteLLM without the prefix; a saved
+    # "openai/" prefix keeps meaning what it did.
+    if config.provider == "openai" and not _is_native_openai(config):
+        if config.model.startswith("openai/"):
+            return config.model
+        return f"openai/{config.model}"
+    # Ollama ids are namespaced too ("anthropic/claude-haiku-4.5" on its cloud,
+    # "openai/gpt-oss:20b"). ollama_chat/ is /api/chat, which takes messages.
+    if config.provider == "ollama":
+        if config.model.startswith(("ollama/", "ollama_chat/")):
+            return config.model
+        return f"ollama_chat/{config.model}"
+    return None
+
+
 def get_model_name(config: LLMConfig) -> str:
     """Convert provider/model to LiteLLM format.
 
@@ -950,6 +1189,10 @@ def get_model_name(config: LLMConfig) -> str:
 
     prefix = provider_prefixes.get(config.provider, "")
 
+    compatible = _compatible_server_model_name(config)
+    if compatible is not None:
+        return compatible
+
     if config.provider == "azure_foundry" and _is_azure_openai_foundry_endpoint(
         config.api_base, config.model
     ):
@@ -967,8 +1210,12 @@ def get_model_name(config: LLMConfig) -> str:
 
     # OpenRouter is special: always add openrouter/ prefix unless already present
     # OpenRouter models use nested format: openrouter/anthropic/claude-3.5-sonnet
+    # An OpenRouter id is "publisher/model", and OpenRouter is a publisher too
+    # ("openrouter/auto", "openrouter/free"). So "openrouter/x/y" already has
+    # LiteLLM's prefix, and "openrouter/x" is the id itself: LiteLLM removes
+    # one such segment, which sent "auto", a model OpenRouter does not have.
     if config.provider == "openrouter":
-        if config.model.startswith("openrouter/"):
+        if config.model.startswith("openrouter/") and config.model.count("/") > 1:
             return config.model
         return f"openrouter/{config.model}"
 
@@ -978,6 +1225,13 @@ def get_model_name(config: LLMConfig) -> str:
         if config.model.startswith("groq/"):
             return config.model
         return f"groq/{config.model}"
+
+    # LiteLLM places a bare OpenAI name only from its own model list. A model
+    # released after this LiteLLM, or named off the pattern, has no route
+    # without the prefix. Listed names stay bare: a few of them are listed
+    # with different capabilities under the prefix.
+    if config.provider == "openai" and not _litellm_places_bare_name(config.model):
+        return f"openai/{config.model}"
 
     # For other providers, don't add prefix if model already has a known prefix
     known_prefixes = [
@@ -1159,6 +1413,24 @@ _CHATGPT_ERROR_CODES: dict[str, str] = {
 }
 
 
+def _probe_reasoning_effort(config: LLMConfig) -> str | None:
+    """The reasoning effort for the 64-token connection probe.
+
+    The configured effort when the model takes it. Otherwise an OpenAI model
+    (on any host that serves them) that reasons by default (gpt-6-luna defaults to medium) is asked for none
+    when the model map says it supports that, so the probe has room to answer.
+    An effort the model refuses counts as unset: LiteLLM drops it, and the gpt-5
+    migration left ``minimal`` on configs later moved to gpt-6-luna. The probe
+    tests the connection, not the reasoning.
+    """
+    effort = config.reasoning_effort
+    if effort and _effort_level_supported(config, effort) is not False:
+        return effort
+    if _effort_level_supported(config, "none"):
+        return "none"
+    return effort
+
+
 async def check_llm_health(
     config: LLMConfig | None = None,
     *,
@@ -1223,10 +1495,15 @@ async def check_llm_health(
             ),
             "timeout": LLM_TIMEOUT_HEALTH_CHECK,
         }
+        if _is_own_server(config):
+            # One request. The OpenAI client otherwise retries a timeout twice
+            # by itself, so a server that is busy or loading its model kept
+            # this check, and each /status load, waiting three times as long.
+            kwargs["num_retries"] = 0
         api_version = _azure_foundry_api_version(config)
         if api_version:
             kwargs["api_version"] = api_version
-        _apply_reasoning_effort(config, kwargs, config.reasoning_effort, 64)
+        _apply_reasoning_effort(config, kwargs, _probe_reasoning_effort(config), 64)
 
         response = await _route_acompletion(config, _litellm(), **kwargs)
         content = _extract_choice_text(response.choices[0])
@@ -1342,9 +1619,7 @@ async def complete(
             "model": "primary",
             "messages": messages,
             **_output_token_kwarg(config, max_tokens),
-            "timeout": remaining_timeout(
-                _calculate_timeout("completion", max_tokens, config.provider)
-            ),
+            "timeout": _call_timeout(config, "completion", max_tokens),
         }
         if _supports_temperature(
             model_name, temperature, reasoning_effort=config.reasoning_effort
@@ -1434,7 +1709,183 @@ def _is_response_format_unsupported(error: Exception) -> bool:
     return any(cue in msg for cue in rejection_cues)
 
 
+_UNEXPLAINED_400_RE = re.compile(r"Error code: 400\s*$")
+
+
+def _is_unexplained_bad_request(error: Exception) -> bool:
+    """Return True for a 400 whose body gave no reason.
+
+    LM Studio refuses JSON mode this way: the OpenAI client can only report
+    "Error code: 400", so ``_is_response_format_unsupported`` has no text to
+    recognise. A 400 that carries a body reads "Error code: 400 - {...}" and
+    does not match.
+    """
+    return bool(_UNEXPLAINED_400_RE.search(str(error).split("\n", 1)[0]))
+
+
 FALLBACK_MAX_TOKENS = 4096
+
+
+def _ollama_server(config: LLMConfig | None) -> dict[str, str]:
+    """The configured Ollama server, as keywords for ``litellm.get_model_info``.
+
+    LiteLLM asks Ollama itself (``/api/show``) about a model it does not list,
+    and asks ``localhost:11434`` unless it is told where the server is. With
+    Ollama on another host (Docker's ``host.docker.internal``) that lookup
+    found nothing, so the model's output was capped at the fallback.
+    """
+    if config is None or config.provider != "ollama":
+        return {}
+    server: dict[str, str] = {}
+    api_base = _normalize_api_base(config.provider, config.api_base, config.model)
+    if api_base:
+        server["api_base"] = api_base
+    if config.api_key:
+        server["api_key"] = config.api_key
+    return server
+
+
+OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
+_OPENROUTER_LIST_TIMEOUT_SECONDS = 5.0
+#: A failed fetch is not repeated for this long: a tailoring asks several times.
+_OPENROUTER_LIST_RETRY_SECONDS = 60.0
+#: Per Base URL: when to fetch again, and each model's published output limit.
+_openrouter_limits: dict[str, tuple[float, dict[str, int]]] = {}
+_OPENROUTER_LIST_THREAD = "openrouter-model-list"
+
+
+def _fetch_openrouter_limits(api_base: str) -> dict[str, int] | None:
+    """Each model's output limit from OpenRouter's public list, or None on failure."""
+    import httpx
+
+    try:
+        response = httpx.get(
+            f"{api_base}/models", timeout=_OPENROUTER_LIST_TIMEOUT_SECONDS
+        )
+        response.raise_for_status()
+        limits: dict[str, int] = {}
+        for model in response.json()["data"]:
+            limit = (model.get("top_provider") or {}).get("max_completion_tokens")
+            if isinstance(limit, int) and limit > 0:
+                limits[model["id"]] = limit
+        return limits
+    except Exception as e:
+        # The list only raises a cap, and this can run on a thread of its own:
+        # whatever went wrong, the fallback stays.
+        logging.warning("Could not read OpenRouter's model list: %s", e)
+        return None
+
+
+def _openrouter_api_base(config: LLMConfig) -> str:
+    """Where the model list is read: the configured Base URL when it is HTTPS.
+
+    The list is the same public one wherever it is read, so a Base URL without
+    TLS (a local proxy) is not asked for it; OpenRouter is.
+    """
+    api_base = _normalize_api_base(config.provider, config.api_base, config.model)
+    if api_base and api_base.lower().startswith("https://"):
+        return api_base
+    return OPENROUTER_API_BASE
+
+
+def _openrouter_list_is_due(api_base: str) -> bool:
+    retry_at, limits = _openrouter_limits.get(api_base, (0.0, {}))
+    return not limits and time.monotonic() >= retry_at
+
+
+def _hold_openrouter_list(api_base: str) -> None:
+    """No second fetch while one is under way, or for a while after a failed one."""
+    _openrouter_limits[api_base] = (
+        time.monotonic() + _OPENROUTER_LIST_RETRY_SECONDS,
+        {},
+    )
+
+
+def _refresh_openrouter_limits(api_base: str) -> None:
+    """Fetch the list (blocking, up to the list timeout) and keep what it gave."""
+    _hold_openrouter_list(api_base)
+    limits = _fetch_openrouter_limits(api_base)
+    if limits:
+        _openrouter_limits[api_base] = (0.0, limits)
+
+
+def _openrouter_output_limit(config: LLMConfig) -> int | None:
+    """The output limit OpenRouter publishes for the configured model, or None.
+
+    LiteLLM lists few of OpenRouter's models. An unlisted one was capped at
+    ``FALLBACK_MAX_TOKENS``, which a model that reasons spends before it
+    answers. OpenRouter's own list (public, so no key goes with it) gives the
+    limit of every model it serves. Fetched once per Base URL.
+
+    The fetch never runs on the event loop, where it would stall every other
+    request for as long as the list takes. A caller awaits ``warm_model_limits``
+    before it asks for the limit; a call that still finds no list on the loop
+    keeps the fallback, and a thread fetches the list for the calls after it.
+    """
+    api_base = _openrouter_api_base(config)
+    if _openrouter_list_is_due(api_base):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            _refresh_openrouter_limits(api_base)
+        else:
+            _hold_openrouter_list(api_base)
+            threading.Thread(
+                target=_refresh_openrouter_limits,
+                args=(api_base,),
+                name=_OPENROUTER_LIST_THREAD,
+                daemon=True,
+            ).start()
+    limits = _openrouter_limits.get(api_base, (0.0, {}))[1]
+    # OpenRouter publishes models of its own, so "openrouter/auto-code" is an id
+    # as it stands; "openrouter/<publisher>/<model>" is a saved prefix.
+    for model in dict.fromkeys(
+        (config.model, config.model.removeprefix("openrouter/"))
+    ):
+        # ":nitro", ":floor" and the like pick a route for a model; ":free" is listed.
+        limit = limits.get(model) or limits.get(model.split(":", 1)[0])
+        if limit:
+            return limit
+    return None
+
+
+# The fetch under way for a Base URL. A caller that arrives meanwhile waits for
+# it: starting its own would repeat the request, and not waiting would leave
+# that caller with the fallback limit.
+_openrouter_fetches: dict[str, asyncio.Future[None]] = {}
+
+
+async def warm_model_limits(config: LLMConfig) -> None:
+    """Read the model's published limits before ``get_safe_max_tokens`` needs them.
+
+    ``get_safe_max_tokens`` is synchronous and is called on the event loop, so
+    the one network read behind it is made here, on a worker thread. Await this
+    just before asking for the limit: only a step that calls the model waits.
+    """
+    if config.provider != "openrouter":
+        return
+    api_base = _openrouter_api_base(config)
+    fetch = _openrouter_fetches.get(api_base)
+    if fetch is not None and fetch.get_loop() is not asyncio.get_running_loop():
+        fetch = None  # left behind by an event loop that has gone
+    if fetch is None:
+        if not _openrouter_list_is_due(api_base):
+            return
+        # Held before the first await, so the synchronous path starts no thread
+        # of its own for the same list.
+        _hold_openrouter_list(api_base)
+        fetch = asyncio.ensure_future(
+            asyncio.to_thread(_refresh_openrouter_limits, api_base)
+        )
+        _openrouter_fetches[api_base] = fetch
+
+        def forget(done: asyncio.Future[None]) -> None:
+            if _openrouter_fetches.get(api_base) is done:
+                del _openrouter_fetches[api_base]
+
+        fetch.add_done_callback(forget)
+    # Shielded: one caller running out of time does not cancel it for the rest.
+    await asyncio.shield(fetch)
 
 
 def get_safe_max_tokens(
@@ -1464,7 +1915,7 @@ def get_safe_max_tokens(
     safe_requested = max(1, requested)
 
     try:
-        info = _litellm().get_model_info(model=model_name)
+        info = _litellm().get_model_info(model=model_name, **_ollama_server(config))
         model_limit = info.get("max_output_tokens") or info.get("max_tokens")
         if model_limit and isinstance(model_limit, int) and model_limit > 0:
             safe = min(safe_requested, model_limit)
@@ -1478,6 +1929,11 @@ def get_safe_max_tokens(
             return safe
     except Exception:
         pass  # Model not in registry, drop down to fallback logic
+
+    if config is not None and config.provider == "openrouter":
+        published = _openrouter_output_limit(config)
+        if published:
+            return min(safe_requested, published)
 
     fallback_limit = (
         DEFAULT_JSON_MAX_TOKENS
@@ -1710,6 +2166,35 @@ def _calculate_timeout(
     return int(base * token_factor * provider_factor)
 
 
+def _is_own_server(config: LLMConfig) -> bool:
+    """Whether the model is on a server the user runs or named by Base URL."""
+    return _compatible_server_model_name(config) is not None
+
+
+def operation_timeout_seconds(config: LLMConfig | None = None) -> float:
+    """The time budget for one AI operation with the configured model.
+
+    A model on the user's own server gets ``LOCAL_LLM_TIMEOUT_SECONDS`` when
+    that is the longer of the two: local models are slow.
+    """
+    if config is None:
+        config = get_llm_config()
+    limit = settings.request_timeout_seconds
+    if _is_own_server(config):
+        limit = max(limit, settings.local_llm_timeout_seconds)
+    return float(limit)
+
+
+def _call_timeout(config: LLMConfig, operation: str, max_tokens: int) -> float:
+    """The transport timeout for one model call, within the operation's budget."""
+    allowance: float = _calculate_timeout(operation, max_tokens, config.provider)
+    if _is_own_server(config):
+        # A slow answer is the normal case here, and a retry would start the
+        # same answer from the beginning. Only the budget ends the call.
+        allowance = max(allowance, operation_timeout_seconds(config))
+    return remaining_timeout(allowance)
+
+
 def _strip_thinking_tags(content: str) -> str:
     """Strip thinking/reasoning tags from model output.
 
@@ -1854,7 +2339,45 @@ def _extract_json(content: str, _depth: int = 0) -> str:
     raise ValueError(f"No JSON found in response (response length: {len(original)})")
 
 
+# What the current complete_json call is for ("job_keywords", "resume_diff", ...).
+# It never leaves the process: test fakes read it to pick a reply without
+# matching prompt text, which changes whenever a prompt is edited.
+_operation: ContextVar[str | None] = ContextVar("llm_operation", default=None)
+
+
+def current_operation() -> str | None:
+    """The ``operation`` label of the complete_json call in progress, if any."""
+    return _operation.get()
+
+
 async def complete_json(
+    prompt: str,
+    system_prompt: str | None = None,
+    config: LLMConfig | None = None,
+    max_tokens: int = 4096,
+    retries: int = 2,
+    schema_type: str = "resume",
+    response_validator: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    operation: str | None = None,
+) -> dict[str, Any]:
+    """Make a completion request expecting JSON response; ``operation`` names it
+    for ``current_operation()`` while it runs. See ``_complete_json``."""
+    token = _operation.set(operation)
+    try:
+        return await _complete_json(
+            prompt,
+            system_prompt=system_prompt,
+            config=config,
+            max_tokens=max_tokens,
+            retries=retries,
+            schema_type=schema_type,
+            response_validator=response_validator,
+        )
+    finally:
+        _operation.reset(token)
+
+
+async def _complete_json(
     prompt: str,
     system_prompt: str | None = None,
     config: LLMConfig | None = None,
@@ -1889,17 +2412,22 @@ async def complete_json(
         {"role": "user", "content": prompt},
     ]
 
-    # Unknown compatible servers may reject response_format. Use JSON mode
-    # when LiteLLM advertises it or when the endpoint is explicitly known to
-    # support it; prompt-only JSON remains the portable default.
+    # Unknown compatible servers may reject response_format (LM Studio answers
+    # it with a 400), so a compatible server gets JSON mode only from the
+    # allowlist. The registry can't decide for it: building the Router
+    # registers the model, after which LiteLLM lists JSON mode for any name.
+    # Other providers use JSON mode when LiteLLM advertises it; prompt-only
+    # JSON remains the portable default.
     #
     # The ChatGPT plan route has no JSON mode to opt into: never send it, even
     # when the slug is in LiteLLM's registry. The prompt plus extraction and
     # retries below carry JSON for that provider, as for claude_cli.
-    use_json_mode = config.provider != "chatgpt" and (
-        _supports_json_mode(model_name) or _openai_compatible_supports_json_mode(config)
-    )
+    if config.provider == "openai_compatible":
+        use_json_mode = _openai_compatible_supports_json_mode(config)
+    else:
+        use_json_mode = config.provider != "chatgpt" and _supports_json_mode(model_name)
     json_mode_failed = False
+    thinking_exhausted_budget = False
 
     for attempt in range(retries + 1):
         try:
@@ -1907,9 +2435,7 @@ async def complete_json(
                 "model": "primary",
                 "messages": messages,
                 **_output_token_kwarg(config, max_tokens),
-                "timeout": remaining_timeout(
-                    _calculate_timeout("json", max_tokens, config.provider)
-                ),
+                "timeout": _call_timeout(config, "json", max_tokens),
             }
             # LLM-002: Increase temperature on retry for variation
             retry_temp = _get_retry_temperature(
@@ -1936,6 +2462,29 @@ async def complete_json(
                 and reasoning_effort in ("low", "medium", "high")
             ):
                 reasoning_effort = "minimal"
+            # Claude models that think by default (Sonnet 5 and later) run
+            # adaptive thinking at high effort when no effort is sent, and the
+            # thinking spends the same max_tokens as the answer. A large resume
+            # diff can use the whole budget thinking and return no text, so
+            # retrying unchanged fails the same way. After thinking exhausted
+            # the budget, retry at low effort: LiteLLM sends it as
+            # output_config.effort on adaptive-thinking models. Only lower the
+            # effort: an explicitly configured minimal or low stays as set.
+            #
+            # The same model behind OpenRouter, Foundry or a gateway fails the
+            # same way, and so does any model that reasons unasked (gpt-oss on
+            # Ollama). There the retry asks for low only when no effort went
+            # out at all: an effort the user set for another provider is kept,
+            # and Ollama's "none" is not raised.
+            if thinking_exhausted_budget:
+                if config.provider == "anthropic":
+                    lower = reasoning_effort not in ("minimal", "low")
+                else:
+                    lower = not reasoning_effort and not _reasoning_effort_kwarg(
+                        config, None, max_tokens
+                    )
+                if lower:
+                    reasoning_effort = "low"
             # HY3-Free on OpenCode Zen otherwise spends much of its output
             # allocation in ``reasoning_content`` and truncates large resume
             # JSON. LiteLLM filters unknown top-level parameters, so use its
@@ -1944,7 +2493,13 @@ async def complete_json(
             if _uses_opencode_zen_hy3(config):
                 kwargs["extra_body"] = {"reasoning_effort": "no_think"}
             else:
-                _apply_reasoning_effort(config, kwargs, reasoning_effort, max_tokens)
+                _apply_reasoning_effort(
+                    config,
+                    kwargs,
+                    reasoning_effort,
+                    max_tokens,
+                    thought_unasked=thinking_exhausted_budget,
+                )
 
             # JSON-012: Fallback to prompt-only JSON mode after JSON-mode failure.
             # LiteLLM registry may report support for models that the upstream
@@ -1958,30 +2513,53 @@ async def complete_json(
             # treat it as an empty completion and retry with the full budget.
             content = _extract_choice_primary_text(response.choices[0])
 
-            if not content:
-                raise ValueError("Empty response from LLM")
+            # A response cut at max_tokens usually holds no answer or a partial
+            # one, but the JSON can end exactly at the limit. Parse it first and
+            # name the budget as the cause only when the answer is unusable.
+            budget_exhausted = _output_budget_exhausted(response)
+            # Sticky: a later length stop without reasoning tokens must not
+            # send the next attempt back to the default effort.
+            if budget_exhausted and _thinking_used_the_budget(response):
+                thinking_exhausted_budget = True
 
-            # Do not log response bodies: they frequently contain a resume or
-            # a job description and are therefore user-provided personal data.
-            logging.debug(
-                "Received LLM JSON response (attempt %d, length: %d)",
-                attempt + 1,
-                len(content),
-            )
+            try:
+                if not content:
+                    raise ValueError("Empty response from LLM")
 
-            # Extract and parse JSON
-            json_str = _extract_json(content)
-            result = json.loads(json_str)
+                # Do not log response bodies: they frequently contain a resume
+                # or a job description and are therefore user-provided personal
+                # data.
+                logging.debug(
+                    "Received LLM JSON response (attempt %d, length: %d)",
+                    attempt + 1,
+                    len(content),
+                )
 
-            if not isinstance(result, dict):
-                raise ValueError("Expected a JSON object")
-            if response_validator is not None:
-                result = response_validator(result)
+                # Extract and parse JSON
+                json_str = _extract_json(content)
+                result = json.loads(json_str)
+
                 if not isinstance(result, dict):
-                    raise ValueError("Response validator must return a JSON object")
+                    raise ValueError("Expected a JSON object")
+                if response_validator is not None:
+                    result = response_validator(result)
+                    if not isinstance(result, dict):
+                        raise ValueError("Response validator must return a JSON object")
+            except ValueError as e:
+                # json.JSONDecodeError is a ValueError. After a length stop the
+                # budget is the cause, so JSON mode is not blamed for it.
+                if budget_exhausted:
+                    raise _budget_exhausted_error(max_tokens, response) from e
+                raise
+
+            truncated = _appears_truncated(result, schema_type)
+            # The last attempt keeps a parsed result that looks truncated, as
+            # before the budget check: the truncation test is a heuristic.
+            if truncated and budget_exhausted and attempt < retries:
+                raise _budget_exhausted_error(max_tokens, response)
 
             # LLM-001: Check if parsed result appears truncated
-            if _appears_truncated(result, schema_type):
+            if truncated:
                 if attempt < retries:
                     logging.warning(
                         "Parsed JSON appears truncated (attempt %d/%d), retrying",
@@ -2040,12 +2618,16 @@ async def complete_json(
             # response_format support via the registry but reject
             # {"type": "json_object"} with a 400 (issue #857). The Router does
             # not retry bad requests, so recover here by disabling JSON mode and
-            # retrying prompt-only. Unrelated 400s (e.g. context length) still
-            # propagate.
+            # retrying prompt-only. A 400 with no body at all is treated the
+            # same way: JSON mode is the one thing here a server may refuse
+            # without a word. 400s that give another reason (e.g. context
+            # length) still propagate.
             if (
                 use_json_mode
                 and not json_mode_failed
-                and _is_response_format_unsupported(e)
+                and (
+                    _is_response_format_unsupported(e) or _is_unexplained_bad_request(e)
+                )
             ):
                 json_mode_failed = True
                 logging.warning(

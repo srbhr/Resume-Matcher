@@ -22,6 +22,9 @@ from e2e_monitor.bundle import Bundle
 _REPO_BACKEND = Path(__file__).resolve().parents[1]
 _REPO_ROOT = _REPO_BACKEND.parents[1]
 
+# How long teardown waits for Windows to release a killed process's SQLite handles.
+_HANDLE_RELEASE_TIMEOUT_SECONDS = 10.0
+
 # Only settings consumed by the flow are copied. Credentials are resolved once,
 # re-encrypted for this run, and removed when the owned processes stop.
 _RUN_SETTINGS = frozenset(
@@ -79,7 +82,7 @@ class Servers:
     def _prepare_environment(self) -> dict[str, str]:
         from cryptography.fernet import Fernet
 
-        from app.config import load_config_file
+        from app.config_store import load_config_file
         from app.crypto import _write_secret
         from app.database import Database
         from app.llm import _PROVIDER_KEY_MAP, get_llm_config
@@ -262,12 +265,37 @@ class Servers:
         self.log_files.clear()
         self.frontend_up = False
         if self._credentials_prepared:
-            from app.database import Database
-
-            db = Database(db_path=self.bundle.data_dir / "resume_matcher.db")
+            # Remove the decryption secret even when clearing the keys fails, so a
+            # retained bundle never holds the encrypted keys and their secret together.
             try:
-                db.clear_api_keys()
+                self._clear_credentials()
             finally:
-                asyncio.run(db.close())
                 (self.bundle.data_dir / ".secret_key").unlink(missing_ok=True)
                 self._credentials_prepared = False
+
+    def _clear_credentials(self) -> None:
+        """Clear the run's stored keys, waiting out a late Windows handle release.
+
+        ``taskkill /F`` returns before Windows releases the killed process's file
+        handles. A new SQLite connection in that window fails to switch the file to
+        WAL and raises ``disk I/O error``. Retry until the handles are gone.
+        """
+        from sqlalchemy.exc import OperationalError
+
+        from app.database import Database
+
+        deadline = time.monotonic() + _HANDLE_RELEASE_TIMEOUT_SECONDS
+        delay = 0.05
+        while True:
+            try:
+                db = Database(db_path=self.bundle.data_dir / "resume_matcher.db")
+                try:
+                    db.clear_api_keys()
+                finally:
+                    asyncio.run(db.close())
+                return
+            except OperationalError as error:
+                if "disk I/O error" not in str(error) or time.monotonic() >= deadline:
+                    raise
+            time.sleep(delay)
+            delay = min(delay * 2, 0.5)

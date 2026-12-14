@@ -41,7 +41,7 @@ Before exploring code, read [docs/agent/README.md](../docs/agent/README.md) for 
 cd apps/backend
 uv sync --extra dev                                  # Install Python deps (incl. test deps)
 uv run uvicorn app.main:app --reload --port 8000     # FastAPI on :8000
-uv run pytest                                        # Run backend tests (~444; LLM evals excluded)
+uv run pytest                                        # Run backend tests (~2300; LLM evals excluded)
 
 # Frontend (from repo root, in a separate terminal)
 cd apps/frontend
@@ -99,7 +99,7 @@ apps/
 ### For Frontend Changes
 1. [Frontend workflow](../docs/agent/architecture/frontend-workflow.md) - User flow, components
 2. [Swiss design system pack](../docs/portable/swiss-design-system/README.md) - **REQUIRED** Swiss International Style (portable pack)
-3. [Next.js performance pack](../docs/portable/nextjs-performance/README.md) - **REQUIRED** Next.js 15 perf patterns (portable pack)
+3. [Next.js performance pack](../docs/portable/nextjs-performance/README.md) - **REQUIRED** Next.js perf patterns (portable pack)
 4. [Coding standards](../docs/agent/coding-standards.md) - Frontend conventions
 
 ### For Testing
@@ -171,13 +171,18 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 
 | Element | Value |
 |---------|-------|
-| Canvas background (`canvas`) | `#F0F0E8` |
-| White (cards, inputs, dialogs) | `#FFFFFF` |
-| Ink (headings, borders) | `#000000` |
-| Body text (`ink-soft`) | `#3D424C` |
-| Steel (secondary text; never on `panel`) | `#696D75` |
-| `paper` / `panel` / `panel-hover` | `#F5F5F0` / `#E5E5E0` / `#D8D8D2` |
-| Hyper Blue (`primary`, links) | `#1D4ED8` |
+| Ground around the frame (`ground`, theme colour) | `#D5E7F6` |
+| Canvas inside the frame (`canvas`) | `#E8F4FC` |
+| White (cards, inputs, dialogs, key faces) | `#FFFFFF` |
+| Ink (headings, borders) | `#152641` |
+| Body text (`ink-soft`) | `#34445E` |
+| Steel (secondary text; never on `panel`) | `#4F6079` |
+| `paper` / `panel` / `panel-hover` | `#F4F9FD` / `#C4D8EA` / `#B5CBE0` |
+| Hardware: `hairline` / `key-edge` / `shade` | `#B9CFE3` / `#7D93B0` / `#8BA3C0` |
+| Icon accent (`icon-accent`, one orange part of a few icons) | `#FF5A1F` |
+| Lime (`on` → `on-light`, ink text): switch on, lit LEDs and digits, tailored initials | `#B2EC34` → `#C3F84A` |
+| Readout (`display` / `display-text`) | `#152641` / `#C3F84A` |
+| Blue (`primary`: fills, focus) / `primary-text` (blue text, links) | `#136CFC` / `#0A57D6` |
 | Signal Green (`success`) | `#127E3B` |
 | Alert Orange (`warning` fill, ink text only) | `#F97316` |
 | `warning-text` (orange labels and icons) | `#B44F02` |
@@ -186,8 +191,9 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Headers font | `font-serif` (Tailwind default stack) |
 | Body font | `font-sans` (Helvetica, Arial) |
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
-| Borders | `rounded-none`; 1px ink controls, 2px alerts |
-| Shadows | Hard, by role. Solid ink: `shadow-sw-sm` controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
+| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 2px alerts |
+| Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
+| Shadows | Hard, by role, in blue-grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
 | Motion | `import { m } from 'motion/react'` only; feedback only |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 

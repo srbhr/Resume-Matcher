@@ -65,6 +65,13 @@ class TestGetModelName:
             == "openrouter/anthropic/claude-3.5-sonnet"
         )
 
+    @pytest.mark.parametrize("model", ["openrouter/auto", "openrouter/free:nitro"])
+    def test_openrouter_own_models_keep_their_publisher(self, model: str):
+        """OpenRouter publishes models too. LiteLLM takes the first
+        "openrouter/" as its provider prefix and sends the rest, so the id
+        needs the prefix in front of it like any other publisher's."""
+        assert get_model_name(_cfg("openrouter", model)) == f"openrouter/{model}"
+
     def test_anthropic_prefix(self):
         assert (
             get_model_name(_cfg("anthropic", "claude-3-opus"))
@@ -95,6 +102,41 @@ class TestGetModelName:
             get_model_name(_cfg("groq", "groq/openai/gpt-oss-120b"))
             == "groq/openai/gpt-oss-120b"
         )
+
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "llama3.2",
+            "opus-next",
+            "claude-haiku-4.5:cloud",
+            # Ollama ids carry a namespace. One that matches a LiteLLM provider
+            # prefix was sent to that vendor's API instead of the Ollama server.
+            "anthropic/claude-haiku-4.5",
+            "openai/gpt-oss:20b",
+            "deepseek/deepseek-r1:8b",
+            "gemini/gemma3",
+            "groq/compound",
+            "openrouter/auto",
+            "azure/phi-4",
+            "hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M",
+        ],
+    )
+    def test_ollama_sends_any_model_id_to_the_ollama_server(self, model: str):
+        assert get_model_name(_cfg("ollama", model)) == f"ollama_chat/{model}"
+
+    @pytest.mark.parametrize("model", ["ollama/llama3.2", "ollama_chat/llama3.2"])
+    def test_ollama_keeps_a_saved_ollama_prefix(self, model: str):
+        assert get_model_name(_cfg("ollama", model)) == model
+
+    @pytest.mark.parametrize("model", ["gpt-next", "opus-next", "o9", "chatgpt-6"])
+    def test_openai_routes_a_model_litellm_does_not_list(self, model: str):
+        """LiteLLM places a bare name only from its own model list. A model
+        released after it, or named off the pattern, had no route at all."""
+        assert get_model_name(_cfg("openai", model)) == f"openai/{model}"
+
+    @pytest.mark.parametrize("model", ["gpt-4", "gpt-5.5", "gpt-6-luna"])
+    def test_openai_keeps_a_listed_model_bare(self, model: str):
+        assert get_model_name(_cfg("openai", model)) == model
 
     def test_existing_known_prefix_is_preserved(self):
         # Model already carries a known prefix → don't add the provider's.
@@ -140,13 +182,25 @@ class TestNormalizeApiBase:
             == "https://api.anthropic.com"
         )
 
-    def test_gemini_strips_v1(self):
-        assert _normalize_api_base("gemini", "https://host/v1") == "https://host"
+    @pytest.mark.parametrize("version", ["v1", "v1beta"])
+    def test_gemini_preserves_the_version(self, version: str) -> None:
+        # LiteLLM appends /models/<model>:generateContent, not the version.
+        assert (
+            _normalize_api_base("gemini", f"https://host/{version}")
+            == f"https://host/{version}"
+        )
 
-    def test_openrouter_strips_v1(self):
+    def test_openrouter_preserves_v1(self) -> None:
+        # LiteLLM's OpenRouter handler appends /chat/completions, not /v1.
         assert (
             _normalize_api_base("openrouter", "https://openrouter.ai/api/v1")
-            == "https://openrouter.ai/api"
+            == "https://openrouter.ai/api/v1"
+        )
+
+    def test_openrouter_strips_only_trailing_slash(self) -> None:
+        assert (
+            _normalize_api_base("openrouter", "https://openrouter.ai/api/v1/")
+            == "https://openrouter.ai/api/v1"
         )
 
     @pytest.mark.parametrize(

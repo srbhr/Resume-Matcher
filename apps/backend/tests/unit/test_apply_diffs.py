@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from app.schemas.models import ResumeChange
-from app.services.improver import apply_diffs
+from app.services.improver import apply_diffs, jd_skills_missing_from_resume
 
 
 class TestApplyDiffsReplace:
@@ -1121,3 +1121,141 @@ class TestReplaceRequiresOriginal:
         assert applied == []
         assert rejected == [change]
         assert result == sample_resume
+
+
+class TestRewriteNamingAMissingSkill:
+    """A job skill the resume names nowhere can join the skills list, not the prose."""
+
+    MISSING = ["React", "Playwright"]
+
+    def test_a_rewrite_naming_a_skill_the_resume_lacks_is_rejected(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        original = sample_resume["workExperience"][1]["description"][0]
+        change = ResumeChange(
+            path="workExperience[1].description[0]",
+            action="replace",
+            original=original,
+            value="Developed React components for payment processing system handling $2M monthly",
+            reason="JD asks for React",
+        )
+        result, applied, rejected = apply_diffs(
+            sample_resume, [change], unsupported_skills=self.MISSING
+        )
+        assert applied == []
+        assert rejected == [change]
+        assert result["workExperience"][1]["description"][0] == original
+
+    def test_a_summary_naming_a_skill_the_resume_lacks_is_rejected(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        change = ResumeChange(
+            path="summary",
+            action="replace",
+            original=sample_resume["summary"],
+            value="Backend engineer with 6 years of experience in Python APIs, React and microservices.",
+            reason="JD asks for React",
+        )
+        result, applied, rejected = apply_diffs(
+            sample_resume, [change], unsupported_skills=self.MISSING
+        )
+        assert rejected == [change]
+        assert result["summary"] == sample_resume["summary"]
+
+    def test_an_appended_bullet_naming_a_skill_the_resume_lacks_is_rejected(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        change = ResumeChange(
+            path="workExperience[0].description",
+            action="append",
+            original=None,
+            value="Wrote Playwright end-to-end tests for the checkout flow",
+            reason="JD asks for Playwright",
+        )
+        result, applied, rejected = apply_diffs(
+            sample_resume, [change], unsupported_skills=self.MISSING
+        )
+        assert rejected == [change]
+        assert (
+            result["workExperience"][0]["description"]
+            == sample_resume["workExperience"][0]["description"]
+        )
+
+    def test_a_rewrite_that_names_no_missing_skill_is_applied(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        change = ResumeChange(
+            path="workExperience[1].description[0]",
+            action="replace",
+            original=sample_resume["workExperience"][1]["description"][0],
+            # "Reactive" is not the skill "React": the match is on whole terms.
+            value="Developed a reactive payment processing system in Python handling $2M monthly",
+            reason="clearer",
+        )
+        result, applied, rejected = apply_diffs(
+            sample_resume, [change], unsupported_skills=self.MISSING
+        )
+        assert applied == [change]
+        assert rejected == []
+        assert result["workExperience"][1]["description"][0] == change.value
+
+    def test_the_same_skill_still_joins_the_skills_list(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        change = ResumeChange(
+            path="additional.technicalSkills",
+            action="add_skill",
+            original=None,
+            value="React",
+            reason="JD asks for React",
+        )
+        result, applied, rejected = apply_diffs(
+            sample_resume,
+            [change],
+            allowed_skill_targets=[{"skill": "React"}],
+            unsupported_skills=self.MISSING,
+        )
+        assert applied == [change]
+        assert "React" in result["additional"]["technicalSkills"]
+
+    def test_without_the_list_a_rewrite_is_applied_as_before(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        change = ResumeChange(
+            path="workExperience[1].description[0]",
+            action="replace",
+            original=sample_resume["workExperience"][1]["description"][0],
+            value="Developed React components for payment processing system handling $2M monthly",
+            reason="a keyword the user asked to force in",
+        )
+        _result, applied, rejected = apply_diffs(sample_resume, [change])
+        assert applied == [change]
+        assert rejected == []
+
+
+class TestJdSkillsMissingFromResume:
+    """Which required and preferred job skills the resume names nowhere."""
+
+    JOB_DESCRIPTION = (
+        "We use Python, FastAPI, Kubernetes and Terraform. GraphQL a plus."
+    )
+
+    def test_lists_only_the_job_skills_the_resume_never_names(
+        self, sample_resume: dict[str, Any], sample_job_keywords: dict[str, Any]
+    ) -> None:
+        missing = jd_skills_missing_from_resume(
+            sample_job_keywords, self.JOB_DESCRIPTION, sample_resume
+        )
+        # Python and FastAPI are in the resume; Docker and AWS are too, and are
+        # not in this job description anyway.
+        assert missing == ["Kubernetes", "Terraform", "GraphQL"]
+
+    def test_a_skill_named_only_in_a_bullet_counts_as_shown(
+        self, sample_resume: dict[str, Any]
+    ) -> None:
+        missing = jd_skills_missing_from_resume(
+            {"required_skills": ["microservices", "Kafka"]},
+            "microservices and Kafka",
+            sample_resume,
+        )
+        assert missing == ["Kafka"]

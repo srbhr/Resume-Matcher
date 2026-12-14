@@ -13,6 +13,7 @@ from app.main import app
 from app.routers import enrichment, resume_wizard, resumes
 from app.schemas.enrichment import EnhanceRequest, RegeneratedItem, RegenerateRequest
 from app.schemas.resume_wizard import ResumeWizardState
+from app.services import tailoring
 
 
 def item(index: int = 0) -> dict[str, Any]:
@@ -215,7 +216,7 @@ async def test_oversized_saved_source_rejected_before_ai(
         resumes.db, "get_job", AsyncMock(return_value={"content": "Engineer"})
     )
     ai = AsyncMock(side_effect=AssertionError("AI must not run"))
-    monkeypatch.setattr(resumes, "_improve_preview_flow", ai)
+    monkeypatch.setattr(resumes, "improve_preview_flow", ai)
     monkeypatch.setattr(enrichment, "complete_json", ai)
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -342,7 +343,7 @@ async def test_auxiliary_timeout_keeps_completed_output_and_returns_warning(
         await asyncio.sleep(1)
         return "late"
 
-    monkeypatch.setattr(resumes, "generate_resume_title", title)
+    monkeypatch.setattr(tailoring, "generate_resume_title", title)
     monkeypatch.setattr(resumes, "generate_cover_letter", slow_cover)
     monkeypatch.setattr(resumes, "remaining_timeout", lambda: 0.02)
 
@@ -352,7 +353,7 @@ async def test_auxiliary_timeout_keeps_completed_output_and_returns_warning(
         title_value,
         interview,
         warnings,
-    ) = await resumes._generate_auxiliary_messages(
+    ) = await resumes.generate_auxiliary_messages(
         {}, "Engineer", "en", True, False, False
     )
 
@@ -486,6 +487,9 @@ async def test_parse_deadline_marks_only_owned_processing_attempt_failed(
         )
         assert row is not None
         assert row.processing_token == newer_token
+        if not newer_token:
+            # The app can say the model took too long, not only that it failed.
+            assert row.processing_error == "model_timeout"
 
 
 async def test_deadline_during_claim_retires_committed_owner_before_returning(
@@ -573,12 +577,12 @@ async def test_dedicated_ai_failures_reach_api_boundary(
         }
     elif boundary == "preview":
         monkeypatch.setattr(
-            resumes, "_improve_preview_flow", AsyncMock(side_effect=error)
+            resumes, "improve_preview_flow", AsyncMock(side_effect=error)
         )
         path, payload = "/resumes/improve/preview", {"resume_id": "r", "job_id": "j"}
     elif boundary == "direct":
         monkeypatch.setattr(
-            resumes, "extract_job_keywords", AsyncMock(side_effect=error)
+            tailoring, "extract_job_keywords", AsyncMock(side_effect=error)
         )
         path, payload = "/resumes/improve", {"resume_id": "r", "job_id": "j"}
     else:
@@ -655,12 +659,12 @@ async def test_auxiliary_boundary_failure_is_not_an_optional_item_error(
 
     kind = AIOperationDeadlineExceeded if failure == "deadline" else PromptSizeError
     monkeypatch.setattr(
-        resumes,
+        tailoring,
         "generate_resume_title",
         AsyncMock(side_effect=kind("synthetic boundary")),
     )
     with pytest.raises(kind):
-        await resumes._generate_auxiliary_messages(
+        await resumes.generate_auxiliary_messages(
             {}, "Engineer", "en", False, False, False
         )
 

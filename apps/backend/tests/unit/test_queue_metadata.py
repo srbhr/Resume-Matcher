@@ -108,6 +108,17 @@ Datadog is the monitoring and security platform for cloud applications...
         assert time.perf_counter() - started < 1.0
 
 
+def _named(name: str, base: type[Exception] = Exception) -> type[Exception]:
+    """A stand-in for a provider library's exception class, by name."""
+    return type(name, (base,), {})
+
+
+def _caused(error: Exception, cause: Exception) -> Exception:
+    """``error`` as ``raise error from cause`` leaves it."""
+    error.__cause__ = cause
+    return error
+
+
 @pytest.mark.parametrize(
     ("error", "code"),
     [
@@ -117,6 +128,19 @@ Datadog is the monitoring and security platform for cloud applications...
         (AIOperationDeadlineExceeded("deadline"), "timeout"),
         (TimeoutError(), "timeout"),
         (RuntimeError("401 from provider: key sk-secret rejected"), "failed"),
+        # Model failures get the reason uploads give, so the row can say what to fix.
+        (_named("AuthenticationError")("key sk-secret rejected"), "model_auth"),
+        (_named("RateLimitError")(), "model_rate_limited"),
+        (_named("APIConnectionError")(), "model_unreachable"),
+        (_named("BadRequestError")(), "model_rejected"),
+        (_named("Timeout", _named("APIConnectionError"))(), "timeout"),
+        (ValueError("No JSON found in response"), "model_output"),
+        (
+            _caused(
+                ValueError("LLM completion failed"), _named("AuthenticationError")()
+            ),
+            "model_auth",
+        ),
     ],
 )
 def test_failure_code_never_exposes_error_text(error: Exception, code: str) -> None:

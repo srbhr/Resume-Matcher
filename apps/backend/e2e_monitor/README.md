@@ -95,7 +95,11 @@ Child processes inherit a small environment allowlist and explicit selected sett
 RM_E2E_MONITOR=1 uv run python -m e2e_monitor sweep --backend-port 18000 --frontend-port 13000
 # Exercise seed → job → preview → confirmation → judge without a frontend:
 RM_E2E_MONITOR=1 uv run python -m e2e_monitor sweep --backend-port 18000 --no-frontend
+# Tailor at a named intensity (nudge, keywords, full, heavy) instead of the one saved in Settings:
+RM_E2E_MONITOR=1 uv run python -m e2e_monitor sweep --intensity keywords
 ```
+
+`manifest.json` records the intensity every variation ran at. Compare a run only with a baseline taken at the same intensity.
 
 Stage records contain measured monotonic elapsed milliseconds. Success, failure, cancellation and skipped rendering are explicit. Trace/summary files are written during cleanup even after seed/boot aborts. A sweep with a failed stage exits 1; it is still not a CI/push gate. The judge receives original evidence, JD and generated resume, and invalid scores are failures. Scores are heuristic evidence, not commercial ATS measurements or proof that a model is truthful.
 

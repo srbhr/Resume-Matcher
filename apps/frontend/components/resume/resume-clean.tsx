@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Globe, Linkedin, Github, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin, Globe, Linkedin, Github } from 'lucide-react';
 import type {
   ResumeData,
   SectionMeta,
@@ -11,13 +11,17 @@ import { labeledSkillRows } from '@/lib/utils/skill-groups';
 import { DescriptionList } from './description-list';
 import { EarlierExperience, splitCondensed } from './earlier-experience';
 import { RESUME_SECTION, RESUME_SECTION_TITLE, resumeItem } from './page-break-attrs';
+import { ProjectLink } from './project-link';
 import baseStyles from './styles/_base.module.css';
 import styles from './styles/clean.module.css';
 import { customSectionHasContent } from './dynamic-resume-section';
+import { ResumePhoto, photoHeaderClass } from './resume-photo';
 
 interface ResumeCleanProps {
   earlierExperienceLabel?: string;
   data: ResumeData;
+  /** A photo CV's photo (a data URL); null or absent for none. */
+  photo?: string | null;
   showContactIcons?: boolean;
   additionalSectionLabels?: Partial<AdditionalSectionLabels>;
 }
@@ -36,6 +40,7 @@ interface ResumeCleanProps {
  */
 export const ResumeClean: React.FC<ResumeCleanProps> = ({
   data,
+  photo,
   showContactIcons = false,
   additionalSectionLabels,
   earlierExperienceLabel,
@@ -205,42 +210,8 @@ export const ResumeClean: React.FC<ResumeCleanProps> = ({
                       )}
                       {(project.github || project.website) && (
                         <span className="flex gap-1.5">
-                          {project.github && (
-                            <a
-                              href={
-                                project.github.startsWith('http')
-                                  ? project.github
-                                  : `https://${project.github}`
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={baseStyles['resume-link-pill']}
-                            >
-                              <Github size={10} />
-                              {project.github
-                                .replace(/^https?:\/\//, '')
-                                .replace(/^www\./, '')
-                                .replace(/\/$/, '')}
-                            </a>
-                          )}
-                          {project.website && (
-                            <a
-                              href={
-                                project.website.startsWith('http')
-                                  ? project.website
-                                  : `https://${project.website}`
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={baseStyles['resume-link-pill']}
-                            >
-                              <ExternalLink size={10} />
-                              {project.website
-                                .replace(/^https?:\/\//, '')
-                                .replace(/^www\./, '')
-                                .replace(/\/$/, '')}
-                            </a>
-                          )}
+                          {project.github && <ProjectLink kind="github" url={project.github} />}
+                          {project.website && <ProjectLink kind="website" url={project.website} />}
                         </span>
                       )}
                     </span>
@@ -305,7 +276,9 @@ export const ResumeClean: React.FC<ResumeCleanProps> = ({
   return (
     <div className={styles.container}>
       {personalInfo && (
-        <header className={`text-center ${baseStyles['resume-header']}`}>
+        <header
+          className={`text-center ${baseStyles['resume-header']}${photoHeaderClass(photo, true)}`}
+        >
           {personalInfo.name && <h1 className={`${styles.name} mb-1`}>{personalInfo.name}</h1>}
           {personalInfo.title && (
             <div className={`${styles.tagline} mb-1`}>{personalInfo.title}</div>
@@ -322,6 +295,7 @@ export const ResumeClean: React.FC<ResumeCleanProps> = ({
               ))}
             </div>
           )}
+          <ResumePhoto src={photo} />
         </header>
       )}
 

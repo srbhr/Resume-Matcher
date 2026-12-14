@@ -1,15 +1,15 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /**
- * Swiss International Style Toggle Switch Component
- *
- * Design Principles:
- * - Square thumb and track; the row label toggles the switch
- * - High contrast states
- * - Clear label and description
+ * Swiss toggle: the row's label (sentence case, with an optional description)
+ * and a switch drawn as a slim, nearly flat pill with a plain knob (`.switch` in
+ * hardware.css). It spells its state out in the track: OFF beside the knob, or
+ * ON on a lime track once the knob has slid across. Clicking the label or the
+ * switch flips it.
  */
 
 export interface ToggleSwitchProps {
@@ -31,6 +31,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   variant = 'card',
   className,
 }) => {
+  const { t } = useTranslations();
   const switchId = React.useId();
   return (
     <div
@@ -42,9 +43,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       )}
     >
       <label htmlFor={switchId} className={cn('min-w-0 flex-1', !disabled && 'cursor-pointer')}>
-        <span className="block font-mono text-sm font-bold uppercase tracking-wider text-ink">
-          {label}
-        </span>
+        <span className="block font-sans text-sm font-medium text-ink">{label}</span>
         {description && (
           <span className="mt-1 block font-sans text-xs text-steel">{description}</span>
         )}
@@ -56,20 +55,10 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => !disabled && onCheckedChange(!checked)}
-        className={cn(
-          'relative inline-flex h-6 w-12 shrink-0 items-center border-2 border-ink transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-          'disabled:cursor-not-allowed',
-          checked ? 'bg-ink' : 'bg-panel'
-        )}
+        className="switch font-mono text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed"
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none block h-4 w-4 border border-ink bg-white transition-transform',
-            checked ? 'translate-x-6' : 'translate-x-1'
-          )}
-        />
+        <span aria-hidden="true">{checked ? t('common.on') : t('common.off')}</span>
+        <span aria-hidden="true" className="switch-knob" />
       </button>
     </div>
   );

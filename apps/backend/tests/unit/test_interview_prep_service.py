@@ -54,6 +54,8 @@ def _patched_llm_token_helpers(max_tokens: int = 4096):
             "app.services.interview_prep.get_safe_max_tokens",
             return_value=max_tokens,
         ) as mock_get_safe_max_tokens,
+        # The config here is a stand-in with no provider to read limits for.
+        patch("app.services.interview_prep.warm_model_limits", new_callable=AsyncMock),
     ):
         yield mock_get_llm_config, mock_get_model_name, mock_get_safe_max_tokens
 

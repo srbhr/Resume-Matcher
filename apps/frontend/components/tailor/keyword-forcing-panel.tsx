@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { SpinnerGap } from '@phosphor-icons/react';
+import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ForcedKeywordInput } from '@/lib/api/resume';

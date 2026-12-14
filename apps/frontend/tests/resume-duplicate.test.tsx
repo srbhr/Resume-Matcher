@@ -39,6 +39,7 @@ vi.mock('@/components/dashboard/master-resume-choice-dialog', () => ({
   MasterResumeChoiceDialog: () => null,
 }));
 vi.mock('@/lib/api/resume', () => ({
+  fetchResumePhoto: vi.fn(() => Promise.resolve(null)),
   MAX_MASTER_RESUMES: 5,
   duplicateResume: (...args: unknown[]) => api.duplicate(...args),
   fetchResume: (...args: unknown[]) => api.fetchResume(...args),
@@ -131,7 +132,7 @@ describe('duplicateResume api', () => {
     );
 
     await expect(actual.duplicateResume('r1')).rejects.toMatchObject({
-      message: 'Failed to duplicate resume (status 503): busy',
+      message: 'Failed to duplicate resume (status 503).',
       status: 503,
     });
   });
@@ -277,7 +278,7 @@ describe('dashboard duplicate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.duplicate' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('resumeViewer.duplicateError');
     expect(dialog).not.toHaveTextContent(/status 503|busy/);
   });
@@ -290,7 +291,7 @@ describe('dashboard duplicate', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'dashboard.duplicate' }));
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent(detail);
     expect(dialog).not.toHaveTextContent('resumeViewer.duplicateError');
   });

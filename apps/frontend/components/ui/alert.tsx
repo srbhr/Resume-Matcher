@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export type AlertTone = 'info' | 'success' | 'warning' | 'error';
 
 const TONE: Record<AlertTone, { box: string; label: string }> = {
-  info: { box: 'border-primary bg-info-tint', label: 'text-primary' },
+  info: { box: 'border-primary bg-info-tint', label: 'text-primary-text' },
   success: { box: 'border-success bg-success-tint', label: 'text-success' },
   warning: { box: 'border-warning bg-warning-tint', label: 'text-warning-text' },
   error: { box: 'border-destructive bg-destructive-tint', label: 'text-destructive' },

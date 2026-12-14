@@ -34,6 +34,7 @@ import { GenericItemForm } from './forms/generic-item-form';
 import { GenericListForm } from './forms/generic-list-form';
 import { AddSectionButton } from './add-section-dialog';
 import { DraggableSectionWrapper } from './draggable-section-wrapper';
+import { SectionRail } from './section-rail';
 import {
   getSectionMeta,
   getAllSections,
@@ -46,9 +47,18 @@ import { useTranslations } from '@/lib/i18n';
 interface ResumeFormProps {
   resumeData: ResumeData;
   onUpdate: (data: ResumeData) => void;
+  /** Shown in the personal information section (the photo field). */
+  photoField?: React.ReactNode;
+  /** Scrolls the editor to a section; given, the form opens with the section rail. */
+  onJumpToSection?: (sectionId: string) => void;
 }
 
-export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate }) => {
+export const ResumeForm: React.FC<ResumeFormProps> = ({
+  resumeData,
+  onUpdate,
+  photoField,
+  onJumpToSection,
+}) => {
   const { t } = useTranslations();
 
   // Get section metadata, falling back to defaults
@@ -219,6 +229,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate }) 
             <PersonalInfoForm
               data={resumeData.personalInfo || ({} as PersonalInfo)}
               onChange={(data) => onUpdate({ ...resumeData, personalInfo: data })}
+              extra={photoField}
             />
           );
 
@@ -397,6 +408,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ resumeData, onUpdate }) 
         strategy={verticalListSortingStrategy}
       >
         <div className="space-y-6 pb-20">
+          {onJumpToSection && <SectionRail sections={sortedAllSections} onJump={onJumpToSection} />}
           {sortedAllSections.map((section, index) => {
             const isFirst = index === 0 || section.id === 'personalInfo';
             const isLast = index === sortedAllSections.length - 1;

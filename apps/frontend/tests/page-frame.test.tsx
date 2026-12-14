@@ -4,13 +4,13 @@ import { PageFrame } from '@/components/ui/page-frame';
 import { PageHeader } from '@/components/ui/page-header';
 
 describe('PageFrame + PageHeader', () => {
-  it('frames the page on a plain Canvas base, ready for the background effect', () => {
+  it('frames the page on the plain ground', () => {
     const { container } = render(
       <PageFrame width="wide">
         <p>content</p>
       </PageFrame>
     );
-    expect(container.firstChild).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(container.firstChild).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(container.firstChild).not.toHaveClass('bg-blueprint');
     expect(screen.getByText('content').parentElement).toHaveClass(
       'border',
@@ -31,6 +31,19 @@ describe('PageFrame + PageHeader', () => {
     const frame = screen.getByText('content').parentElement;
     expect(frame).toHaveClass('max-h-full', 'overflow-hidden');
     expect(frame).not.toHaveClass('h-full');
+  });
+
+  it('fills the viewport only from md up in screen-md mode, and scrolls as a page below', () => {
+    const { container } = render(
+      <PageFrame height="screen-md">
+        <p>content</p>
+      </PageFrame>
+    );
+    expect(container.firstChild).toHaveClass('min-h-screen', 'md:h-dvh', 'md:overflow-hidden');
+    expect(container.firstChild).not.toHaveClass('h-dvh', 'overflow-hidden');
+    const frame = screen.getByText('content').parentElement;
+    expect(frame).toHaveClass('md:max-h-full', 'md:overflow-hidden');
+    expect(frame).not.toHaveClass('max-h-full', 'overflow-hidden');
   });
 
   it('offers a narrow frame for single-column form pages', () => {
@@ -63,7 +76,7 @@ describe('PageFrame + PageHeader', () => {
       </PageHeader>
     );
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('border-ink', 'h-8');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('key', 'h-8');
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toHaveClass(
       'font-serif',
       'font-bold',

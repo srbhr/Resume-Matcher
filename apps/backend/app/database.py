@@ -15,10 +15,15 @@ import logging
 import shutil
 import sqlite3
 from collections.abc import AsyncIterator, Callable, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import (
+    AbstractAsyncContextManager,
+    asynccontextmanager,
+    contextmanager,
+    nullcontext,
+)
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from sqlalchemy import and_, delete, func, or_, select, text, update
@@ -60,6 +65,7 @@ _JOB_CORE_FIELDS = frozenset({"job_id", "content", "resume_id", "created_at"})
 
 ProcessingFinishOutcome = Literal["committed", "stale", "missing"]
 QueueDeleteOutcome = Literal["deleted", "missing", "in_progress"]
+QueueRetryOutcome = Literal["requeued", "missing", "not_failed"]
 
 # A user keeps at most this many master resumes (career tracks).
 MAX_MASTER_RESUMES = 5
@@ -80,6 +86,17 @@ class MasterResumeLimitError(Exception):
 _PG_BUSY_SQLSTATES = frozenset({"55P03", "40001", "40P01"})
 _PG_WRITE_LOCK = text("SELECT pg_advisory_xact_lock(:ns, hashtext(current_schema()))")
 WRITE_LOCK_TIMEOUT_MS = 5000
+
+# What must stop while reset_database clears the document tables. The tailoring
+# queue registers itself here (services/queue_worker.py); a hook, because that
+# module imports this one.
+_reset_guard: Callable[[], AbstractAsyncContextManager[None]] | None = None
+
+
+def set_reset_guard(guard: Callable[[], AbstractAsyncContextManager[None]]) -> None:
+    """Run ``guard()`` around every database reset (one guard; the last one wins)."""
+    global _reset_guard
+    _reset_guard = guard
 
 
 @contextmanager
@@ -246,6 +263,7 @@ class Database:
             "parent_id": row.parent_id,
             "processed_data": row.processed_data,
             "processing_status": row.processing_status,
+            "processing_error": row.processing_error,
             "cover_letter": row.cover_letter,
             "outreach_message": row.outreach_message,
             "interview_prep": row.interview_prep,
@@ -318,6 +336,10 @@ class Database:
             "error": row.error,
             "rate_limit_seconds": row.rate_limit_seconds,
             "prompt_id": row.prompt_id,
+            "max_bullets_per_entry": row.max_bullets_per_entry,
+            "page_fit": copy.deepcopy(row.page_fit),
+            "max_pages": row.max_pages,
+            "bullet_selection": copy.deepcopy(row.bullet_selection),
             "created_at": row.created_at,
             "updated_at": row.updated_at,
         }
@@ -340,6 +362,7 @@ class Database:
         interview_prep: str | None = None,
         is_default_master: bool = False,
         template_settings: dict[str, Any] | None = None,
+        photo: str | None = None,
     ) -> dict[str, Any]:
         """Create a new resume entry.
 
@@ -360,6 +383,7 @@ class Database:
             title=title,
             original_markdown=original_markdown,
             template_settings=template_settings,
+            photo=photo,
         )
         async with self._write_session() as session:
             session.add(row)
@@ -385,6 +409,7 @@ class Database:
         title: str | None = None,
         interview_prep: str | None = None,
         template_settings: dict[str, Any] | None = None,
+        photo: str | None = None,
         *,
         take_over_stuck_default: bool = True,
         replay_if: Callable[[dict[str, Any]], bool] | None = None,
@@ -447,6 +472,7 @@ class Database:
                 title=title,
                 original_markdown=original_markdown,
                 template_settings=template_settings,
+                photo=photo,
             )
             session.add(row)
             await session.commit()
@@ -494,13 +520,54 @@ class Database:
             if row is None:
                 raise ResumeNotFoundError(resume_id)
             for key, value in updates.items():
-                if hasattr(row, key):
+                # The mapper, not hasattr: reading a deferred column (photo) to
+                # test for it would lazy-load it, which an async session can't.
+                if key in Resume.__mapper__.attrs:
                     setattr(row, key, value)
                 else:
                     logger.warning("Ignoring unknown resume field on update: %s", key)
             row.updated_at = _now()
             await session.commit()
             return self._resume_to_dict(row)
+
+    async def get_resume_photo(self, resume_id: str) -> str | None:
+        """The resume's photo data URL, or None when it has none.
+
+        Raises:
+            ResumeNotFoundError: If the resume doesn't exist.
+        """
+        async with self._session() as session:
+            result = await session.execute(
+                select(Resume.resume_id, Resume.photo).where(
+                    Resume.resume_id == resume_id
+                )
+            )
+            row = result.first()
+            if row is None:
+                raise ResumeNotFoundError(resume_id)
+            return row.photo
+
+    async def set_resume_photo(self, resume_id: str, photo: str | None) -> None:
+        """Store (or with None, remove) the resume's photo.
+
+        Raises:
+            ResumeNotFoundError: If the resume doesn't exist.
+        """
+        async with self._write_session() as session:
+            row = await session.get(Resume, resume_id)
+            if row is None:
+                raise ResumeNotFoundError(resume_id)
+            row.photo = photo
+            row.updated_at = _now()
+            await session.commit()
+
+    @staticmethod
+    async def _source_photo(session: AsyncSession, source_id: str) -> str | None:
+        """The photo a resume made from ``source_id`` starts with: the source's."""
+        result = await session.execute(
+            select(Resume.photo).where(Resume.resume_id == source_id)
+        )
+        return result.scalar_one_or_none()
 
     async def save_template_settings(
         self, resume_id: str, settings: dict[str, Any]
@@ -587,13 +654,20 @@ class Database:
         *,
         processing_status: Literal["ready", "failed"],
         processed_data: dict[str, Any] | None = None,
+        processing_error: str | None = None,
     ) -> ProcessingFinishOutcome:
-        """Finish an owned attempt, or retire an unclaimed row with ``None``."""
+        """Finish an owned attempt, or retire an unclaimed row with ``None``.
+
+        ``processing_error`` says why a failed attempt failed; a ready one clears it.
+        """
         if token is None and processing_status != "failed":
             raise ValueError("Ready processing requires an ownership token")
         values: dict[str, Any] = {
             "processing_status": processing_status,
             "processing_token": None,
+            "processing_error": processing_error
+            if processing_status == "failed"
+            else None,
             "updated_at": _now(),
         }
         values["processed_data"] = (
@@ -637,6 +711,12 @@ class Database:
                 preview.source_data = None
             await session.execute(
                 delete(TailoringPreview).where(TailoringPreview.source_id == resume_id)
+            )
+            # A tailored resume's improvement row (AI change log, ATS score) is
+            # reachable only through that resume, so it goes with it. Rows where this
+            # resume is only the original stay: the tailored result outlives its master.
+            await session.execute(
+                delete(Improvement).where(Improvement.tailored_resume_id == resume_id)
             )
             was_default = row.is_default_master
             await session.delete(row)
@@ -769,19 +849,6 @@ class Database:
             row.metadata_json = meta
             await session.commit()
             return self._job_to_dict(row)
-
-    async def delete_job(self, job_id: str) -> bool:
-        """Delete a job by ID (used to clean up an orphaned manual-add job)."""
-        async with self._write_session() as session:
-            row = await session.get(Job, job_id)
-            if row is None:
-                return False
-            await session.execute(
-                delete(TailoringPreview).where(TailoringPreview.job_id == job_id)
-            )
-            await session.delete(row)
-            await session.commit()
-            return True
 
     # -- Preview and confirmation operations --------------------------------
 
@@ -995,6 +1062,7 @@ class Database:
                 )
             await self._validate_preview_inputs(session, preview)
             row = self._new_resume(**resume_fields)
+            row.photo = await self._source_photo(session, preview.source_id)
             result = copy.deepcopy(response_data)
             result.update(
                 resume_id=row.resume_id,
@@ -1039,6 +1107,8 @@ class Database:
         """Commit a direct tailoring result and its required relation together."""
         row = self._new_resume(**resume_fields)
         async with self._write_session() as session:
+            if "photo" not in resume_fields:
+                row.photo = await self._source_photo(session, original_resume_id)
             session.add(row)
             await session.flush()
             session.add(
@@ -1546,10 +1616,8 @@ class Database:
         The tailoring worker is stopped while the tables are cleared, so an item
         that is mid-LLM cannot save a job or resume into them afterwards.
         """
-        # Imported here because the worker module imports this one.
-        from app.services.queue_worker import queue_manager
-
-        async with queue_manager.paused():
+        guard = _reset_guard() if _reset_guard is not None else nullcontext()
+        async with guard:
             async with self._write_session() as session:
                 await session.execute(delete(QueueItem))
                 await session.execute(delete(TailoringPreview))
@@ -1576,6 +1644,9 @@ class Database:
         job_req_id: str = "",
         rate_limit_seconds: float = 5.0,
         prompt_id: str | None = None,
+        max_bullets_per_entry: int | None = None,
+        page_fit: dict[str, Any] | None = None,
+        max_pages: int | None = None,
     ) -> dict[str, Any]:
         """Persist one pending tailoring request."""
         now = _now()
@@ -1589,6 +1660,9 @@ class Database:
             status="pending",
             rate_limit_seconds=rate_limit_seconds,
             prompt_id=prompt_id,
+            max_bullets_per_entry=max_bullets_per_entry,
+            page_fit=copy.deepcopy(page_fit),
+            max_pages=max_pages,
             created_at=now,
             updated_at=now,
         )
@@ -1606,16 +1680,30 @@ class Database:
     async def get_queue(
         self, resume_id: str | None = None, limit: int = 100
     ) -> list[dict[str, Any]]:
-        """List queue items, newest first, optionally for one master resume."""
-        stmt = select(QueueItem)
+        """List queue items, newest first, optionally for one master resume.
+
+        Every item still waiting or running is listed, however many there are,
+        plus the newest ``limit`` items of any status: a client numbers the
+        waiting jobs from the oldest, so none of them may fall off the list.
+        """
+        order = (QueueItem.created_at.desc(), QueueItem.item_id.desc())
+        recent = select(QueueItem)
+        active = select(QueueItem).where(
+            QueueItem.status.in_(("pending", "processing"))
+        )
         if resume_id:
-            stmt = stmt.where(QueueItem.resume_id == resume_id)
-        stmt = stmt.order_by(
-            QueueItem.created_at.desc(), QueueItem.item_id.desc()
-        ).limit(limit)
+            recent = recent.where(QueueItem.resume_id == resume_id)
+            active = active.where(QueueItem.resume_id == resume_id)
         async with self._session() as session:
-            result = await session.execute(stmt)
-            return [self._queue_item_to_dict(row) for row in result.scalars().all()]
+            rows = {
+                row.item_id: row
+                for stmt in (recent.order_by(*order).limit(limit), active)
+                for row in (await session.execute(stmt)).scalars().all()
+            }
+        newest_first = sorted(
+            rows.values(), key=lambda row: (row.created_at, row.item_id), reverse=True
+        )
+        return [self._queue_item_to_dict(row) for row in newest_first]
 
     async def update_queue_item(
         self, item_id: str, updates: dict[str, Any]
@@ -1632,6 +1720,29 @@ class Database:
             await session.commit()
             return self._queue_item_to_dict(row)
 
+    async def create_job_for_queue_item(self, item_id: str) -> str | None:
+        """Create the item's job and write its id on the row, in one transaction.
+
+        Both or neither: a job that the row does not name would be created a
+        second time by a retry. None when the item no longer exists.
+        """
+        async with self._write_session() as session:
+            row = await session.get(QueueItem, item_id)
+            if row is None:
+                return None
+            job = Job(
+                job_id=str(uuid4()),
+                content=row.job_description,
+                resume_id=row.resume_id,
+                created_at=_now(),
+                metadata_json={},
+            )
+            session.add(job)
+            row.job_id = job.job_id
+            row.updated_at = _now()
+            await session.commit()
+            return job.job_id
+
     async def delete_queue_item(self, item_id: str) -> QueueDeleteOutcome:
         """Delete one queue item, unless the worker is tailoring it right now."""
         async with self._write_session() as session:
@@ -1643,6 +1754,23 @@ class Database:
             await session.delete(row)
             await session.commit()
             return "deleted"
+
+    async def retry_queue_item(self, item_id: str) -> QueueRetryOutcome:
+        """Put a failed item back in line as it was queued.
+
+        Its ``job_id`` stays, so the worker reuses the job it already saved.
+        """
+        async with self._write_session() as session:
+            row = await session.get(QueueItem, item_id)
+            if row is None:
+                return "missing"
+            if row.status != "failed":
+                return "not_failed"
+            row.status = "pending"
+            row.error = None
+            row.updated_at = _now()
+            await session.commit()
+            return "requeued"
 
     async def claim_next_queue_item(self) -> dict[str, Any] | None:
         """Mark the oldest pending item ``processing`` and return it; None when idle."""
@@ -1690,5 +1818,38 @@ class Database:
             return int(result.rowcount or 0)
 
 
-# Global database instance
-db = Database()
+class _DatabaseProxy:
+    """The ``db`` every module imports: it forwards to the current ``Database``.
+
+    Modules bind ``db`` at import time (``from app.database import db``), so the
+    instance behind it can change (``set_database``, used by tests) without
+    rebinding each module.
+    """
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(_current, name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(_current, name, value)
+
+    def __delattr__(self, name: str) -> None:
+        # monkeypatch undoes a patch on ``db`` by deleting the attribute again.
+        delattr(_current, name)
+
+    def __repr__(self) -> str:
+        return f"<db -> {_current!r}>"
+
+
+def set_database(database: Database) -> Database:
+    """Put ``database`` behind ``db``; returns the instance it replaces."""
+    global _current
+    previous = _current
+    _current = database
+    return previous
+
+
+# Global database instance, reached through the proxy.
+_current = Database()
+db = cast(Database, _DatabaseProxy())

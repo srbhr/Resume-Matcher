@@ -17,14 +17,3 @@ export const localeNames: Record<Locale, string> = {
   ko: '한국어',
   ar: 'العربية',
 };
-
-export const localeFlags: Record<Locale, string> = {
-  en: '🇺🇸',
-  es: '🇪🇸',
-  zh: '🇨🇳',
-  ja: '🇯🇵',
-  pt: '🇧🇷',
-  fr: '🇫🇷',
-  ko: '🇰🇷',
-  ar: '🇸🇦',
-};

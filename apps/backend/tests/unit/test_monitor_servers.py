@@ -15,7 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-from app.config import save_api_keys_to_config, save_config_file, settings
+from app.config import settings
+from app.config_store import save_api_keys_to_config, save_config_file
 from e2e_monitor.bundle import Bundle
 from e2e_monitor.flow import seed_master_db
 from e2e_monitor.servers import Servers
@@ -107,6 +108,13 @@ def test_owned_backend_reads_seed_and_selected_credentials_then_tears_down(
                 "DATA_DIR": str(bundle.data_dir),
                 "LLM_API_KEY": "",
                 "LITELLM_LOCAL_MODEL_COST_MAP": "True",
+                # Windows needs SYSTEMROOT to load Winsock in a child process;
+                # the monitor's own allowlist keeps it for the same reason.
+                **(
+                    {"SYSTEMROOT": os.environ["SYSTEMROOT"]}
+                    if "SYSTEMROOT" in os.environ
+                    else {}
+                ),
             },
             text=True,
             capture_output=True,
@@ -170,6 +178,7 @@ from typing import Any
 import uvicorn
 from app.main import app
 from app.routers import resumes
+from app.services import tailoring
 from app.schemas.refinement import RefinementResult
 from app.schemas import ImproveDiffResult
 async def keywords(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -188,17 +197,22 @@ async def auxiliary(
     *args: Any, **kwargs: Any
 ) -> tuple[None, None, str, None, list[str]]:
     return None, None, 'Synthetic backend role', None, []
-resumes.extract_job_keywords = keywords
-resumes.generate_skill_target_plan = targets
-resumes.generate_resume_diffs = diffs
-resumes.refine_resume = refine
-resumes._generate_auxiliary_messages = auxiliary
+tailoring.extract_job_keywords = keywords
+tailoring.generate_skill_target_plan = targets
+tailoring.generate_resume_diffs = diffs
+tailoring.refine_resume = refine
+resumes.generate_auxiliary_messages = auxiliary
+tailoring.generate_auxiliary_messages = auxiliary
 uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[1]))
 """
     )
     real_popen = subprocess.Popen
 
     def start(command: list[str], **kwargs: Any) -> subprocess.Popen[bytes]:
+        # Only the backend launch is replaced. Teardown runs `taskkill` on Windows
+        # with no `env`, so pass anything else to the real `Popen`.
+        if not command or "app.main:app" not in command:
+            return real_popen(command, **kwargs)
         env = dict(kwargs["env"])
         env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
         return real_popen(
@@ -206,10 +220,22 @@ uvicorn.run(app, host='127.0.0.1', port=int(sys.argv[1]))
         )
 
     monkeypatch.setattr(server_module.subprocess, "Popen", start)
-    result = cli.main(["sweep", "--no-frontend", "--backend-port", str(free_port())])
+    result = cli.main(
+        [
+            "sweep",
+            "--no-frontend",
+            "--backend-port",
+            str(free_port()),
+            "--intensity",
+            "nudge",
+        ]
+    )
     bundles = list((tmp_path / "bundles").iterdir())
     trace = json.loads((bundles[0] / "flow-trace.json").read_text())
     assert result == 0, trace
+    assert (
+        json.loads((bundles[0] / "manifest.json").read_text())["intensity"] == "nudge"
+    )
     assert [step["stage"] for step in trace["stages"]] == [
         "seed-master",
         "boot",
@@ -306,8 +332,10 @@ def test_frontend_proxy_targets_the_owned_backend(
     try:
         assert servers.boot()["frontend_up"] is True
         assert commands[0]["start_new_session"] is (os.name != "nt")
-        assert (bundle.logs_dir / "backend.log").stat().st_mode & 0o777 == 0o600
-        assert (bundle.logs_dir / "frontend.log").stat().st_mode & 0o777 == 0o600
+        # Windows keeps ACLs instead of POSIX mode bits.
+        if os.name != "nt":
+            assert (bundle.logs_dir / "backend.log").stat().st_mode & 0o777 == 0o600
+            assert (bundle.logs_dir / "frontend.log").stat().st_mode & 0o777 == 0o600
         assert commands[1]["env"]["BACKEND_ORIGIN"] == "http://127.0.0.1:18000"
         assert commands[0]["env"]["FRONTEND_BASE_URL"] == "http://127.0.0.1:13000"
     finally:
@@ -467,3 +495,128 @@ def test_teardown_stops_descendant_listener_even_when_parent_exits(
         process.wait(timeout=5)
         if process.stdout is not None:
             process.stdout.close()
+
+
+def test_teardown_retries_while_windows_releases_the_database_handle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A force-killed process keeps its SQLite handle briefly; teardown must wait."""
+    from unittest.mock import AsyncMock, Mock
+
+    from sqlalchemy.exc import OperationalError
+
+    from app import database as database_module
+
+    bundle = Bundle(tmp_path, "late-handle-release")
+    bundle.ensure()
+    (bundle.data_dir / ".secret_key").write_text("synthetic-secret")
+    attempts: list[int] = []
+
+    def flaky_clear() -> None:
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise OperationalError(
+                "PRAGMA journal_mode=WAL", None, OSError("disk I/O error")
+            )
+
+    def database(*args: Any, **kwargs: Any) -> Any:
+        handle = Mock()
+        handle.clear_api_keys = flaky_clear
+        handle.close = AsyncMock()
+        return handle
+
+    monkeypatch.setattr(database_module, "Database", database)
+    servers = Servers(bundle)
+    servers._credentials_prepared = True
+    servers.teardown()
+
+    assert len(attempts) == 3
+    assert not (bundle.data_dir / ".secret_key").exists()
+    assert servers._credentials_prepared is False
+
+
+def test_teardown_does_not_retry_other_database_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from unittest.mock import AsyncMock, Mock
+
+    from sqlalchemy.exc import OperationalError
+
+    from app import database as database_module
+
+    bundle = Bundle(tmp_path, "broken-database")
+    bundle.ensure()
+    attempts: list[int] = []
+
+    def failing_clear() -> None:
+        attempts.append(1)
+        raise OperationalError(
+            "PRAGMA journal_mode=WAL", None, OSError("unable to open")
+        )
+
+    def database(*args: Any, **kwargs: Any) -> Any:
+        handle = Mock()
+        handle.clear_api_keys = failing_clear
+        handle.close = AsyncMock()
+        return handle
+
+    monkeypatch.setattr(database_module, "Database", database)
+    servers = Servers(bundle)
+    servers._credentials_prepared = True
+    with pytest.raises(OperationalError):
+        servers.teardown()
+
+    assert len(attempts) == 1
+    assert not (bundle.data_dir / ".secret_key").exists()
+    assert servers._credentials_prepared is False
+
+
+def test_teardown_gives_up_when_the_database_handle_never_is_released(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A lasting disk failure must raise at the deadline, not retry forever."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    from sqlalchemy.exc import OperationalError
+
+    from app import database as database_module
+    from e2e_monitor import servers as servers_module
+
+    bundle = Bundle(tmp_path, "lasting-disk-failure")
+    bundle.ensure()
+    (bundle.data_dir / ".secret_key").write_text("synthetic-secret")
+    attempts: list[int] = []
+    clock = SimpleNamespace(now=0.0)
+
+    def fake_sleep(seconds: float) -> None:
+        clock.now += seconds
+
+    monkeypatch.setattr(
+        servers_module,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock.now, sleep=fake_sleep),
+    )
+
+    def failing_clear() -> None:
+        attempts.append(1)
+        raise OperationalError(
+            "PRAGMA journal_mode=WAL", None, OSError("disk I/O error")
+        )
+
+    def database(*args: Any, **kwargs: Any) -> Any:
+        handle = Mock()
+        handle.clear_api_keys = failing_clear
+        handle.close = AsyncMock()
+        return handle
+
+    monkeypatch.setattr(database_module, "Database", database)
+    servers = Servers(bundle)
+    servers._credentials_prepared = True
+    with pytest.raises(OperationalError):
+        servers.teardown()
+
+    assert len(attempts) > 1
+    assert clock.now >= servers_module._HANDLE_RELEASE_TIMEOUT_SECONDS
+    assert not (bundle.data_dir / ".secret_key").exists()
+    assert servers._credentials_prepared is False

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Editor } from '@tiptap/react';
+import { useTranslations } from '@/lib/i18n';
 import { Button } from './button';
 import { Input } from './input';
 import { Label } from './label';
@@ -28,6 +29,7 @@ interface LinkDialogProps {
  * - Monospace labels
  */
 export const LinkDialog: React.FC<LinkDialogProps> = ({ editor, onClose }) => {
+  const { t } = useTranslations();
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
 
@@ -109,21 +111,23 @@ export const LinkDialog: React.FC<LinkDialogProps> = ({ editor, onClose }) => {
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>{hasExistingLink ? 'Edit link' : 'Add link'}</DialogTitle>
+          <DialogTitle>
+            {t(hasExistingLink ? 'richText.linkDialog.editTitle' : 'richText.linkDialog.addTitle')}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="contents">
           <DialogBody className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="link-text">Display text</Label>
+              <Label htmlFor="link-text">{t('richText.linkDialog.textLabel')}</Label>
               <Input
                 id="link-text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Link text"
+                placeholder={t('richText.linkDialog.textPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="link-url">URL</Label>
+              <Label htmlFor="link-url">{t('richText.linkDialog.urlLabel')}</Label>
               <Input
                 id="link-url"
                 value={url}
@@ -140,14 +144,14 @@ export const LinkDialog: React.FC<LinkDialogProps> = ({ editor, onClose }) => {
                 size="sm"
                 onClick={handleRemoveLink}
               >
-                Remove link
+                {t('richText.linkDialog.remove')}
               </Button>
             )}
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" size="sm">
-              {hasExistingLink ? 'Update link' : 'Add link'}
+              {t(hasExistingLink ? 'richText.linkDialog.update' : 'richText.linkDialog.add')}
             </Button>
           </DialogFooter>
         </form>

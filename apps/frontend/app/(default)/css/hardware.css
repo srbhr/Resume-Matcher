@@ -1,0 +1,443 @@
+/* Hardware (v3, 2026-12-14): the parts that read as a device. Keys stand on an
+   under-edge cast down and to the right, like the house shadows, and press 2px
+   into it; a latched key stays down in ink; the switch is a slim pill with a
+   plain knob, lime when on.
+   The composite shadows and gradients live here and only here: components put
+   these classes on, never shadow or gradient utilities. Values come from the
+   approved v3 canvas. Same layer as ui-sdk's styles, so utilities still win. */
+@layer components {
+  /* ---------------------------------------------------------------- keys */
+
+  .key {
+    --key-top: var(--sw-white);
+    --key-bottom: #eef5fb;
+    --key-glint: var(--sw-white);
+    border: 1px solid var(--sw-ink);
+    border-radius: var(--sw-radius-key);
+    background-image: linear-gradient(var(--key-top), var(--key-bottom));
+    color: var(--sw-ink);
+    text-decoration: none;
+    box-shadow:
+      inset 0 1px 0 var(--key-glint),
+      inset 0 -2px 0 rgb(21 38 65 / 0.05),
+      3px 3px 0 var(--sw-shade),
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
+    transition-property: transform, box-shadow, background-color, color;
+    transition-duration: 100ms;
+    transition-timing-function: var(--ease-out-expo);
+  }
+
+  .key-primary {
+    /* White text needs 4.5:1 on every stop, and primary itself is 4.59: so the face
+       darkens from primary instead of lightening into it. */
+    --key-top: var(--sw-primary);
+    --key-bottom: color-mix(in srgb, var(--sw-primary), black 6%);
+    --key-glint: rgb(255 255 255 / 0.25);
+    color: var(--sw-white);
+  }
+  .key-destructive {
+    --key-top: color-mix(in srgb, var(--sw-destructive), white 6%);
+    --key-bottom: var(--sw-destructive);
+    --key-glint: rgb(255 255 255 / 0.25);
+    color: var(--sw-white);
+  }
+  .key-success {
+    --key-top: color-mix(in srgb, var(--sw-success), white 6%);
+    --key-bottom: var(--sw-success);
+    --key-glint: rgb(255 255 255 / 0.25);
+    color: var(--sw-white);
+  }
+  .key-warning {
+    --key-top: color-mix(in srgb, var(--sw-warning), white 8%);
+    --key-bottom: var(--sw-warning);
+    --key-glint: rgb(255 255 255 / 0.35);
+    color: var(--sw-ink);
+  }
+  .key-grey {
+    --key-top: var(--sw-paper);
+    --key-bottom: var(--sw-panel);
+  }
+
+  @media (hover: hover) {
+    .key:hover {
+      --key-bottom: var(--sw-white);
+    }
+    .key-primary:hover {
+      --key-bottom: var(--sw-primary-hover);
+    }
+    .key-destructive:hover {
+      --key-bottom: var(--sw-destructive-hover);
+    }
+    .key-success:hover {
+      --key-bottom: var(--sw-success-hover);
+    }
+    .key-warning:hover {
+      --key-bottom: var(--sw-warning-hover);
+    }
+    .key-grey:hover {
+      --key-bottom: var(--sw-panel-hover);
+    }
+  }
+
+  .key:active,
+  .key[data-pressed] {
+    transform: translate(2px, 2px);
+    box-shadow:
+      inset 0 1px 0 var(--key-glint),
+      1px 1px 0 var(--sw-shade);
+  }
+
+  /* Latched: a selected option stays down, in ink. */
+  .key[aria-checked='true']:not(.key-tile),
+  .key[aria-pressed='true'] {
+    transform: translate(2px, 2px);
+    border-color: var(--sw-ink);
+    background-image: none;
+    background-color: var(--sw-ink);
+    color: var(--sw-white);
+    box-shadow:
+      inset 0 2px 3px rgb(0 0 0 / 0.4),
+      1px 1px 0 var(--sw-shade);
+  }
+
+  /* A tile shows its selection in its own label, so it only goes down. */
+  .key-tile[aria-checked='true'] {
+    transform: translate(2px, 2px);
+    box-shadow:
+      inset 0 1px 0 var(--key-glint),
+      1px 1px 0 var(--sw-shade);
+  }
+
+  /* Can't be pressed yet: down and flat, not a faded colour. */
+  .key:disabled,
+  .key[aria-disabled='true'] {
+    transform: translate(2px, 2px);
+    border-color: var(--sw-key-edge);
+    background-image: none;
+    background-color: var(--sw-ground);
+    color: var(--sw-ink-soft);
+    box-shadow: 1px 1px 0 var(--sw-hairline);
+  }
+
+  /* ------------------------------------------------------------- fields */
+
+  /* Inputs, textareas and select triggers: white, 3px corners, a shallow inset
+     (they receive). A focus ring replaces the inset while focused. */
+  .field {
+    border-radius: var(--sw-radius-key);
+    box-shadow: inset 0 2px 3px rgb(21 38 65 / 0.1);
+  }
+
+  /* ----------------------------------------------------------- key rows */
+
+  /* One raised bar, options divided by hairlines; the selected one latched. */
+  .key-row {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--sw-ink);
+    border-radius: var(--sw-radius-key);
+    background-image: linear-gradient(var(--sw-white), #eef5fb);
+    color: var(--sw-ink);
+    box-shadow:
+      3px 3px 0 var(--sw-shade),
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
+  }
+  .key-row > * {
+    flex: 1 1 0;
+    transition-property: background-color, color, box-shadow;
+    transition-duration: 100ms;
+    transition-timing-function: var(--ease-out-expo);
+  }
+  .key-row > * + * {
+    border-left: 1px solid var(--sw-hairline);
+  }
+  .key-row > [aria-checked='true'] {
+    background-color: var(--sw-ink);
+    color: var(--sw-white);
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.4);
+  }
+  @media (hover: hover) {
+    .key-row > :not([aria-checked='true'], :disabled):hover {
+      background-color: var(--sw-white);
+    }
+  }
+  /* The bar clips its children, so their focus outline goes inside. */
+  .key-row > :focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* -------------------------------------------------------------- steps */
+
+  /* A level meter: every step up to the chosen one is lit. The button is the
+     24px target; the 16px square is drawn inside it. */
+  .step {
+    position: relative;
+    width: 24px;
+    height: 24px;
+  }
+  .step::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 2px;
+    background-color: var(--sw-white);
+    box-shadow: inset 0 -2px 0 rgb(21 38 65 / 0.08);
+    transition: background-color 100ms var(--ease-out-expo);
+  }
+  .step[data-lit]::after {
+    background-color: var(--sw-ink);
+    box-shadow: none;
+  }
+  .step:disabled::after {
+    border-color: var(--sw-key-edge);
+  }
+
+  /* -------------------------------------------------------------- fader */
+
+  /* A native range input: a recessed slot, ticks under it, and a raised cap
+     with a centre line. */
+  .fader {
+    height: 34px;
+    appearance: none;
+    background:
+      repeating-linear-gradient(90deg, var(--sw-key-edge) 0 1px, transparent 1px 10%) left bottom
+        2px / 100% 6px no-repeat,
+      linear-gradient(var(--sw-key-edge), var(--sw-key-edge)) right bottom 2px / 1px 6px no-repeat;
+    cursor: pointer;
+  }
+  .fader::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sw-hairline);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.45);
+  }
+  .fader::-moz-range-track {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sw-hairline);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.45);
+  }
+  .fader::-webkit-slider-thumb {
+    width: 14px;
+    height: 26px;
+    margin-top: -10.5px;
+    appearance: none;
+    border: 1px solid var(--sw-ink);
+    border-radius: var(--sw-radius-key);
+    background:
+      linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
+      linear-gradient(var(--sw-white), var(--sw-ground));
+    box-shadow:
+      2px 2px 0 var(--sw-shade),
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
+  }
+  .fader::-moz-range-thumb {
+    width: 14px;
+    height: 26px;
+    border: 1px solid var(--sw-ink);
+    border-radius: var(--sw-radius-key);
+    background:
+      linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
+      linear-gradient(var(--sw-white), var(--sw-ground));
+    box-shadow:
+      2px 2px 0 var(--sw-shade),
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
+  }
+  .fader:focus-visible {
+    outline: 2px solid var(--sw-primary);
+    outline-offset: 2px;
+  }
+  .fader:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* ------------------------------------------------------------ display */
+
+  /* A readout window: the one dark surface. It holds numbers the app measures,
+     never anything you type. Unlit leading digits stay faintly visible. */
+  .readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 2px;
+    background-color: var(--sw-display);
+    box-shadow:
+      inset 0 2px 5px rgb(0 0 0 / 0.7),
+      0 1px 0 var(--sw-white);
+    color: var(--sw-display-text);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .readout-label {
+    color: var(--sw-key-edge);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .readout-value[data-ghost]::before {
+    content: attr(data-ghost);
+    content: attr(data-ghost) / '';
+    color: var(--sw-display-ghost);
+  }
+
+  .led {
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--sw-key-edge);
+    border-radius: 50%;
+  }
+  /* Lit: lime in an ink rim. An unlit lamp's paler rim tells it apart without colour. */
+  .led[data-on] {
+    border-color: var(--sw-ink);
+    background-color: var(--sw-on-light);
+  }
+
+  /* A display panel: the readout's dark window as a block, for a row of counters. */
+  .display-panel {
+    border: 1px solid var(--sw-ink);
+    border-radius: 3px;
+    background-color: var(--sw-display);
+    box-shadow:
+      inset 0 3px 8px rgb(0 0 0 / 0.7),
+      0 1px 0 var(--sw-white);
+    color: var(--sw-display-text);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A lamp's ink rim vanishes on the dark window, and steel or blue fills fall under 3:1
+     against it; a key-edge rim keeps every lamp's shape visible whatever its colour. */
+  .display-panel .led {
+    border-color: var(--sw-key-edge);
+  }
+
+  /* The one orange part some icons have (components/ui/icons): the live item of a
+     queue, the plus of Follow. */
+  .icon-accent {
+    fill: var(--sw-icon-accent);
+  }
+
+  /* A level shown as dots: how far along a scale an option goes. */
+  .level-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .level-dots > i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.25;
+  }
+  .level-dots > i[data-lit] {
+    opacity: 1;
+  }
+
+  /* A bracket over a group of controls: a rule with end ticks, the group's
+     caption set into it on the left and an optional aside on the right. Set
+     --bracket-bg on an ancestor when the bracket sits on something other than canvas. */
+  .bracket {
+    position: relative;
+    padding-top: 16px;
+    border-top: 1px solid var(--sw-key-edge);
+  }
+  .bracket::before,
+  .bracket::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    width: 1px;
+    height: 6px;
+    background-color: var(--sw-key-edge);
+  }
+  .bracket::before {
+    left: 0;
+  }
+  .bracket::after {
+    right: 0;
+  }
+  .bracket-label,
+  .bracket-aside {
+    position: absolute;
+    top: -8px;
+    padding: 0 6px;
+    background-color: var(--bracket-bg, var(--sw-canvas));
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 16px;
+  }
+  .bracket-label {
+    left: 12px;
+    color: var(--sw-steel);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .bracket-aside {
+    right: 12px;
+  }
+
+  /* ------------------------------------------------------------- switch */
+
+  .switch {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    width: 64px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 13px;
+    background-color: var(--sw-panel);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.2);
+    color: var(--sw-ink-soft);
+  }
+  .switch[aria-checked='true'] {
+    justify-content: flex-start;
+    background-image: linear-gradient(var(--sw-on), var(--sw-on-light));
+    color: var(--sw-ink);
+    box-shadow: inset 0 1px 2px rgb(70 110 0 / 0.3);
+  }
+  .switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--sw-key-edge);
+    border-radius: 50%;
+    background-color: var(--sw-white);
+    box-shadow: 1px 1px 0 rgb(21 38 65 / 0.2);
+    transition: transform 200ms var(--ease-out-expo);
+  }
+  .switch[aria-checked='true'] .switch-knob {
+    transform: translateX(38px);
+  }
+  .switch:focus-visible {
+    outline: 2px solid var(--sw-primary);
+    outline-offset: 3px;
+  }
+  .switch:disabled {
+    border-color: var(--sw-key-edge);
+    background-image: none;
+    background-color: var(--sw-ground);
+    box-shadow: none;
+  }
+  .switch:disabled .switch-knob {
+    border-color: var(--sw-hairline);
+    background: #eef5fb;
+    box-shadow: none;
+  }
+}

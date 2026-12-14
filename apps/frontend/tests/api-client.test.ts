@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { API_BASE, apiFetch, apiPost, getUploadUrl } from '@/lib/api/client';
+import {
+  API_BASE,
+  DEFAULT_TIMEOUT_MS,
+  apiFetch,
+  apiPost,
+  getRequestTimeoutMs,
+  getUploadUrl,
+  setRequestTimeoutSeconds,
+} from '@/lib/api/client';
 
 /**
  * The single backend client. Tests cover URL resolution, JSON POST shape, and
@@ -116,6 +124,45 @@ describe('api client', () => {
         await expectation;
       } finally {
         vi.useRealTimers();
+      }
+    });
+
+    it('waits as long as the server says it lets an AI operation run', async () => {
+      // A local model gets 300s on the server; giving up at the built-in 240s
+      // would end a request the server is still answering.
+      vi.useFakeTimers();
+      try {
+        setRequestTimeoutSeconds(300);
+        fetchMock.mockImplementation(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal?.addEventListener('abort', () => {
+                const e = new Error('The operation was aborted');
+                e.name = 'AbortError';
+                reject(e);
+              });
+            })
+        );
+        let settled = false;
+        const promise = apiFetch('/slow');
+        const expectation = expect(promise).rejects.toThrow(/timed out/i);
+        void promise.catch(() => {
+          settled = true;
+        });
+        await vi.advanceTimersByTimeAsync(299_000);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(1_000);
+        await expectation;
+      } finally {
+        setRequestTimeoutSeconds(DEFAULT_TIMEOUT_MS / 1000);
+        vi.useRealTimers();
+      }
+    });
+
+    it('ignores a server timeout that is not a positive number', () => {
+      for (const bad of [Number.NaN, 0, -5, undefined]) {
+        setRequestTimeoutSeconds(bad);
+        expect(getRequestTimeoutMs()).toBe(DEFAULT_TIMEOUT_MS);
       }
     });
 

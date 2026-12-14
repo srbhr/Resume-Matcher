@@ -1,6 +1,7 @@
 """Unit tests for LLM capability helpers in app.llm."""
 
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -862,6 +863,8 @@ class TestCompleteJsonFallback:
         router.acompletion = AsyncMock(side_effect=[rejection, good_response])
         config = MagicMock()
         config.provider = "openai_compatible"
+        # A compatible server gets JSON mode only from the allowlist.
+        config.api_base = "https://api.stepfun.com/v1"
         config.reasoning_effort = None
         mock_get_router.return_value = (router, config)
 
@@ -913,6 +916,8 @@ class TestCompleteJsonFallback:
         router.acompletion = AsyncMock(side_effect=[rejection, good_response])
         config = MagicMock()
         config.provider = "openai_compatible"
+        # A compatible server gets JSON mode only from the allowlist.
+        config.api_base = "https://api.stepfun.com/v1"
         config.reasoning_effort = None
         mock_get_router.return_value = (router, config)
 
@@ -1508,6 +1513,55 @@ class TestReasoningEffortThinkingBudget:
             "reasoning_effort": "minimal"
         }
 
+    @pytest.mark.parametrize(
+        ("effort", "max_tokens", "sent"),
+        [
+            ("minimal", 64, False),
+            ("high", 1024, False),
+            ("high", 1025, True),
+            ("medium", 4096, True),
+        ],
+    )
+    def test_claude_on_openrouter_sends_effort_only_above_its_smallest_budget(
+        self, effort, max_tokens, sent
+    ):
+        """OpenRouter sizes Claude's thinking budget from max_tokens, never
+        below 1024, and max_tokens must be above the budget."""
+        from app.llm import _reasoning_effort_kwarg
+
+        config = LLMConfig(
+            provider="openrouter", model="anthropic/claude-sonnet-4.5", api_key="k"
+        )
+
+        result = _reasoning_effort_kwarg(config, effort, max_tokens)
+
+        assert result == ({"reasoning_effort": effort} if sent else {})
+
+    def test_claude_on_openrouter_thinks_without_a_temperature(self):
+        from app.llm import _apply_reasoning_effort
+
+        claude = LLMConfig(
+            provider="openrouter", model="anthropic/claude-sonnet-4.5", api_key="k"
+        )
+        thinking: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(claude, thinking, "medium", 4096)
+        assert thinking == {"reasoning_effort": "medium"}
+
+        # Too short to think: the effort is left out and the temperature stays.
+        probe: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(claude, probe, "medium", 64)
+        assert probe == {"temperature": 0.2}
+
+    def test_other_models_on_openrouter_are_sent_as_before(self):
+        from app.llm import _apply_reasoning_effort
+
+        gemini = LLMConfig(
+            provider="openrouter", model="google/gemini-2.5-pro", api_key="k"
+        )
+        kwargs: dict = {"temperature": 0.2}
+        _apply_reasoning_effort(gemini, kwargs, "low", 64)
+        assert kwargs == {"temperature": 0.2, "reasoning_effort": "low"}
+
     @pytest.mark.asyncio
     @patch("app.llm._supports_temperature", return_value=True)
     @patch("app.llm.get_router")
@@ -1788,3 +1842,702 @@ class TestMaxTokensRejectionFallback:
         assert result == "Hello"
         assert router.acompletion.await_count == 2
         assert router.acompletion.call_args.kwargs["max_completion_tokens"] == 2048
+
+
+# Messages servers send for a parameter they refuse, as LiteLLM relays them.
+TEMPERATURE_REJECTIONS = [
+    "AnthropicException - `temperature` is deprecated for this model.",
+    "OpenAIException - Unsupported value: 'temperature' does not support 0.1 "
+    "with this model. Only the default (1) value is supported.",
+    'GroqException - {"error": {"message": "temperature is not supported"}}',
+    # Names thinking too; the temperature is what has to go.
+    "OpenrouterException - `temperature` may only be set to 1 when thinking "
+    "is enabled.",
+]
+EFFORT_REJECTIONS = [
+    "AnthropicException - `max_tokens` must be greater than `thinking.budget_tokens`.",
+    'Ollama_chatException - {"error": "registry.ollama.ai/library/llama3 does '
+    'not support thinking"}',
+    "OpenAIException - Unrecognized request argument supplied: reasoning_effort",
+    'GeminiException - {"error": {"message": "Unknown name \\"thinkingConfig\\": '
+    'Cannot find field."}}',
+    "OpenAIException - Unsupported value: 'reasoning_effort' does not support "
+    "'minimal' with this model.",
+]
+
+
+class TestRejectedParameterFallback:
+    """A model's name does not say what it accepts (a preview model, a renamed
+    deployment, a local id). When the server answers 400 naming an optional
+    parameter that was sent, the call is made again without it."""
+
+    @staticmethod
+    def _config(provider: str = "openai_compatible") -> LLMConfig:
+        return LLMConfig(provider=provider, model="opus-next", api_key="key")
+
+    @staticmethod
+    def _transport(*outcomes: Any) -> MagicMock:
+        transport = MagicMock()
+        transport.acompletion = AsyncMock(side_effect=list(outcomes))
+        return transport
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("message", TEMPERATURE_REJECTIONS)
+    async def test_a_refused_temperature_is_left_out(self, message: str) -> None:
+        from app.llm import _route_acompletion
+
+        response = _text_response()
+        transport = self._transport(_bad_request(message), response)
+
+        result = await _route_acompletion(
+            self._config(),
+            transport,
+            model="primary",
+            max_tokens=4096,
+            temperature=0.1,
+            reasoning_effort="low",
+        )
+
+        assert result is response
+        first, second = (c.kwargs for c in transport.acompletion.call_args_list)
+        assert first["temperature"] == 0.1
+        assert second == {
+            "model": "primary",
+            "max_tokens": 4096,
+            "reasoning_effort": "low",
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("message", EFFORT_REJECTIONS)
+    async def test_a_refused_reasoning_effort_is_left_out(self, message: str) -> None:
+        from app.llm import _route_acompletion
+
+        response = _text_response()
+        transport = self._transport(_bad_request(message), response)
+
+        result = await _route_acompletion(
+            self._config(),
+            transport,
+            model="primary",
+            max_tokens=64,
+            temperature=0.1,
+            reasoning_effort="low",
+        )
+
+        assert result is response
+        assert transport.acompletion.call_args_list[1].kwargs == {
+            "model": "primary",
+            "max_tokens": 64,
+            "temperature": 0.1,
+        }
+
+    @pytest.mark.asyncio
+    async def test_each_refused_parameter_is_dropped_in_turn(self) -> None:
+        from app.llm import _route_acompletion
+
+        response = _text_response()
+        transport = self._transport(
+            _bad_request(MAX_TOKENS_REJECTION),
+            _bad_request(TEMPERATURE_REJECTIONS[0]),
+            _bad_request(EFFORT_REJECTIONS[0]),
+            response,
+        )
+
+        result = await _route_acompletion(
+            self._config(),
+            transport,
+            model="primary",
+            max_tokens=4096,
+            temperature=0.1,
+            reasoning_effort="low",
+        )
+
+        assert result is response
+        assert transport.acompletion.call_args.kwargs == {
+            "model": "primary",
+            "max_completion_tokens": 4096,
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "OpenAIException - This model's maximum context length is 8192 tokens.",
+            "AnthropicException - prompt is too long: 250000 tokens > 200000",
+            "OpenAIException - Invalid API parameter",
+        ],
+    )
+    async def test_an_unrelated_bad_request_is_not_retried(self, message: str) -> None:
+        from app.llm import _route_acompletion
+
+        error = _bad_request(message)
+        transport = self._transport(error)
+
+        with pytest.raises(type(error)) as exc_info:
+            await _route_acompletion(
+                self._config(),
+                transport,
+                max_tokens=4096,
+                temperature=0.1,
+                reasoning_effort="low",
+            )
+
+        assert exc_info.value is error
+        assert transport.acompletion.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_a_parameter_that_was_not_sent_is_not_retried(self) -> None:
+        from app.llm import _route_acompletion
+
+        error = _bad_request(TEMPERATURE_REJECTIONS[0])
+        transport = self._transport(error)
+
+        with pytest.raises(type(error)):
+            await _route_acompletion(self._config(), transport, max_tokens=4096)
+
+        assert transport.acompletion.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_a_server_that_keeps_refusing_is_asked_once_per_parameter(
+        self,
+    ) -> None:
+        from app.llm import _route_acompletion
+
+        error = _bad_request(TEMPERATURE_REJECTIONS[0])
+        transport = self._transport(_bad_request(TEMPERATURE_REJECTIONS[0]), error)
+
+        with pytest.raises(type(error)) as exc_info:
+            await _route_acompletion(
+                self._config(), transport, max_tokens=4096, temperature=0.1
+            )
+
+        assert exc_info.value is error
+        assert transport.acompletion.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_the_connection_test_recovers_the_same_way(self) -> None:
+        from app.llm import check_llm_health
+
+        config = LLMConfig(
+            provider="openrouter",
+            model="stealth/horizon-alpha",
+            api_key="sk-or-test",
+            reasoning_effort="high",
+        )
+        acompletion = AsyncMock(
+            side_effect=[_bad_request(EFFORT_REJECTIONS[0]), _text_response()]
+        )
+
+        with patch("app.llm.litellm.acompletion", acompletion):
+            result = await check_llm_health(config)
+
+        assert result["healthy"] is True
+        first, second = (c.kwargs for c in acompletion.call_args_list)
+        assert first["reasoning_effort"] == "high"
+        assert "reasoning_effort" not in second
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=True)
+    @patch("app.llm.get_router")
+    async def test_a_json_call_recovers_on_every_attempt(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="opus-next", api_key="k")
+        router = self._transport(
+            _bad_request(TEMPERATURE_REJECTIONS[0]),
+            _text_response("not json"),
+            _bad_request(TEMPERATURE_REJECTIONS[0]),
+            _text_response('{"ok": true}'),
+        )
+        mock_get_router.return_value = (router, config)
+
+        result = await complete_json(prompt="Extract", schema_type="keywords")
+
+        assert result == {"ok": True}
+        sent = ["temperature" in c.kwargs for c in router.acompletion.call_args_list]
+        assert sent == [True, False, True, False]
+
+
+class TestOllamaThinkingDefault:
+    """Ollama turns thinking on for any model that supports it when a request
+    leaves ``think`` out (qwen3.x, gemma4). Thinking spends the same output
+    budget as the answer, so the 64-token health probe returned only thinking
+    text and structured calls came back empty or cut off. With no effort set,
+    requests ask for no thinking: ``reasoning_effort="none"``, which LiteLLM
+    sends to Ollama as ``think: false``. Ollama rejects ``think`` only when it
+    is true on a model that cannot think, so false is safe for every model.
+    """
+
+    @pytest.mark.parametrize(
+        ("provider", "model", "effort", "expected"),
+        [
+            ("ollama", "qwen3.6:27b", None, {"reasoning_effort": "none"}),
+            ("ollama", "llama3.2", "", {"reasoning_effort": "none"}),
+            # An effort the user chose still decides.
+            ("ollama", "qwen3.6:27b", "low", {"reasoning_effort": "low"}),
+            ("ollama", "qwen3.6:27b", "minimal", {"reasoning_effort": "minimal"}),
+            # gpt-oss always reasons; Ollama takes only a level for it.
+            ("ollama", "gpt-oss:20b", None, {}),
+            # Other providers keep omitting the parameter.
+            ("openai_compatible", "qwen3.6:27b", None, {}),
+            ("openai", "gpt-5-nano-2025-08-07", None, {}),
+        ],
+    )
+    def test_effort_kwarg(self, provider, model, effort, expected) -> None:
+        from app.llm import _reasoning_effort_kwarg
+
+        config = LLMConfig(provider=provider, model=model, api_key="")
+        assert _reasoning_effort_kwarg(config, effort, 4096) == expected
+
+    @pytest.mark.asyncio
+    async def test_health_probe_asks_ollama_not_to_think(self) -> None:
+        from app.llm import check_llm_health
+
+        config = LLMConfig(
+            provider="ollama",
+            model="qwen3.6:27b",
+            api_key="",
+            api_base="http://localhost:11434",
+        )
+        acompletion = AsyncMock(return_value=_text_response())
+
+        with patch("app.llm.litellm.acompletion", acompletion):
+            await check_llm_health(config)
+
+        assert acompletion.call_args.kwargs["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_json_call_asks_ollama_not_to_think(self, monkeypatch) -> None:
+        from app import llm
+
+        config = LLMConfig(
+            provider="ollama",
+            model="qwen3.6:27b",
+            api_key="",
+            api_base="http://localhost:11434",
+        )
+        monkeypatch.setattr(llm, "get_llm_config", lambda: config)
+        acompletion = AsyncMock(return_value=_text_response('{"ok": true}'))
+
+        with patch("app.llm.litellm.acompletion", acompletion):
+            result = await llm.complete_json("Return JSON.")
+
+        assert result == {"ok": True}
+        assert acompletion.call_args.kwargs["reasoning_effort"] == "none"
+
+
+class TestHealthProbeOnModelsThatReasonByDefault:
+    """gpt-6-luna (the default OpenAI model since gpt-5-nano retires on
+    2026-12-11) reasons at medium effort unless told otherwise, which leaves
+    the 64-token connection probe no room to answer. With no effort set, the
+    probe asks for none when the model map says the model supports it."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("model", "effort", "sent"),
+        [
+            ("gpt-6-luna", None, "none"),
+            ("gpt-6-luna", "low", "low"),
+            # Left by the gpt-5 migration; gpt-6-luna has no minimal level.
+            ("gpt-6-luna", "minimal", "none"),
+            ("gpt-5-nano-2025-08-07", "minimal", "minimal"),
+            # No "none" level: the probe keeps omitting the parameter.
+            ("gpt-5-nano-2025-08-07", None, None),
+        ],
+    )
+    async def test_probe_effort(self, model, effort, sent) -> None:
+        from app.llm import check_llm_health
+
+        config = LLMConfig(
+            provider="openai", model=model, api_key="sk-test", reasoning_effort=effort
+        )
+        acompletion = AsyncMock(return_value=_text_response())
+
+        with patch("app.llm.litellm.acompletion", acompletion):
+            result = await check_llm_health(config)
+
+        assert result["healthy"] is True
+        assert acompletion.call_args.kwargs.get("reasoning_effort") == sent
+
+
+def test_default_model_matches_the_example_env() -> None:
+    from pathlib import Path
+
+    from app.config import Settings
+
+    example = Path(__file__).parents[2] / ".env.example"
+    line = next(
+        row for row in example.read_text().splitlines() if row.startswith("LLM_MODEL=")
+    )
+    assert line == f"LLM_MODEL={Settings.model_fields['llm_model'].default}"
+    assert Settings.model_fields["llm_model"].default == "gpt-6-luna"
+
+
+def _budget_response(
+    text: str | None, finish_reason: str, reasoning_tokens: int
+) -> MagicMock:
+    choice = MagicMock()
+    choice.message.content = text
+    choice.finish_reason = finish_reason
+    response = MagicMock()
+    response.choices = [choice]
+    response.usage = SimpleNamespace(
+        completion_tokens_details=SimpleNamespace(reasoning_tokens=reasoning_tokens)
+    )
+    return response
+
+
+class TestOutputBudgetExhausted:
+    """A response cut at max_tokens is retried with the cause named, and an
+    Anthropic model whose thinking used the budget retries at low effort."""
+
+    @staticmethod
+    def _router(*responses: MagicMock) -> MagicMock:
+        router = MagicMock()
+        router.acompletion = AsyncMock(side_effect=list(responses))
+        return router
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_anthropic_thinking_exhaustion_retries_at_low_effort(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        result = await complete_json(
+            prompt="Diff", max_tokens=8192, schema_type="keywords"
+        )
+
+        assert result == {"ok": True}
+        first, second = (call.kwargs for call in router.acompletion.call_args_list)
+        assert "reasoning_effort" not in first
+        assert second["reasoning_effort"] == "low"
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_truncated_answer_reports_exhausted_budget(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+        truncated = '{"changes": [{"path": "summary"'
+        router = self._router(*[_budget_response(truncated, "length", 6141)] * 3)
+        mock_get_router.return_value = (router, config)
+
+        with pytest.raises(ValueError, match=r"Output token budget \(8192\) exhausted"):
+            await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+        assert router.acompletion.await_count == 3
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_complete_answer_at_the_limit_is_returned(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+        router = self._router(_budget_response('{"ok": true}', "length", 7000))
+        mock_get_router.return_value = (router, config)
+
+        result = await complete_json(
+            prompt="Diff", max_tokens=8192, schema_type="keywords"
+        )
+
+        assert result == {"ok": True}
+        assert router.acompletion.await_count == 1
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_low_effort_sticks_after_a_stop_without_thinking(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"a": ', "length", 0),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        assert router.acompletion.call_args_list[2].kwargs["reasoning_effort"] == "low"
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_explicit_minimal_effort_is_not_raised(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(
+            provider="anthropic",
+            model="claude-sonnet-5",
+            api_key="k",
+            reasoning_effort="minimal",
+        )
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        retry = router.acompletion.call_args_list[1].kwargs
+        assert retry["reasoning_effort"] == "minimal"
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_effort_unchanged_when_no_thinking_was_reported(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="anthropic", model="claude-haiku-4-5", api_key="k")
+        router = self._router(
+            _budget_response('{"a": ', "length", 0),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        assert "reasoning_effort" not in router.acompletion.call_args_list[1].kwargs
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_other_providers_keep_their_effort(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(
+            provider="openai", model="gpt-5", api_key="k", reasoning_effort="high"
+        )
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        assert router.acompletion.call_args_list[1].kwargs["reasoning_effort"] == "high"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("provider", "model"),
+        [
+            # Claude that thinks by default, reached another way, and any
+            # model whose own default is to reason.
+            ("openrouter", "anthropic/claude-sonnet-5"),
+            ("openrouter", "stealth/horizon-alpha"),
+            ("azure_foundry", "my-claude-deployment"),
+            ("openai_compatible", "opus-next"),
+            ("ollama", "gpt-oss:20b"),
+        ],
+    )
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_a_model_that_thinks_unasked_retries_at_low_effort(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+        provider: str,
+        model: str,
+    ) -> None:
+        from app.llm import complete_json
+
+        config = LLMConfig(provider=provider, model=model, api_key="k")
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        result = await complete_json(
+            prompt="Diff", max_tokens=8192, schema_type="keywords"
+        )
+
+        assert result == {"ok": True}
+        first, second = (call.kwargs for call in router.acompletion.call_args_list)
+        assert "reasoning_effort" not in first
+        assert second["reasoning_effort"] == "low"
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_a_model_asked_not_to_think_is_not_asked_to_think(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        """Ollama is sent "none" when no effort is set. Low is more than none."""
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="ollama", model="qwen3.6:27b", api_key="")
+        router = self._router(
+            _budget_response(None, "length", 8192),
+            _budget_response('{"ok": true}', "stop", 0),
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        sent = [c.kwargs["reasoning_effort"] for c in router.acompletion.call_args_list]
+        assert sent == ["none", "none"]
+
+    @pytest.mark.asyncio
+    @patch("app.llm._supports_json_mode", return_value=False)
+    @patch("app.llm._supports_temperature", return_value=False)
+    @patch("app.llm.get_router")
+    async def test_thinking_text_counts_when_no_token_count_is_reported(
+        self,
+        mock_get_router: MagicMock,
+        _mock_temp: MagicMock,
+        _mock_json: MagicMock,
+    ) -> None:
+        """Ollama reports no reasoning tokens: the answer is empty and the
+        thinking is in ``reasoning_content``."""
+        from app.llm import complete_json
+
+        config = LLMConfig(provider="ollama", model="gpt-oss:20b", api_key="")
+        thinking_only = _budget_response(None, "length", 0)
+        thinking_only.choices[0].message.reasoning_content = "Let me think. " * 40
+        router = self._router(
+            thinking_only, _budget_response('{"ok": true}', "stop", 0)
+        )
+        mock_get_router.return_value = (router, config)
+
+        await complete_json(prompt="Diff", max_tokens=8192, schema_type="keywords")
+
+        assert router.acompletion.call_args_list[1].kwargs["reasoning_effort"] == "low"
+
+
+@pytest.mark.parametrize(
+    "model", ["ollama_chat/gpt-oss:20b", "ollama/gpt-oss:20b", "GPT-OSS:20b"]
+)
+def test_ollama_gpt_oss_gets_no_thinking_default_under_any_name(model: str) -> None:
+    """gpt-oss takes only a level; ``think: "none"`` is not one (Fable review)."""
+    from app.llm import _reasoning_effort_kwarg
+
+    config = LLMConfig(provider="ollama", model=model, api_key="")
+    assert _reasoning_effort_kwarg(config, None, 4096) == {}
+
+
+@pytest.mark.parametrize(
+    ("provider", "model", "effort", "expected"),
+    [
+        # gpt-6-luna has no minimal level (left on configs by the gpt-5 migration).
+        ("openai", "gpt-6-luna", "minimal", {}),
+        ("azure_foundry", "gpt-6-luna", "minimal", {}),
+        ("openai", "gpt-6-luna", "low", {"reasoning_effort": "low"}),
+        ("openai", "gpt-5-nano-2025-08-07", "minimal", {"reasoning_effort": "minimal"}),
+    ],
+)
+def test_an_effort_the_model_map_refuses_is_not_sent(
+    provider: str, model: str, effort: str, expected: dict[str, str]
+) -> None:
+    from app.llm import _reasoning_effort_kwarg
+
+    config = LLMConfig(provider=provider, model=model, api_key="k")
+    assert _reasoning_effort_kwarg(config, effort, 4096) == expected
+
+
+@pytest.mark.parametrize("effort", [None, "minimal"])
+def test_probe_asks_azure_gpt_6_luna_for_no_reasoning(effort: str | None) -> None:
+    from app.llm import _probe_reasoning_effort
+
+    config = LLMConfig(
+        provider="azure_foundry",
+        model="gpt-6-luna",
+        api_key="k",
+        reasoning_effort=effort,
+    )
+    assert _probe_reasoning_effort(config) == "none"
+
+
+@pytest.mark.asyncio
+@patch("app.llm._appears_truncated", return_value=True)
+@patch("app.llm._supports_json_mode", return_value=False)
+@patch("app.llm._supports_temperature", return_value=False)
+@patch("app.llm.get_router")
+async def test_a_parseable_answer_cut_at_the_limit_is_kept_on_the_last_attempt(
+    mock_get_router: MagicMock,
+    _mock_temp: MagicMock,
+    _mock_json: MagicMock,
+    _mock_truncated: MagicMock,
+) -> None:
+    """Before #1098 the last attempt returned a result that looked truncated;
+    the budget check made it raise instead (Fable review)."""
+    from app.llm import complete_json
+
+    config = LLMConfig(provider="ollama", model="llama3.2", api_key="")
+    router = MagicMock()
+    router.acompletion = AsyncMock(
+        side_effect=[_budget_response('{"keywords": ["Go"]}', "length", 0)] * 3
+    )
+    mock_get_router.return_value = (router, config)
+
+    result = await complete_json(
+        prompt="Extract", max_tokens=512, schema_type="keywords"
+    )
+
+    assert result == {"keywords": ["Go"]}
+    assert router.acompletion.await_count == 3

@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BrandIcon } from '@/components/ui/brand-icon';
-import { Envelope } from '@phosphor-icons/react';
+import { Envelope } from '@/components/ui/icons/envelope';
 import { useTranslations } from '@/lib/i18n';
 
 export interface OutreachPreviewProps {

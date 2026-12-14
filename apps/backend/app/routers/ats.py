@@ -11,8 +11,8 @@ from app.database import db
 from app.pdf import PDFRenderError, PDFRenderTimeoutError
 from app.routers.resumes import (
     PASSWORD_PDF_DETAIL,
-    _get_original_resume_data,
     _read_upload_content,
+    _refuse_compound_word_file,
     _validate_upload_type,
 )
 from app.schemas.models import PageFitSettings
@@ -28,6 +28,7 @@ from app.services.parser import (
     DocumentPasswordError,
     DocumentResourceLimitError,
 )
+from app.services.tailoring import get_original_resume_data
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,7 @@ async def parse_check_upload(file: UploadFile = File(...)) -> ParseCheckReport:
     content = await _read_upload_content(file)
     if not content:
         raise HTTPException(status_code=400, detail="Empty file")
+    _refuse_compound_word_file(file, content)
     try:
         return await parse_check_bytes(content, file.filename or "resume.pdf")
     except DocumentPageLimitError as e:
@@ -89,7 +91,7 @@ async def parse_check_resume(
     resume = await db.get_resume(resume_id)
     if not resume:
         raise HTTPException(status_code=404, detail="Resume not found")
-    data = _get_original_resume_data(resume)
+    data = get_original_resume_data(resume)
     if not data:
         raise HTTPException(
             status_code=422, detail="Resume has no structured data to check yet."
