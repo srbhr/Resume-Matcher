@@ -1,6 +1,14 @@
 'use client';
 
-import { useState, useEffect, Suspense, useCallback, useMemo, useRef } from 'react';
+import {
+  useState,
+  useEffect,
+  Suspense,
+  useCallback,
+  useMemo,
+  useRef,
+  startTransition,
+} from 'react';
 import { useReducedMotion } from 'motion/react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -1732,7 +1740,8 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                         { id: 'design', label: t('builder.leftPanel.designView') },
                       ]}
                       activeTab={editorView}
-                      onTabChange={(id) => setEditorView(id as EditorView)}
+                      // In a transition, as the preview tabs below.
+                      onTabChange={(id) => startTransition(() => setEditorView(id as EditorView))}
                     />
                   )}
                 </PanelHeader>
@@ -1997,7 +2006,10 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                     { id: 'writing', label: t('builder.previewTabs.writing') },
                   ]}
                   activeTab={activeTab}
-                  onTabChange={(id) => setActiveTab(id as TabId)}
+                  // A tab's code loads the first time it opens. In a transition the
+                  // current tab stays until it lands; otherwise the switch suspends and
+                  // the page's Suspense boundary blanks the whole builder meanwhile.
+                  onTabChange={(id) => startTransition(() => setActiveTab(id as TabId))}
                 />
               </div>
 
