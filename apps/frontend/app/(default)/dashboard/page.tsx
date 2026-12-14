@@ -103,7 +103,7 @@ function UploadDialogFailed({
 
 // A group's label row spans the grid, on the canvas between the ink rules.
 const GROUP_ROW =
-  'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-canvas px-6 py-3';
+  'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-canvas px-6 py-2';
 const GROUP_LABEL = 'font-mono text-xs font-bold uppercase tracking-wider text-ink';
 
 // Stands in for the count while a label is split around it, so the count can be drawn.
@@ -1027,6 +1027,7 @@ export default function DashboardPage() {
                   <div className="flex flex-wrap items-center gap-4">
                     {masterOptions.length > 1 && (
                       <Dropdown
+                        size="sm"
                         className="w-56"
                         // Named for assistive technology: the value alone ("All masters") says nothing.
                         label={t('dashboard.filter.label')}

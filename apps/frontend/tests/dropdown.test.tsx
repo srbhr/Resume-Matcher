@@ -168,6 +168,15 @@ describe('Dropdown', () => {
     expect(screen.getByRole('combobox', { name: 'Move to' })).toBeInTheDocument();
   });
 
+  it('is 40px tall, or 32px at size sm to match the small keys beside it', () => {
+    const { unmount } = render(<Harness />);
+    expect(trigger()).toHaveClass('h-10');
+    unmount();
+    render(<Dropdown label="Stage" size="sm" options={OPTIONS} value="a" onChange={vi.fn()} />);
+    expect(trigger()).toHaveClass('h-8');
+    expect(trigger()).not.toHaveClass('h-10');
+  });
+
   it('cannot be opened or changed while disabled', () => {
     const onChange = vi.fn();
     render(<Dropdown label="Stage" options={OPTIONS} value="a" onChange={onChange} disabled />);
