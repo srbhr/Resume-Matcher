@@ -63,7 +63,9 @@ def test_every_step_that_asks_for_the_limit_warms_it_first() -> None:
     for path in sorted(APP.rglob("*.py")):
         if path.name == "llm.py":
             continue
-        source = path.read_text()
+        # The sources contain CJK text; the default encoding is cp1252 on
+        # Windows and cannot decode them.
+        source = path.read_text(encoding="utf-8")
         asked += source.count("get_safe_max_tokens(")
         assert _unwarmed_calls(source) == [], path.relative_to(APP)
     # The check is looking at real call sites.

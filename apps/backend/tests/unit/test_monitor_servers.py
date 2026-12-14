@@ -108,6 +108,13 @@ def test_owned_backend_reads_seed_and_selected_credentials_then_tears_down(
                 "DATA_DIR": str(bundle.data_dir),
                 "LLM_API_KEY": "",
                 "LITELLM_LOCAL_MODEL_COST_MAP": "True",
+                # Windows needs SYSTEMROOT to load Winsock in a child process;
+                # the monitor's own allowlist keeps it for the same reason.
+                **(
+                    {"SYSTEMROOT": os.environ["SYSTEMROOT"]}
+                    if "SYSTEMROOT" in os.environ
+                    else {}
+                ),
             },
             text=True,
             capture_output=True,
@@ -321,8 +328,10 @@ def test_frontend_proxy_targets_the_owned_backend(
     try:
         assert servers.boot()["frontend_up"] is True
         assert commands[0]["start_new_session"] is (os.name != "nt")
-        assert (bundle.logs_dir / "backend.log").stat().st_mode & 0o777 == 0o600
-        assert (bundle.logs_dir / "frontend.log").stat().st_mode & 0o777 == 0o600
+        # Windows keeps ACLs instead of POSIX mode bits.
+        if os.name != "nt":
+            assert (bundle.logs_dir / "backend.log").stat().st_mode & 0o777 == 0o600
+            assert (bundle.logs_dir / "frontend.log").stat().st_mode & 0o777 == 0o600
         assert commands[1]["env"]["BACKEND_ORIGIN"] == "http://127.0.0.1:18000"
         assert commands[0]["env"]["FRONTEND_BASE_URL"] == "http://127.0.0.1:13000"
     finally:
