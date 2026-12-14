@@ -126,7 +126,7 @@ describe('FormattingControls', () => {
       .getByRole('button', { name: 'builder.formatting.resetDefaults' })
       .querySelector('svg');
     expect(icon).not.toBeNull();
-    // Phosphor draws no class of its own, so a bare icon has no class attribute.
+    // An icon draws no class of its own, so a bare icon has no class attribute.
     expect(icon?.getAttribute('class') ?? '').not.toMatch(/\bsize-/);
   });
 

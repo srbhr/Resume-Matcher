@@ -83,13 +83,13 @@ export const LINE_RULES = [
   {
     id: 'glyph',
     re: /[✨✓✔⭐🚀]|>[^<{}\n]*•[^<{}\n]*</g,
-    hint: 'No text glyphs as icons — use a Phosphor icon with aria-hidden, or nothing.',
+    hint: 'No text glyphs as icons — use an icon from @/components/ui/icons with aria-hidden, or nothing.',
   },
   {
     id: 'lucide-import',
     re: /from\s*['"]lucide-react/g,
     skip: (file) => file.startsWith('components/resume/'),
-    hint: 'Import each icon from @/components/ui/icons/<name> (Phosphor, regular weight; npm run icons writes it). lucide-react stays only in the printed resume templates.',
+    hint: 'Import each icon from @/components/ui/icons/<name> (drawn in scripts/icon-set.mjs; npm run icons writes it). lucide-react stays only in the printed resume templates.',
   },
 ];
 

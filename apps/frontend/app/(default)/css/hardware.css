@@ -316,6 +316,12 @@
     border-color: var(--sw-key-edge);
   }
 
+  /* The one orange part some icons have (components/ui/icons): the live item of a
+     queue, the plus of Follow. */
+  .icon-accent {
+    fill: var(--sw-icon-accent);
+  }
+
   /* A level shown as dots: how far along a scale an option goes. */
   .level-dots {
     display: inline-flex;

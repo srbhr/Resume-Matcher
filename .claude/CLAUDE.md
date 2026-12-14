@@ -179,6 +179,7 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Steel (secondary text; never on `panel`) | `#5C6169` |
 | `paper` / `panel` / `panel-hover` | `#F6F7F8` / `#D6D9DE` / `#C9CDD3` |
 | Hardware: `hairline` / `key-edge` / `shade` | `#C4C8CE` / `#8F959E` / `#9AA0A8` |
+| Icon accent (`icon-accent`, one orange part of a few icons) | `#FF5A1F` |
 | Switch on (`on`, lime, ink text) | `#78B822` → `#92CC36` |
 | Readout (`display` / `display-text`) | `#16181C` / `#F1F2F4` |
 | Hyper Blue (`primary`, links) | `#1D4ED8` |

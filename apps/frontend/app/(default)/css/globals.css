@@ -107,13 +107,14 @@
   --sw-panel: #d6d9de; /* secondary fills, dialog footer */
   --sw-panel-hover: #c9cdd3;
   --sw-hairline: #c4c8ce; /* dividers inside a key row or a card */
-  --sw-key-edge: #8f959e; /* the under-edge of a raised key, LED rims, display labels */
+  --sw-key-edge: #8f959e; /* LED rims, a disabled key's border, display labels */
   --sw-shade: #9aa0a8; /* every hard shadow */
   --sw-on: #78b822; /* a switch that is on: lime, with ink text */
   --sw-on-light: #92cc36;
   --sw-display: #16181c; /* readout windows */
   --sw-display-text: #f1f2f4;
   --sw-display-ghost: #2e323a; /* unlit digits */
+  --sw-icon-accent: #ff5a1f; /* the live part of an icon (.icon-accent): a dot, never text */
   --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
   --sw-primary: #1d4ed8; /* Hyper Blue */
   --sw-primary-hover: #193cb8;

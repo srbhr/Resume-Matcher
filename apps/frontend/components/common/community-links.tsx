@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { DiscordLogo } from '@/components/ui/icons/discord-logo';
 import { HandHeart } from '@/components/ui/icons/hand-heart';
 import { UserPlus } from '@/components/ui/icons/user-plus';
 import { UsersThree } from '@/components/ui/icons/users-three';
@@ -12,16 +11,16 @@ import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /**
- * The same marks everywhere: Star is the monochrome GitHub mark, Follow a person-plus,
- * Sponsor a hand holding a heart (the plain Heart and Star icons are banned by the Swiss
- * guard as decorative; these are the functional stand-ins).
+ * The same marks everywhere: Star and Discord are monochrome brand marks, Follow a person
+ * with an orange plus, Sponsor the heart HandHeart draws (the Swiss guard bans the Heart and
+ * Star icons as decoration; Sponsor is the one place a heart says what the link does).
  */
 const ICONS: Record<CommunityLinkId, ReactNode> = {
   follow: <UserPlus aria-hidden="true" className="size-4 shrink-0" />,
   star: <BrandIcon name="github" className="size-4 shrink-0" />,
   sponsor: <HandHeart aria-hidden="true" className="size-4 shrink-0" />,
   contributors: <UsersThree aria-hidden="true" className="size-4 shrink-0" />,
-  discord: <DiscordLogo aria-hidden="true" className="size-4 shrink-0" />,
+  discord: <BrandIcon name="discord" className="size-4 shrink-0" />,
 };
 
 export type CommunityLinksVariant = 'hero' | 'strip' | 'builder' | 'settings' | 'about';
