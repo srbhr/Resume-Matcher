@@ -22,10 +22,10 @@ interface StatusStripProps {
 
 const CELL = 'flex flex-wrap items-center gap-x-2 gap-y-1 bg-canvas px-6 py-3';
 
-/** One cell of the band: a mono label and its value on one line. */
+/** One cell of the band: a mono label over its value, which reads off a lamp. */
 function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className={CELL}>
+    <div className="flex flex-col items-start justify-center gap-2 bg-canvas px-6 py-3">
       <span className="whitespace-nowrap font-mono text-xs uppercase text-steel">{label}</span>
       {children}
     </div>
@@ -62,7 +62,7 @@ export function StatusStrip({
         {status ? (
           <>
             <Cell label={t('settings.statusCards.llm')}>
-              <StatusIndicator tone={status.llm_healthy ? 'ready' : 'error'}>
+              <StatusIndicator lamp tone={status.llm_healthy ? 'ready' : 'error'}>
                 {status.llm_healthy
                   ? t('settings.statusValues.healthy')
                   : t('settings.statusValues.offline')}
@@ -70,20 +70,22 @@ export function StatusStrip({
             </Cell>
             <Cell label={t('settings.statusCards.database')}>
               {status.database_stats.available === false ? (
-                <StatusIndicator tone="error">{t('settings.statusValues.offline')}</StatusIndicator>
+                <StatusIndicator lamp tone="error">
+                  {t('settings.statusValues.offline')}
+                </StatusIndicator>
               ) : (
-                <StatusIndicator tone="ready">
+                <StatusIndicator lamp tone="ready">
                   {t('settings.statusValues.connected')}
                 </StatusIndicator>
               )}
             </Cell>
             <Cell label={t('settings.statusCards.masterResume')}>
               {status.has_master_resume ? (
-                <StatusIndicator tone="ready">
+                <StatusIndicator lamp tone="ready">
                   {t('settings.statusValues.configured')}
                 </StatusIndicator>
               ) : (
-                <StatusIndicator tone="warning">
+                <StatusIndicator lamp tone="warning">
                   {t('settings.statusValues.notSet')}
                 </StatusIndicator>
               )}
@@ -93,7 +95,7 @@ export function StatusStrip({
                 {lastFetched ?? t('settings.systemStatus.lastFetched.never')}
               </span>
               {error && !loading && (
-                <StatusIndicator tone="error">
+                <StatusIndicator lamp tone="error">
                   {t('settings.systemStatus.refreshFailed')}
                 </StatusIndicator>
               )}
@@ -101,7 +103,7 @@ export function StatusStrip({
             <div className="flex items-center bg-canvas px-4 py-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={onRefresh}
                 disabled={loading}

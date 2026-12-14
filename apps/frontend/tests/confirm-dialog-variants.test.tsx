@@ -18,7 +18,7 @@ describe('ConfirmDialog', () => {
       />
     );
     expect(screen.queryByText('!')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('bg-destructive');
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('key-destructive');
   });
 
   it('shows errors as an error Alert', () => {

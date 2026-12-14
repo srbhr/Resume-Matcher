@@ -13,6 +13,9 @@ import type { HintProps } from './hint';
 export function SwissTooltip({ label, children }: HintProps) {
   // The same text as the control's aria-label names it (an icon button), once;
   // any other text describes it (what a toggle's press does now, under its fixed name).
+  // A disabled button gets no hover or focus, so it could never show the tooltip
+  // (ui-sdk warns about one even with the tooltip off). Its aria-label still names it.
+  if (children.props.disabled) return children;
   const names = children.props['aria-label'] === label;
   return (
     <Tooltip type={names ? 'label' : 'description'}>

@@ -18,3 +18,23 @@
     }
   }
 }
+
+/* A collapsible panel opens and closes over its measured height (ui-sdk's recipe), and
+   its contents fade with it. A panel open on first paint doesn't animate. It clips 4px
+   out, not at its edge: a control flush with the edge keeps its focus outline or ring
+   (2px, 2px off). */
+@layer components {
+  [data-slot='collapsible-panel'] {
+    height: var(--collapsible-panel-height);
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    transition:
+      height 200ms var(--ease-out-expo),
+      opacity 200ms var(--ease-out-expo);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+      opacity: 0;
+    }
+  }
+}

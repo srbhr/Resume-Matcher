@@ -145,6 +145,15 @@ function expectStatusSquare(label: HTMLElement, square: string) {
   expect(sibling).toHaveClass('size-3', square);
 }
 
+/** The status strip reads like an instrument panel: a lit lamp in the tone's colour. */
+function expectStatusLamp(label: HTMLElement, fill: string) {
+  const sibling = label.previousElementSibling;
+  expect(sibling?.tagName).toBe('SPAN');
+  expect(sibling).toHaveClass('led', fill);
+  expect(sibling).toHaveAttribute('data-on');
+  expect(sibling).toHaveAttribute('aria-hidden', 'true');
+}
+
 describe('settings page (Swiss sweep)', () => {
   it('has one page title and serif, sentence-case section headings', async () => {
     await renderLoaded();
@@ -179,12 +188,25 @@ describe('settings page (Swiss sweep)', () => {
     expectStatusSquare(screen.getByText('settings.setupRequired.title'), 'bg-warning');
   });
 
-  it('reports status with a labelled square, not an icon', async () => {
+  it('reports status with a labelled lamp in the strip and a square in the footer, never an icon', async () => {
     await renderLoaded();
-    expectStatusSquare(screen.getByText('settings.statusValues.healthy'), 'bg-success');
-    expectStatusSquare(screen.getByText('settings.statusValues.connected'), 'bg-success');
-    expectStatusSquare(screen.getByText('settings.statusValues.notSet'), 'bg-warning');
+    expectStatusLamp(screen.getByText('settings.statusValues.healthy'), 'bg-success');
+    expectStatusLamp(screen.getByText('settings.statusValues.connected'), 'bg-success');
+    expectStatusLamp(screen.getByText('settings.statusValues.notSet'), 'bg-warning');
     expectStatusSquare(screen.getByText('settings.footer.status.setupRequired'), 'bg-warning');
+  });
+
+  it('sets the default intensity on a key row whose dots climb with the option', async () => {
+    await renderLoaded();
+    openSection('settings.contentGeneration.title');
+    const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
+    expect(group).toHaveClass('key-row');
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.length).toBeGreaterThan(1);
+    radios.forEach((radio, index) => {
+      const lit = radio.querySelectorAll('.level-dots > i[data-lit]');
+      expect(lit).toHaveLength(index + 1);
+    });
   });
 
   it('chooses provider and languages through labelled radiogroups', async () => {
@@ -561,11 +583,11 @@ describe('settings page (Swiss sweep)', () => {
       within(providers).getByRole('radio', { name: 'OpenAI-Compatible' }).querySelector('svg')
     ).toBeNull();
 
-    // The selected segment is ink with white text; the mark sits inside it and inherits that colour.
-    expect(within(providers).getByRole('radio', { name: 'OpenAI' })).toHaveClass(
-      'bg-ink',
-      'text-white'
-    );
+    // The selected segment is a key latched in ink with white text (hardware.css, from
+    // aria-checked); the mark sits inside it and inherits that colour.
+    const openai = within(providers).getByRole('radio', { name: 'OpenAI' });
+    expect(openai).toHaveClass('key');
+    expect(openai).toHaveAttribute('aria-checked', 'true');
   });
 
   it('swaps the Save label for Saved after a successful save', async () => {
@@ -772,11 +794,11 @@ describe('settings page (Swiss sweep)', () => {
       expect(box).not.toHaveClass('shadow-sw-sm');
     }
 
-    // Solid `sm` shadow is for pressable controls only.
-    const solid = Array.from(container.querySelectorAll('.shadow-sw-sm'));
-    expect(solid.length).toBeGreaterThan(0);
+    // A raised key is for pressable controls only.
+    const keys = Array.from(container.querySelectorAll('.key'));
+    expect(keys.length).toBeGreaterThan(0);
     // The Back link is a link styled with buttonClass.
-    for (const el of solid) expect(['BUTTON', 'A']).toContain(el.tagName);
+    for (const el of keys) expect(['BUTTON', 'A']).toContain(el.tagName);
   });
 
   it('gives every action button type="button"', async () => {

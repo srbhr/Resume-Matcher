@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { SwissSelect } from './select';
-import { DROPDOWN_LABEL_CLASS, DROPDOWN_TRIGGER_CLASS } from './dropdown-style';
+import { DROPDOWN_LABEL_CLASS, dropdownTriggerClass } from './dropdown-style';
 import { CaretDown } from '@/components/ui/icons/caret-down';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
@@ -24,6 +24,8 @@ export interface DropdownProps {
   /** Shown, and nothing is marked selected, when `value` matches no option. */
   placeholder?: string;
   disabled?: boolean;
+  /** `sm` is 32px tall, to sit in a row of small keys (`SegmentedControl size="sm"`). */
+  size?: 'sm' | 'default';
   className?: string;
 }
 
@@ -51,6 +53,7 @@ function NativeSelect({
   description,
   placeholder,
   disabled = false,
+  size,
   className,
   selectRef,
 }: DropdownProps & { selectRef: React.Ref<HTMLSelectElement> }) {
@@ -82,7 +85,7 @@ function NativeSelect({
           aria-describedby={description ? descriptionId : undefined}
           onChange={(event) => onChange(event.target.value)}
           className={cn(
-            DROPDOWN_TRIGGER_CLASS,
+            dropdownTriggerClass(size),
             'appearance-none truncate pr-9',
             known ? 'font-bold text-ink' : 'text-steel'
           )}

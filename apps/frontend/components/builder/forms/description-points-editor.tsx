@@ -98,7 +98,7 @@ export const DescriptionPointsEditor: React.FC<DescriptionPointsEditorProps> = (
           variant="ghost"
           size="sm"
           onClick={handleAddDescription}
-          className="h-6 text-xs text-primary hover:text-primary-hover hover:bg-info-tint"
+          className="h-6 text-xs text-primary-text hover:text-primary-hover hover:bg-info-tint"
         >
           <Plus aria-hidden="true" />
           {t('builder.genericItemForm.actions.addPoint')}

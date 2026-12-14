@@ -47,6 +47,8 @@ import { DEFAULT_TEMPLATE_SETTINGS, type TemplateType } from '@/lib/types/templa
 import { fetchPromptConfig, type PromptOption } from '@/lib/api/config';
 import { getPreviewErrorMessage } from '@/lib/utils/preview-error';
 import { Dropdown } from '@/components/ui/dropdown';
+import { LevelDots } from '@/components/ui/level-dots';
+import { SegmentedControl, type SegmentedItem } from '@/components/ui/segmented-control';
 import { useStatusCache } from '@/lib/context/status-cache';
 import { ArrowLeft } from '@/components/ui/icons/arrow-left';
 import { ListNumbers } from '@/components/ui/icons/list-numbers';
@@ -69,6 +71,43 @@ const masterLabel = (m: ResumeListItem) => m.title || m.filename || m.resume_id;
 /** An option row: its label on the left, its control on the right (stacked on a phone). */
 const OPTION_ROW_INNER = 'grid items-center gap-x-4 gap-y-1 space-y-0 sm:grid-cols-[9rem_1fr]';
 const OPTION_ROW = cn(OPTION_ROW_INNER, 'py-3');
+
+/**
+ * One tailoring option: its label, then its choices as keys in a grid (`className` sets the
+ * columns). Separate keys, not one bar, so a long word in French or Spanish gets a whole
+ * cell instead of being clipped.
+ */
+function OptionKeys<T extends string>({
+  id,
+  label,
+  items,
+  value,
+  onChange,
+  className,
+}: {
+  id: string;
+  label: string;
+  items: SegmentedItem<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  className: string;
+}) {
+  return (
+    <div className={OPTION_ROW_INNER}>
+      <span id={id} className={labelClass}>
+        {label}
+      </span>
+      <SegmentedControl
+        size="sm"
+        aria-labelledby={id}
+        items={items}
+        value={value}
+        onChange={onChange}
+        className={cn('grid gap-2', className)}
+      />
+    </div>
+  );
+}
 
 export default function TailorPage() {
   const { t, locale } = useTranslations();
@@ -647,7 +686,7 @@ export default function TailorPage() {
     .join(' · ');
 
   return (
-    <PageFrame width="card" height="screen-md" ground="crosses" className="md:h-full">
+    <PageFrame width="card" height="screen-md" className="md:h-full">
       {/* One compact toolbar row, as on the viewer, tracker and settings. */}
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-ink px-6 py-3">
         <Link
@@ -753,20 +792,27 @@ export default function TailorPage() {
               )}
 
               <div className="py-3">
-                <Dropdown
+                {/* Mildest first, so the dots climb with the option, as in Settings. The dots sit
+                    beside the name, not over it, so the options fit a laptop screen. */}
+                <OptionKeys
+                  id="tailor-intensity-label"
                   label={t('tailor.promptLabel')}
-                  options={intensityOptions.map((id) => ({
-                    id,
-                    label: t(`tailor.promptOptions.${id}.label`),
-                    description: t(`tailor.promptOptions.${id}.description`),
+                  items={intensityOptions.map((id, index) => ({
+                    value: id,
+                    disabled: isLoading || promptLoading,
+                    label: (
+                      <span className="flex items-center justify-center gap-2 text-center">
+                        <LevelDots level={index + 1} of={intensityOptions.length} />
+                        {t(`tailor.promptOptions.${id}.label`)}
+                      </span>
+                    ),
                   }))}
                   value={selectedPromptId}
                   onChange={(value) => {
                     hasUserSelectedPrompt.current = true;
                     setSelectedPromptId(value);
                   }}
-                  disabled={isLoading || promptLoading}
-                  className={OPTION_ROW_INNER}
+                  className="grid-cols-2"
                 />
                 {/* One line of help, for the option chosen, not a paragraph per field. */}
                 <p className="mt-1 text-xs text-steel sm:pl-40">
@@ -779,36 +825,44 @@ export default function TailorPage() {
                 </FadePresence>
               </div>
 
-              <Dropdown
-                label={t('tailor.length.pageLimitLabel')}
-                options={TAILOR_PAGE_LIMITS.map((limit) => ({
-                  id: String(limit ?? 'none'),
-                  label: t(`tailor.length.pageLimitOptions.${limit ?? 'none'}`),
-                }))}
-                value={String(tailorLength.maxPages ?? 'none')}
-                onChange={(value) =>
-                  updateTailorLength({
-                    maxPages: (value === 'none' ? null : Number(value)) as TailorPageLimit,
-                  })
-                }
-                disabled={isLoading}
-                className={OPTION_ROW}
-              />
-              <Dropdown
-                label={t('tailor.length.bulletsLabel')}
-                options={TAILOR_BULLET_CAPS.map((cap) => ({
-                  id: String(cap ?? 'all'),
-                  label: t(`tailor.length.bulletOptions.${cap ?? 'all'}`),
-                }))}
-                value={String(tailorLength.maxBulletsPerEntry ?? 'all')}
-                onChange={(value) =>
-                  updateTailorLength({
-                    maxBulletsPerEntry: (value === 'all' ? null : Number(value)) as TailorBulletCap,
-                  })
-                }
-                disabled={isLoading}
-                className={OPTION_ROW}
-              />
+              <div className="py-3">
+                <OptionKeys
+                  id="tailor-page-limit-label"
+                  label={t('tailor.length.pageLimitLabel')}
+                  items={TAILOR_PAGE_LIMITS.map((limit) => ({
+                    value: String(limit ?? 'none'),
+                    label: t(`tailor.length.pageLimitOptions.${limit ?? 'none'}`),
+                    disabled: isLoading,
+                  }))}
+                  value={String(tailorLength.maxPages ?? 'none')}
+                  onChange={(value) =>
+                    updateTailorLength({
+                      maxPages: (value === 'none' ? null : Number(value)) as TailorPageLimit,
+                    })
+                  }
+                  className="grid-cols-2 sm:grid-cols-4"
+                />
+              </div>
+              <div className="py-3">
+                <OptionKeys
+                  id="tailor-bullets-label"
+                  label={t('tailor.length.bulletsLabel')}
+                  items={TAILOR_BULLET_CAPS.map((cap) => ({
+                    value: String(cap ?? 'all'),
+                    label: t(`tailor.length.bulletOptions.${cap ?? 'all'}`),
+                    disabled: isLoading,
+                  }))}
+                  value={String(tailorLength.maxBulletsPerEntry ?? 'all')}
+                  onChange={(value) =>
+                    updateTailorLength({
+                      maxBulletsPerEntry: (value === 'all'
+                        ? null
+                        : Number(value)) as TailorBulletCap,
+                    })
+                  }
+                  className="grid-cols-3"
+                />
+              </div>
             </div>
           )}
 

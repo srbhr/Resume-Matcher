@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import type { ResumeListItem } from '@/lib/api/resume';
@@ -181,10 +181,17 @@ describe('tailor page master picker', () => {
   it('sends and remembers the chosen page limit and bullet cap', async () => {
     api.list.mockResolvedValue([master('m1', true, 'DevRel')]);
     await renderPage();
-    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.pageLimitLabel/ }));
-    fireEvent.click(screen.getByRole('option', { name: /tailor\.length\.pageLimitOptions\.none/ }));
-    fireEvent.click(screen.getByRole('combobox', { name: /tailor\.length\.bulletsLabel/ }));
-    fireEvent.click(screen.getByRole('option', { name: /tailor\.length\.bulletOptions\.5/ }));
+    const keys = (name: string) => within(screen.getByRole('radiogroup', { name }));
+    fireEvent.click(
+      keys('tailor.length.pageLimitLabel').getByRole('radio', {
+        name: 'tailor.length.pageLimitOptions.none',
+      })
+    );
+    fireEvent.click(
+      keys('tailor.length.bulletsLabel').getByRole('radio', {
+        name: 'tailor.length.bulletOptions.5',
+      })
+    );
     await fillJobDescriptionAndGenerate();
     // No page limit: no page fit is requested, only the per-role cap.
     expect(api.preview).toHaveBeenCalledWith('m1', 'job', PROMPT_ID, {

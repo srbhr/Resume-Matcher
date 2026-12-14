@@ -248,6 +248,7 @@
       "unknownSectionType": "不明なセクションタイプ：{type}",
       "unknownDefaultSection": "不明なデフォルトセクション：{section}"
     },
+    "sectionRail": "セクション",
     "sectionHeader": {
       "renameSection": "セクション名を変更",
       "customTag": "カスタム",
@@ -1748,7 +1749,6 @@
     "emptyTitle": "求人内容を貼り付けてください",
     "paste": "クリップボードから貼り付け",
     "pasteFailed": "クリップボードを読み取れませんでした。Cmd+V または Ctrl+V で貼り付けてください。",
-    "minimum": "最低 {min}",
     "pasteEmpty": "クリップボードに貼り付けるテキストがありません。"
   },
   "processingErrors": {

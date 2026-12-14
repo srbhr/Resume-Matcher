@@ -218,7 +218,7 @@ function QuestionRow({
           <Collapsible open={showPoints} onOpenChange={setShowPoints} className="contents">
             <CollapsibleTrigger
               aria-describedby={`${id}-question`}
-              className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="font-mono text-xs uppercase tracking-wide text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {showPoints
                 ? t('interviewPrep.practice.hidePoints')
@@ -235,7 +235,7 @@ function QuestionRow({
         <Collapsible open={showNotes} onOpenChange={setNotesOpen} className="contents">
           <CollapsibleTrigger
             aria-describedby={`${id}-question`}
-            className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="font-mono text-xs uppercase tracking-wide text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {t('interviewPrep.practice.notes')}
           </CollapsibleTrigger>

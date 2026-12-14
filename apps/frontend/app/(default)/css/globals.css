@@ -5,6 +5,7 @@
    loads instead of blocking every page. */
 @layer ui-sdk;
 @import 'tailwindcss';
+@import './hardware.css';
 
 /* ui-sdk's tokens in Swiss terms. Unlayered, so they beat web.css's own
    values; also on ::backdrop for browsers whose backdrop inherits nothing.
@@ -25,7 +26,7 @@
   --ui-ring: var(--sw-primary);
   --ui-ring-border: var(--sw-primary);
   --ui-overlay: var(--sw-overlay);
-  --ui-shadow: 4px 4px 0px 0px var(--sw-ink);
+  --ui-shadow: 4px 4px 0px 0px var(--sw-shade);
   --ui-radius: 0;
   --ui-font-size: 0.875rem;
   --ui-font-sans: Helvetica, Arial, sans-serif;
@@ -37,7 +38,8 @@
    A layer's own rules beat its nested ui-sdk sublayer, so outside ui-sdk's
    parts the reset's values come back here; Tailwind utilities still win. */
 @layer components {
-  a:not([data-slot]) {
+  /* A key drawn as a link sets its own colour (hardware.css). */
+  a:not([data-slot], .key) {
     color: inherit;
     text-decoration: inherit;
   }
@@ -95,32 +97,45 @@
    backdrop:bg-overlay would have no colour there. */
 :root,
 ::backdrop {
-  --sw-canvas: #f0f0e8;
+  --sw-ground: #d5e7f6; /* the page around the frame, and the browser theme colour */
+  --sw-canvas: #e8f4fc; /* inside the frame: the working surface */
   --sw-white: #ffffff;
-  --sw-ink: #000000;
-  --sw-ink-soft: #3d424c; /* oklch(37.8% 0.018 264) body text (house) */
-  --sw-steel: #696d75; /* oklch(53.4% 0.013 264) secondary text, placeholders, hairlines. Never on panel. */
-  --sw-paper: #f5f5f0; /* sub-panel and header tint */
-  --sw-panel: #e5e5e0; /* secondary fills, dialog footer */
-  --sw-panel-hover: #d8d8d2;
-  --sw-primary: #1d4ed8; /* Hyper Blue */
-  --sw-primary-hover: #193cb8;
+  --sw-ink: #152641;
+  --sw-ink-soft: #34445e; /* body text */
+  --sw-steel: #4f6079; /* secondary text, placeholders. Never on panel. */
+  --sw-paper: #f4f9fd; /* sub-panel and header tint */
+  --sw-panel: #c4d8ea; /* secondary fills, dialog footer */
+  --sw-panel-hover: #b5cbe0;
+  --sw-hairline: #b9cfe3; /* dividers inside a key row or a card */
+  --sw-key-edge: #7d93b0; /* LED rims, a disabled key's border, display labels */
+  --sw-shade: #8ba3c0; /* every hard shadow */
+  --sw-on: #b2ec34; /* a switch that is on, a lit lamp, a tailored tile's initials: lime, with ink text */
+  --sw-on-light: #c3f84a;
+  --sw-display: #152641; /* readout windows */
+  --sw-display-text: #c3f84a; /* lit digits glow lime */
+  --sw-display-ghost: #22385c; /* unlit digits */
+  --sw-icon-accent: #ff5a1f; /* the live part of an icon (.icon-accent): a dot, never text */
+  --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
+  --sw-primary: #136cfc; /* Blue: fills, focus and borders. Under 4.5:1 as text on canvas */
+  --sw-primary-hover: #0a57d6;
+  --sw-primary-text: #0a57d6; /* blue text and links */
   --sw-success: #127e3b;
   --sw-success-hover: #016630;
   --sw-destructive: #d61e21;
   --sw-destructive-hover: #be0010;
   --sw-warning: #f97316; /* fill, squares and borders only, always with ink text */
-  --sw-warning-hover: #eb5601;
+  --sw-warning-hover: #f26a0e;
   --sw-warning-text: #b44f02;
   --sw-info-tint: #eff6ff;
   --sw-success-tint: #f0fdf4;
   --sw-warning-tint: #fff7ed;
   --sw-destructive-tint: #fef2f2;
-  --sw-highlight: #fff085; /* keyword <mark> only */
+  --sw-highlight: #e1fb9f; /* keyword <mark> only */
   --sw-overlay: rgb(0 0 0 / 0.5); /* dialog backdrop */
 }
 
 @theme inline {
+  --color-ground: var(--sw-ground);
   --color-canvas: var(--sw-canvas);
   --color-ink: var(--sw-ink);
   --color-ink-soft: var(--sw-ink-soft);
@@ -128,8 +143,17 @@
   --color-paper: var(--sw-paper);
   --color-panel: var(--sw-panel);
   --color-panel-hover: var(--sw-panel-hover);
+  --color-hairline: var(--sw-hairline);
+  --color-key-edge: var(--sw-key-edge);
+  --color-shade: var(--sw-shade);
+  --color-on: var(--sw-on);
+  --color-on-light: var(--sw-on-light);
+  --color-display: var(--sw-display);
+  --color-display-text: var(--sw-display-text);
+  --color-display-ghost: var(--sw-display-ghost);
   --color-primary: var(--sw-primary);
   --color-primary-hover: var(--sw-primary-hover);
+  --color-primary-text: var(--sw-primary-text);
   --color-success: var(--sw-success);
   --color-success-hover: var(--sw-success-hover);
   --color-destructive: var(--sw-destructive);
@@ -144,16 +168,17 @@
   --color-highlight: var(--sw-highlight);
   --color-overlay: var(--sw-overlay);
 
-  /* Hard offset shadows — never blurred. Roles (spec §4.3, owner amendment 2026-10-10):
-     solid ink for what floats or presses: sm = controls, default = menus,
+  /* Hard offset shadows, never blurred (v3, 2026-12-14: blue-grey shade, not black).
+     Solid shade for what floats: sm = small controls, default = menus,
      lg = dialogs and page frame, xl = home hero.
      nested = translucent ink for every card, panel, box or sheet inside a page or dialog
-     (the resume sheet included: its trim marks carry its edge). */
-  --shadow-sw-sm: 2px 2px 0px 0px #000000;
-  --shadow-sw-default: 4px 4px 0px 0px #000000;
-  --shadow-sw-lg: 8px 8px 0px 0px #000000;
-  --shadow-sw-xl: 12px 12px 0px 0px #000000;
-  --shadow-sw-nested: 4px 4px 0px 0px rgb(0 0 0 / 0.15);
+     (the resume sheet included: its trim marks carry its edge). Raised keys carry
+     their own lift in hardware.css; it is the one composite shadow. */
+  --shadow-sw-sm: 2px 2px 0px 0px #8ba3c0;
+  --shadow-sw-default: 4px 4px 0px 0px #8ba3c0;
+  --shadow-sw-lg: 8px 8px 0px 0px #8ba3c0;
+  --shadow-sw-xl: 12px 12px 0px 0px #8ba3c0;
+  --shadow-sw-nested: 4px 4px 0px 0px rgb(21 38 65 / 0.12);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
   --font-sans: Helvetica, Arial, sans-serif;
@@ -172,7 +197,10 @@
     @apply border-ink outline-primary/50;
   }
   body {
-    @apply bg-canvas text-ink;
+    @apply bg-ground text-ink caret-ink;
+  }
+  ::selection {
+    @apply bg-ink text-white;
   }
 }
 
@@ -316,6 +344,73 @@
     animation: none;
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Entrances, one-shot CSS like the hero's. Each runs when its element mounts, and fills
+   backwards only: a filled end state would pin transform and opacity over the element's
+   own hover and press styles. In the components layer, so a utility such as animate-spin
+   on the same element still wins. */
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+  }
+}
+@layer components {
+  /* A screen (PageFrame, the builder): the frame stays, the parts inside rise 4px. The
+     part that holds the dashboard's tiles doesn't: the tiles make its one entrance. Nor
+     does a dialog rendered in place: it opens with its own motion. */
+  .screen-content > :not(:has(.tile-cascade), dialog, [role='dialog'], [role='alertdialog']) {
+    animation: screen-enter 200ms var(--ease-out-expo) backwards;
+  }
+  /* A pane's part as it mounts (a builder tab's panel, the editor once loaded): opacity
+     only, as tabs switch often. A part that stays across tabs doesn't fade again. */
+  .panel-swap > :not(dialog, [role='dialog'], [role='alertdialog']) {
+    animation: panel-enter 150ms var(--ease-out-expo) backwards;
+  }
+  /* Dashboard tiles, in reading order, each once (SwissGrid marks a tile data-entered when
+     it has come in, so a re-sort, which moves tiles, doesn't bring them in again). The
+     contents rise, not the cell: the grid's lines are ink showing through its gaps, so a
+     fading cell would flash black. */
+  .tile-cascade > :not([data-entered], dialog, [role='dialog'], [role='alertdialog']) > * {
+    animation: screen-enter 200ms var(--ease-out-expo) backwards;
+  }
+  .tile-cascade > :nth-child(2) > * {
+    animation-delay: 30ms;
+  }
+  .tile-cascade > :nth-child(3) > * {
+    animation-delay: 55ms;
+  }
+  .tile-cascade > :nth-child(4) > * {
+    animation-delay: 75ms;
+  }
+  .tile-cascade > :nth-child(5) > * {
+    animation-delay: 95ms;
+  }
+  .tile-cascade > :nth-child(6) > * {
+    animation-delay: 110ms;
+  }
+  .tile-cascade > :nth-child(7) > * {
+    animation-delay: 125ms;
+  }
+  .tile-cascade > :nth-child(8) > * {
+    animation-delay: 140ms;
+  }
+  .tile-cascade > :nth-child(n + 9) > * {
+    animation-delay: 150ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen-content > :not(:has(.tile-cascade), dialog, [role='dialog'], [role='alertdialog']),
+    .panel-swap > :not(dialog, [role='dialog'], [role='alertdialog']),
+    .tile-cascade > :not([data-entered], dialog, [role='dialog'], [role='alertdialog']) > * {
+      animation: none;
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from '@/components/ui/icons/plus';
 import { AnimatePresence, FadeItem } from '@/components/common/presence';
 import { Button } from '@/components/ui/button';
+import { DotMatrix } from '@/components/ui/dot-matrix';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PanelHeader, type PanelTone } from '@/components/ui/panel-header';
 import { useTranslations } from '@/lib/i18n';
@@ -45,7 +46,7 @@ export function KanbanColumn({
   return (
     <div className="flex h-full w-full min-w-0 flex-col p-2">
       <PanelHeader tone={STAGE_TONE[status] ?? 'neutral'} level="h2" title={stageName}>
-        <span className="font-mono text-xs text-steel tabular-nums">{applications.length}</span>
+        <DotMatrix value={String(applications.length)} dot={2.4} gap={1} className="text-ink" />
       </PanelHeader>
 
       <SortableContext

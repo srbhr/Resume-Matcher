@@ -986,9 +986,9 @@ describe('builder header', () => {
       await screen.findByRole('heading', { level: 1, name: 'Synthetic @ Example' })
     ).toBeInTheDocument();
     const download = screen.getByRole('button', { name: en.common.download });
-    expect(download).toHaveClass('bg-primary');
+    expect(download).toHaveClass('key-primary');
     const header = download.closest('header') as HTMLElement;
-    expect(header.querySelectorAll('button.bg-primary, a.bg-primary')).toHaveLength(1);
+    expect(header.querySelectorAll('button.key-primary, a.key-primary')).toHaveLength(1);
     // No "// edit mode" caption.
     expect(within(header).queryByText(/^\/\//)).toBeNull();
   });

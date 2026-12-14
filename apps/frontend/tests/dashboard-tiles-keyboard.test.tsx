@@ -462,20 +462,15 @@ describe('dashboard tile highlight and the one blue action', () => {
     }
   });
 
-  it('makes Tailor a resume the one blue primary at rest, in the header, with its own press-in and ring', async () => {
+  it('makes Tailor a resume the one blue primary at rest, in the header, a blue key with the focus outline', async () => {
     api.list.mockResolvedValue([{ ...row('m1', true), is_default_master: true }]);
     render(<DashboardPage />);
     const tailor = await screen.findByRole('button', { name: 'dashboard.tailorResume' });
     expect(tailor.closest('header')).not.toBeNull();
-    expect(classes(tailor)).toContain('bg-primary');
-    expect(document.querySelectorAll('button.bg-primary, a.bg-primary')).toHaveLength(1);
+    expect(classes(tailor)).toContain('key-primary');
+    expect(document.querySelectorAll('button.key-primary, a.key-primary')).toHaveLength(1);
     expect(classes(tailor)).toEqual(
-      expect.arrayContaining([
-        'hover:bg-primary-hover',
-        'hover:translate-x-px',
-        'hover:translate-y-px',
-        'focus-visible:ring-primary',
-      ])
+      expect.arrayContaining(['key', 'key-primary', 'focus-visible:outline-primary'])
     );
     // The old Create tile at the end of the grid is gone.
     expect(screen.queryByText('dashboard.createResume')).toBeNull();

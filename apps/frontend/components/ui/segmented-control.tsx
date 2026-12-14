@@ -17,10 +17,14 @@ export interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   /**
-   * fill: selected = ink fill (text options). tile: a white tile with no padding of its
-   * own, whose label shows the selection itself (the template tiles' ink name band).
+   * fill: separate raised keys, the selected one latched down in ink; fits any layout.
+   * row: one raised bar split by hairlines, for a few short options in a line.
+   * tile: keycaps with no padding of their own, whose label shows the selection itself
+   * (the template tiles' ink name band); the selected one only goes down.
+   * steps: a level meter, every step up to the selected one lit; the labels are read
+   * out, not shown.
    */
-  variant?: 'fill' | 'tile';
+  variant?: 'fill' | 'row' | 'tile' | 'steps';
   size?: 'sm' | 'default';
   className?: string;
   /** With grouped items: the layout of each group's options (className lays out the groups). */
@@ -76,6 +80,8 @@ export function SegmentedControl<T extends string>({
     }
   };
 
+  const valueIndex = items.findIndex((item) => item.value === value);
+
   const renderItem = (item: SegmentedItem<T>, index: number) => {
     const selected = item.value === value;
     return (
@@ -92,23 +98,28 @@ export function SegmentedControl<T extends string>({
         title={item.title}
         onClick={() => onChange(item.value)}
         onKeyDown={(event) => onKeyDown(event, index)}
+        data-lit={variant === 'steps' && index <= valueIndex ? '' : undefined}
         className={cn(
-          'rounded-none border border-ink font-mono uppercase tracking-wider transition-colors',
-          'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-          'focus-visible:outline-none',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 text-sm',
-          variant === 'tile' && 'px-0',
-          variant === 'fill' &&
-            (selected ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-panel'),
-          variant === 'tile' &&
-            cn('overflow-hidden bg-white p-0 text-ink', !selected && 'hover:bg-panel')
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          'disabled:cursor-not-allowed',
+          variant === 'steps'
+            ? 'step shrink-0'
+            : cn(
+                'font-mono uppercase tracking-wider',
+                size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 text-sm'
+              ),
+          variant === 'fill' && 'key',
+          variant === 'row' && 'disabled:opacity-50',
+          variant === 'tile' && 'key key-tile overflow-hidden p-0'
         )}
       >
-        {item.label}
+        {variant === 'steps' ? <span className="sr-only">{item.label}</span> : item.label}
       </button>
     );
   };
+
+  const layout =
+    variant === 'row' ? 'key-row' : variant === 'steps' ? 'inline-flex' : 'flex flex-wrap gap-2';
 
   // Grouped items: one radiogroup (the arrow keys still run through every option), with a
   // caption over each run of options that share a group.
@@ -128,7 +139,7 @@ export function SegmentedControl<T extends string>({
             {group.label && (
               <p className="font-mono text-xs uppercase tracking-wider text-steel">{group.label}</p>
             )}
-            <div className={cn('flex flex-wrap gap-2', groupClassName)}>
+            <div className={cn(layout, groupClassName)}>
               {group.entries.map(([item, index]) => renderItem(item, index))}
             </div>
           </div>
@@ -138,7 +149,7 @@ export function SegmentedControl<T extends string>({
   }
 
   return (
-    <div role="radiogroup" {...aria} className={cn('flex flex-wrap gap-2', className)}>
+    <div role="radiogroup" {...aria} className={cn(layout, className)}>
       {items.map((item, index) => renderItem(item, index))}
     </div>
   );

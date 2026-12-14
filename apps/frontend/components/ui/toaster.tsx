@@ -38,9 +38,9 @@ const CLASS_NAMES = {
   success: '[&_[data-icon]]:text-success',
   error: '[&_[data-icon]]:text-destructive',
   warning: '[&_[data-icon]]:text-warning-text',
-  info: '[&_[data-icon]]:text-primary',
-  // Both buttons come from the Button primitive, so they keep its focus ring, hit
-  // area and press-in. The close button is the Dialog's (ghost, icon-sm); the
+  info: '[&_[data-icon]]:text-primary-text',
+  // Both buttons come from the Button primitive, so they keep its focus outline, hit
+  // area and key press. The close button is the Dialog's (ghost, icon-sm); the
   // negative margin keeps a one-line toast as tall as its text.
   closeButton: buttonClass({
     variant: 'ghost',

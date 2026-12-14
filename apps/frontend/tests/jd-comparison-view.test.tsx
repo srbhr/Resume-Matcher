@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JDComparisonView } from '@/components/builder/jd-comparison-view';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 
+// Strings a test swaps in for a key; every other key reads as itself (with its params).
+const overrides = vi.hoisted(() => new Map<string, string>());
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({
     t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key}${JSON.stringify(params)}` : key,
+      overrides.get(key) ?? (params ? `${key}${JSON.stringify(params)}` : key),
   }),
 }));
 
@@ -17,7 +19,19 @@ const resume = {
 
 const JD = 'Join TechCorp: Python, Kubernetes, machine learning and Docker using CI/CD.';
 
+/** The score is drawn in dot-matrix and read out as its value; its block carries the band. */
+const scoreBlock = (value: string) => screen.getByRole('img', { name: value }).parentElement;
+
+/** The keyword field: a six-stroke mark per matched keyword, a dot per missing one. */
+const field = () => {
+  const svg = document.querySelector('svg:has(path.stroke-ink)') as SVGElement;
+  const strokes = (svg.querySelector('path')?.getAttribute('d') ?? '').match(/M/g) ?? [];
+  return { svg, lit: strokes.length / 3, unlit: svg.querySelectorAll('circle').length };
+};
+
 describe('JDComparisonView', () => {
+  afterEach(() => overrides.clear());
+
   it("shows the ATS keyword match on the job's saved keywords", () => {
     render(
       <JDComparisonView
@@ -31,7 +45,10 @@ describe('JDComparisonView', () => {
     expect(screen.getByText('builder.jdMatch.stats.matchesFound{"count":2}')).toBeInTheDocument();
     expect(screen.getByText('builder.jdMatch.stats.keywordMatchLabel')).toBeInTheDocument();
     // 66.7 is below the ATS card's 80/60 green band edge, above its red one.
-    expect(screen.getByText('66.7%')).toHaveClass('text-warning-text');
+    expect(scoreBlock('66.7%')).toHaveClass('bg-warning', 'text-ink');
+    // One mark per keyword: two lit, one not; the counts above say it in words.
+    expect(field()).toMatchObject({ lit: 2, unlit: 1 });
+    expect(field().svg).toHaveAttribute('aria-hidden', 'true');
     const marks = [...document.querySelectorAll('mark')].map((m) => m.textContent);
     expect(marks).toEqual(['machine learning', 'Python']);
   });
@@ -51,6 +68,24 @@ describe('JDComparisonView', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('builder.jdMatch.stats.matchesFound{"count":4}')).toBeInTheDocument();
     expect(screen.getByText('builder.jdMatch.stats.wordOverlapLabel')).toBeInTheDocument();
-    expect(screen.getByText('66.7%')).toHaveClass('text-success');
+    expect(scoreBlock('66.7%')).toHaveClass('bg-success', 'text-white');
+    expect(field()).toMatchObject({ lit: 4, unlit: 2 });
+  });
+
+  it('puts a score below the bands on a red block, and drops the colon from its label', () => {
+    render(
+      <JDComparisonView
+        jobDescription={JD}
+        resumeData={resume}
+        jobKeywords={['Kubernetes', 'Rust', 'Go', 'Python']}
+        company="TechCorp"
+      />
+    );
+    expect(scoreBlock('25.0%')).toHaveClass('bg-destructive', 'text-white');
+    cleanup();
+
+    overrides.set('builder.jdMatch.stats.keywordMatchLabel', '关键词匹配率：');
+    render(<JDComparisonView jobDescription={JD} resumeData={resume} jobKeywords={['Python']} />);
+    expect(screen.getByText('关键词匹配率')).toBeInTheDocument();
   });
 });

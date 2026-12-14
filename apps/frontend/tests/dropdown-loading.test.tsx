@@ -65,6 +65,16 @@ describe('Dropdown loading', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('b');
   });
 
+  it('paints at the size it will keep after the swap', async () => {
+    gateSelect();
+    const { Dropdown } = await import('@/components/ui/dropdown');
+    render(<Dropdown label="Stage" size="sm" options={OPTIONS} value="a" onChange={vi.fn()} />);
+    const native = screen.getByRole('combobox', { name: 'Stage' });
+    expect(native.tagName).toBe('SELECT');
+    expect(native).toHaveClass('h-8');
+    expect(native).not.toHaveClass('h-10');
+  });
+
   it('shows the placeholder when the value matches no option', async () => {
     gateSelect();
     await renderDropdown({ value: 'stage-that-was-removed' });

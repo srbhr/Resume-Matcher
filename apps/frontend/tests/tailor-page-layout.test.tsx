@@ -123,6 +123,29 @@ describe('tailor page: a portrait card on the cross field', () => {
     expect(within(options).queryByText('tailor.length.pageLimitDescription')).toBeNull();
   });
 
+  it('offers intensity, page limit and bullets as rows of keys, the dots climbing with intensity', async () => {
+    await renderPage();
+    const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
+    const row = (name: string) => within(options).getByRole('radiogroup', { name });
+    const intensity = within(row('tailor.promptLabel')).getAllByRole('radio');
+    expect(intensity.map((key) => key.textContent)).toEqual([
+      'tailor.promptOptions.nudge.label',
+      'tailor.promptOptions.keywords.label',
+      'tailor.promptOptions.full.label',
+      'tailor.promptOptions.heavy.label',
+    ]);
+    // Mildest first: each key lights one more dot than the one before it.
+    expect(intensity.map((key) => key.querySelectorAll('[data-lit]').length)).toEqual([1, 2, 3, 4]);
+    expect(
+      within(row('tailor.promptLabel')).getByRole('radio', { checked: true })
+    ).toHaveTextContent('tailor.promptOptions.keywords.label');
+    fireEvent.click(intensity[3]);
+    expect(within(options).getByText('tailor.promptOptions.heavy.description')).toBeInTheDocument();
+    expect(within(row('tailor.length.pageLimitLabel')).getAllByRole('radio')).toHaveLength(4);
+    expect(within(row('tailor.length.bulletsLabel')).getAllByRole('radio')).toHaveLength(3);
+    expect(within(options).queryByRole('combobox')).toBeNull();
+  });
+
   it('fills role and company from the pasted job, without an AI call', async () => {
     await renderPage();
     fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {

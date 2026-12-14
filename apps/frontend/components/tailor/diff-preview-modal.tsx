@@ -424,7 +424,7 @@ function StatCard({ label, value, variant }: StatCardProps) {
     success: 'border-success bg-success-tint text-success',
     warning: 'border-warning bg-warning-tint text-warning-text',
     danger: 'border-destructive bg-destructive-tint text-destructive',
-    info: 'border-primary bg-info-tint text-primary',
+    info: 'border-primary bg-info-tint text-primary-text',
   };
 
   return (
@@ -488,7 +488,7 @@ function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
   const typeGlyphColors = {
     added: 'text-success',
     removed: 'text-destructive',
-    modified: 'text-primary',
+    modified: 'text-primary-text',
   };
 
   const typeLabels = {
@@ -564,7 +564,7 @@ function KeywordPlacementList({
     >
       <h3
         id="keyword-placements-heading"
-        className="mb-3 font-mono text-sm font-bold uppercase tracking-wider text-primary"
+        className="mb-3 font-mono text-sm font-bold uppercase tracking-wider text-primary-text"
       >
         {t('tailor.forceKeywords.placementsTitle')}
       </h3>

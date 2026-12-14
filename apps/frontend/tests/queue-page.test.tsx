@@ -700,6 +700,16 @@ describe('the queue at a glance', () => {
     expect(count('processing')).toBe('1');
     expect(count('completed')).toBe('1');
     expect(count('failed')).toBe('0');
+    // One display, a lamp per state, and unlit digits in front of each number: drawn,
+    // not text, so they are never read out.
+    expect(strip).toHaveClass('display-panel');
+    const lamps = strip.querySelectorAll('.led[data-on]');
+    expect(lamps).toHaveLength(4);
+    // Each lamp in its state's colour, and the name beside it says the state.
+    expect(lamps[0]).toHaveClass('bg-steel');
+    expect(lamps[3]).toHaveClass('bg-destructive');
+    const pending = within(strip).getByText('queue.status.pending').nextElementSibling;
+    expect(pending).toHaveAttribute('data-ghost', '88');
   });
 
   it('numbers waiting jobs from the oldest, though the list runs newest first', async () => {
@@ -782,12 +792,12 @@ describe('the queue at a glance', () => {
     expect(await addTheJob()).toEqual({});
   });
 
-  it('teaches the empty queue on the cross field', async () => {
+  it('teaches the empty queue on the flow field', async () => {
     render(<QueuePage />);
     const title = await screen.findByText('queue.monitor.emptyTitle');
     expect(screen.getByText('queue.monitor.emptyDescription')).toBeInTheDocument();
-    // A canvas plate over the crosses.
-    expect(title.parentElement).toHaveClass('bg-canvas');
+    // A white plate over the field of arrows.
+    expect(title.parentElement).toHaveClass('bg-white');
     expect(title.parentElement?.parentElement?.querySelector('svg')).not.toBeNull();
   });
 });
