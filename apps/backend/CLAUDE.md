@@ -46,6 +46,7 @@ Stack: FastAPI 0.162 · Python **3.14+** · Pydantic v2 / pydantic-settings · S
 - `writing_quality.py` (code rules, score, `fact_violations` rewrite check), `writing_loop.py` (critic + one rewrite of hard findings, run after `refine_resume` in every tailoring; Light nudge only critiques), `keyword_forcing.py` (apply-keywords placement + verification), `progress.py` (stage registry behind the SSE endpoint).
 - `text_match.py` — `keyword_in_text` (whole-term match; CJK-aware, since CJK text has no spaces) and `normalize_skill_key`. The one matcher for ATS scoring, tailoring, refinement and writing checks; don't add a local `\b`/`(?<!\w)` copy.
 - `cover_letter.py` — `generate_cover_letter`, `generate_outreach_message`, `generate_resume_title`; resolves custom-vs-default feature prompts at runtime.
+- `change_review.py` — `keep_changes`: puts back the preview changes the user undid in the tailor review dialog (confirm's `rejected_changes`), matched by content against the diff, and refuses (422) anything it can't undo alone or a result whose diff isn't exactly the kept changes.
 - `tailoring.py` — the tailoring pipeline: the preview flow (`improve_preview_flow`), the queue worker's `execute_tailoring_pipeline`, and the steps both share (job-keyword caching, ATS scoring, auxiliary messages, confirm-payload validation). The routers and MCP tools import from here; it imports no router.
 - `safety_nets.py` — the post-AI safety nets (below), pinned by `tests/unit/test_safety_nets.py`.
 

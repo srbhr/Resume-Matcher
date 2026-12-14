@@ -41,6 +41,10 @@ export type AccentColor = 'blue' | 'green' | 'orange' | 'red';
 export type LinkStyle = 'chip' | 'url' | 'text';
 export const LINK_STYLES: readonly LinkStyle[] = ['chip', 'url', 'text'];
 
+/** Which side of the header a photo CV's photo sits on. */
+export type PhotoSide = 'left' | 'right';
+export const PHOTO_SIDES: readonly PhotoSide[] = ['left', 'right'];
+
 /** How a list row prints: boxed pills, or one line of comma-separated text. */
 export type ListStyle = 'pills' | 'comma';
 export const LIST_STYLES: readonly ListStyle[] = ['pills', 'comma'];
@@ -105,6 +109,7 @@ export interface TemplateSettings {
   accentColor: AccentColor; // Accent color for Modern template
   linkStyle: LinkStyle; // How project links print
   listStyle: ListStyleSettings; // Pills or commas, per list row
+  photoSide: PhotoSide; // Which side of the header the photo sits on
   // On saved settings: which builder session saved them, and its save number.
   session?: string | null;
   revision?: number;
@@ -124,6 +129,7 @@ export const DEFAULT_TEMPLATE_SETTINGS: TemplateSettings = {
   accentColor: 'blue',
   linkStyle: 'chip',
   listStyle: { skills: 'pills', languages: 'pills', certifications: 'pills', awards: 'pills' },
+  photoSide: 'right',
 };
 
 /**

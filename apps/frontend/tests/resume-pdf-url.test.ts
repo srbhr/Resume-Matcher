@@ -14,6 +14,7 @@ describe('getResumePdfUrl', () => {
       margins: { top: 12, bottom: 14, left: 16, right: 18 },
       linkStyle: 'text' as const,
       listStyle: { ...DEFAULT_TEMPLATE_SETTINGS.listStyle, awards: 'comma' as const },
+      photoSide: 'left' as const,
     };
     const sent = query(getResumePdfUrl('r1', settings, 'fr'));
     const expected = Object.fromEntries(
@@ -29,6 +30,7 @@ describe('getResumePdfUrl', () => {
       marginRight: '18',
       linkStyle: 'text',
       listAwards: 'comma',
+      photoSide: 'left',
       lang: 'fr',
     });
   });

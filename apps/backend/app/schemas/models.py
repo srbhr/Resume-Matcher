@@ -844,6 +844,8 @@ class TemplateSettings(BaseModel):
     # How project links print: a boxed button, the bare address, or linked text.
     linkStyle: Literal["chip", "url", "text"] = "chip"
     listStyle: TemplateListStyle = Field(default_factory=TemplateListStyle)
+    # Which side of the header a photo CV's photo sits on.
+    photoSide: Literal["left", "right"] = "right"
     # Orders saves from one builder session (a tab): `revision` counts up per session.
     # A save older than the stored one from the same session is ignored, so that
     # tab's requests arriving out of order cannot undo its newer choice. Saves from
@@ -888,6 +890,7 @@ class PrintSettings(BaseModel):
     listLanguages: Literal["pills", "comma"] = "pills"
     listCertifications: Literal["pills", "comma"] = "pills"
     listAwards: Literal["pills", "comma"] = "pills"
+    photoSide: Literal["left", "right"] = "right"
     lang: str | None = Field(None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
 
     def to_query(self) -> dict[str, str]:
@@ -1106,6 +1109,11 @@ class ImproveResumeConfirmRequest(BaseModel):
     forced_keywords: list[str] = Field(default_factory=list, max_length=30)
     # Confirmed ("I have this") keywords to add to the master's skills list.
     master_skills_to_add: list[str] = Field(default_factory=list, max_length=30)
+    # Changes from the preview's diff the user undid in the review dialog; they go
+    # back to the baseline and the rest is saved (services/change_review.py).
+    rejected_changes: list[ResumeFieldDiff] = Field(
+        default_factory=list, max_length=500
+    )
 
     @model_validator(mode="after")
     def _validate_source_budget(self) -> "ImproveResumeConfirmRequest":

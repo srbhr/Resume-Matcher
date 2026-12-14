@@ -393,3 +393,119 @@ async def test_concurrent_master_skill_additions_are_both_kept(
         skills[: len(sample_resume["additional"]["technicalSkills"])]
         == sample_resume["additional"]["technicalSkills"]
     )
+
+
+async def _confirm(
+    resume_id: str,
+    data: dict[str, Any],
+    rejected: list[dict[str, Any]],
+    forced: tuple[str, ...] = ("Kubernetes",),
+) -> Any:
+    with patch(
+        "app.services.tailoring.generate_resume_title",
+        new_callable=AsyncMock,
+        return_value="Platform Engineer",
+    ):
+        async with _client() as client:
+            return await client.post(
+                "/api/v1/resumes/improve/confirm",
+                json={
+                    "resume_id": resume_id,
+                    "job_id": data["job_id"],
+                    "preview_id": data["preview_id"],
+                    "improved_data": data["resume_preview"],
+                    "improvements": data["improvements"],
+                    "forced_keywords": list(forced),
+                    "master_skills_to_add": ["Kubernetes"],
+                    "rejected_changes": rejected,
+                },
+            )
+
+
+async def _forced_preview(sample_resume: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    resume_id, preview = await _preview(sample_resume)
+    applied = await _apply(
+        resume_id,
+        preview,
+        [{"keyword": "Kubernetes", "attested": True}],
+        AsyncMock(return_value=_placement(MIGRATION + " on Kubernetes")),
+    )
+    assert applied.status_code == 200, applied.text
+    return resume_id, applied.json()["data"]
+
+
+def _change(data: dict[str, Any], field_type: str) -> dict[str, Any]:
+    (change,) = [c for c in data["detailed_changes"] if c["field_type"] == field_type]
+    return change
+
+
+async def test_an_undone_change_is_not_saved_and_the_kept_ones_are(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+
+    confirm = await _confirm(resume_id, data, [_change(data, "description")])
+
+    assert confirm.status_code == 200, confirm.text
+    saved = confirm.json()["data"]
+    assert saved["resume_preview"]["workExperience"][0]["description"][1] == MIGRATION
+    assert [c["field_type"] for c in saved["detailed_changes"]] == ["skill"]
+    stored = await isolated_db.get_resume(saved["resume_id"])
+    assert stored["processed_data"]["workExperience"][0]["description"][1] == MIGRATION
+    assert "Kubernetes" in stored["processed_data"]["additional"]["technicalSkills"]
+    improvement = await isolated_db.get_improvement_by_tailored_resume(
+        saved["resume_id"]
+    )
+    assert improvement["forced_keywords"] == ["Kubernetes"]
+
+
+async def test_undoing_every_placement_of_a_forced_keyword_drops_the_keyword(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+
+    confirm = await _confirm(resume_id, data, data["detailed_changes"])
+
+    assert confirm.status_code == 200, confirm.text
+    saved = confirm.json()["data"]
+    assert saved["detailed_changes"] == []
+    stored = await isolated_db.get_resume(saved["resume_id"])
+    assert stored["processed_data"]["workExperience"][0]["description"][1] == MIGRATION
+    assert "Kubernetes" not in stored["processed_data"]["additional"]["technicalSkills"]
+    improvement = await isolated_db.get_improvement_by_tailored_resume(
+        saved["resume_id"]
+    )
+    assert improvement["forced_keywords"] == []
+    master = await isolated_db.get_resume(resume_id)
+    assert "Kubernetes" not in master["processed_data"]["additional"]["technicalSkills"]
+
+
+async def test_a_change_the_preview_lacks_is_refused_and_the_preview_still_saves(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+    invented = {**_change(data, "description"), "new_value": "Something else"}
+
+    refused = await _confirm(resume_id, data, [invented])
+
+    assert refused.status_code == 422
+    assert refused.json()["detail"]["code"] == "changes_not_undoable"
+    assert "Something else" not in refused.text
+    kept = await _confirm(resume_id, data, [])
+    assert kept.status_code == 200, kept.text
+
+
+async def test_an_undo_keeps_a_forced_keyword_the_preview_never_placed(
+    isolated_db: Any, sample_resume: dict[str, Any]
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+
+    confirm = await _confirm(
+        resume_id, data, [_change(data, "skill")], forced=("Kubernetes", "Terraform")
+    )
+
+    assert confirm.status_code == 200, confirm.text
+    improvement = await isolated_db.get_improvement_by_tailored_resume(
+        confirm.json()["data"]["resume_id"]
+    )
+    assert improvement["forced_keywords"] == ["Kubernetes", "Terraform"]

@@ -301,6 +301,27 @@ describe('FormattingControls', () => {
     );
   });
 
+  it("offers the photo's side only when the resume has a photo", () => {
+    renderControls();
+    expect(screen.queryByRole('radiogroup', { name: 'builder.formatting.photo' })).toBeNull();
+    cleanup();
+
+    const onChange = vi.fn();
+    render(
+      <FormattingControls settings={DEFAULT_TEMPLATE_SETTINGS} onChange={onChange} hasPhoto />
+    );
+    const side = screen.getByRole('radiogroup', { name: 'builder.formatting.photo' });
+    expect(
+      within(side).getByRole('radio', { name: 'builder.formatting.photoSides.right' })
+    ).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(
+      within(side).getByRole('radio', { name: 'builder.formatting.photoSides.left' })
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ photoSide: 'left' }));
+  });
+
   it('offers the link style and every list row for the single-column template', () => {
     const onChange = renderControls();
     const links = screen.getByRole('radiogroup', { name: 'builder.formatting.links' });

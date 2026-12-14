@@ -559,6 +559,11 @@
       "loose": "Amplio",
       "resetMargins": "Restablecer márgenes",
       "marginsLinked": "Igual en todos los lados",
+      "photo": "Foto",
+      "photoSides": {
+        "left": "Izquierda",
+        "right": "Derecha"
+      },
       "links": "Enlaces de proyectos",
       "linksHint": "Cómo se imprimen los enlaces de GitHub y web en Proyectos.",
       "linkStyles": {
@@ -891,6 +896,9 @@
       "awardChanges": "Cambios en premios",
       "rejectButton": "Rechazar y regenerar",
       "confirmButton": "Confirmar y guardar",
+      "saveKept": "Guardar {count} conservados",
+      "undo": "Deshacer",
+      "undoRefused": "Estos cambios no se pueden deshacer uno por uno. Consérvalos o rechaza esta vista previa.",
       "heavyTag": "Reescritura profunda"
     },
     "atsScore": {
