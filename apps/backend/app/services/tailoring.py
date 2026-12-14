@@ -39,6 +39,7 @@ from app.schemas import (
     ATSScore,
     ATSScoreRecord,
     ATSSubScores,
+    ImprovementSuggestion,
     ImproveResumeData,
     ImproveResumeRequest,
     ImproveResumeResponse,
@@ -844,10 +845,10 @@ async def improve_preview_flow(
             job_id=request.job_id,
             resume_preview=ResumeData.model_validate(improved_data),
             improvements=[
-                {
-                    "suggestion": imp["suggestion"],
-                    "lineNumber": imp.get("lineNumber"),
-                }
+                ImprovementSuggestion(
+                    suggestion=imp["suggestion"],
+                    lineNumber=imp.get("lineNumber"),
+                )
                 for imp in improvements
             ],
             markdownOriginal=resume["content"],

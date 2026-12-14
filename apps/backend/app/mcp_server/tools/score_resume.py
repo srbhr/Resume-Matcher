@@ -37,6 +37,7 @@ async def score_resume(
         data = require_valid_structured(resume)
         master = await grounding_master_data(resume) or data
     else:
+        assert resume_data is not None  # exactly one of the two, checked above
         data = resume_data.model_dump(mode="json")
         default = await db.get_master_resume()
         master = (get_original_resume_data(default) if default else None) or data

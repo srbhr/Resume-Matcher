@@ -163,7 +163,7 @@ async def update_application(
     """Update a card (status/position/notes/company/role/applied_at)."""
     updates = request.model_dump(exclude_unset=True)
     # Normalize the enum to its stable string value for the data layer.
-    if "status" in updates and updates["status"] is not None:
+    if "status" in updates and request.status is not None:
         updates["status"] = request.status.value
     try:
         updated = await db.update_application(application_id, updates)

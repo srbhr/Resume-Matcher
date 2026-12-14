@@ -63,7 +63,9 @@ async def _close(*databases: Database) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0] if __doc__ else None
+    )
     parser.add_argument("--source", type=Path, default=settings.sqlite_path)
     args = parser.parse_args()
     if not settings.database_url:

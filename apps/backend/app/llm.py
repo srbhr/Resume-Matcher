@@ -34,7 +34,7 @@ from app.host_guard import LOOPBACK_HOSTS
 from app.redaction import redact_credentials
 
 if TYPE_CHECKING:
-    from litellm import Router
+    from litellm.router import Router
 
 LITELLM_LOGGER_NAMES = ("LiteLLM", "LiteLLM Router", "LiteLLM Proxy")
 
@@ -1125,7 +1125,8 @@ def get_llm_config() -> LLMConfig:
 @cache
 def _litellm_places_bare_name(model: str) -> bool:
     """Whether LiteLLM finds a provider for a model name without a prefix."""
-    litellm = _litellm()
+    # Any: a ModuleType would refuse the assignments to LiteLLM's settings below.
+    litellm: Any = _litellm()
     quiet = litellm.suppress_debug_info
     # A miss prints a provider list to stdout unless this is set.
     litellm.suppress_debug_info = True

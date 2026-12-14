@@ -563,11 +563,11 @@ def _sync_custom_section_meta(
     # Raw stored rows can carry decimal orders (6.0); bool is not an order, and
     # NaN or infinity can't be turned into one (schema validation rejects them).
     orders = [
-        meta.get("order")
-        for meta in entries
-        if isinstance(meta.get("order"), (int, float))
-        and not isinstance(meta.get("order"), bool)
-        and math.isfinite(meta.get("order"))
+        order
+        for order in (meta.get("order") for meta in entries)
+        if isinstance(order, (int, float))
+        and not isinstance(order, bool)
+        and math.isfinite(order)
     ]
     next_order = int(max(orders, default=0)) + 1
     for key, section in custom_sections.items():
@@ -952,21 +952,24 @@ class ImprovementSuggestion(BaseModel):
     lineNumber: int | None = None
 
 
+DiffFieldType = Literal[
+    "skill",
+    "description",
+    "summary",
+    "certification",
+    "experience",
+    "education",
+    "project",
+    "language",
+    "award",
+]
+
+
 class ResumeFieldDiff(BaseModel):
     """Single field change record."""
 
     field_path: str  # Example: "workExperience[0].description[2]"
-    field_type: Literal[
-        "skill",
-        "description",
-        "summary",
-        "certification",
-        "experience",
-        "education",
-        "project",
-        "language",
-        "award",
-    ]
+    field_type: DiffFieldType
     change_type: Literal["added", "removed", "modified"]
     original_value: str | None = None
     new_value: str | None = None

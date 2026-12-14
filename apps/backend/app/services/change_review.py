@@ -159,12 +159,12 @@ def _undo_rows(
     for change_type, original, new in walk_list_changes(
         description_rows(baseline_entry), description_rows(entry)
     ):
-        key = (change_type, original, new)
-        if change_type is not None and remaining[key] > 0:
-            remaining[key] -= 1
-            row = original
-        else:
-            row = new
+        row = new
+        if change_type is not None:
+            key = (change_type, original, new)
+            if remaining[key] > 0:
+                remaining[key] -= 1
+                row = original
         if row is not None:
             rows.append(row)
     return rows
