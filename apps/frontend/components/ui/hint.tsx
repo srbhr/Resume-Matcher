@@ -5,6 +5,7 @@ import type { SwissTooltip } from './tooltip';
 
 interface HintChildProps {
   'aria-label'?: string;
+  disabled?: boolean;
   title?: string;
   ref?: React.Ref<HTMLElement>;
 }
@@ -12,7 +13,7 @@ interface HintChildProps {
 export interface HintProps {
   /** The hint's text. When it equals the control's aria-label, it names the control. */
   label: string;
-  /** The control, or the element around a disabled one. */
+  /** The control. While it's disabled, the hint is off. */
   children: React.ReactElement<HintChildProps>;
 }
 

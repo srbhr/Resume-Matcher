@@ -83,3 +83,45 @@ describe('SectionHeader control spacing', () => {
     expect(save.parentElement).toHaveClass('gap-3');
   });
 });
+
+describe('SectionHeader move hints', () => {
+  it.each([
+    [false, false],
+    [true, false],
+    [false, true],
+  ])(
+    'hints Move up and Move down on the buttons themselves (first: %s, last: %s)',
+    async (isFirst, isLast) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <SectionHeader
+          section={section({})}
+          onRename={vi.fn()}
+          onDelete={vi.fn()}
+          onMoveUp={vi.fn()}
+          onMoveDown={vi.fn()}
+          onToggleVisibility={vi.fn()}
+          isFirst={isFirst}
+          isLast={isLast}
+          canDelete
+        />
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      for (const trigger of document.querySelectorAll('[data-slot="tooltip-trigger"]')) {
+        expect(trigger.tagName).toBe('BUTTON');
+        expect(trigger).toHaveAccessibleName();
+      }
+      expect(screen.getByRole('button', { name: 'builder.sectionHeader.moveUp' })).toHaveProperty(
+        'disabled',
+        isFirst
+      );
+      expect(screen.getByRole('button', { name: 'builder.sectionHeader.moveDown' })).toHaveProperty(
+        'disabled',
+        isLast
+      );
+      expect(warn.mock.calls.map(String).filter((c) => c.includes('[ui-sdk]'))).toEqual([]);
+      warn.mockRestore();
+    }
+  );
+});
