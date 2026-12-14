@@ -128,7 +128,7 @@ export function JDComparisonView({
         </div>
         <div
           className={cn(
-            'flex min-h-28 items-center justify-between gap-4 border-t border-ink px-6 py-4 sm:border-t-0 sm:border-l',
+            'flex min-h-28 items-center justify-between gap-4 border-t border-ink px-6 py-4 sm:border-t-0 sm:border-s',
             BAND_BLOCK[band]
           )}
         >
@@ -143,7 +143,7 @@ export function JDComparisonView({
       {/* Split View */}
       <div className="flex-1 grid grid-cols-2 min-h-0">
         {/* Left: JD */}
-        <div className="border-r border-paper overflow-hidden">
+        <div className="border-e border-paper overflow-hidden">
           <JDDisplay content={jobDescription} />
         </div>
 

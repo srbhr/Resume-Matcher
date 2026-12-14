@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { inlineStep } from '@/lib/utils/keyboard';
 
 export interface SegmentedItem<T extends string> {
   value: T;
@@ -62,13 +63,15 @@ export function SegmentedControl<T extends string>({
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    const step =
+      event.key === 'ArrowDown'
+        ? 1
+        : event.key === 'ArrowUp'
+          ? -1
+          : inlineStep(event.key, event.currentTarget);
+    if (step !== 0) {
       event.preventDefault();
-      move(index, 1);
-    }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      move(index, -1);
+      move(index, step);
     }
     if (event.key === 'Home' && enabled[0]) {
       event.preventDefault();

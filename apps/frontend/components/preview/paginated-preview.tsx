@@ -229,12 +229,8 @@ export function PaginatedPreview({
         {/* Hidden measurement container - renders content at actual size */}
         <div
           ref={measurementRef}
-          className="absolute opacity-0 pointer-events-none"
-          style={{
-            width: contentArea.width,
-            left: -9999,
-            top: 0,
-          }}
+          className="absolute -start-[9999px] top-0 opacity-0 pointer-events-none"
+          style={{ width: contentArea.width }}
           aria-hidden="true"
           // aria-hidden alone leaves the template's links tabbable; inert removes
           // them from the tab order without changing layout, so measuring is unaffected.

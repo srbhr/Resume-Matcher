@@ -54,6 +54,17 @@ describe('PaginatedPreview', () => {
     );
   });
 
+  it('parks the measurement copy before the start of the line, where no page scrolls to', () => {
+    const { container } = render(
+      <PaginatedPreview resumeData={{} as ResumeData} settings={DEFAULT_TEMPLATE_SETTINGS} />
+    );
+
+    // At left: -9999px an Arabic (right-to-left) page scrolls 9999px sideways to reach it.
+    const measurement = container.querySelector('[aria-hidden="true"][inert]') as HTMLElement;
+    expect(measurement).toHaveClass('-start-[9999px]');
+    expect(measurement.style.left).toBe('');
+  });
+
   describe('default zoom', () => {
     const renderAt = (clientWidth: number) => {
       // jsdom has no layout, so give the scroll area a width to fit against.

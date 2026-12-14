@@ -27,7 +27,7 @@ export function PreviewStep({ enhancements, errors = [], onApply, onCancel }: Pr
       {errors.length > 0 && (
         <Alert tone="warning" className="mb-4" title={t('enrichment.preview.partialFailure')}>
           <p className="mb-2">{t('enrichment.preview.partialFailureDescription')}</p>
-          <ul className="list-disc pl-4">
+          <ul className="list-disc ps-4">
             {errors.map((error, index) => (
               <li key={`${error.item_type}:${error.item_id}:${index}`}>
                 <span className="font-semibold">{error.title}</span>
@@ -39,7 +39,7 @@ export function PreviewStep({ enhancements, errors = [], onApply, onCancel }: Pr
       )}
 
       {/* Enhancements list */}
-      <div className="flex-1 overflow-y-auto space-y-6 pr-2">
+      <div className="flex-1 overflow-y-auto space-y-6 pe-2">
         {enhancements.map((enhancement) => (
           <EnhancementCard key={enhancement.item_id} enhancement={enhancement} />
         ))}
@@ -99,7 +99,7 @@ function EnhancementCard({ enhancement }: EnhancementCardProps) {
             </div>
             <ul className="space-y-2">
               {enhancement.original_description.map((bullet, i) => (
-                <li key={i} className="text-sm text-ink-soft pl-4">
+                <li key={i} className="text-sm text-ink-soft ps-4">
                   {bullet}
                 </li>
               ))}
@@ -127,7 +127,7 @@ function EnhancementCard({ enhancement }: EnhancementCardProps) {
               {enhancement.enhanced_description.map((bullet, i) => (
                 <li
                   key={i}
-                  className="text-sm text-ink-soft pl-4 bg-success-tint py-1 pr-2 border border-success"
+                  className="text-sm text-ink-soft ps-4 bg-success-tint py-1 pe-2 border border-success"
                 >
                   {bullet}
                 </li>

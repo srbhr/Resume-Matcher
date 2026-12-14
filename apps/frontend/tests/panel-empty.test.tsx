@@ -45,7 +45,7 @@ describe('EmptyState', () => {
       />
     );
     const root = container.firstChild as HTMLElement;
-    expect(root).toHaveClass('items-start', 'text-left');
+    expect(root).toHaveClass('items-start', 'text-start');
     expect(root.className).not.toMatch(/text-center|justify-center/);
     expect(screen.getByText('No entries')).toHaveClass('font-mono', 'uppercase');
     expect(screen.getByText('Add your first role.')).toHaveClass('max-w-[60ch]');
@@ -54,5 +54,10 @@ describe('EmptyState', () => {
   it('has a framed variant for empty list slots', () => {
     const { container } = render(<EmptyState variant="framed" title="Empty" />);
     expect(container.firstChild).toHaveClass('border', 'border-dashed', 'border-steel', 'bg-paper');
+  });
+
+  it("points the field's arrows along the line, so they turn left right to left", () => {
+    const { container } = render(<EmptyState variant="field" title="Empty" />);
+    expect(container.querySelector('svg')).toHaveAttribute('data-rtl-mirror');
   });
 });

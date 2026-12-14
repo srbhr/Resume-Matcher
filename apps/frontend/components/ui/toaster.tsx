@@ -7,6 +7,7 @@ import { WarningCircle } from '@/components/ui/icons/warning-circle';
 import { X } from '@/components/ui/icons/x';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { useTranslations } from '@/lib/i18n';
+import { directionOf } from '@/i18n/config';
 import { buttonClass } from './button';
 
 /**
@@ -45,7 +46,7 @@ const CLASS_NAMES = {
   closeButton: buttonClass({
     variant: 'ghost',
     size: 'icon-sm',
-    className: 'order-last -my-1.5 -mr-2 shrink-0',
+    className: 'order-last -my-1.5 -me-2 shrink-0',
   }),
   actionButton: buttonClass({ size: 'sm', className: 'shrink-0 self-center' }),
 };
@@ -58,13 +59,18 @@ const ICONS = {
   close: <X size={16} aria-hidden="true" />,
 };
 
-/** The toast stack: bottom right, one per app shell. Never mount it under `app/print/**`. */
+/**
+ * The toast stack: bottom right (bottom left right to left), one per app shell. Never
+ * mount it under `app/print/**`.
+ */
 export function Toaster() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
+  const dir = directionOf(locale);
   return (
     <SonnerToaster
       theme="light"
-      position="bottom-right"
+      dir={dir}
+      position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'}
       closeButton
       icons={ICONS}
       containerAriaLabel={t('common.notifications')}

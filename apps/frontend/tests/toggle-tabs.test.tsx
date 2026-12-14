@@ -140,6 +140,18 @@ describe('RetroTabs', () => {
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Alpha' }), { key: 'ArrowRight' });
     expect(onChange).toHaveBeenCalledWith('b');
   });
+
+  it('activates the next tab with ArrowLeft in a right-to-left page', () => {
+    const onChange = vi.fn();
+    const three = [...tabs, { id: 'c', label: 'Gamma' }];
+    render(
+      <div dir="rtl">
+        <RetroTabs tabs={three} activeTab="b" onTabChange={onChange} />
+      </div>
+    );
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Beta' }), { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith('c');
+  });
 });
 
 describe('RetroTabs groups', () => {

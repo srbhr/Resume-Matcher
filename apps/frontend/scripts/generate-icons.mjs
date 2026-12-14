@@ -66,7 +66,7 @@ export async function plannedIcons(root = ROOT) {
       '',
       `export function ${name}(props: IconProps) {`,
       '  return (',
-      '    <IconSvg {...props}>',
+      ref.rtl ? '    <IconSvg data-rtl-mirror {...props}>' : '    <IconSvg {...props}>',
       `      <path d="${draw(drawing.shapes)}" />`,
       ...(drawing.accent
         ? [`      <path d="${draw(drawing.accent)}" className="icon-accent" />`]

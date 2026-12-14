@@ -7,6 +7,8 @@ function FlowField({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
+      // Flipped in a right-to-left page, like the icons that point along the line.
+      data-rtl-mirror
       className={cn('pointer-events-none absolute inset-0 size-full', className)}
     >
       <defs>
@@ -48,7 +50,7 @@ export function EmptyState({
         )}
       >
         <FlowField className="-z-10 text-shade" />
-        <div className="flex max-w-md flex-col items-start gap-2 border border-ink bg-white p-4 text-left shadow-sw-nested">
+        <div className="flex max-w-md flex-col items-start gap-2 border border-ink bg-white p-4 text-start shadow-sw-nested">
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink">{title}</p>
           {description && <p className="text-sm text-ink-soft text-pretty">{description}</p>}
           {action && <div className="mt-2">{action}</div>}
@@ -60,7 +62,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-start gap-2 text-left',
+        'flex flex-col items-start gap-2 text-start',
         variant === 'framed' ? 'border border-dashed border-steel bg-paper p-6' : 'py-6',
         className
       )}

@@ -44,7 +44,7 @@ export function EntryCard({
     <div className="border border-ink bg-white">
       <div
         className={cn(
-          'flex items-center gap-1 bg-paper py-1 pl-1 pr-2',
+          'flex items-center gap-1 bg-paper py-1 ps-1 pe-2',
           open && 'border-b border-ink'
         )}
       >
@@ -55,13 +55,13 @@ export function EntryCard({
           aria-controls={bodyId}
           aria-label={t(open ? 'builder.entry.collapse' : 'builder.entry.expand', { item: name })}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-w-0 flex-1 items-center gap-2 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <CaretDown
             aria-hidden="true"
             className={cn(
               'size-4 shrink-0 text-ink-soft transition-transform',
-              !open && '-rotate-90'
+              !open && '-rotate-90 rtl:rotate-90'
             )}
           />
           <span

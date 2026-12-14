@@ -149,7 +149,7 @@
     transition-timing-function: var(--ease-out-expo);
   }
   .key-row > * + * {
-    border-left: 1px solid var(--sw-hairline);
+    border-inline-start: 1px solid var(--sw-hairline);
   }
   .key-row > [aria-checked='true'] {
     background-color: var(--sw-ink);
@@ -326,6 +326,12 @@
     fill: var(--sw-icon-accent);
   }
 
+  /* An icon that points along the line (back, forward, a collapsed caret) points the
+     other way in a right-to-left page. */
+  [data-rtl-mirror]:dir(rtl) {
+    scale: -1 1;
+  }
+
   /* A level shown as dots: how far along a scale an option goes. */
   .level-dots {
     display: inline-flex;
@@ -344,7 +350,7 @@
   }
 
   /* A bracket over a group of controls: a rule with end ticks, the group's
-     caption set into it on the left and an optional aside on the right. Set
+     caption set into it at the start and an optional aside at the end. Set
      --bracket-bg on an ancestor when the bracket sits on something other than canvas. */
   .bracket {
     position: relative;
@@ -377,14 +383,14 @@
     line-height: 16px;
   }
   .bracket-label {
-    left: 12px;
+    inset-inline-start: 12px;
     color: var(--sw-steel);
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
   .bracket-aside {
-    right: 12px;
+    inset-inline-end: 12px;
   }
 
   /* ------------------------------------------------------------- switch */
@@ -413,7 +419,7 @@
   .switch-knob {
     position: absolute;
     top: 2px;
-    left: 2px;
+    inset-inline-start: 2px;
     width: 20px;
     height: 20px;
     border: 1px solid var(--sw-key-edge);
@@ -424,6 +430,10 @@
   }
   .switch[aria-checked='true'] .switch-knob {
     transform: translateX(38px);
+  }
+  /* Right to left the knob starts on the right, so on moves it left. */
+  .switch[aria-checked='true']:dir(rtl) .switch-knob {
+    transform: translateX(-38px);
   }
   .switch:focus-visible {
     outline: 2px solid var(--sw-primary);

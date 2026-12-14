@@ -84,7 +84,7 @@ describe('KanbanBoard header', () => {
     expect(manage).toHaveClass('h-8');
     expect(add).toHaveClass('h-8');
     // Actions stay right-aligned when they wrap onto their own row.
-    expect(add.parentElement).toHaveClass('ml-auto');
+    expect(add.parentElement).toHaveClass('ms-auto');
   });
 
   const card = { application_id: 'a1', company: 'Acme', role: 'Engineer' } as Application;

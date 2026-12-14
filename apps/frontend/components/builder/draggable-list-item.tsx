@@ -75,7 +75,7 @@ export const DraggableListItem: React.FC<DraggableListItemProps> = ({
         <div
           {...attributes}
           {...listeners}
-          className="absolute left-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']"
+          className="absolute start-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']"
           aria-label={handleLabel}
         >
           <DotsSixVertical
@@ -86,7 +86,7 @@ export const DraggableListItem: React.FC<DraggableListItemProps> = ({
       </Hint>
 
       {/* List Item Content - add left padding to make room for drag handle */}
-      <div className="pl-4">{children}</div>
+      <div className="ps-4">{children}</div>
     </div>
   );
 };

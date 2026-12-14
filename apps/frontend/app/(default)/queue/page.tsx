@@ -418,14 +418,14 @@ export default function QueuePage() {
           {(['pending', 'processing', 'completed', 'failed'] as const).map((status) => (
             <div
               key={status}
-              className="flex flex-col gap-3 border-display-ghost px-6 py-3 even:border-l sm:border-l sm:first:border-l-0 [&:nth-child(n+3)]:border-t sm:[&:nth-child(n+3)]:border-t-0"
+              className="flex flex-col gap-3 border-display-ghost px-6 py-3 even:border-s sm:border-s sm:first:border-s-0 [&:nth-child(n+3)]:border-t sm:[&:nth-child(n+3)]:border-t-0"
             >
               <dt className="readout-label flex items-center gap-3">
                 <Led on className={STATUS_FILL[STATUS_TONE[status]]} />
                 {t(`queue.status.${status}`)}
               </dt>
               <dd
-                className="readout-value text-right font-mono text-5xl leading-none"
+                className="readout-value text-end font-mono text-5xl leading-none"
                 data-ghost={
                   '8'.repeat(Math.max(0, COUNTER_DIGITS - String(counts[status]).length)) ||
                   undefined
@@ -442,7 +442,7 @@ export default function QueuePage() {
         {/* Add a job */}
         <section
           aria-labelledby="queue-add-heading"
-          className="min-w-0 space-y-4 border-b border-ink p-6 lg:border-r lg:border-b-0"
+          className="min-w-0 space-y-4 border-b border-ink p-6 lg:border-e lg:border-b-0"
         >
           <h2
             id="queue-add-heading"
@@ -770,7 +770,7 @@ function QueueRow({
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-3 sm:row-start-1 sm:justify-end">
         <StatusIndicator tone={STATUS_TONE[item.status]}>
           {item.status === 'processing' && (
-            <SpinnerGap className="mr-1 inline size-3 animate-spin" aria-hidden="true" />
+            <SpinnerGap className="me-1 inline size-3 animate-spin" aria-hidden="true" />
           )}
           {t(`queue.status.${item.status}`)}
         </StatusIndicator>

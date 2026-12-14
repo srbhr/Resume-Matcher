@@ -96,7 +96,7 @@ export function AlertConfirm({
         initialFocus={() => cancelRef.current ?? confirmRef.current}
         className={`${FADE} flex h-fit max-h-[90vh] w-[calc(100%-2rem)] max-w-md flex-col gap-0 overflow-hidden rounded-none border border-ink bg-white p-0 text-base text-inherit shadow-sw-lg transition-[opacity,scale] data-starting-style:scale-[0.98] data-ending-style:scale-[0.98]`}
       >
-        <div className="flex shrink-0 flex-col gap-2 border-b border-ink px-6 pt-6 pb-4 pr-14 text-left">
+        <div className="flex shrink-0 flex-col gap-2 border-b border-ink px-6 pt-6 pb-4 pe-14 text-start">
           <AlertDialogTitle className="font-serif text-2xl font-bold uppercase leading-tight tracking-tight text-balance text-ink">
             {title}
           </AlertDialogTitle>
@@ -157,7 +157,7 @@ export function AlertConfirm({
             className={buttonClass({
               variant: 'ghost',
               size: 'icon-sm',
-              className: 'absolute right-4 top-5',
+              className: 'absolute end-4 top-5',
             })}
           >
             <X aria-hidden="true" />

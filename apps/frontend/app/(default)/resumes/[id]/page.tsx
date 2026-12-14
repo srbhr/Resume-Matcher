@@ -619,7 +619,7 @@ export default function ResumeViewerPage() {
 
         {/* Edit sits above the resume itself, so it isn't repeated here. Enhance is a
             master's one primary action. */}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           {isMasterResume && (
             <Button type="button" size="sm" onClick={() => setShowEnrichmentModal(true)}>
               {t('resumeViewer.enhanceResume')}
