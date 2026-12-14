@@ -1210,7 +1210,7 @@ export default function SettingsPage() {
                               {t('settings.llmConfiguration.advanced')}
                             </h3>
                           ) : (
-                            <CollapsibleTrigger className="flex w-full items-center justify-between gap-4 border-y border-ink py-2 text-left font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
+                            <CollapsibleTrigger className="flex w-full items-center justify-between gap-4 border-y border-ink py-2 text-start font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
                               {t('settings.llmConfiguration.advanced')}
                               <CaretDown
                                 aria-hidden="true"

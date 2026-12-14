@@ -209,7 +209,7 @@ export function KanbanBoard() {
             {t('tracker.title')}
           </h1>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" size="sm" onClick={() => setManageOpen(true)}>
             <Gear aria-hidden="true" />
             {t('tracker.manage')}
@@ -272,7 +272,7 @@ export function KanbanBoard() {
                   key={status}
                   data-column={status}
                   className={`flex min-h-0 min-w-0 ${
-                    index < visibleStatuses.length - 1 ? 'border-r border-ink' : ''
+                    index < visibleStatuses.length - 1 ? 'border-e border-ink' : ''
                   }`}
                 >
                   <KanbanColumn

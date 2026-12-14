@@ -17,3 +17,6 @@ export const localeNames: Record<Locale, string> = {
   ko: '한국어',
   ar: 'العربية',
 };
+
+/** The direction a locale's interface reads in. */
+export const directionOf = (locale: Locale): 'rtl' | 'ltr' => (locale === 'ar' ? 'rtl' : 'ltr');

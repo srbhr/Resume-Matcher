@@ -373,7 +373,7 @@ export function ResumeUploadDialog({
               </div>
             ) : currentFile ? (
               <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-left overflow-hidden">
+                <div className="flex items-center gap-3 text-start overflow-hidden">
                   <div className="w-10 h-10 border border-ink bg-paper flex items-center justify-center shrink-0">
                     <FileIcon aria-hidden="true" className="w-5 h-5 text-ink" />
                   </div>

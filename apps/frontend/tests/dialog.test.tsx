@@ -226,7 +226,7 @@ describe('Dialog', () => {
     openDialog();
     const title = screen.getByRole('heading', { name: /título/ });
     expect(title).toHaveClass('uppercase', 'text-balance', 'font-serif', 'text-2xl', 'font-bold');
-    expect(title.parentElement).toHaveClass('pr-14', 'text-left');
+    expect(title.parentElement).toHaveClass('pe-14', 'text-start');
     expect(title.parentElement?.className).not.toContain('text-center');
   });
 

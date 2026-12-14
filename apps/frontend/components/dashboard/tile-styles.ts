@@ -14,7 +14,7 @@ export const TILE_LINK =
   'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-white';
 // Action tiles (initialize, add track) are one native button filling the Card.
 export const TILE_BUTTON =
-  'flex flex-1 flex-col justify-between p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white';
+  'flex flex-1 flex-col justify-between p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white';
 // Tile highlight (owner ruling, round 2): hover, or keyboard focus anywhere inside a tile, fills
 // the tile blue (primary) with white text. There is no ink outline: Card interactive's
 // `hover:border-ink` is overridden here so the 2px border stays transparent, and its 1px press-in

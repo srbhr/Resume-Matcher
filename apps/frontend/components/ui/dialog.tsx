@@ -338,7 +338,7 @@ const DialogContent: React.FC<DialogContentProps> = ({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="absolute right-4 top-5"
+              className="absolute end-4 top-5"
               onClick={() => onOpenChange(false)}
               aria-label={t('common.close')}
               title={t('common.close')}
@@ -361,7 +361,7 @@ interface DialogPartProps {
 const DialogHeader: React.FC<DialogPartProps> = ({ className, children }) => (
   <div
     className={cn(
-      'flex shrink-0 flex-col gap-2 border-b border-ink px-6 pt-6 pb-4 pr-14 text-left',
+      'flex shrink-0 flex-col gap-2 border-b border-ink px-6 pt-6 pb-4 pe-14 text-start',
       className
     )}
   >

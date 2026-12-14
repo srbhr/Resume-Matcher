@@ -714,7 +714,7 @@ export default function TailorPage() {
         </h1>
         <Link
           href="/queue"
-          className={buttonClass({ variant: 'outline', size: 'sm', className: 'ml-auto' })}
+          className={buttonClass({ variant: 'outline', size: 'sm', className: 'ms-auto' })}
         >
           <ListNumbers aria-hidden="true" />
           {t('nav.queue')}
@@ -827,7 +827,7 @@ export default function TailorPage() {
                   className="grid-cols-2"
                 />
                 {/* One line of help, for the option chosen, not a paragraph per field. */}
-                <p className="mt-1 text-xs text-steel sm:pl-40">
+                <p className="mt-1 text-xs text-steel sm:ps-40">
                   {t(`tailor.promptOptions.${selectedPromptId}.description`)}
                 </p>
                 <FadePresence show={selectedPromptId === 'heavy'}>
@@ -901,7 +901,7 @@ export default function TailorPage() {
         </FadePresence>
         <div className="flex flex-wrap items-center justify-end gap-3">
           {blockedReason && (
-            <p className="mr-auto font-mono text-xs text-ink-soft">{blockedReason}</p>
+            <p className="me-auto font-mono text-xs text-ink-soft">{blockedReason}</p>
           )}
           {!agentMode && (
             <Button

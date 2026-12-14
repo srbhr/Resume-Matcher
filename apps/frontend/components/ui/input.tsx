@@ -21,6 +21,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           'placeholder:text-steel aria-invalid:border-destructive',
           'focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary',
           'disabled:cursor-not-allowed disabled:opacity-50',
+          // Resume text is often in another language than the interface: each line takes
+          // the direction of its own text, and an empty field (its placeholder) the page's.
+          '[unicode-bidi:plaintext]',
           'field',
           className
         )}

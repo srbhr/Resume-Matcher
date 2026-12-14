@@ -86,7 +86,7 @@ function NativeSelect({
           onChange={(event) => onChange(event.target.value)}
           className={cn(
             dropdownTriggerClass(size),
-            'appearance-none truncate pr-9',
+            'appearance-none truncate pe-9',
             known ? 'font-bold text-ink' : 'text-steel'
           )}
         >
@@ -103,7 +103,7 @@ function NativeSelect({
         </select>
         <CaretDown
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2"
+          className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2"
         />
       </div>
     </div>

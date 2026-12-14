@@ -141,6 +141,28 @@ describe('SegmentedControl', () => {
     fireEvent.keyDown(letter, { key: 'ArrowRight' });
     expect(screen.getByRole('radio', { name: 'A4' })).toHaveAttribute('aria-checked', 'true');
   });
+
+  it('moves the other way in a right-to-left page: ArrowLeft goes to the next option', () => {
+    const onChange = vi.fn();
+    render(
+      <div dir="rtl">
+        <SegmentedControl
+          aria-label="Size"
+          value="m"
+          onChange={onChange}
+          items={[
+            { value: 's', label: 'S' },
+            { value: 'm', label: 'M' },
+            { value: 'l', label: 'L' },
+          ]}
+        />
+      </div>
+    );
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'M' }), { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith('l');
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'M' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith('s');
+  });
 });
 
 describe('SegmentedControl groups', () => {

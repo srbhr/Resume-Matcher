@@ -78,7 +78,7 @@ export function ApplicationCard({
             <button
               type="button"
               onClick={() => onOpen(application.application_id)}
-              className={`block w-full text-left ${FOCUS_RING}`}
+              className={`block w-full text-start ${FOCUS_RING}`}
             >
               <p className="truncate text-sm font-semibold text-ink">
                 {company || t('tracker.card.companyUnknown')}

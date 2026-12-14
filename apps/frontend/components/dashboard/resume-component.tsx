@@ -287,6 +287,8 @@ const Resume: React.FC<ResumeProps> = ({
     <div
       className={`${baseStyles['resume-body']} bg-white text-black w-full mx-auto resume-template-${mergedSettings.template}`}
       style={cssVars}
+      // The templates are laid out left to right, in an Arabic interface too.
+      dir="ltr"
       // Read by _base.module.css: how project links and each list row print, and
       // which side of the header the photo sits on.
       data-link-style={mergedSettings.linkStyle}

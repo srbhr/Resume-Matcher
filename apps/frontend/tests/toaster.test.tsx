@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, toast } from '@/components/ui/toaster';
 
-vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
+const i18n = vi.hoisted(() => ({ locale: 'en' }));
+vi.mock('@/lib/i18n', () => ({
+  useTranslations: () => ({ t: (key: string) => key, locale: i18n.locale }),
+}));
 
 function toastElement(text: string): HTMLElement {
   const element = screen.getByText(text).closest('[data-sonner-toast]');
@@ -12,9 +15,25 @@ function toastElement(text: string): HTMLElement {
 
 afterEach(() => {
   act(() => toast.dismiss());
+  i18n.locale = 'en';
 });
 
 describe('Toaster', () => {
+  it.each([
+    ['en', 'ltr', 'right'],
+    ['ar', 'rtl', 'left'],
+  ])('in %s, stacks toasts %s in the bottom %s corner', async (locale, dir, side) => {
+    i18n.locale = locale;
+    render(<Toaster />);
+    act(() => {
+      toast.success('Saved');
+    });
+
+    const stack = (await screen.findByText('Saved')).closest('ol');
+    expect(stack).toHaveAttribute('dir', dir);
+    expect(stack).toHaveAttribute('data-x-position', side);
+  });
+
   it('renders a toast unstyled by sonner, in the Swiss toast look', async () => {
     render(<Toaster />);
     act(() => {

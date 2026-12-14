@@ -45,7 +45,7 @@ describe('EmptyState', () => {
       />
     );
     const root = container.firstChild as HTMLElement;
-    expect(root).toHaveClass('items-start', 'text-left');
+    expect(root).toHaveClass('items-start', 'text-start');
     expect(root.className).not.toMatch(/text-center|justify-center/);
     expect(screen.getByText('No entries')).toHaveClass('font-mono', 'uppercase');
     expect(screen.getByText('Add your first role.')).toHaveClass('max-w-[60ch]');

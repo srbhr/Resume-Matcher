@@ -88,6 +88,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           'prose-strong:font-bold prose-em:italic prose-a:text-primary-text prose-a:underline'
         ),
         style: `min-height: calc(${minHeight} - 24px)`,
+        dir: 'auto',
       },
       handleKeyDown: (view, event) => {
         // Allow Enter key to work (stopPropagation per coding standards)

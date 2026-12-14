@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { inlineStep } from '@/lib/utils/keyboard';
 
 /**
  * Swiss International Style Tabs Component
@@ -75,13 +76,10 @@ export const RetroTabs: React.FC<RetroTabsProps> = ({
         disabled={tab.disabled}
         onClick={() => !tab.disabled && onTabChange(tab.id)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') {
+          const step = inlineStep(e.key, e.currentTarget);
+          if (step !== 0) {
             e.preventDefault();
-            focusTab(i, 1);
-          }
-          if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            focusTab(i, -1);
+            focusTab(i, step);
           }
         }}
         className={cn(

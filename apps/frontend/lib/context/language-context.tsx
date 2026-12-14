@@ -6,7 +6,7 @@ import {
   updateLanguageConfig,
   type SupportedLanguage,
 } from '@/lib/api/config';
-import { locales, defaultLocale, localeNames, type Locale } from '@/i18n/config';
+import { locales, defaultLocale, localeNames, directionOf, type Locale } from '@/i18n/config';
 
 const CONTENT_STORAGE_KEY = 'resume_matcher_content_language';
 const UI_STORAGE_KEY = 'resume_matcher_ui_language';
@@ -34,6 +34,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = uiLanguage;
+      document.documentElement.dir = directionOf(uiLanguage);
     }
   }, [uiLanguage]);
 

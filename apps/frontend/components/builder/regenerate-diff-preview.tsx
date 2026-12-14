@@ -178,7 +178,7 @@ export const RegenerateDiffPreview: React.FC<RegenerateDiffPreviewProps> = ({
                       {item.original_content.length > 0 ? (
                         item.original_content.map((content, idx) => (
                           <p key={idx} className="text-sm text-destructive line-through">
-                            <span className="font-mono mr-2">−</span>
+                            <span className="font-mono me-2">−</span>
                             {content}
                           </p>
                         ))
@@ -200,7 +200,7 @@ export const RegenerateDiffPreview: React.FC<RegenerateDiffPreviewProps> = ({
                       {item.new_content.length > 0 ? (
                         item.new_content.map((content, idx) => (
                           <p key={idx} className="text-sm text-success">
-                            <span className="font-mono mr-2">+</span>
+                            <span className="font-mono me-2">+</span>
                             {content}
                           </p>
                         ))
@@ -236,7 +236,7 @@ export const RegenerateDiffPreview: React.FC<RegenerateDiffPreviewProps> = ({
                   count: regenerateErrors.length,
                 })}
               >
-                <ul className="list-disc pl-4 marker:text-warning-text space-y-1">
+                <ul className="list-disc ps-4 marker:text-warning-text space-y-1">
                   {regenerateErrors.map((failed) => (
                     <li key={failed.item_id}>{getItemLabel(failed)}</li>
                   ))}

@@ -78,7 +78,7 @@ describe('ProjectsForm GitHub mark', () => {
     expect(artwork(svg)).toBe(markArtwork('github'));
     expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveClass('size-4', 'inline', 'mr-1');
+    expect(svg).toHaveClass('size-4', 'inline', 'me-1');
   });
 
   it('leaves the website label on the generic globe', () => {

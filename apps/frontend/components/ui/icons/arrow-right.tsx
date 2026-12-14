@@ -3,7 +3,7 @@ import { IconSvg, type IconProps } from './icon-svg';
 
 export function ArrowRight(props: IconProps) {
   return (
-    <IconSvg {...props}>
+    <IconSvg data-rtl-mirror {...props}>
       <path d="M3 10.7V13.3H15V10.7ZM13.5 5V19L21 12Z" />
     </IconSvg>
   );

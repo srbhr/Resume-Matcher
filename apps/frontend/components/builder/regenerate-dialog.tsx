@@ -229,7 +229,7 @@ const ItemRow: React.FC<ItemRowProps> = ({ item, isSelected, onToggle }) => {
       type="button"
       onClick={onToggle}
       aria-pressed={isSelected}
-      className={`w-full p-4 flex items-center gap-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+      className={`w-full p-4 flex items-center gap-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
         isSelected ? 'bg-panel' : 'bg-white hover:bg-panel'
       }`}
     >

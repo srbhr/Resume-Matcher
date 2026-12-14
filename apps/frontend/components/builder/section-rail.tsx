@@ -27,12 +27,12 @@ export function SectionRail({
         {sections.map((section, index) => (
           <li
             key={section.id}
-            className="min-w-28 flex-1 basis-0 border-l border-hairline first:border-l-0"
+            className="min-w-28 flex-1 basis-0 border-s border-hairline first:border-s-0"
           >
             <button
               type="button"
               onClick={() => onJump(section.id)}
-              className="flex h-16 w-full flex-col justify-between px-3 py-2 text-left transition-colors hover:bg-paper focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex h-16 w-full flex-col justify-between px-3 py-2 text-start transition-colors hover:bg-paper focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="flex items-center justify-between">
                 <span aria-hidden="true" className="font-mono text-xs text-steel">

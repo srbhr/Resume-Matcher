@@ -77,7 +77,7 @@ function HighlightedResume({
         <h3 className="font-mono text-sm font-bold uppercase text-ink-soft">
           {t('builder.jdMatch.yourResume')}
         </h3>
-        <span className="text-xs text-steel ml-2">
+        <span className="text-xs text-steel ms-2">
           {t('builder.jdMatch.matchingKeywordsHighlighted')}
         </span>
       </div>
@@ -115,9 +115,9 @@ function HighlightedResume({
                       // preview agrees with the resume preview and the PDF.
                       const showMarker = exp.descriptionStyles?.[i] !== 'plain';
                       return (
-                        <li key={i} className={cn('flex text-ink-soft', showMarker && 'ml-4')}>
+                        <li key={i} className={cn('flex text-ink-soft', showMarker && 'ms-4')}>
                           {showMarker && (
-                            <span aria-hidden="true" className="mr-2 mt-2 size-1 shrink-0 bg-ink" />
+                            <span aria-hidden="true" className="me-2 mt-2 size-1 shrink-0 bg-ink" />
                           )}
                           <span>
                             <HighlightedText text={bullet} keywords={keywords} />
@@ -179,9 +179,9 @@ function HighlightedResume({
                     {proj.description.map((bullet, i) => {
                       const showMarker = proj.descriptionStyles?.[i] !== 'plain';
                       return (
-                        <li key={i} className={cn('flex text-ink-soft', showMarker && 'ml-4')}>
+                        <li key={i} className={cn('flex text-ink-soft', showMarker && 'ms-4')}>
                           {showMarker && (
-                            <span aria-hidden="true" className="mr-2 mt-2 size-1 shrink-0 bg-ink" />
+                            <span aria-hidden="true" className="me-2 mt-2 size-1 shrink-0 bg-ink" />
                           )}
                           <span>
                             <HighlightedText text={bullet} keywords={keywords} />
@@ -286,11 +286,11 @@ function HighlightedResume({
                         {lines.map((line, i) => {
                           const showMarker = item.descriptionStyles?.[i] !== 'plain';
                           return (
-                            <li key={i} className={cn('flex text-ink-soft', showMarker && 'ml-4')}>
+                            <li key={i} className={cn('flex text-ink-soft', showMarker && 'ms-4')}>
                               {showMarker && (
                                 <span
                                   aria-hidden="true"
-                                  className="mr-2 mt-2 size-1 shrink-0 bg-ink"
+                                  className="me-2 mt-2 size-1 shrink-0 bg-ink"
                                 />
                               )}
                               <span>

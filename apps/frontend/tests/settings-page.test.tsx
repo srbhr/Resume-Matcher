@@ -944,7 +944,7 @@ describe('settings page (accessibility)', () => {
 
     await act(async () => {
       fireEvent.click(
-        within(cover.closest('.pl-6') as HTMLElement).getByRole('button', { name: 'common.save' })
+        within(cover.closest('.ps-6') as HTMLElement).getByRole('button', { name: 'common.save' })
       );
     });
 
@@ -1154,7 +1154,7 @@ describe('settings page (round 2)', () => {
     const cover = document.getElementById('coverLetterPrompt') as HTMLTextAreaElement;
     await act(async () => {
       fireEvent.click(
-        within(cover.closest('.pl-6') as HTMLElement).getByRole('button', { name: 'common.save' })
+        within(cover.closest('.ps-6') as HTMLElement).getByRole('button', { name: 'common.save' })
       );
     });
 

@@ -270,7 +270,8 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({
                 title: templateLabels[template.id].description,
                 label: (
                   <span className="flex w-full flex-col">
-                    <span className="flex justify-center p-2">
+                    {/* A picture of the sheet, which prints left to right. */}
+                    <span dir="ltr" className="flex justify-center p-2">
                       <TemplateThumbnail type={template.id} isActive={selected} />
                     </span>
                     <span
@@ -562,10 +563,10 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({
               <tbody>
                 {effectiveRows.map(([label, value]) => (
                   <tr key={label} className="border-t border-panel-hover first:border-t-0">
-                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink-soft">
+                    <th scope="row" className="px-3 py-2 text-start font-normal text-ink-soft">
                       {label}
                     </th>
-                    <td className="px-3 py-2 text-right text-ink">{value}</td>
+                    <td className="px-3 py-2 text-end text-ink">{value}</td>
                   </tr>
                 ))}
               </tbody>
@@ -656,7 +657,7 @@ const MarginSlider: React.FC<MarginSliderProps> = ({ label, value, onChange }) =
               commitDraft();
             }
           }}
-          className="field h-8 w-12 border border-ink bg-white px-1 text-right font-mono text-xs tabular-nums text-ink focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="field h-8 w-12 border border-ink bg-white px-1 text-end font-mono text-xs tabular-nums text-ink focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
         />
         <span aria-hidden="true" className="font-mono text-xs text-steel">
           mm

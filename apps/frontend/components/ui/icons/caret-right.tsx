@@ -3,7 +3,7 @@ import { IconSvg, type IconProps } from './icon-svg';
 
 export function CaretRight(props: IconProps) {
   return (
-    <IconSvg {...props}>
+    <IconSvg data-rtl-mirror {...props}>
       <path d="M18.5 12L7 4V20Z" />
     </IconSvg>
   );

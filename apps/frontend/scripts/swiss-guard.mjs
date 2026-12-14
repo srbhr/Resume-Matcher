@@ -81,6 +81,15 @@ export const LINE_RULES = [
     hint: 'steel-grey→steel, paper-tint→paper, muted-foreground→steel, secondary→panel, background→canvas, foreground→ink.',
   },
   {
+    id: 'physical-side',
+    re: /(?<![\w-])-?(?:m[lr]|p[lr]|left|right)-(?:\d|px|auto|full|\[)[\w.\[\]/%-]*|(?<![\w-])(?:text-(?:left|right)|border-[lr](?:-\d+)?)(?![\w-])/g,
+    // These picture the resume sheet, which prints left to right in every language.
+    skip: (file) =>
+      file === 'components/builder/template-selector.tsx' ||
+      file === 'components/preview/page-container.tsx',
+    hint: 'Use start/end so an Arabic page mirrors: ms/me, ps/pe, start-/end-, text-start/end, border-s/e.',
+  },
+  {
     id: 'glyph',
     re: /[✨✓✔⭐🚀]|>[^<{}\n]*•[^<{}\n]*</g,
     hint: 'No text glyphs as icons — use an icon from @/components/ui/icons with aria-hidden, or nothing.',

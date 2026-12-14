@@ -354,19 +354,20 @@ export const DRAWINGS = {
 
 /**
  * Every icon file the app imports, by file name, and the drawing it shows. `mirror`
- * flips the drawing left to right.
- * @type {Record<string, string | { drawing: string, mirror: true }>}
+ * flips the drawing left to right. `rtl` marks an icon that points along the line
+ * (back, forward, a collapsed caret): it flips again in a right-to-left page.
+ * @type {Record<string, string | { drawing: string, mirror?: true, rtl?: true }>}
  */
 export const ICONS = {
   'arrow-clockwise': 'refresh',
   'arrow-counter-clockwise': 'undo',
-  'arrow-left': 'back',
-  'arrow-right': { drawing: 'back', mirror: true },
+  'arrow-left': { drawing: 'back', rtl: true },
+  'arrow-right': { drawing: 'back', mirror: true, rtl: true },
   'arrow-square-out': 'external',
   'arrows-clockwise': 'refresh',
   'caret-down': 'down',
-  'caret-left': 'left',
-  'caret-right': { drawing: 'left', mirror: true },
+  'caret-left': { drawing: 'left', rtl: true },
+  'caret-right': { drawing: 'left', mirror: true, rtl: true },
   'caret-up': 'up',
   chats: 'chat',
   check: 'check',
