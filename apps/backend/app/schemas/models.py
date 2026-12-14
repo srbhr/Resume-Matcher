@@ -562,12 +562,13 @@ def _sync_custom_section_meta(
     used_ids = {meta["id"] for meta in entries if isinstance(meta.get("id"), str)}
     # Raw stored rows can carry decimal orders (6.0); bool is not an order, and
     # NaN or infinity can't be turned into one (schema validation rejects them).
+    # An int is always finite, and math.isfinite overflows on one too big for a float.
     orders = [
         order
         for order in (meta.get("order") for meta in entries)
         if isinstance(order, (int, float))
         and not isinstance(order, bool)
-        and math.isfinite(order)
+        and (isinstance(order, int) or math.isfinite(order))
     ]
     next_order = int(max(orders, default=0)) + 1
     for key, section in custom_sections.items():
