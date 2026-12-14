@@ -107,6 +107,7 @@ def _verified_changes(
             continue
         if change.action != "replace" or not isinstance(change.value, str):
             continue
+        new_text = change.value
         change = change.model_copy(
             update={"path": path_for_original(data, change.original, change.path)}
         )
@@ -118,7 +119,7 @@ def _verified_changes(
         before, resolved = _resolve_path(data, change.path)
         if not resolved or not isinstance(before, str):
             continue
-        after = scrub_em_dashes(change.value)
+        after = scrub_em_dashes(new_text)
         placed = [
             k
             for k in keywords
@@ -193,7 +194,9 @@ async def force_keywords(
     # Every keyword reaches the skills list or the summary on its own; a bullet
     # edit alone is not enough (optional edits may be the only placement).
     skills_text = " ".join(_skills(result))
-    summary = result.get("summary") if isinstance(result.get("summary"), str) else ""
+    summary = result.get("summary")
+    if not isinstance(summary, str):
+        summary = ""
     missing = [
         k
         for k in pending

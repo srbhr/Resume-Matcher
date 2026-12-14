@@ -43,6 +43,7 @@ from app.schemas import (
     DuplicateResumeResponse,
     GenerateContentResponse,
     GenerateInterviewPrepResponse,
+    ImprovementSuggestion,
     ImproveResumeConfirmRequest,
     ImproveResumeData,
     ImproveResumeRequest,
@@ -991,7 +992,9 @@ async def apply_keywords_endpoint(
             job_id=request.job_id,
             resume_preview=ResumeData.model_validate(final),
             improvements=[
-                {"suggestion": imp["suggestion"], "lineNumber": imp.get("lineNumber")}
+                ImprovementSuggestion(
+                    suggestion=imp["suggestion"], lineNumber=imp.get("lineNumber")
+                )
                 for imp in preview["improvements"]
             ],
             markdownOriginal=resume["content"],
@@ -1036,6 +1039,8 @@ async def improve_resume_confirm_endpoint(
         )
         if claim.response is not None:
             data = ImproveResumeData.model_validate(claim.response)
+            # complete_preview stores the confirmed response with the saved resume's id.
+            assert data.resume_id is not None
             await auto_create_tracker_application(
                 job_id=request.job_id,
                 tailored_resume_id=data.resume_id,
@@ -1143,7 +1148,10 @@ async def improve_resume_confirm_endpoint(
             resume_id=None,
             job_id=request.job_id,
             resume_preview=ResumeData.model_validate(improved_data),
-            improvements=claim.improvements or [],
+            improvements=[
+                ImprovementSuggestion.model_validate(imp)
+                for imp in claim.improvements or []
+            ],
             markdownOriginal=resume["content"],
             markdownImproved=improved_text,
             cover_letter=cover_letter,
@@ -1272,10 +1280,10 @@ async def improve_resume_endpoint(
                 job_id=request.job_id,
                 resume_preview=ResumeData.model_validate(improved_data),
                 improvements=[
-                    {
-                        "suggestion": imp["suggestion"],
-                        "lineNumber": imp.get("lineNumber"),
-                    }
+                    ImprovementSuggestion(
+                        suggestion=imp["suggestion"],
+                        lineNumber=imp.get("lineNumber"),
+                    )
                     for imp in improvements
                 ],
                 markdownOriginal=extra_meta.get("original_content", ""),

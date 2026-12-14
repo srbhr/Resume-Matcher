@@ -27,6 +27,7 @@ from typing import Any, Literal, cast
 from uuid import uuid4
 
 from sqlalchemy import and_, delete, func, or_, select, text, update
+from sqlalchemy.engine import CursorResult, Result
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session, sessionmaker
@@ -144,6 +145,12 @@ class ResumeNotFoundError(ValueError):
 def _now() -> str:
     """Current UTC time as an ISO-8601 string (TinyDB-era format)."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def _rowcount(result: Result[Any]) -> int:
+    """Rows an UPDATE or DELETE matched. AsyncSession.execute types every result
+    as a Result; for these statements it is a CursorResult."""
+    return cast(CursorResult[Any], result).rowcount
 
 
 class Database:
@@ -597,10 +604,11 @@ class Database:
                 seen.pop(saver, None)
                 seen[saver] = revision
                 seen = dict(list(seen.items())[-TEMPLATE_SETTINGS_SESSIONS_KEPT:])
-            row.template_settings = {**settings, "seen": seen}
+            saved = {**settings, "seen": seen}
+            row.template_settings = saved
             row.updated_at = _now()
             await session.commit()
-            return row.template_settings
+            return saved
 
     async def claim_resume_processing(
         self,
@@ -636,7 +644,7 @@ class Database:
                     updated_at=_now(),
                 )
             )
-            if result.rowcount == 1:
+            if _rowcount(result) == 1:
                 await session.commit()
                 return token
 
@@ -684,7 +692,7 @@ class Database:
                 )
                 .values(**values)
             )
-            if result.rowcount == 1:
+            if _rowcount(result) == 1:
                 await session.commit()
                 return "committed"
 
@@ -1798,7 +1806,7 @@ class Database:
                 .values(status="pending", updated_at=_now())
             )
             await session.commit()
-            return int(result.rowcount or 0)
+            return int(_rowcount(result) or 0)
 
     async def clear_queue(
         self, status: str | None = None, resume_id: str | None = None
@@ -1815,7 +1823,7 @@ class Database:
         async with self._write_session() as session:
             result = await session.execute(stmt)
             await session.commit()
-            return int(result.rowcount or 0)
+            return int(_rowcount(result) or 0)
 
 
 class _DatabaseProxy:

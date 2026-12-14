@@ -25,9 +25,9 @@ from pdfminer.pdfdevice import PDFDevice
 from pdfminer.pdfdocument import (
     PDFDocument,
     PDFEncryptionError,
-    PDFObjectNotFound,
     PDFPasswordIncorrect,
 )
+from pdfminer.pdfexceptions import PDFObjectNotFound
 from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
 from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
@@ -43,11 +43,10 @@ from pdfminer.pdftypes import (
     LITERALS_LZW_DECODE,
     LITERALS_RUNLENGTH_DECODE,
     PDFStream,
-    apply_png_predictor,
-    apply_tiff_predictor,
     int_value,
 )
 from pdfminer.psparser import PSKeyword, literal_name
+from pdfminer.utils import apply_png_predictor, apply_tiff_predictor
 
 from app.llm import (
     complete_json,
@@ -318,6 +317,8 @@ class _BoundedPDFStream(PDFStream):
     """PDF stream whose decoder charges a request-local shared budget."""
 
     def __init__(self, stream: PDFStream, budget: _PDFDecodeBudget) -> None:
+        # Wrapped as soon as it is parsed, so it still holds its undecoded bytes.
+        assert stream.rawdata is not None
         super().__init__(stream.attrs, stream.rawdata, stream.decipher)
         self._budget = budget
 
@@ -444,8 +445,8 @@ def _validate_docx_container(source: Path | BinaryIO) -> None:
             for member in members:
                 if member.is_dir():
                     continue
-                with archive.open(member) as source:
-                    while chunk := source.read(DOCUMENT_IO_CHUNK_SIZE):
+                with archive.open(member) as member_file:
+                    while chunk := member_file.read(DOCUMENT_IO_CHUNK_SIZE):
                         streamed_size += len(chunk)
                         if streamed_size > MAX_UNPACKED_DOCUMENT_BYTES:
                             raise DocumentResourceLimitError(

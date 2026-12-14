@@ -244,3 +244,13 @@ def test_a_non_finite_order_is_ignored(bad: float) -> None:
     meta = _meta_by_key(normalize_resume_data(data))
 
     assert meta["publications"]["order"] == highest + 1
+
+
+def test_an_integer_order_too_large_for_a_float_still_counts() -> None:
+    data = _parsed_resume()
+    data["sectionMeta"] = copy.deepcopy(DEFAULT_SECTION_META)
+    data["sectionMeta"][0]["order"] = 10**400
+
+    meta = _meta_by_key(normalize_resume_data(data))
+
+    assert meta["publications"]["order"] == 10**400 + 1

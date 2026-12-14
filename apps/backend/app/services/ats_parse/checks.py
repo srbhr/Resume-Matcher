@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from app.services.ats_parse.extract import ExtractedDocument, PageLayout, TextBox
 from app.services.ats_parse.headings import REQUIRED_SECTIONS, synonyms
-from app.services.ats_parse.models import Check, Severity, Status
+from app.services.ats_parse.models import Category, Check, Severity, Status
 from app.services.ats_parse.normalize import normalize
 from app.services.parser import _MD_DATE_RE
 
@@ -39,7 +39,7 @@ CheckFn = Callable[[ExtractedDocument, Context], Check | None]
 
 def _check(
     check_id: str,
-    category: str,
+    category: Category,
     severity: Severity,
     status: Status,
     **params: object,
@@ -325,7 +325,8 @@ def find_sections(
 
 
 def section_headings(doc: ExtractedDocument, ctx: Context) -> Check:
-    found = find_sections(doc.text, ctx.get("locale"))
+    locale = ctx.get("locale")
+    found = find_sections(doc.text, locale if isinstance(locale, str) else None)
     missing = [kind for kind in REQUIRED_SECTIONS if kind not in found]
     if not missing:
         status: Status = "pass"

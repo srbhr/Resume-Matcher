@@ -33,6 +33,7 @@ from app.prompts.templates import IMPROVE_SCHEMA_EXAMPLE
 from app.schemas import ResumeData, ResumeDiffSummary, ResumeFieldDiff
 from app.schemas.models import (
     SKILL_ROW_BREAK,
+    DiffFieldType,
     Education,
     Experience,
     ImproveDiffResult,
@@ -407,7 +408,7 @@ def _names_unsupported_skill(
 def apply_diffs(
     original: dict[str, Any],
     changes: list[ResumeChange],
-    allowed_skill_targets: list[dict[str, Any] | str] | None = None,
+    allowed_skill_targets: Sequence[dict[str, Any] | str] | None = None,
     *,
     fixed_row_sections: tuple[str, ...] = (),
     allow_bullet_reorder: bool = False,
@@ -758,7 +759,7 @@ def verify_diff_result(
         if change.action in ("replace", "append") and isinstance(change.value, str):
             new_metrics = set(_METRIC_RE.findall(change.value))
             # For append, original is None — any metric is potentially invented
-            original_text = change.original or ""
+            original_text = change.original if isinstance(change.original, str) else ""
             old_metrics = set(_METRIC_RE.findall(original_text))
             invented = new_metrics - old_metrics
             if invented:
@@ -954,7 +955,7 @@ def _extract_skill_index(items: Any) -> dict[str, str]:
 
 
 def _build_allowed_skill_target_keys(
-    allowed_skill_targets: list[dict[str, Any] | str] | None,
+    allowed_skill_targets: Sequence[dict[str, Any] | str] | None,
 ) -> set[str]:
     """Build normalized keys for skills approved by the planning verifier."""
     keys: set[str] = set()
@@ -1509,7 +1510,7 @@ def _entries_as_saved(items: list[Any], model: type[BaseModel]) -> list[Any]:
 def _append_entry_changes(
     changes: list[ResumeFieldDiff],
     field_key: str,
-    field_type: str,
+    field_type: DiffFieldType,
     original_items: list[dict[str, Any]],
     improved_items: list[dict[str, Any]],
     formatter: Callable[[dict[str, Any], int], str],
@@ -1662,7 +1663,7 @@ def walk_list_changes(
 def _append_list_changes(
     changes: list[ResumeFieldDiff],
     field_path: str,
-    field_type: str,
+    field_type: DiffFieldType,
     original_items: list[str],
     improved_items: list[str],
     confidences: DiffConfidence,
@@ -1758,10 +1759,11 @@ def calculate_resume_diff(
 
     # 3. Compare the bullet rows of jobs and projects, one change per row
     confidences = DiffConfidence(added="medium", removed="low", modified="medium")
-    for section, field_type in (
+    bullet_sections: tuple[tuple[str, DiffFieldType], ...] = (
         ("workExperience", "description"),
         ("personalProjects", "project"),
-    ):
+    )
+    for section, field_type in bullet_sections:
         original_entries = original.get(section, [])
         improved_entries = improved.get(section, [])
         for idx in range(max(len(original_entries), len(improved_entries))):
