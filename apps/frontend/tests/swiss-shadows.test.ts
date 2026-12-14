@@ -34,14 +34,14 @@ describe('Swiss shadow tokens', () => {
 
   it('keeps floating roles solid shade and the nested role translucent ink', () => {
     for (const name of ['sm', 'default', 'lg', 'xl']) {
-      expect(parse(shadows[name]).colour).toBe('#9aa0a8');
+      expect(parse(shadows[name]).colour).toBe('#8ba3c0');
     }
     expect(parse(shadows.nested)).toEqual({
       x: '4px',
       y: '4px',
       blur: '0px',
       spread: '0px',
-      colour: 'rgb(17 19 23 / 0.12)',
+      colour: 'rgb(21 38 65 / 0.12)',
     });
   });
 });

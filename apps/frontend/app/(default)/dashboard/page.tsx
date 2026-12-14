@@ -864,7 +864,7 @@ export default function DashboardPage() {
                         aria-hidden="true"
                         className={cn(
                           'size-4 animate-spin',
-                          statusDisplay.tone === 'active' ? 'text-primary' : 'text-steel',
+                          statusDisplay.tone === 'active' ? 'text-primary-text' : 'text-steel',
                           TILE_WHITE
                         )}
                       />

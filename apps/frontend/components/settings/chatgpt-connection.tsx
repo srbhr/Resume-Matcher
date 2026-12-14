@@ -176,7 +176,7 @@ export function ChatGptConnection({
           href={CHATGPT_USAGE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-primary-text underline-offset-4 hover:underline"
         >
           {t('settings.chatgpt.manageUsage')}
           <ArrowSquareOut aria-hidden="true" className="size-3.5" />

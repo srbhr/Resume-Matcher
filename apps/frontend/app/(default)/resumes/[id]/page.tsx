@@ -497,7 +497,7 @@ export default function ResumeViewerPage() {
     return (
       <PageFrame>
         <div className="flex items-center gap-3 p-8 md:p-12">
-          <SpinnerGap aria-hidden="true" className="size-6 animate-spin text-primary" />
+          <SpinnerGap aria-hidden="true" className="size-6 animate-spin text-primary-text" />
           <StatusIndicator tone="active">{t('resumeViewer.loading')}</StatusIndicator>
         </div>
       </PageFrame>

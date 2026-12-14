@@ -179,13 +179,15 @@ describe('dashboard groups', () => {
     expect(after.filter((cell) => cell.className.includes('@7xl:block'))).toHaveLength(9);
   });
 
-  it('colours squares by kind: masters blue, tailored ink', async () => {
-    api.list.mockResolvedValue([master, row('T-one')]);
+  it('colours squares by kind: masters blue, tailored lime or navy', async () => {
+    api.list.mockResolvedValue([master, row('T-one'), row('T-lime')]);
     render(<DashboardPage />);
     await screen.findByText('T-one');
 
     expect(tile('m1').querySelector('.size-12')).toHaveClass('bg-primary');
-    expect(tile('T-one').querySelector('.size-12')).toHaveClass('bg-ink');
+    // The id picks the fill: 'T-one' has an odd character sum, 'T-lime' an even one.
+    expect(tile('T-one').querySelector('.size-12')).toHaveClass('bg-ink', 'text-white');
+    expect(tile('T-lime').querySelector('.size-12')).toHaveClass('bg-on-light', 'text-ink');
   });
 
   it('shows status only when it needs attention, titles on three lines, the full title on hover', async () => {

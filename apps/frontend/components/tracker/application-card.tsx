@@ -104,7 +104,7 @@ export function ApplicationCard({
               <Link
                 href={`/resumes/${application.resume_id}`}
                 className={cn(
-                  'mt-1 inline-flex items-center gap-1 whitespace-nowrap font-mono text-xs text-primary underline-offset-2 hover:underline',
+                  'mt-1 inline-flex items-center gap-1 whitespace-nowrap font-mono text-xs text-primary-text underline-offset-2 hover:underline',
                   FOCUS_RING
                 )}
               >

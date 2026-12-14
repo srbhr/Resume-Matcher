@@ -10,7 +10,7 @@
 
   .key {
     --key-top: var(--sw-white);
-    --key-bottom: #f1f2f4;
+    --key-bottom: #eef5fb;
     --key-glint: var(--sw-white);
     border: 1px solid var(--sw-ink);
     border-radius: var(--sw-radius-key);
@@ -19,17 +19,19 @@
     text-decoration: none;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      inset 0 -2px 0 rgb(17 19 23 / 0.05),
+      inset 0 -2px 0 rgb(21 38 65 / 0.05),
       3px 3px 0 var(--sw-shade),
-      5px 6px 12px -6px rgb(17 19 23 / 0.2);
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
     transition-property: transform, box-shadow, background-color, color;
     transition-duration: 100ms;
     transition-timing-function: var(--ease-out-expo);
   }
 
   .key-primary {
-    --key-top: #2a5be6;
-    --key-bottom: var(--sw-primary);
+    /* White text needs 4.5:1 on every stop, and primary itself is 4.59: so the face
+       darkens from primary instead of lightening into it. */
+    --key-top: var(--sw-primary);
+    --key-bottom: color-mix(in srgb, var(--sw-primary), black 6%);
     --key-glint: rgb(255 255 255 / 0.25);
     color: var(--sw-white);
   }
@@ -123,7 +125,7 @@
      (they receive). A focus ring replaces the inset while focused. */
   .field {
     border-radius: var(--sw-radius-key);
-    box-shadow: inset 0 2px 3px rgb(17 19 23 / 0.1);
+    box-shadow: inset 0 2px 3px rgb(21 38 65 / 0.1);
   }
 
   /* ----------------------------------------------------------- key rows */
@@ -134,11 +136,11 @@
     overflow: hidden;
     border: 1px solid var(--sw-ink);
     border-radius: var(--sw-radius-key);
-    background-image: linear-gradient(var(--sw-white), #f1f2f4);
+    background-image: linear-gradient(var(--sw-white), #eef5fb);
     color: var(--sw-ink);
     box-shadow:
       3px 3px 0 var(--sw-shade),
-      5px 6px 12px -6px rgb(17 19 23 / 0.2);
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
   }
   .key-row > * {
     flex: 1 1 0;
@@ -180,7 +182,7 @@
     border: 1px solid var(--sw-ink);
     border-radius: 2px;
     background-color: var(--sw-white);
-    box-shadow: inset 0 -2px 0 rgb(17 19 23 / 0.08);
+    box-shadow: inset 0 -2px 0 rgb(21 38 65 / 0.08);
     transition: background-color 100ms var(--ease-out-expo);
   }
   .step[data-lit]::after {
@@ -208,13 +210,13 @@
     height: 5px;
     border-radius: 3px;
     background: var(--sw-hairline);
-    box-shadow: inset 0 1px 2px rgb(17 19 23 / 0.45);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.45);
   }
   .fader::-moz-range-track {
     height: 5px;
     border-radius: 3px;
     background: var(--sw-hairline);
-    box-shadow: inset 0 1px 2px rgb(17 19 23 / 0.45);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.45);
   }
   .fader::-webkit-slider-thumb {
     width: 14px;
@@ -228,7 +230,7 @@
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
       2px 2px 0 var(--sw-shade),
-      3px 4px 6px -3px rgb(17 19 23 / 0.2);
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader::-moz-range-thumb {
     width: 14px;
@@ -240,7 +242,7 @@
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
       2px 2px 0 var(--sw-shade),
-      3px 4px 6px -3px rgb(17 19 23 / 0.2);
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader:focus-visible {
     outline: 2px solid var(--sw-primary);
@@ -292,11 +294,13 @@
     flex: none;
     width: 9px;
     height: 9px;
-    border: 1px solid var(--sw-ink);
+    border: 1px solid var(--sw-key-edge);
     border-radius: 50%;
   }
+  /* Lit: lime in an ink rim. An unlit lamp's paler rim tells it apart without colour. */
   .led[data-on] {
-    background-color: var(--sw-ink);
+    border-color: var(--sw-ink);
+    background-color: var(--sw-on-light);
   }
 
   /* A display panel: the readout's dark window as a block, for a row of counters. */
@@ -397,14 +401,14 @@
     border: 1px solid var(--sw-ink);
     border-radius: 13px;
     background-color: var(--sw-panel);
-    box-shadow: inset 0 1px 2px rgb(17 19 23 / 0.2);
+    box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.2);
     color: var(--sw-ink-soft);
   }
   .switch[aria-checked='true'] {
     justify-content: flex-start;
     background-image: linear-gradient(var(--sw-on), var(--sw-on-light));
     color: var(--sw-ink);
-    box-shadow: inset 0 1px 2px rgb(24 60 0 / 0.3);
+    box-shadow: inset 0 1px 2px rgb(70 110 0 / 0.3);
   }
   .switch-knob {
     position: absolute;
@@ -415,7 +419,7 @@
     border: 1px solid var(--sw-key-edge);
     border-radius: 50%;
     background-color: var(--sw-white);
-    box-shadow: 1px 1px 0 rgb(17 19 23 / 0.2);
+    box-shadow: 1px 1px 0 rgb(21 38 65 / 0.2);
     transition: transform 200ms var(--ease-out-expo);
   }
   .switch[aria-checked='true'] .switch-knob {
@@ -433,7 +437,7 @@
   }
   .switch:disabled .switch-knob {
     border-color: var(--sw-hairline);
-    background: #f1f2f4;
+    background: #eef5fb;
     box-shadow: none;
   }
 }

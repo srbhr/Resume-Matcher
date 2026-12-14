@@ -97,39 +97,40 @@
    backdrop:bg-overlay would have no colour there. */
 :root,
 ::backdrop {
-  --sw-ground: #e4e6e9; /* the page around the frame, and the browser theme colour */
-  --sw-canvas: #eff1f3; /* inside the frame: the working surface */
+  --sw-ground: #d5e7f6; /* the page around the frame, and the browser theme colour */
+  --sw-canvas: #e8f4fc; /* inside the frame: the working surface */
   --sw-white: #ffffff;
-  --sw-ink: #111317;
-  --sw-ink-soft: #3a3f47; /* body text */
-  --sw-steel: #5c6169; /* secondary text, placeholders. Never on panel. */
-  --sw-paper: #f6f7f8; /* sub-panel and header tint */
-  --sw-panel: #d6d9de; /* secondary fills, dialog footer */
-  --sw-panel-hover: #c9cdd3;
-  --sw-hairline: #c4c8ce; /* dividers inside a key row or a card */
-  --sw-key-edge: #8f959e; /* LED rims, a disabled key's border, display labels */
-  --sw-shade: #9aa0a8; /* every hard shadow */
-  --sw-on: #78b822; /* a switch that is on: lime, with ink text */
-  --sw-on-light: #92cc36;
-  --sw-display: #16181c; /* readout windows */
-  --sw-display-text: #f1f2f4;
-  --sw-display-ghost: #2e323a; /* unlit digits */
+  --sw-ink: #152641;
+  --sw-ink-soft: #34445e; /* body text */
+  --sw-steel: #4f6079; /* secondary text, placeholders. Never on panel. */
+  --sw-paper: #f4f9fd; /* sub-panel and header tint */
+  --sw-panel: #c4d8ea; /* secondary fills, dialog footer */
+  --sw-panel-hover: #b5cbe0;
+  --sw-hairline: #b9cfe3; /* dividers inside a key row or a card */
+  --sw-key-edge: #7d93b0; /* LED rims, a disabled key's border, display labels */
+  --sw-shade: #8ba3c0; /* every hard shadow */
+  --sw-on: #b2ec34; /* a switch that is on, a lit lamp, a tailored tile's initials: lime, with ink text */
+  --sw-on-light: #c3f84a;
+  --sw-display: #152641; /* readout windows */
+  --sw-display-text: #c3f84a; /* lit digits glow lime */
+  --sw-display-ghost: #22385c; /* unlit digits */
   --sw-icon-accent: #ff5a1f; /* the live part of an icon (.icon-accent): a dot, never text */
   --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
-  --sw-primary: #1d4ed8; /* Hyper Blue */
-  --sw-primary-hover: #193cb8;
+  --sw-primary: #136cfc; /* Blue: fills, focus and borders. Under 4.5:1 as text on canvas */
+  --sw-primary-hover: #0a57d6;
+  --sw-primary-text: #0a57d6; /* blue text and links */
   --sw-success: #127e3b;
   --sw-success-hover: #016630;
   --sw-destructive: #d61e21;
   --sw-destructive-hover: #be0010;
   --sw-warning: #f97316; /* fill, squares and borders only, always with ink text */
-  --sw-warning-hover: #eb5601;
+  --sw-warning-hover: #f26a0e;
   --sw-warning-text: #b44f02;
   --sw-info-tint: #eff6ff;
   --sw-success-tint: #f0fdf4;
   --sw-warning-tint: #fff7ed;
   --sw-destructive-tint: #fef2f2;
-  --sw-highlight: #fff085; /* keyword <mark> only */
+  --sw-highlight: #e1fb9f; /* keyword <mark> only */
   --sw-overlay: rgb(0 0 0 / 0.5); /* dialog backdrop */
 }
 
@@ -146,11 +147,13 @@
   --color-key-edge: var(--sw-key-edge);
   --color-shade: var(--sw-shade);
   --color-on: var(--sw-on);
+  --color-on-light: var(--sw-on-light);
   --color-display: var(--sw-display);
   --color-display-text: var(--sw-display-text);
   --color-display-ghost: var(--sw-display-ghost);
   --color-primary: var(--sw-primary);
   --color-primary-hover: var(--sw-primary-hover);
+  --color-primary-text: var(--sw-primary-text);
   --color-success: var(--sw-success);
   --color-success-hover: var(--sw-success-hover);
   --color-destructive: var(--sw-destructive);
@@ -165,17 +168,17 @@
   --color-highlight: var(--sw-highlight);
   --color-overlay: var(--sw-overlay);
 
-  /* Hard offset shadows, never blurred (v3, 2026-12-14: grey shade, not black).
+  /* Hard offset shadows, never blurred (v3, 2026-12-14: blue-grey shade, not black).
      Solid shade for what floats: sm = small controls, default = menus,
      lg = dialogs and page frame, xl = home hero.
      nested = translucent ink for every card, panel, box or sheet inside a page or dialog
      (the resume sheet included: its trim marks carry its edge). Raised keys carry
      their own lift in hardware.css; it is the one composite shadow. */
-  --shadow-sw-sm: 2px 2px 0px 0px #9aa0a8;
-  --shadow-sw-default: 4px 4px 0px 0px #9aa0a8;
-  --shadow-sw-lg: 8px 8px 0px 0px #9aa0a8;
-  --shadow-sw-xl: 12px 12px 0px 0px #9aa0a8;
-  --shadow-sw-nested: 4px 4px 0px 0px rgb(17 19 23 / 0.12);
+  --shadow-sw-sm: 2px 2px 0px 0px #8ba3c0;
+  --shadow-sw-default: 4px 4px 0px 0px #8ba3c0;
+  --shadow-sw-lg: 8px 8px 0px 0px #8ba3c0;
+  --shadow-sw-xl: 12px 12px 0px 0px #8ba3c0;
+  --shadow-sw-nested: 4px 4px 0px 0px rgb(21 38 65 / 0.12);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
   --font-sans: Helvetica, Arial, sans-serif;

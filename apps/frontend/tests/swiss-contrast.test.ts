@@ -36,8 +36,8 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['steel', 'canvas'],
   ['steel', 'white'],
   ['steel', 'paper'],
-  ['primary', 'canvas'],
-  ['primary', 'white'],
+  ['primary-text', 'canvas'],
+  ['primary-text', 'white'],
   ['success', 'canvas'],
   ['success', 'white'],
   ['destructive', 'canvas'],
@@ -58,7 +58,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['ink', 'panel-hover'],
   ['ink', 'highlight'],
   ['ink', 'canvas'],
-  ['primary', 'info-tint'],
+  ['primary-text', 'info-tint'],
   ['success', 'success-tint'],
   ['warning-text', 'warning-tint'],
   ['destructive', 'destructive-tint'],
@@ -74,6 +74,8 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['ink', 'on-light'],
   ['display-text', 'display'],
   ['key-edge', 'display'],
+  // Blue text on hover fills (description-points-editor).
+  ['primary-hover', 'info-tint'],
 ];
 
 // Non-text graphics that carry meaning on their own (SC 1.4.11). 3:1 each.

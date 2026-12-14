@@ -89,7 +89,7 @@ export const SwissGrid = ({
       {/* Community strip - a slim last row, kept above hovered cards */}
       <div className="px-4 py-2 bg-canvas border-t border-ink shrink-0 relative z-30 flex flex-wrap items-center justify-between gap-2">
         <CommunityLinks variant="strip" />
-        <div className="flex items-center gap-2 font-mono text-xs text-primary">
+        <div className="flex items-center gap-2 font-mono text-xs text-primary-text">
           {/* oxlint-disable-next-line nextjs/no-img-element -- an SVG, which next/image passes through unoptimised; it would only add its runtime to first load */}
           <img src="/logo.svg" alt="" width={16} height={16} className="w-4 h-4" />
           <span className="uppercase font-bold">Resume Matcher</span>

@@ -16,12 +16,12 @@ export const TILE_LINK =
 export const TILE_BUTTON =
   'flex flex-1 flex-col justify-between p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white';
 // Tile highlight (owner ruling, round 2): hover, or keyboard focus anywhere inside a tile, fills
-// the tile Hyper Blue with white text. There is no ink outline: Card interactive's
+// the tile blue (primary) with white text. There is no ink outline: Card interactive's
 // `hover:border-ink` is overridden here so the 2px border stays transparent, and its 1px press-in
 // is cancelled. Focus adds a 2px inset white ring on the link or button (a primary ring would
 // vanish on the fill). Inherited text turns white with the tile; anything that sets its own
 // colour (steel captions, the spinner, status squares, monogram frames) opts in below so it
-// stays AA on blue (white on primary is 6.7:1).
+// stays AA on blue (white on primary is 4.59:1).
 // Every dashboard tile: 5:4, a fifth shorter than the square it was. Padded 16px (Card's
 // default is 24 to 32px), so the square, a three-line title and two meta lines fit the
 // shape at the narrowest tile any column count gives (about 255px wide, 204px tall).

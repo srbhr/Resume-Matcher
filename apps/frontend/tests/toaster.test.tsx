@@ -41,7 +41,7 @@ describe('Toaster', () => {
     ['success', 'text-success'],
     ['error', 'text-destructive'],
     ['warning', 'text-warning-text'],
-    ['info', 'text-primary'],
+    ['info', 'text-primary-text'],
   ] as const)('colours the %s icon %s', async (type, colour) => {
     render(<Toaster />);
     act(() => {

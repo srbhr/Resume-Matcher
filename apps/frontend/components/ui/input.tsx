@@ -9,7 +9,7 @@ export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
  * Design Principles:
  * - A field (`.field` in hardware.css): 3px corners and a shallow inset
  * - Ink border for high contrast
- * - Focus ring in Hyper Blue
+ * - Focus ring in blue (primary)
  */
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, ...props }, ref) => {

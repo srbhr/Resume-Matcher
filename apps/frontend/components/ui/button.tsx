@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
  * and to the right, and presses 2px into it (`.key` in app/(default)/css/hardware.css, which holds the
  * edge, the face and the disabled look). Ghost and link stay flat.
  *
- * - default: Hyper Blue, the one primary action per region
+ * - default: blue (primary), the one primary action per region
  * - destructive / outline-destructive: delete, remove
  * - success: confirm, complete
  * - warning: risky but reversible, orange key with ink text
@@ -51,7 +51,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'key key-grey',
   ghost:
     'rounded-none border-none bg-transparent text-ink shadow-none hover:bg-panel active:bg-panel-hover disabled:opacity-50',
-  link: 'h-auto rounded-none border-none bg-transparent p-0 text-primary underline-offset-4 shadow-none hover:underline disabled:opacity-50',
+  link: 'h-auto rounded-none border-none bg-transparent p-0 text-primary-text underline-offset-4 shadow-none hover:underline disabled:opacity-50',
 };
 
 // WCAG 2.2 AA target size (2.5.8) is 24×24; 44×44 is the house target (2.5.5 AAA).

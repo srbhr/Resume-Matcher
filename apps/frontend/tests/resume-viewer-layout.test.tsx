@@ -177,7 +177,7 @@ describe('resume viewer layout', () => {
     expect(frame).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(frame.querySelector('svg.animate-spin')).not.toBeNull();
     const label = within(frame).getByText('resumeViewer.loading');
-    expect(label).toHaveClass('font-mono', 'text-primary');
+    expect(label).toHaveClass('font-mono', 'text-primary-text');
     expect(label.closest('.justify-center')).toBe(frame);
   });
 });

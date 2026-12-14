@@ -60,6 +60,16 @@ function monogram(title: string): string {
   return initials.slice(0, initials.slice(0, 3).some((c) => WIDE.test(c)) ? 2 : 3).join('');
 }
 
+// Blue squares are masters', so a tailored square is lime or navy. The resume id picks
+// which, so a tile keeps its colour when the grid is re-sorted.
+const MONOGRAM_FILLS = ['bg-on-light text-ink', 'bg-ink text-white'];
+
+function monogramFill(resumeId: string): string {
+  let sum = 0;
+  for (const char of resumeId) sum += char.charCodeAt(0);
+  return MONOGRAM_FILLS[sum % MONOGRAM_FILLS.length];
+}
+
 interface TailoredTileProps {
   resume: ResumeListItem;
   title: string;
@@ -99,7 +109,8 @@ export function TailoredTile({
         <div className="flex justify-between items-start gap-2 mb-3">
           <div
             className={cn(
-              'size-12 shrink-0 border-2 border-ink bg-ink text-white flex items-center justify-center',
+              'size-12 shrink-0 border-2 border-ink flex items-center justify-center',
+              monogramFill(resume.resume_id),
               TILE_WHITE_BORDER
             )}
           >

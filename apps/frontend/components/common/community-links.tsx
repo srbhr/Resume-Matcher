@@ -59,7 +59,7 @@ const LAYOUTS: Record<CommunityLinksVariant, ReadonlyArray<readonly [CommunityLi
 /** Quiet text links for the hero and the dashboard strip: steel at rest, blue on hover. */
 const QUIET_LINK = cn(
   'inline-flex items-center gap-2 py-1 font-mono text-xs uppercase tracking-wide text-steel',
-  'underline-offset-4 hover:text-primary hover:underline',
+  'underline-offset-4 hover:text-primary-text hover:underline',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
   'focus-visible:ring-offset-2 focus-visible:ring-offset-canvas'
 );
@@ -67,7 +67,7 @@ const QUIET_LINK = cn(
 const STYLES: Record<CommunityLinksVariant, { list: string; link: string }> = {
   hero: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
   strip: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
-  settings: { list: 'gap-x-4 gap-y-1', link: cn(QUIET_LINK, 'text-primary underline') },
+  settings: { list: 'gap-x-4 gap-y-1', link: cn(QUIET_LINK, 'text-primary-text underline') },
   // The builder's footer.
   builder: { list: 'gap-x-6 gap-y-2', link: QUIET_LINK },
   about: { list: 'gap-3', link: buttonClass({ variant: 'outline', size: 'sm' }) },

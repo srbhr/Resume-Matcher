@@ -17,7 +17,7 @@ const TEXT: Record<StatusTone, string> = {
   ready: 'text-success',
   warning: 'text-warning-text',
   error: 'text-destructive',
-  active: 'text-primary',
+  active: 'text-primary-text',
   neutral: 'text-steel',
 };
 

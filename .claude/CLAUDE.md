@@ -171,18 +171,18 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 
 | Element | Value |
 |---------|-------|
-| Ground around the frame (`ground`, theme colour) | `#E4E6E9` |
-| Canvas inside the frame (`canvas`) | `#EFF1F3` |
+| Ground around the frame (`ground`, theme colour) | `#D5E7F6` |
+| Canvas inside the frame (`canvas`) | `#E8F4FC` |
 | White (cards, inputs, dialogs, key faces) | `#FFFFFF` |
-| Ink (headings, borders) | `#111317` |
-| Body text (`ink-soft`) | `#3A3F47` |
-| Steel (secondary text; never on `panel`) | `#5C6169` |
-| `paper` / `panel` / `panel-hover` | `#F6F7F8` / `#D6D9DE` / `#C9CDD3` |
-| Hardware: `hairline` / `key-edge` / `shade` | `#C4C8CE` / `#8F959E` / `#9AA0A8` |
+| Ink (headings, borders) | `#152641` |
+| Body text (`ink-soft`) | `#34445E` |
+| Steel (secondary text; never on `panel`) | `#4F6079` |
+| `paper` / `panel` / `panel-hover` | `#F4F9FD` / `#C4D8EA` / `#B5CBE0` |
+| Hardware: `hairline` / `key-edge` / `shade` | `#B9CFE3` / `#7D93B0` / `#8BA3C0` |
 | Icon accent (`icon-accent`, one orange part of a few icons) | `#FF5A1F` |
-| Switch on (`on`, lime, ink text) | `#78B822` → `#92CC36` |
-| Readout (`display` / `display-text`) | `#16181C` / `#F1F2F4` |
-| Hyper Blue (`primary`, links) | `#1D4ED8` |
+| Lime (`on` → `on-light`, ink text): switch on, lit LEDs and digits, tailored initials | `#B2EC34` → `#C3F84A` |
+| Readout (`display` / `display-text`) | `#152641` / `#C3F84A` |
+| Blue (`primary`: fills, focus) / `primary-text` (blue text, links) | `#136CFC` / `#0A57D6` |
 | Signal Green (`success`) | `#127E3B` |
 | Alert Orange (`warning` fill, ink text only) | `#F97316` |
 | `warning-text` (orange labels and icons) | `#B44F02` |
@@ -193,7 +193,7 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
 | Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 2px alerts |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
-| Shadows | Hard, by role, in grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
+| Shadows | Hard, by role, in blue-grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
 | Motion | `import { m } from 'motion/react'` only; feedback only |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 
