@@ -81,8 +81,11 @@ def _read_config_json() -> dict[str, Any]:
     config_path = get_config_path()
     if config_path.exists():
         try:
-            config = json.loads(config_path.read_text())
-        except (json.JSONDecodeError, OSError) as e:
+            # config.json is written as UTF-8 below. The default text encoding is
+            # cp1252 on Windows, which raises UnicodeDecodeError on any non-ASCII
+            # value a user put in the file by hand.
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError, OSError) as e:
             logger.error("Failed to load config: %s", e)
             return {}
         if isinstance(config, dict) and "provider" in config:
