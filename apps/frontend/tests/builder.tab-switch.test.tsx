@@ -85,4 +85,15 @@ describe('builder tab switch while the code loads', () => {
     expect(nameField()).toBeVisible();
     await waitFor(() => expect(writing).toHaveAttribute('aria-selected', 'true'));
   });
+
+  it('fades each pane in as its tab opens (panel-swap, globals.css)', async () => {
+    renderBuilder();
+    await loaded();
+    fireEvent.click(tab(en.builder.previewTabs.writing));
+
+    await waitFor(() => expect(screen.getByRole('tabpanel')).toHaveClass('panel-swap'));
+    expect(
+      document.getElementById('builder-editor-heading')?.closest('.panel-swap')
+    ).not.toBeNull();
+  });
 });

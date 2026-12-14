@@ -54,7 +54,8 @@ export function PageFrame({
       )}
       <div
         className={cn(
-          'flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
+          // screen-content: the frame stays while the parts inside rise in (globals.css).
+          'screen-content flex w-full flex-col border border-ink bg-canvas shadow-sw-lg',
           WIDTH[width],
           height === 'screen' && 'max-h-full overflow-hidden',
           height === 'screen-md' && 'md:max-h-full md:overflow-hidden',

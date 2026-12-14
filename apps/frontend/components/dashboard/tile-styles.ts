@@ -27,9 +27,11 @@ export const TILE_BUTTON =
 // shape at the narrowest tile any column count gives (about 255px wide, 204px tall).
 export const TILE_SHAPE = 'aspect-5/4 h-full';
 export const TILE_PAD = 'p-4 md:p-4';
+// The fill and its white text fade in over 100ms, so the tile lights up rather than flashes.
 export const TILE_FILL =
-  'hover:border-transparent hover:translate-x-0 hover:translate-y-0 hover:bg-primary hover:text-white has-[:focus-visible]:z-20 has-[:focus-visible]:bg-primary has-[:focus-visible]:text-white';
-export const TILE_WHITE = 'group-hover:text-white group-has-[:focus-visible]:text-white';
+  'transition-[background-color,color,border-color] duration-100 hover:border-transparent hover:translate-x-0 hover:translate-y-0 hover:bg-primary hover:text-white has-[:focus-visible]:z-20 has-[:focus-visible]:bg-primary has-[:focus-visible]:text-white';
+export const TILE_WHITE =
+  'transition-colors duration-100 group-hover:text-white group-has-[:focus-visible]:text-white';
 export const TILE_WHITE_BORDER = 'group-hover:border-white group-has-[:focus-visible]:border-white';
 // StatusIndicator (components/ui) colours its square and label itself, so the tile reaches in.
 export const TILE_STATUS =

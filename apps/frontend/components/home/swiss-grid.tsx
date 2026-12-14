@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { GearSix } from '@/components/ui/icons/gear-six';
 import { ListNumbers } from '@/components/ui/icons/list-numbers';
@@ -24,6 +24,21 @@ export const SwissGrid = ({
   children: React.ReactNode;
 }) => {
   const { t } = useTranslations();
+  const tilesRef = useRef<HTMLDivElement>(null);
+  // When a tile has come in (tile-cascade, globals.css), its cell is marked so it doesn't come
+  // in again: a re-sort moves cells, and a moved element restarts its CSS animation.
+  useEffect(() => {
+    const tiles = tilesRef.current;
+    if (!tiles) return;
+    const markEntered = (e: AnimationEvent) => {
+      const cell = (e.target as Element).parentElement;
+      if (e.animationName === 'screen-enter' && cell?.parentElement === tiles) {
+        cell.setAttribute('data-entered', '');
+      }
+    };
+    tiles.addEventListener('animationend', markEntered);
+    return () => tiles.removeEventListener('animationend', markEntered);
+  }, []);
   return (
     <PageFrame height="screen">
       <PageHeader className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
@@ -61,7 +76,11 @@ export const SwissGrid = ({
         <h2 className="sr-only">{t('dashboard.modulesHeading')}</h2>
         {banner && <div className="space-y-4 p-6">{banner}</div>}
         <div className="p-[1.5px]">
-          <div className="grid grid-cols-1 @2xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 bg-ink gap-[1px] border-b border-ink">
+          {/* tile-cascade: each tile's contents rise in, in reading order (globals.css). */}
+          <div
+            ref={tilesRef}
+            className="tile-cascade grid grid-cols-1 @2xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5 bg-ink gap-[1px] border-b border-ink"
+          >
             {children}
           </div>
         </div>

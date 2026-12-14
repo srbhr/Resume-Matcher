@@ -1550,7 +1550,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
   return (
     <div className="h-screen w-full bg-canvas flex justify-center items-center p-2 md:p-4">
       {/* Main Container */}
-      <div className="w-full h-full border border-ink bg-canvas shadow-sw-lg flex flex-col">
+      <div className="screen-content w-full h-full border border-ink bg-canvas shadow-sw-lg flex flex-col">
         {/* Header: one compact toolbar row (owner F2, builder only) */}
         <PageHeader className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3 md:px-6 md:py-3 no-print lg:flex-nowrap">
           {/* From lg one row: the title takes what the actions leave and truncates. */}
@@ -1711,7 +1711,8 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
           left={
             /* Left panel: editor and generate controls */
             <div ref={editorPaneRef} className="bg-canvas p-3 md:p-4 overflow-y-auto no-print">
-              <div className="max-w-3xl space-y-6">
+              {/* panel-swap: a tab's editor fades in as it mounts (globals.css). */}
+              <div className="panel-swap max-w-3xl space-y-6">
                 <PanelHeader
                   tone="input"
                   titleId="builder-editor-heading"
@@ -2021,7 +2022,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                 role="tabpanel"
                 aria-labelledby={`builder-tab-${activeTab}`}
                 className={cn(
-                  'flex-1 overflow-y-auto',
+                  'panel-swap flex-1 overflow-y-auto',
                   activeTab === 'resume' && '[&_[data-resume-section]]:cursor-pointer'
                 )}
                 onClick={activeTab === 'resume' ? handlePreviewClick : undefined}

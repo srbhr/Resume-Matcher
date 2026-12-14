@@ -344,6 +344,73 @@
   }
 }
 
+/* Entrances, one-shot CSS like the hero's. Each runs when its element mounts, and fills
+   backwards only: a filled end state would pin transform and opacity over the element's
+   own hover and press styles. In the components layer, so a utility such as animate-spin
+   on the same element still wins. */
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+  }
+}
+@layer components {
+  /* A screen (PageFrame, the builder): the frame stays, the parts inside rise 4px. The
+     part that holds the dashboard's tiles doesn't: the tiles make its one entrance. Nor
+     does a dialog rendered in place: it opens with its own motion. */
+  .screen-content > :not(:has(.tile-cascade), dialog, [role='dialog'], [role='alertdialog']) {
+    animation: screen-enter 200ms var(--ease-out-expo) backwards;
+  }
+  /* A pane's part as it mounts (a builder tab's panel, the editor once loaded): opacity
+     only, as tabs switch often. A part that stays across tabs doesn't fade again. */
+  .panel-swap > :not(dialog, [role='dialog'], [role='alertdialog']) {
+    animation: panel-enter 150ms var(--ease-out-expo) backwards;
+  }
+  /* Dashboard tiles, in reading order, each once (SwissGrid marks a tile data-entered when
+     it has come in, so a re-sort, which moves tiles, doesn't bring them in again). The
+     contents rise, not the cell: the grid's lines are ink showing through its gaps, so a
+     fading cell would flash black. */
+  .tile-cascade > :not([data-entered], dialog, [role='dialog'], [role='alertdialog']) > * {
+    animation: screen-enter 200ms var(--ease-out-expo) backwards;
+  }
+  .tile-cascade > :nth-child(2) > * {
+    animation-delay: 30ms;
+  }
+  .tile-cascade > :nth-child(3) > * {
+    animation-delay: 55ms;
+  }
+  .tile-cascade > :nth-child(4) > * {
+    animation-delay: 75ms;
+  }
+  .tile-cascade > :nth-child(5) > * {
+    animation-delay: 95ms;
+  }
+  .tile-cascade > :nth-child(6) > * {
+    animation-delay: 110ms;
+  }
+  .tile-cascade > :nth-child(7) > * {
+    animation-delay: 125ms;
+  }
+  .tile-cascade > :nth-child(8) > * {
+    animation-delay: 140ms;
+  }
+  .tile-cascade > :nth-child(n + 9) > * {
+    animation-delay: 150ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen-content > :not(:has(.tile-cascade), dialog, [role='dialog'], [role='alertdialog']),
+    .panel-swap > :not(dialog, [role='dialog'], [role='alertdialog']),
+    .tile-cascade > :not([data-entered], dialog, [role='dialog'], [role='alertdialog']) > * {
+      animation: none;
+    }
+  }
+}
+
 /* Toasts (components/ui/toaster.tsx). Sonner's runtime stylesheet is unlayered,
    so it beats Tailwind utilities, and it gives a focused toast a blurred shadow.
    This keeps the hard toast shadow and adds the Swiss focus ring instead; the
