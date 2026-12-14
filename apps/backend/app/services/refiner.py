@@ -28,13 +28,11 @@ from app.schemas.refinement import (
     RefinementConfig,
     RefinementResult,
 )
+from app.services.improver import _sanitize_user_input
 from app.services.resume_preservation import finalize_ai_resume
 from app.services.text_match import keyword_in_text, normalize_skill_key
 
 logger = logging.getLogger(__name__)
-
-# LLM-012: Job description truncation limits
-MAX_JD_LENGTH = 2000
 
 
 def count_retained_keywords(keywords: list[str], resume: dict[str, Any]) -> int:
@@ -523,24 +521,6 @@ def validate_master_alignment(
     )
 
 
-def _prepare_job_description(job_description: str) -> tuple[str, bool]:
-    """LLM-012: Prepare job description for prompt, with truncation warning.
-
-    Returns:
-        Tuple of (truncated_text, was_truncated)
-    """
-    was_truncated = len(job_description) > MAX_JD_LENGTH
-
-    if was_truncated:
-        logger.warning(
-            "Job description truncated from %d to %d characters",
-            len(job_description),
-            MAX_JD_LENGTH,
-        )
-
-    return job_description[:MAX_JD_LENGTH], was_truncated
-
-
 def _validate_resume_structure(data: dict[str, Any]) -> bool:
     """LLM-014: Validate resume maintains required structure after keyword injection.
 
@@ -653,22 +633,16 @@ async def inject_keywords(
     Returns:
         Updated resume data with keywords injected
 
-    LLM-012: Truncates job description with warning.
+    The job description goes into the prompt whole: callers already hold it to
+    MAX_JOB_CHARACTERS, and complete_json rejects an oversized prompt.
+    LLM-011: Sanitizes the job description, as the improve steps do.
     LLM-014: Validates result structure before returning.
     """
-    # LLM-012: Prepare job description with truncation handling
-    truncated_jd, was_truncated = _prepare_job_description(job_description)
-    if was_truncated:
-        logger.info(
-            "Job description was truncated for keyword injection (original: %d chars)",
-            len(job_description),
-        )
-
     prompt = KEYWORD_INJECTION_PROMPT.format(
         keywords_to_inject=json.dumps(keywords_to_inject),
         current_resume=json.dumps(tailored),
         master_resume=json.dumps(master),
-        job_description=truncated_jd,
+        job_description=_sanitize_user_input(job_description),
     )
 
     def validate_writer_result(result: dict[str, Any]) -> dict[str, Any]:
