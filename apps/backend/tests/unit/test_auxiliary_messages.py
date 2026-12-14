@@ -83,3 +83,8 @@ async def test_failed_interview_prep_leaves_the_others() -> None:
 async def test_an_oversized_prompt_fails_the_whole_call() -> None:
     with pytest.raises(PromptSizeError):
         await _generate(outreach=PromptSizeError("prompt too large"))
+
+
+async def test_a_cancelled_generation_is_raised_not_kept() -> None:
+    with pytest.raises(asyncio.CancelledError):
+        await _generate(interview_prep=asyncio.CancelledError())
