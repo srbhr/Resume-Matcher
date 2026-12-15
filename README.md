@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -67,15 +67,15 @@ Installing Resume Matcher takes a terminal, so most of the people running it wri
 
 ### Stay Connected
 
-[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
 
 Join our [Discord](https://dsc.gg/resume-matcher) for discussions, feature requests, and community support.
 
-[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
 
 Follow us on [LinkedIn](https://www.linkedin.com/company/resume-matcher/) for updates.
 
-![Star Resume Matcher](assets/star_resume_matcher.webp)
+![Star Resume Matcher](assets/star_resume_matcher.png)
 
 Star the repo to support development and get notified of new releases.
 
@@ -104,7 +104,7 @@ Read the [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/) for tie
 
 ### Support as an individual
 
-![donate](assets/supporting_resume_matcher.webp)
+![donate](assets/supporting_resume_matcher.png)
 
 Every bit keeps Resume Matcher free and funds new features — and you'll be thanked in the README and on our website.
 
@@ -115,7 +115,7 @@ Every bit keeps Resume Matcher free and funds new features — and you'll be tha
 
 ## Creators' Note
 
-[![srbhr](assets/creators_note.webp)](https://srbhr.com)
+[![srbhr](assets/creators_note.png)](https://srbhr.com)
 
 Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out!
 ~ **Saurabh Rai** ✨
@@ -129,7 +129,7 @@ You can follow me on:
 
 ## Key Features
 
-![resume_matcher_features](assets/features.webp)
+![resume_matcher_features](assets/features.png)
 
 ### Core Features
 
@@ -229,7 +229,7 @@ The [Resume Matcher blog](https://resumematcher.fyi/blog/) has writing guides fo
 
 ## How to Install
 
-![Installation](assets/how_to_install_resumematcher.webp)
+![Installation](assets/how_to_install_resumematcher.png)
 
 For detailed setup instructions, see **[SETUP.md](SETUP.md)** (English) or: [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md), [Português (BR)](SETUP.pt-BR.md).
 
@@ -320,7 +320,7 @@ Endpoints:
 
 ## Join Us and Contribute
 
-![how to contribute](assets/how_to_contribute.webp)
+![how to contribute](assets/how_to_contribute.png)
 
 We welcome contributions from everyone! Whether you're a developer, designer, or just someone who wants to help out. All the contributors are listed in the [about page](https://resumematcher.fyi/about/) on our website and on the GitHub Readme here.
 
@@ -330,7 +330,7 @@ Check out the roadmap if you would like to work on the features that are planned
 
 ## Contributors
 
-![Contributors](assets/contributors.webp)
+![Contributors](assets/contributors.png)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

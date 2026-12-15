@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -69,15 +69,15 @@ Instalar Resume Matcher requiere una terminal, así que la mayoría de quienes l
 
 ### Mantente conectado
 
-[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
 
 Únete a nuestro [Discord](https://dsc.gg/resume-matcher) para discusiones, solicitudes de funcionalidades y soporte de la comunidad.
 
-[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
 
 Síguenos en [LinkedIn](https://www.linkedin.com/company/resume-matcher/) para actualizaciones.
 
-![Star Resume Matcher](assets/star_resume_matcher.webp)
+![Star Resume Matcher](assets/star_resume_matcher.png)
 
 Dale una estrella al repositorio para apoyar el desarrollo y recibir notificaciones de nuevas versiones.
 
@@ -108,7 +108,7 @@ Por favor lee nuestra [Sponsorship Guide](https://resumematcher.fyi/docs/sponsor
 
 ### Apoya como particular
 
-![donate](assets/supporting_resume_matcher.webp)
+![donate](assets/supporting_resume_matcher.png)
 
 Cada aporte mantiene Resume Matcher gratis y financia nuevas funciones — y recibirás un agradecimiento en el ReadME y en nuestro sitio web.
 
@@ -131,7 +131,7 @@ Puedes seguirme en:
 
 ## Funciones clave
 
-![resume_matcher_features](assets/features.webp)
+![resume_matcher_features](assets/features.png)
 
 ### Funciones principales
 
@@ -219,7 +219,7 @@ El [blog de Resume Matcher](https://resumematcher.fyi/es/blog/) tiene guías par
 
 ## Cómo instalar
 
-![Instalación](assets/how_to_install_resumematcher.webp)
+![Instalación](assets/how_to_install_resumematcher.png)
 
 Para instrucciones detalladas de configuración, consulta **[SETUP.es.md](SETUP.es.md)**. También está disponible en [English](SETUP.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md) y [Português (BR)](SETUP.pt-BR.md).
 
@@ -289,7 +289,7 @@ docker run srbhr/resume-matcher:latest
 
 ## Únete y contribuye
 
-![Cómo contribuir](assets/how_to_contribute.webp)
+![Cómo contribuir](assets/how_to_contribute.png)
 
 ¡Damos la bienvenida a las contribuciones de todos! Ya seas un desarrollador, diseñador o simplemente alguien que quiere ayudar. Todos los colaboradores están listados en la [página "Acerca de"](https://resumematcher.fyi/about/) en nuestro sitio web y en el Readme de GitHub.
 
@@ -299,7 +299,7 @@ Echa un vistazo al roadmap si te gustaría trabajar en las características que 
 
 ## Colaboradores
 
-![Colaboradores](assets/contributors.webp)
+![Colaboradores](assets/contributors.png)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

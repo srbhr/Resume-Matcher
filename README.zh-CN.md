@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -67,15 +67,15 @@ Resume Matcher 的工作方式是先建立一份“主简历”，然后针对�
 
 ### 保持联系
 
-[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
 
 加入我们的 [Discord](https://dsc.gg/resume-matcher)，参与讨论、功能需求与社区支持。
 
-[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
 
 关注我们的 [LinkedIn](https://www.linkedin.com/company/resume-matcher/) 获取更新。
 
-![Star Resume Matcher](assets/star_resume_matcher.webp)
+![Star Resume Matcher](assets/star_resume_matcher.png)
 
 给仓库点 Star 来支持开发，并及时获取新版本通知。
 
@@ -106,7 +106,7 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ### 以个人身份支持
 
-![donate](assets/supporting_resume_matcher.webp)
+![donate](assets/supporting_resume_matcher.png)
 
 每一份支持都让 Resume Matcher 保持免费，并资助新功能的开发 —— 你也会在 ReadME 和我们的网站上获得鸣谢。
 
@@ -129,7 +129,7 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ## 主要功能
 
-![resume_matcher_features](assets/features.webp)
+![resume_matcher_features](assets/features.png)
 
 ### 核心能力
 
@@ -217,7 +217,7 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ## 如何安装
 
-![Installation](assets/how_to_install_resumematcher.webp)
+![Installation](assets/how_to_install_resumematcher.png)
 
 更详细的安装与配置说明请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
 
@@ -287,7 +287,7 @@ docker run srbhr/resume-matcher:latest
 
 ## 参与贡献
 
-![how to contribute](assets/how_to_contribute.webp)
+![how to contribute](assets/how_to_contribute.png)
 
 我们欢迎所有人的贡献！无论你是开发者、设计师，还是希望帮忙的用户。所有贡献者都会展示在我们官网的 [about 页面](https://resumematcher.fyi/about/)，也会显示在 GitHub README 中。
 
@@ -297,7 +297,7 @@ docker run srbhr/resume-matcher:latest
 
 ## 贡献者
 
-![Contributors](assets/contributors.webp)
+![Contributors](assets/contributors.png)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

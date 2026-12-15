@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -67,15 +67,15 @@ Resume Matcher のインストールにはターミナルが必要なので、�
 
 ### コミュニティ
 
-[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
 
 ディスカッション、要望、サポートは [Discord](https://dsc.gg/resume-matcher) へ。
 
-[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
 
 最新情報は [LinkedIn](https://www.linkedin.com/company/resume-matcher/) でも発信しています。
 
-![Star Resume Matcher](assets/star_resume_matcher.webp)
+![Star Resume Matcher](assets/star_resume_matcher.png)
 
 Star を付けていただけると開発の励みになります（リリース通知も受け取れます）。
 
@@ -106,7 +106,7 @@ Resume Matcher は無料かつオープンソースで、スポンサーと支�
 
 ### 個人として支援する
 
-![donate](assets/supporting_resume_matcher.webp)
+![donate](assets/supporting_resume_matcher.png)
 
 少額の支援でも Resume Matcher を無料に保ち、新機能の開発を支えます —— ReadME とウェブサイトにて感謝の意をお伝えします。
 
@@ -129,7 +129,7 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ## 主な機能
 
-![resume_matcher_features](assets/features.webp)
+![resume_matcher_features](assets/features.png)
 
 ### コア機能
 
@@ -217,7 +217,7 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ## インストール方法
 
-![Installation](assets/how_to_install_resumematcher.webp)
+![Installation](assets/how_to_install_resumematcher.png)
 
 詳細なセットアップ手順は **[SETUP.ja.md](SETUP.ja.md)** を参照してください（[English](SETUP.md) / [Español](SETUP.es.md) / [简体中文](SETUP.zh-CN.md) / [Português (BR)](SETUP.pt-BR.md) も利用できます）。
 
@@ -287,7 +287,7 @@ docker run srbhr/resume-matcher:latest
 
 ## 参加・コントリビュート
 
-![how to contribute](assets/how_to_contribute.webp)
+![how to contribute](assets/how_to_contribute.png)
 
 どなたでもコントリビュート歓迎です。開発者・デザイナー・ユーザーを問わず、協力してくれる方を募集しています。コントリビューター一覧は、公式サイトの [about ページ](https://resumematcher.fyi/about/) と GitHub README に掲載されています。
 
@@ -297,7 +297,7 @@ docker run srbhr/resume-matcher:latest
 
 ## コントリビューター
 
-![Contributors](assets/contributors.webp)
+![Contributors](assets/contributors.png)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

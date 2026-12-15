@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -67,15 +67,15 @@ Instalar o Resume Matcher exige um terminal, então a maioria de quem o usa escr
 
 ### Fique por dentro
 
-[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
 
 Entre no nosso [Discord](https://dsc.gg/resume-matcher) para discussões, pedidos de recursos e suporte da comunidade.
 
-[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
 
 Siga-nos no [LinkedIn](https://www.linkedin.com/company/resume-matcher/) para novidades.
 
-![Star Resume Matcher](assets/star_resume_matcher.webp)
+![Star Resume Matcher](assets/star_resume_matcher.png)
 
 Dê uma estrela no repositório para apoiar o desenvolvimento e ser avisado de novas versões.
 
@@ -106,7 +106,7 @@ Leia o [Guia de Patrocínio](https://resumematcher.fyi/docs/sponsoring/) para ve
 
 ### Apoie como pessoa física
 
-![donate](assets/supporting_resume_matcher.webp)
+![donate](assets/supporting_resume_matcher.png)
 
 Cada contribuição mantém o Resume Matcher gratuito e financia novos recursos, e você será agradecido no README e no nosso site.
 
@@ -117,7 +117,7 @@ Cada contribuição mantém o Resume Matcher gratuito e financia novos recursos,
 
 ## Nota do criador
 
-[![srbhr](assets/creators_note.webp)](https://srbhr.com)
+[![srbhr](assets/creators_note.png)](https://srbhr.com)
 
 Obrigado por conhecer o Resume Matcher. Se você quiser se conectar, colaborar ou só dar um oi, fique à vontade para entrar em contato!
 ~ **Saurabh Rai** ✨
@@ -131,7 +131,7 @@ Você pode me seguir em:
 
 ## Principais recursos
 
-![resume_matcher_features](assets/features.webp)
+![resume_matcher_features](assets/features.png)
 
 ### Recursos essenciais
 
@@ -231,7 +231,7 @@ O [blog do Resume Matcher](https://resumematcher.fyi/blog/) tem guias de escrita
 
 ## Como instalar
 
-![Installation](assets/how_to_install_resumematcher.webp)
+![Installation](assets/how_to_install_resumematcher.png)
 
 Para instruções detalhadas de instalação, veja **[SETUP.pt-BR.md](SETUP.pt-BR.md)**. Também disponível em [English](SETUP.md), [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md) e [日本語](SETUP.ja.md).
 
@@ -322,7 +322,7 @@ Endpoints:
 
 ## Junte-se a nós e contribua
 
-![how to contribute](assets/how_to_contribute.webp)
+![how to contribute](assets/how_to_contribute.png)
 
 Contribuições de todos são bem-vindas! Seja você uma pessoa desenvolvedora, designer ou apenas alguém que quer ajudar. Todos os contribuidores estão listados na [página sobre](https://resumematcher.fyi/about/) do nosso site e no README do GitHub aqui.
 
@@ -332,7 +332,7 @@ Confira o roadmap se quiser trabalhar nos recursos planejados para o futuro. Se 
 
 ## Contribuidores
 
-![Contributors](assets/contributors.webp)
+![Contributors](assets/contributors.png)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

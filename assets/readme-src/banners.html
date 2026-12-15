@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resume Matcher README banners</title>
+<!--
+  Source for the README banners in assets/. Each .asset renders to assets/<id>.png
+  on a transparent background, so the card and its shadow sit on GitHub's page in
+  light and dark mode. Re-render with:
+    uv run --project apps/backend python assets/readme-src/render.py
+  Colours are the Cassette tokens from DESIGN.md; the parts follow hardware.css;
+  the icons are the app's own set (apps/frontend/components/ui/icons).
+  Rule for every part: it means something. A lamp is a state, a key is an action,
+  a printed line is the path the work takes.
+-->
+<style>
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url(fonts/SpaceGrotesk-latin.woff2) format('woff2');
+  font-weight: 300 700;
+}
+
+:root {
+  --canvas: #e8f4fc;
+  --white: #ffffff;
+  --ink: #152641;
+  --ink-soft: #34445e;
+  --steel: #4f6079;
+  --paper: #f4f9fd;
+  --panel: #c4d8ea;
+  --hairline: #b9cfe3;
+  --key-edge: #7d93b0;
+  --shade: #8ba3c0;
+  --on: #b2ec34;
+  --on-light: #c3f84a;
+  --display: #152641;
+  --display-text: #c3f84a;
+  --icon-accent: #ff5a1f;
+  --primary: #136cfc;
+  --success: #127e3b;
+  --mono: 'Space Grotesk', sans-serif;
+  --sans: Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 32px;
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+/* Preview only (?bg=light|dark): render.py's PNGs never set it. */
+body[data-bg='light'] { background: #ffffff; }
+body[data-bg='dark'] { background: #0d1117; }
+
+svg { display: block; fill: currentColor; }
+
+/* ------------------------------------------------------------ the object */
+
+.asset { position: relative; flex: none; }
+.asset.banner { width: 1200px; height: 150px; }
+.asset.features { width: 1200px; height: 300px; }
+.asset.header { width: 1280px; height: 320px; }
+
+/* The device body. The transparent margin around it holds its shadow: a hard
+   under-edge in shade (the plate's thickness, visible on a dark page) and a short
+   soft cast (which grounds it on a light one). */
+.device {
+  position: absolute;
+  inset: 6px 20px 22px 8px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  border: 1px solid var(--ink);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f6fbff 0%, var(--canvas) 38%, #ddecf8 100%);
+  box-shadow:
+    inset 0 1px 0 var(--white),
+    inset 0 -3px 0 rgb(21 38 65 / 0.06),
+    5px 6px 0 var(--shade),
+    6px 10px 14px -6px rgb(21 38 65 / 0.5);
+}
+.header .device, .features .device { inset: 8px 22px 24px 10px; border-radius: 20px; padding: 0 40px; gap: 40px; }
+
+.screw {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--key-edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--white), var(--hairline) 70%, var(--shade));
+  box-shadow: 0 1px 0 var(--white);
+}
+.screw::after {
+  content: '';
+  position: absolute;
+  inset: 50% 1px auto;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--steel);
+  transform: rotate(var(--r, 35deg));
+}
+
+/* An engraved rule between two parts of the plate. */
+.groove {
+  flex: none;
+  align-self: stretch;
+  width: 2px;
+  margin: 28px 0;
+  background: linear-gradient(90deg, rgb(21 38 65 / 0.16) 50%, var(--white) 50%);
+}
+
+/* ---------------------------------------------------------------- type */
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font: 700 50px/0.9 var(--mono);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.copy { margin: 0; color: var(--ink-soft); font: 400 19px/1.4 var(--sans); }
+.copy strong { color: var(--ink); font-weight: 700; }
+/* Printed legend: the small type silk-screened onto the plate. */
+.lbl {
+  color: var(--steel);
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- keys */
+
+.key {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: linear-gradient(var(--white), #e9f2fa);
+  color: var(--ink);
+  font: 500 16px/1 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 var(--white),
+    inset 0 -2px 0 rgb(21 38 65 / 0.06),
+    3px 3px 0 var(--shade),
+    5px 6px 10px -5px rgb(21 38 65 / 0.35);
+}
+.key svg { width: 20px; height: 20px; flex: none; }
+.key.primary {
+  background: linear-gradient(var(--primary), #0f62e6);
+  color: var(--white);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    3px 3px 0 var(--shade),
+    5px 6px 10px -5px rgb(21 38 65 / 0.35);
+}
+/* Latched: pressed in and held, in ink. */
+.key.latched, .sq.latched {
+  transform: translate(2px, 2px);
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.55), 1px 1px 0 var(--shade);
+}
+
+/* A square keycap with a dished top and a pictogram. */
+.cap, .sq {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--ink);
+  background: linear-gradient(160deg, var(--white), #dde9f4);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 var(--white),
+    inset 0 -3px 0 rgb(21 38 65 / 0.08),
+    4px 4px 0 var(--shade),
+    6px 8px 12px -5px rgb(21 38 65 / 0.4);
+}
+.cap { width: 78px; height: 78px; border-radius: 12px; }
+.sq { width: 68px; height: 68px; border-radius: 10px; }
+.cap::before, .sq::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #e3eef8, var(--white));
+  box-shadow: inset 0 1px 2px rgb(21 38 65 / 0.12);
+}
+.sq.latched::before { background: none; box-shadow: none; }
+.cap > *, .sq > * { position: relative; }
+.cap svg { width: 38px; height: 38px; }
+.sq svg { width: 30px; height: 30px; }
+.mark { fill: var(--primary); }
+
+/* --------------------------------------------------------------- lamps */
+
+.led {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--key-edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--white), var(--panel));
+  box-shadow: inset 0 1px 1px rgb(21 38 65 / 0.25);
+}
+.led.on {
+  border: 1.5px solid var(--ink);
+  background: radial-gradient(circle at 40% 35%, #e9ffa8 0 12%, var(--on) 45%, #76b406 100%);
+  box-shadow: 0 0 7px 1px rgb(178 236 52 / 0.7);
+}
+.readout .led.on { border-color: var(--on); }
+/* Done: a step already passed. Steady Signal Green, no glow; only the active step glows lime. */
+.led.done {
+  border: 1.5px solid var(--ink);
+  background: radial-gradient(circle at 40% 35%, #7fd09c 0 12%, var(--success) 50%, #0b5a29 100%);
+}
+
+/* ------------------------------------------------------------- readout */
+
+.readout {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  height: 50px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: var(--display);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.75), 0 1px 0 var(--white);
+  color: var(--display-text);
+  font: 500 22px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------- switch */
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 78px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-radius: 17px;
+  background: linear-gradient(var(--on), var(--on-light));
+  box-shadow: inset 0 2px 3px rgb(70 110 0 / 0.35), 0 1px 0 var(--white);
+  color: var(--ink);
+  font: 700 13px/1 var(--mono);
+  letter-spacing: 0.08em;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--key-edge);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--white), #e3edf6);
+  box-shadow: 1px 2px 3px rgb(21 38 65 / 0.35);
+}
+
+/* ------------------------------------------------------------- bracket */
+
+.bracket { display: flex; align-items: center; gap: 8px; }
+.bracket::before, .bracket::after {
+  content: '';
+  height: 7px;
+  margin-top: 7px;
+  border-top: 1px solid var(--key-edge);
+}
+.bracket::before { width: 12px; border-left: 1px solid var(--key-edge); }
+.bracket::after { flex: 1; border-right: 1px solid var(--key-edge); }
+
+/* ---------------------------------------------------------- one-offs */
+
+.end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.photo {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  padding: 5px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--display);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6), 0 1px 0 var(--white);
+}
+.photo img { display: block; width: 100%; height: 100%; border-radius: 6px; object-fit: cover; object-position: 60% 30%; }
+
+.brandcap { width: auto; padding: 0 30px; gap: 16px; display: flex; }
+.brandcap svg { width: 42px; height: 42px; }
+.brandcap .word { color: var(--ink); font: 700 34px/1 var(--mono); letter-spacing: -0.02em; text-transform: uppercase; }
+
+/* header: the wordmark, then the path a resume takes, printed on the plate */
+.wordmark-row { display: flex; align-items: flex-start; gap: 28px; }
+.wordmark { margin: 0; color: var(--ink); font: 700 98px/0.86 var(--mono); letter-spacing: -0.045em; text-transform: uppercase; }
+.header .cap { width: 96px; height: 96px; border-radius: 14px; margin-top: 2px; }
+.header .cap svg { width: 48px; height: 48px; }
+.tagline { margin: 20px 0 0 124px; color: var(--ink-soft); font: 400 20px/1.35 var(--sans); }
+
+.flow { display: grid; gap: 22px; }
+.steps { display: grid; grid-template-columns: repeat(4, 68px); column-gap: 34px; row-gap: 12px; justify-items: center; }
+.steps .led { margin-bottom: 2px; }
+.steps .lbl { font-size: 13px; }
+/* The printed signal line: one hairline from the first key to the last, under the keys. */
+.wire { position: relative; grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: stretch; height: 0; margin: 0 34px; border-top: 1.5px solid var(--key-edge); }
+.wire i { position: absolute; top: -5.5px; width: 0; height: 0; border-left: 7px solid var(--key-edge); border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+.steps .sq { grid-row: 2; z-index: 1; }
+.models { display: flex; align-items: center; gap: 28px; }
+.models .leds { display: grid; grid-template-columns: auto auto; gap: 10px 22px; }
+.models .leds div { display: flex; align-items: center; gap: 10px; }
+
+/* features */
+.features .title { font-size: 76px; }
+.features .copy { margin-top: 18px; max-width: 330px; font-size: 20px; }
+.modules { display: grid; gap: 16px; margin-left: auto; }
+.modules .grid { display: grid; grid-template-columns: repeat(4, 172px); gap: 14px; }
+.modules .key { justify-content: flex-start; height: 52px; padding: 0 16px; font-size: 14px; letter-spacing: 0.03em; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 1000 1000"><path d="M346.565 168.115c29.767-13.253 64.643.135 77.896 29.903l80.991 181.909 125.509-166.555c19.61-26.023 56.603-31.222 82.626-11.612s31.223 56.602 11.613 82.626L593.328 459.384l216.425 34.279c32.184 5.097 54.141 35.319 49.044 67.503s-35.319 54.141-67.503 49.044l-197.221-31.237 77.684 174.48c13.253 29.768-.135 64.643-29.902 77.897-29.768 13.253-64.643-.134-77.897-29.902l-84.826-190.52-119.836 159.028c-19.61 26.023-56.603 31.223-82.626 11.613s-31.222-56.603-11.612-82.627L380.902 545.21l-190.123-30.112c-32.183-5.098-54.141-35.32-49.044-67.503s35.32-54.141 67.503-49.044l188.64 29.877-81.216-182.415c-13.253-29.768.135-64.644 29.903-77.898"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M8.03 19.14c0 0.1-0.11 0.17-0.25 0.18-0.16 0.01-0.27-0.06-0.28-0.18 0-0.1 0.11-0.17 0.26-0.17 0.15-0.01 0.27 0.06 0.27 0.17z m-1.51-0.22c-0.03 0.1 0.06 0.21 0.21 0.24 0.13 0.05 0.27 0 0.3-0.1 0.03-0.1-0.06-0.21-0.21-0.25-0.13-0.03-0.27 0.01-0.3 0.11z m2.14-0.08c-0.14 0.03-0.24 0.13-0.22 0.24 0.01 0.1 0.14 0.16 0.28 0.12 0.14-0.03 0.24-0.13 0.23-0.22-0.01-0.09-0.15-0.15-0.29-0.14z m3.19-18.54c-6.71 0-11.85 5.1-11.85 11.81 0 5.37 3.38 9.96 8.2 11.57 0.62 0.11 0.84-0.27 0.84-0.59 0-0.3-0.01-1.95-0.02-2.97 0 0-3.39 0.73-4.09-1.44 0 0-0.55-1.41-1.35-1.77 0 0-1.11-0.76 0.08-0.74 0 0 1.2 0.1 1.87 1.24 1.06 1.87 2.84 1.33 3.52 1.02 0.11-0.77 0.43-1.31 0.78-1.64-2.7-0.3-5.43-0.69-5.44-5.34 0-1.33 0.37-2 1.15-2.85-0.13-0.31-0.54-1.61 0.12-3.29 1.01-0.31 3.34 1.31 3.34 1.31 0.97-0.27 2.01-0.41 3.04-0.41 1.03 0 2.07 0.14 3.04 0.41 0 0 2.33-1.63 3.34-1.31 0.66 1.68 0.25 2.97 0.12 3.29 0.77 0.86 1.25 1.52 1.25 2.85 0 4.67-2.85 5.04-5.55 5.34 0.45 0.38 0.82 1.11 0.82 2.25 0 1.63-0.01 3.65-0.02 4.05 0 0.31 0.22 0.7 0.84 0.58 4.84-1.61 8.12-6.2 8.12-11.56 0-6.71-5.44-11.81-12.15-11.81z m-7.15 16.69c-0.06 0.05-0.05 0.16 0.04 0.25 0.08 0.08 0.19 0.11 0.25 0.05 0.06-0.05 0.05-0.16-0.04-0.25-0.08-0.08-0.19-0.11-0.25-0.05z m-0.52-0.39c-0.03 0.06 0.01 0.14 0.11 0.19 0.08 0.05 0.17 0.03 0.21-0.04 0.03-0.06-0.01-0.14-0.11-0.19-0.1-0.03-0.17-0.01-0.21 0.04z m1.57 1.72c-0.08 0.06-0.05 0.21 0.06 0.3 0.11 0.11 0.25 0.13 0.32 0.05 0.06-0.06 0.03-0.21-0.07-0.3-0.11-0.11-0.25-0.13-0.31-0.05z m-0.55-0.71c-0.08 0.05-0.08 0.17 0 0.28 0.08 0.11 0.21 0.16 0.27 0.11 0.08-0.06 0.08-0.19 0-0.3-0.07-0.11-0.19-0.16-0.27-0.09z"/></symbol>
+    <symbol id="i-discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M20.45 20.45h-3.56v-5.57c0-1.33-0.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.13 2.94v5.67h-3.56v-11.45h3.42v1.56h0.04a3.74 3.74 0 0 1 3.37-1.85c3.6 0 4.27 2.37 4.27 5.46z m-15.11-13.02a2.06 2.06 0 1 1 2.06-2.06 2.06 2.06 0 0 1-2.06 2.06m1.78 13.02h-3.56v-11.45h3.56z m15.1-20.45h-20.45a1.75 1.75 0 0 0-1.77 1.73v20.54a1.75 1.75 0 0 0 1.77 1.73h20.45a1.76 1.76 0 0 0 1.78-1.73v-20.54a1.76 1.76 0 0 0-1.78-1.73"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M5 2H19V22H5ZM8 7.9H16V6.1H8ZM8 11.9H16V10.1H8ZM8 15.9H13V14.1H8Z"/></symbol>
+    <symbol id="i-clipboard-text" viewBox="0 0 24 24"><path d="M4 4H20V22H4ZM7.6 1.1H16.4V7.4H7.6ZM9.4 2.9V5.6H14.6V2.9ZM9.4 4V5.6H14.6V4ZM7.5 11.9H16.5V10.1H7.5ZM7.5 15.9H13.5V14.1H7.5Z"/></symbol>
+    <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M5.2 3H6.8V21H5.2ZM11.2 3H12.8V21H11.2ZM17.2 3H18.8V21H17.2ZM3.5 13.5H8.5V17.1H3.5ZM15.5 10H20.5V13.6H15.5Z"/><path d="M9.5 6H14.5V9.6H9.5Z" fill="#ff5a1f"/></symbol>
+    <symbol id="i-download-simple" viewBox="0 0 24 24"><path d="M10.7 3H13.3V13H10.7ZM6.5 10.5H17.5L12 16ZM3 18.5H21V21.5H3Z"/></symbol>
+    <symbol id="i-envelope-simple" viewBox="0 0 24 24"><path d="M2 5H22V19H2ZM2.39 6.79L12 14.27L21.61 6.79L20.39 5.21L12 11.73L3.61 5.21Z"/></symbol>
+    <symbol id="i-chats" viewBox="0 0 24 24"><path d="M3 4H21V17H10L5 21V17H3ZM7.6 10.5A1.4 1.4 0 1 0 10.4 10.5A1.4 1.4 0 1 0 7.6 10.5ZM13.6 10.5A1.4 1.4 0 1 0 16.4 10.5A1.4 1.4 0 1 0 13.6 10.5Z"/></symbol>
+    <symbol id="i-list-numbers" viewBox="0 0 24 24"><path d="M8.5 4.5H21.5V7.5H8.5ZM8.5 10.5H21.5V13.5H8.5ZM8.5 16.5H21.5V19.5H8.5Z"/><path d="M1.6 6A2.4 2.4 0 1 1 6.4 6A2.4 2.4 0 1 1 1.6 6Z" fill="#ff5a1f"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 13.1V10.9H6.27L9.5 3.14L14.5 15.14L16.27 10.9H22V13.1H17.73L14.5 20.86L9.5 8.86L7.73 13.1Z"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M2.5 12A9.5 9.5 0 1 1 21.5 12A9.5 9.5 0 1 1 2.5 12ZM6.15 13.35L10.56 17.76L17.91 9.29L16.09 7.71L10.44 14.24L7.85 11.65Z"/></symbol>
+    <symbol id="i-squares-four" viewBox="0 0 24 24"><path d="M1.5 2.5H22.5V21.5H1.5ZM3.5 4.5V19.5H20.5V4.5ZM6 7H9V17H6ZM10.5 7H13.5V13H10.5ZM15 7H18V15H15Z"/></symbol>
+    <symbol id="i-arrow-square-out" viewBox="0 0 24 24"><path d="M10 2.9V5.1H5.1V18.9H18.9V14H21.1V21.1H2.9V2.9ZM10.92 14.92L9.08 13.08L16.58 5.58L18.42 7.42ZM13 3H21V11Z"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M5 7.5A4 4 0 1 1 13 7.5A4 4 0 1 1 5 7.5ZM2 21C2 16 5 13 9 13C13 13 16 16 16 21Z"/><path d="M18 7H20V9.5H22.5V11.5H20V14H18V11.5H15.5V9.5H18Z" fill="#ff5a1f"/></symbol>
+    <symbol id="i-hand-heart" viewBox="0 0 24 24"><path d="M12 21C12 21 3 15.5 3 9.2A4.7 4.7 0 0 1 12 6.6A4.7 4.7 0 0 1 21 9.2C21 15.5 12 21 12 21Z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.5 12C1.5 12 5.5 5 12 5C18.5 5 22.5 12 22.5 12C22.5 12 18.5 19 12 19C5.5 19 1.5 12 1.5 12ZM8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12ZM10.2 12A1.8 1.8 0 1 1 13.8 12A1.8 1.8 0 1 1 10.2 12Z"/></symbol>
+    <symbol id="i-users-three" viewBox="0 0 24 24"><path d="M4.6 8A3.4 3.4 0 1 1 11.4 8A3.4 3.4 0 1 1 4.6 8ZM2 20C2 16 4.6 13.4 8 13.4C11.4 13.4 14 16 14 20ZM13.7 7.5A2.8 2.8 0 1 1 19.3 7.5A2.8 2.8 0 1 1 13.7 7.5ZM15.2 13.2C15.6 13.1 16.1 13 16.5 13C19.5 13 22 15.4 22 19.2H16.2C16.1 16.8 15.8 14.8 15.2 13.2Z"/></symbol>
+    <symbol id="i-pencil-simple-line" viewBox="0 0 24 24"><path d="M12 2L19 13L12 22L5 13ZM11.1 11.2V18H12.9V11.2ZM10.3 9.5A1.7 1.7 0 1 0 13.7 9.5A1.7 1.7 0 1 0 10.3 9.5Z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============================================================ header -->
+<section class="asset header" id="header">
+  <div class="device">
+    <span class="screw" style="top:12px;left:12px"></span>
+    <span class="screw" style="bottom:12px;left:12px;--r:-20deg"></span>
+    <span class="screw" style="top:12px;right:12px;--r:80deg"></span>
+    <span class="screw" style="bottom:12px;right:12px;--r:10deg"></span>
+
+    <div>
+      <div class="wordmark-row">
+        <span class="cap"><svg class="mark"><use href="#i-mark"/></svg></span>
+        <h1 class="wordmark">Resume<br>Matcher</h1>
+      </div>
+      <p class="tagline">Tailor your resume to every job description.</p>
+    </div>
+
+    <span class="groove" style="margin-left:auto"></span>
+
+    <!-- What the product does, as a signal path: lamps light for the steps done. -->
+    <div class="flow">
+      <div class="steps">
+        <span class="led done"></span><span class="led done"></span><span class="led on"></span><span class="led"></span>
+        <span class="wire"><i style="left:59px"></i><i style="left:161px"></i><i style="left:263px"></i></span>
+        <span class="sq" style="grid-column:1"><svg><use href="#i-file-text"/></svg></span>
+        <span class="sq" style="grid-column:2"><svg><use href="#i-clipboard-text"/></svg></span>
+        <span class="sq latched" style="grid-column:3"><svg><use href="#i-sliders-horizontal"/></svg></span>
+        <span class="sq" style="grid-column:4"><svg><use href="#i-download-simple"/></svg></span>
+        <span class="lbl">Resume</span><span class="lbl">Job</span><span class="lbl" style="color:var(--ink)">Tailor</span><span class="lbl">PDF</span>
+      </div>
+      <div class="bracket"><span class="lbl">Model</span></div>
+      <div class="models">
+        <div class="leds">
+          <div><span class="led on"></span><span class="lbl">Ollama</span></div>
+          <div><span class="led"></span><span class="lbl">OpenAI</span></div>
+          <div><span class="led"></span><span class="lbl">Anthropic</span></div>
+          <div><span class="led"></span><span class="lbl">Gemini</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;margin-left:auto"><span class="switch">ON</span><span class="lbl">Local</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== features -->
+<section class="asset features" id="features">
+  <div class="device">
+    <span class="screw" style="top:12px;left:12px"></span>
+    <span class="screw" style="bottom:12px;left:12px;--r:-20deg"></span>
+    <span class="screw" style="top:12px;right:12px;--r:80deg"></span>
+    <span class="screw" style="bottom:12px;right:12px;--r:10deg"></span>
+
+    <div>
+      <h2 class="title">Features</h2>
+      <p class="copy">Tailored resumes and cover letters, written from your master resume for each job.</p>
+    </div>
+
+    <div class="modules">
+      <div class="bracket"><span class="lbl">Modules</span></div>
+      <div class="grid">
+        <span class="key latched"><svg><use href="#i-file-text"/></svg>Resume builder</span>
+        <span class="key"><svg><use href="#i-envelope-simple"/></svg>Cover letter</span>
+        <span class="key"><svg><use href="#i-chats"/></svg>Interview prep</span>
+        <span class="key"><svg><use href="#i-list-numbers"/></svg>Tailor queue</span>
+        <span class="key"><svg><use href="#i-pulse"/></svg>ATS score</span>
+        <span class="key"><svg><use href="#i-check-circle"/></svg>ATS check</span>
+        <span class="key"><svg><use href="#i-download-simple"/></svg>PDF export</span>
+        <span class="key"><svg><use href="#i-squares-four"/></svg>Templates</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== discord -->
+<section class="asset banner" id="resume_matcher_discord">
+  <div class="device">
+    <span class="cap brandcap"><svg><use href="#i-discord"/></svg><span class="word">Discord</span></span>
+    <p class="copy" style="margin-left:12px">Join our Discord community for discussions, development<br>feedback and support, plus job postings and networking.</p>
+    <span class="key end"><svg><use href="#i-arrow-square-out"/></svg>Join</span>
+  </div>
+</section>
+
+<!-- ========================================================== linkedin -->
+<section class="asset banner" id="resume_matcher_linkedin">
+  <div class="device">
+    <span class="cap brandcap"><svg><use href="#i-linkedin"/></svg><span class="word">LinkedIn</span></span>
+    <p class="copy" style="margin-left:12px">The official LinkedIn page for Resume Matcher.<br>Follow it for product updates, job postings and more.</p>
+    <span class="key end"><svg><use href="#i-user-plus"/></svg>Follow</span>
+  </div>
+</section>
+
+<!-- ============================================================== star -->
+<section class="asset banner" id="star_resume_matcher">
+  <div class="device">
+    <span class="cap"><svg class="mark"><use href="#i-mark"/></svg></span>
+    <h2 class="title">Star on GitHub</h2>
+    <div class="end">
+      <span class="key"><svg><use href="#i-hand-heart"/></svg>Sponsor</span>
+      <span class="key"><svg><use href="#i-eye"/></svg>Watch</span>
+      <span class="key primary"><svg><use href="#i-github"/></svg>Star</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== supporting -->
+<section class="asset banner" id="supporting_resume_matcher">
+  <div class="device">
+    <span class="cap"><svg><use href="#i-hand-heart"/></svg></span>
+    <h2 class="title">Support Resume Matcher</h2>
+    <div class="end">
+      <span class="key primary"><svg><use href="#i-github"/></svg>Sponsor</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= creator note -->
+<section class="asset banner" id="creators_note">
+  <div class="device">
+    <span class="photo"><img src="saurabh-rai.jpg" alt=""></span>
+    <h2 class="title" style="margin-left:4px">Thank you</h2>
+    <p class="copy end" style="display:block;max-width:400px">If you'd like to collaborate, get in touch, or follow me on X and LinkedIn.</p>
+    <span class="key"><svg><use href="#i-arrow-square-out"/></svg>srbhr.com</span>
+  </div>
+</section>
+
+<!-- =========================================================== install -->
+<section class="asset banner" id="how_to_install_resumematcher">
+  <div class="device">
+    <span class="cap"><svg><use href="#i-download-simple"/></svg></span>
+    <h2 class="title">Install Resume Matcher</h2>
+    <div class="end">
+      <span class="lbl">Opens at</span>
+      <span class="readout"><span class="led on"></span>localhost:3000</span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== contribute -->
+<section class="asset banner" id="how_to_contribute">
+  <div class="device">
+    <span class="cap"><svg><use href="#i-user-plus"/></svg></span>
+    <h2 class="title">How to contribute</h2>
+    <div class="end">
+      <span class="key"><svg><use href="#i-sliders-horizontal"/></svg>Code</span>
+      <span class="key"><svg><use href="#i-file-text"/></svg>Docs</span>
+      <span class="key"><svg><use href="#i-pencil-simple-line"/></svg>Design</span>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================== contributors -->
+<section class="asset banner" id="contributors">
+  <div class="device">
+    <span class="cap"><svg><use href="#i-users-three"/></svg></span>
+    <h2 class="title">Contributors</h2>
+    <p class="copy end" style="display:block;max-width:540px">None of this would be possible without the people who came together and believed in the idea.</p>
+  </div>
+</section>
+
+<script>
+  const bg = new URLSearchParams(location.search).get('bg');
+  if (bg) document.body.dataset.bg = bg;
+</script>
+</body>
+</html>
