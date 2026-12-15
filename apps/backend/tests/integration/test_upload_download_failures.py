@@ -148,6 +148,36 @@ async def test_cover_letter_render_waits_for_the_print_error_marker(
     assert PRINT_ERROR_SELECTOR in render.await_args.kwargs["selector"]
 
 
+async def test_cover_letter_render_adds_no_pdf_margins_on_top_of_the_page_padding(
+    isolated_db: Database,
+    sample_resume: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The cover-letter print page is a full-size sheet with its own 25mm padding.
+    # Chromium's default 10mm margins would stack on top of it (about 35mm a side)
+    # and push a full letter's signature onto a second page.
+    resume = await isolated_db.create_resume(
+        content="# Resume",
+        processed_data=sample_resume,
+        processing_status="ready",
+        cover_letter="Dear team,",
+    )
+    render = AsyncMock(return_value=b"%PDF")
+    monkeypatch.setattr(resumes_router, "render_resume_pdf", render)
+    async with _client() as client:
+        response = await client.get(
+            f"/api/v1/resumes/{resume['resume_id']}/cover-letter/pdf"
+        )
+
+    assert response.status_code == 200
+    assert render.await_args.kwargs.get("margins") == {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0,
+    }
+
+
 def test_missing_chromium_system_libraries_get_an_actionable_message() -> None:
     error = PlaywrightError(
         "BrowserType.launch: \nHost system is missing dependencies to run browsers."
