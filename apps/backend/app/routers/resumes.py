@@ -1955,10 +1955,15 @@ async def download_cover_letter_pdf(
     if lang:
         url = f"{url}&lang={lang}"
 
-    # Render PDF with cover letter selector
+    # Render PDF with cover letter selector. The standard 25mm cover letter
+    # margins are applied here, on every page, like the resume's; the print page
+    # has no padding of its own.
     try:
         pdf_bytes = await render_resume_pdf(
-            url, pageSize, selector=f".cover-letter-print, {PRINT_ERROR_SELECTOR}"
+            url,
+            pageSize,
+            selector=f".cover-letter-print, {PRINT_ERROR_SELECTOR}",
+            margins={"top": 25, "right": 25, "bottom": 25, "left": 25},
         )
     except PDFRenderError as e:
         raise HTTPException(status_code=503, detail=str(e))
