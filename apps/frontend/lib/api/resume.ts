@@ -403,6 +403,26 @@ export async function downloadResumePdf(
   return await res.blob();
 }
 
+export function getResumeLatexUrl(
+  resumeId: string,
+  settings?: TemplateSettings,
+  locale?: Locale
+): string {
+  const pdfUrl = getResumePdfUrl(resumeId, settings, locale);
+  return pdfUrl.replace('/pdf?', '/latex?');
+}
+
+export async function downloadResumeLatex(
+  resumeId: string,
+  settings?: TemplateSettings,
+  locale?: Locale
+): Promise<Blob> {
+  const url = getResumeLatexUrl(resumeId, settings, locale);
+  const res = await apiFetch(url);
+  if (!res.ok) throw await apiError(res, `Failed to download LaTeX export (status ${res.status}).`);
+  return await res.blob();
+}
+
 /** Deletes a resume by ID */
 export async function deleteResume(resumeId: string): Promise<void> {
   const res = await apiDelete(`/resumes/${encodeURIComponent(resumeId)}`);
@@ -554,6 +574,26 @@ export async function downloadCoverLetterPdf(
   const url = getCoverLetterPdfUrl(resumeId, pageSize, locale);
   const res = await apiFetch(url);
   if (!res.ok) throw await apiError(res, `Failed to download cover letter (status ${res.status}).`);
+  return await res.blob();
+}
+
+export function getResumeLatexUrl(
+  resumeId: string,
+  settings?: TemplateSettings,
+  locale?: Locale
+): string {
+  const pdfUrl = getResumePdfUrl(resumeId, settings, locale);
+  return pdfUrl.replace('/pdf?', '/latex?');
+}
+
+export async function downloadResumeLatex(
+  resumeId: string,
+  settings?: TemplateSettings,
+  locale?: Locale
+): Promise<Blob> {
+  const url = getResumeLatexUrl(resumeId, settings, locale);
+  const res = await apiFetch(url);
+  if (!res.ok) throw await apiError(res, `Failed to download LaTeX export (status ${res.status}).`);
   return await res.blob();
 }
 

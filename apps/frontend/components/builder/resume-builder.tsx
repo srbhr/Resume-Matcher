@@ -32,6 +32,7 @@ import { PaginatedPreview } from '@/components/preview';
 import { SplitPanes } from './split-panes';
 import {
   downloadResumePdf,
+  downloadResumeLatex,
   downloadCoverLetterPdf,
   getResumePdfUrl,
   getCoverLetterPdfUrl,
@@ -1348,6 +1349,28 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
     return false;
   };
 
+  const handleDownloadLatex = async () => {
+    if (!resumeId) return;
+    const didSave = await flushResumeChanges(true);
+    if (!didSave) return;
+    try {
+      setIsDownloading(true);
+      const blob = await downloadResumeLatex(resumeId, templateSettings, uiLanguage);
+      downloadBlobAsFile(blob, `resume_${resumeId}_latex.zip`);
+      toast.success('Downloaded LaTeX (.zip) for Overleaf');
+    } catch (error) {
+      console.error('Failed to download LaTeX:', error);
+      const msg = error instanceof Error ? error.message : 'Failed to download LaTeX';
+      showNotification(msg, 'danger');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const isSingleColumnLatexTemplate = ['latex', 'clean', 'modern', 'swiss-single'].includes(
+    templateSettings.template
+  );
+
   const handleDownloadCoverLetter = async () => {
     if (!resumeId) {
       showNotification(t('builder.alerts.coverLetterDownloadRequiresResume'), 'warning');
@@ -1615,6 +1638,17 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                   <DownloadSimple aria-hidden="true" />
                   {isDownloading ? t('common.generating') : t('common.download')}
                 </Button>
+                {isSingleColumnLatexTemplate && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDownloadLatex}
+                    disabled={!resumeId || isDownloading}
+                  >
+                    <DownloadSimple aria-hidden="true" />
+                    Download .tex
+                  </Button>
+                )}
               </>
             )}
 
