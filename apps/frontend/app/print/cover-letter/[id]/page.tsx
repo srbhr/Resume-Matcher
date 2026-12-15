@@ -9,13 +9,6 @@ import { API_BASE } from '@/lib/api/client';
 import { translate } from '@/lib/i18n/server';
 import { resolveLocale } from '@/lib/i18n/locale';
 
-const PAGE_DIMENSIONS = {
-  A4: { width: 210, height: 297 },
-  LETTER: { width: 215.9, height: 279.4 },
-} as const;
-
-type PageSize = 'A4' | 'LETTER';
-
 type PageProps = {
   params: Promise<{ id: string }>;
   searchParams?: Promise<{
@@ -59,19 +52,10 @@ async function fetchCoverLetterData(resumeId: string): Promise<CoverLetterData> 
   };
 }
 
-function parsePageSize(value: string | undefined): PageSize {
-  if (value === 'A4' || value === 'LETTER') {
-    return value;
-  }
-  return 'A4';
-}
-
 export default async function PrintCoverLetterPage({ params, searchParams }: PageProps) {
   const resolvedParams = await params;
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
-  const pageSize = parsePageSize(resolvedSearchParams?.pageSize);
-  const pageDims = PAGE_DIMENSIONS[pageSize];
   const locale = resolveLocale(resolvedSearchParams?.lang);
 
   // Fetch cover letter data from API (same pattern as resume)
@@ -87,8 +71,8 @@ export default async function PrintCoverLetterPage({ params, searchParams }: Pag
   }
   const { coverLetter, personalInfo } = coverLetterData;
 
-  // Standard cover letter margins
-  const margins = { top: 25, right: 25, bottom: 25, left: 25 };
+  // The 25mm margins are applied by the PDF renderer on every page (see
+  // download_cover_letter_pdf), so the sheet has no padding of its own.
 
   // Get today's date formatted
   // oxlint-disable-next-line react/purity -- server component, rendered once per request
@@ -110,10 +94,6 @@ export default async function PrintCoverLetterPage({ params, searchParams }: Pag
     <div
       className="cover-letter-print bg-white"
       style={{
-        width: `${pageDims.width}mm`,
-        minHeight: `${pageDims.height}mm`,
-        padding: `${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm`,
-        boxSizing: 'border-box',
         fontFamily: 'Georgia, serif',
         color: '#000000',
       }}
