@@ -4,7 +4,7 @@
 
 # Resume Matcher
 
-[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://twitter.com/srbhr_r) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
+[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://x.com/srbhrr) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
 
 [English](README.md) | [Español](README.es.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **Português (BR)**
 
@@ -36,8 +36,6 @@ Gerador de currículos (CV) gratuito e de código aberto que adapta o seu currí
 <div align="center">
 
 [![Sponsor on GitHub](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&label=Sponsor&color=136cfc&labelColor=E8F4FC&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=136cfc&labelColor=E8F4FC&logoColor=black)](https://www.buymeacoffee.com/srbhr)
-
-**Patrocinando em nome de uma empresa?** Coloque o seu logo na frente de mais de 27 mil desenvolvedores → **[torne-se um patrocinador ↓](#sponsors)**
 
 </div>
 
@@ -83,37 +81,26 @@ Dê uma estrela no repositório para apoiar o desenvolvimento e ser avisado de n
 
 ## Patrocinadores
 
-![sponsors](assets/sponsors.webp)
+![Resume Matcher sponsors](assets/sponsors.png)
 
-O Resume Matcher é gratuito e de código aberto, mantido por seus patrocinadores e apoiadores. Se ele te ajuda, considere apoiar o seu desenvolvimento.
+A [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) patrocina o Resume Matcher.
 
-### Empresas que apoiam o Resume Matcher
+Patrocinadores e programas anteriores:
 
-Patrocine em um nível de empresa e **o seu logo, o link e a descrição aparecem aqui**, diante de uma comunidade de **mais de 27 mil estrelas e 4,9 mil forks**, com destaque no [Trendshift](https://trendshift.io/repositories/565) e no [Vercel OSS Program](https://vercel.com/oss).
+- [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): o Resume Matcher faz parte do programa Vercel OSS (Summer 2025).
+- [**Cubic**](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) e [**Kilo Code**](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): revisões de código com IA nos nossos pull requests. A Kilo Code também ofereceu créditos de programação.
+- [**ZanReal**](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): parceira de tecnologia.
+- **OpenAI** e **Anthropic**: o Resume Matcher participou dos programas de código aberto delas, que deram créditos gratuitos por um tempo limitado.
 
-| Patrocinador | Descrição |
-|---------|-------------|
-| [Apideck](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Uma API para conectar o seu app a mais de 200 plataformas SaaS (contabilidade, HRIS, CRM, armazenamento de arquivos). Construa integrações uma vez, não 50. 🌐 [apideck.com](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Vercel](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | O Resume Matcher faz parte do programa Vercel OSS // Summer 2025 🌐 [vercel.com](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | A Cubic faz as revisões de PR do Resume Matcher 🌐 [cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Kilo Code](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | A Kilo Code oferece ao Resume Matcher revisões de código com IA e créditos de programação 🌐 [kilo.ai](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [ZanReal](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | A ZanReal é uma empresa de desenvolvimento orientada por IA que constrói soluções de nuvem escaláveis, da estratégia e UX ao DevOps, ajudando equipes a entregar mais rápido e a levar ideias para produção. 🌐 [zanreal.com](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| **✦ Sua empresa aqui** | Alcance mais de 27 mil desenvolvedores e 4,9 mil forks. **[Torne-se um patrocinador →](https://github.com/sponsors/srbhr)** |
-
-Leia o [Guia de Patrocínio](https://resumematcher.fyi/docs/sponsoring/) para ver os níveis e os detalhes. Patrocinadores recebem um agradecimento especial no README e no nosso site.
+Esse apoio mantém o Resume Matcher gratuito. Para colocar a sua empresa aqui, leia o [Guia de Patrocínio](https://resumematcher.fyi/docs/sponsoring/).
 
 <a id="support-the-development-by-donating"></a>
 
 ### Apoie como pessoa física
 
-![donate](assets/supporting_resume_matcher.png)
+![Support Resume Matcher](assets/supporting_resume_matcher.png)
 
-Cada contribuição mantém o Resume Matcher gratuito e financia novos recursos, e você será agradecido no README e no nosso site.
-
-| Plataforma  | Link                                   |
-|-----------|----------------------------------------|
-| GitHub    | [![GitHub Sponsors](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&color=136cfc&labelColor=E8F4FC&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) |
-| Buy Me a Coffee | [![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=136cfc&labelColor=E8F4FC&logoColor=black)](https://www.buymeacoffee.com/srbhr) |
+Se o Resume Matcher ajudou na sua busca por emprego, você pode [patrocinar no GitHub](https://github.com/sponsors/srbhr) ou [me pagar um café](https://www.buymeacoffee.com/srbhr). Você será agradecido no README e no nosso site.
 
 ## Nota do criador
 
@@ -126,7 +113,7 @@ Você pode me seguir em:
 
 - Website: [https://srbhr.com](https://srbhr.com)
 - Linkedin: [https://www.linkedin.com/in/srbhr/](https://www.linkedin.com/in/srbhr/)
-- Twitter: [https://twitter.com/srbhr_r](https://twitter.com/srbhr_r)
+- Twitter: [https://x.com/srbhrr](https://x.com/srbhrr)
 - GitHub: [https://github.com/srbhr](https://github.com/srbhr)
 
 ## Principais recursos

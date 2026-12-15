@@ -300,18 +300,6 @@ svg { display: block; fill: currentColor; }
 /* ---------------------------------------------------------- one-offs */
 
 .end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-.photo {
-  flex: none;
-  width: 88px;
-  height: 88px;
-  padding: 5px;
-  border: 1px solid var(--ink);
-  border-radius: 10px;
-  background: var(--display);
-  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6), 0 1px 0 var(--white);
-}
-.photo img { display: block; width: 100%; height: 100%; border-radius: 6px; object-fit: cover; object-position: 60% 30%; }
-
 .brandcap { width: auto; padding: 0 30px; gap: 16px; display: flex; }
 .brandcap svg { width: 42px; height: 42px; }
 .brandcap .word { color: var(--ink); font: 700 34px/1 var(--mono); letter-spacing: -0.02em; text-transform: uppercase; }
@@ -341,6 +329,67 @@ svg { display: block; fill: currentColor; }
 .modules { display: grid; gap: 16px; margin-left: auto; }
 .modules .grid { display: grid; grid-template-columns: repeat(4, 172px); gap: 14px; }
 .modules .key { justify-content: flex-start; height: 52px; padding: 0 16px; font-size: 14px; letter-spacing: 0.03em; }
+/* sponsors: a device with one screen. The cursor blinks (two frames, see render.py). */
+.asset.sponsors { width: 1200px; height: 400px; }
+.sponsors .device { inset: 8px 22px 24px 10px; border-radius: 20px; flex-direction: column; align-items: stretch; gap: 14px; padding: 22px 28px 28px; }
+.sponsors .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.screen {
+  flex: 1;
+  padding: 7px;
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  background: linear-gradient(#0d1a2f, #0a1526);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 0 var(--white);
+}
+.glass {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 36px;
+  height: 100%;
+  padding: 26px 34px;
+  border-radius: 9px;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.07), transparent 42%),
+    radial-gradient(120% 140% at 30% 20%, #1c3156 0, var(--display) 60%, #0f1d35 100%);
+  box-shadow: inset 0 3px 10px rgb(0 0 0 / 0.75);
+}
+.glass .rule { background: #2a4269; }
+.glass .cap-lbl { display: flex; align-items: center; gap: 10px; color: #9fb3cf; font: 500 14px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.glass .led.on { border-color: var(--on); }
+.now { display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.now .name { display: flex; align-items: flex-end; gap: 10px; color: var(--display-text); font: 700 88px/0.82 var(--mono); letter-spacing: -0.04em; text-transform: uppercase; }
+.cursor { width: 34px; height: 66px; margin-bottom: 2px; background: var(--display-text); }
+.asset[data-frame='1'] .cursor { opacity: 0; }
+.past { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.past ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.past li { display: flex; align-items: baseline; gap: 10px; }
+.past .who { color: #e3ecf6; font: 500 18px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.past .dots { flex: 1; border-bottom: 2px dotted #3a5582; transform: translateY(-4px); }
+.past .role { color: #9fb3cf; font: 500 14px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+
+/* creator's note: the same screen, small, with the photo and name */
+.screen.mini { flex: none; align-self: stretch; margin: 10px 0; padding: 6px; border-radius: 12px; }
+.glass.mini { display: flex; align-items: center; gap: 22px; padding: 0 30px 0 8px; border-radius: 8px; }
+.glass.mini img { position: relative; z-index: 1; width: 72px; height: 72px; border-radius: 5px; object-fit: cover; object-position: 60% 30%; }
+.glass.mini .id { display: flex; flex-direction: column; gap: 10px; }
+.person { color: var(--display-text); font: 700 42px/0.9 var(--mono); letter-spacing: -0.035em; text-transform: uppercase; white-space: nowrap; }
+
+/* retro LCD: a pixel grid over every screen (a dot matrix, not scanlines),
+   and lit type that bleeds a little backlight */
+.glass::after, .readout::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(4 10 22 / 0.42) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(rgb(4 10 22 / 0.42) 1px, transparent 1px) 0 0 / 4px 4px;
+}
+.readout { position: relative; overflow: hidden; }
+.glass .name, .glass .person, .readout { text-shadow: 0 0 14px rgb(195 248 74 / 0.38), 0 0 2px rgb(195 248 74 / 0.5); }
+.cursor { box-shadow: 0 0 14px rgb(195 248 74 / 0.4); }
 </style>
 </head>
 <body>
@@ -487,8 +536,15 @@ svg { display: block; fill: currentColor; }
 <!-- ======================================================= creator note -->
 <section class="asset banner" id="creators_note">
   <div class="device">
-    <span class="photo"><img src="saurabh-rai.jpg" alt=""></span>
-    <h2 class="title" style="margin-left:4px">Thank you</h2>
+    <div class="screen mini">
+      <div class="glass mini">
+        <img src="saurabh-rai.jpg" alt="">
+        <div class="id">
+          <span class="cap-lbl"><span class="led on"></span>Creator</span>
+          <span class="person">Saurabh Rai</span>
+        </div>
+      </div>
+    </div>
     <p class="copy end" style="display:block;max-width:400px">If you'd like to collaborate, get in touch, or follow me on X and LinkedIn.</p>
     <span class="key"><svg><use href="#i-arrow-square-out"/></svg>srbhr.com</span>
   </div>
@@ -525,6 +581,33 @@ svg { display: block; fill: currentColor; }
     <span class="cap"><svg><use href="#i-users-three"/></svg></span>
     <h2 class="title">Contributors</h2>
     <p class="copy end" style="display:block;max-width:540px">None of this would be possible without the people who came together and believed in the idea.</p>
+  </div>
+</section>
+
+<!-- ========================================================== sponsors -->
+<section class="asset sponsors" id="sponsors" data-blink>
+  <div class="device">
+    <div class="topbar"><span class="lbl">Sponsors</span><span class="led on"></span></div>
+    <div class="screen">
+      <div class="glass">
+        <div class="now">
+          <span class="cap-lbl"><span class="led on"></span>Current sponsor</span>
+          <span class="name">Apideck<i class="cursor"></i></span>
+        </div>
+        <span class="rule"></span>
+        <div class="past">
+          <span class="cap-lbl">Past sponsors</span>
+          <ul>
+            <li><span class="who">Vercel</span><span class="dots"></span><span class="role">OSS program</span></li>
+            <li><span class="who">Cubic</span><span class="dots"></span><span class="role">Code review</span></li>
+            <li><span class="who">Kilo Code</span><span class="dots"></span><span class="role">Code review</span></li>
+            <li><span class="who">ZanReal</span><span class="dots"></span><span class="role">Tech partner</span></li>
+            <li><span class="who">OpenAI</span><span class="dots"></span><span class="role">OSS credits</span></li>
+            <li><span class="who">Anthropic</span><span class="dots"></span><span class="role">OSS credits</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
