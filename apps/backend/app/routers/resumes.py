@@ -1386,6 +1386,34 @@ async def download_resume_pdf(
     return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
 
 
+@router.get("/{resume_id}/latex")
+async def download_resume_latex(
+    resume_id: str,
+    print_settings: Annotated[PrintSettings, Query()],
+) -> Response:
+    """Export a resume as a LaTeX / Overleaf ZIP (main.tex, resume.tex, resume-matcher.sty)."""
+    from app.services.latex_export import build_latex_zip
+
+    resume = await db.get_resume(resume_id)
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if not _has_renderable_resume_data(resume):
+        raise HTTPException(status_code=409, detail=UNPARSED_RESUME_PDF_DETAIL)
+
+    processed = resume.get("processed_data") or resume.get("content") or {}
+    if isinstance(processed, str):
+        import json
+        processed = json.loads(processed)
+
+    try:
+        zip_bytes = build_latex_zip(processed, print_settings)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    headers = {"Content-Disposition": f'attachment; filename="resume_{resume_id}_latex.zip"'}
+    return Response(content=zip_bytes, media_type="application/zip", headers=headers)
+
+
 @router.delete("/{resume_id}")
 async def delete_resume(resume_id: str) -> dict:
     """Delete a resume by ID."""
