@@ -1351,10 +1351,10 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
 
   const handleDownloadLatex = async () => {
     if (!resumeId) return;
-    const didSave = await flushResumeChanges(true);
-    if (!didSave) return;
     try {
       setIsDownloading(true);
+      const didSave = await flushResumeChanges(true);
+      if (!didSave) return;
       const blob = await downloadResumeLatex(resumeId, templateSettings, uiLanguage);
       downloadBlobAsFile(blob, `resume_${resumeId}_latex.zip`);
       toast.success('Downloaded LaTeX (.zip) for Overleaf');
@@ -1643,7 +1643,7 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                     variant="outline"
                     size="sm"
                     onClick={handleDownloadLatex}
-                    disabled={!resumeId || isDownloading}
+                    disabled={!resumeId || isDownloading || loadingState !== 'loaded'}
                   >
                     <DownloadSimple aria-hidden="true" />
                     Download .tex

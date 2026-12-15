@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -27,8 +28,8 @@ generate_resume_tex = _latex_export.generate_resume_tex
 html_to_latex = _latex_export.html_to_latex
 
 
-def _settings(**overrides):
-    defaults = {
+def _settings(**overrides: Any) -> SimpleNamespace:
+    defaults: dict[str, Any] = {
         "template": "latex",
         "pageSize": "A4",
         "marginTop": 12,
@@ -46,7 +47,7 @@ def _settings(**overrides):
     return SimpleNamespace(**defaults)
 
 
-def test_escape_latex_special_chars():
+def test_escape_latex_special_chars() -> None:
     raw = r"A & B % $ # _ { } ~ ^ \ end"
     escaped = escape_latex(raw)
     assert r"\&" in escaped
@@ -61,37 +62,43 @@ def test_escape_latex_special_chars():
     assert r"\textbackslash{}" in escaped
 
 
-def test_html_to_latex_formatting_and_links():
+def test_html_to_latex_formatting_and_links() -> None:
     html_in = (
         'Built <strong>fast</strong> <em>API</em> &amp; <u>UI</u> '
-        '<a href="https://example.com/a_b">link</a>'
+        '<a href="https://example.com/a_b">link</a> '
+        '<a href="javascript:alert(1)">bad</a>'
     )
     out = html_to_latex(html_in)
     assert out == (
         r"Built \textbf{fast} \textit{API} \& \underline{UI} "
-        r"\href{https://example.com/a\_b}{link}"
+        r"\href{https://example.com/a\_b}{link} bad"
     )
 
 
-def test_generate_main_tex_rejects_unsupported_template():
+def test_generate_main_tex_rejects_unsupported_template() -> None:
     with pytest.raises(ValueError, match="not supported"):
         generate_main_tex({}, _settings(template="deedy"))
 
 
 @pytest.mark.parametrize("template", sorted(SUPPORTED_LATEX_TEMPLATES))
-def test_generate_main_tex_single_column_templates(template):
+def test_generate_main_tex_single_column_templates(template: str) -> None:
     tex = generate_main_tex(
         {"personalInfo": {"name": "Sarah Chen"}},
-        _settings(template=template, pageSize="LETTER", accentColor="green", showContactIcons=True),
+        _settings(
+            template=template,
+            pageSize="LETTER",
+            accentColor="orange",
+            showContactIcons=True,
+        ),
     )
     assert rf"\usepackage[{template}]{{resume-matcher}}" in tex
     assert r"\documentclass[10pt,letterpaper]{article}" in tex
-    assert r"\definecolor{ResumeAccent}{HTML}{15803D}" in tex
+    assert r"\definecolor{ResumeAccent}{HTML}{EA580C}" in tex
     assert r"\ResumeIconstrue" in tex
 
 
-def test_generate_resume_tex_sections_visibility_and_plain_style():
-    data = {
+def test_generate_resume_tex_schema_fields_visibility_and_plain_style() -> None:
+    data: dict[str, Any] = {
         "personalInfo": {
             "name": "Sarah Chen",
             "title": "Senior Engineer",
@@ -104,17 +111,25 @@ def test_generate_resume_tex_sections_visibility_and_plain_style():
                 "company": "Fernway",
                 "title": "Staff SWE",
                 "location": "SF",
-                "startDate": "2024",
-                "isCurrent": True,
+                "years": "2024 -- Present",
                 "description": ["Cut cost by 46%"],
-            }
+                "descriptionStyles": ["plain"],
+            },
+            {
+                "company": "OldCo",
+                "title": "Intern",
+                "location": "NYC",
+                "years": "2019",
+                "condensed": True,
+                "description": ["Hidden bullet"],
+            },
         ],
         "personalProjects": [
             {
                 "name": "promptdiff",
                 "role": "Creator",
-                "startDate": "2024",
-                "url": "https://example.com",
+                "years": "2024",
+                "website": "https://example.com/promptdiff",
                 "description": ["CLI tool"],
             }
         ],
@@ -123,39 +138,44 @@ def test_generate_resume_tex_sections_visibility_and_plain_style():
                 "institution": "UW",
                 "degree": "B.S. CS",
                 "location": "Seattle",
-                "startDate": "2016",
-                "endDate": "2020",
+                "years": "2016 -- 2020",
+                "description": "Magna Cum Laude",
             }
         ],
         "additional": {
-            "technicalSkills": ["Python", "Go"],
+            "technicalSkills": ["Languages:", "Python", "Go", "---", "Tools:", "Docker"],
             "languages": ["English"],
         },
-        "customSections": [
-            {
-                "id": "custom_1",
+        "customSections": {
+            "custom_1": {
                 "sectionType": "stringList",
                 "strings": ["Open Source", "Mentoring"],
             }
-        ],
+        },
         "sectionMeta": [
-            {"id": "summary", "order": 1, "isVisible": False, "displayName": "Summary"},
-            {"id": "workExperience", "order": 2, "isVisible": True, "displayName": "Experience"},
-            {"id": "custom_1", "order": 3, "isVisible": True, "displayName": "Volunteering"},
-            {"id": "additional", "order": 4, "isVisible": True, "displayName": "Additional"},
+            {"id": "summary", "key": "summary", "order": 1, "isVisible": False, "displayName": "Summary"},
+            {"id": "workExperience", "key": "workExperience", "order": 2, "isVisible": True, "displayName": "Experience"},
+            {"id": "personalProjects", "key": "personalProjects", "order": 3, "isVisible": True, "displayName": "Projects"},
+            {"id": "education", "key": "education", "order": 4, "isVisible": True, "displayName": "Education"},
+            {"id": "custom_1", "key": "custom_1", "sectionType": "stringList", "order": 5, "isVisible": True, "displayName": "Volunteering"},
+            {"id": "additional", "key": "additional", "order": 6, "isVisible": True, "displayName": "Additional"},
         ],
-        "descriptionStyles": {"workExperience": "plain"},
     }
     tex = generate_resume_tex(data, _settings())
     assert r"\resumesection{Summary}" not in tex
     assert r"\resumesection{Experience}" in tex
+    assert "2024 -- Present" in tex
     assert r"\plainitem{Cut cost by 46\%}" in tex
+    assert "Hidden bullet" not in tex
+    assert "https://example.com/promptdiff" in tex
+    assert "Magna Cum Laude" in tex
     assert r"\resumesection{Volunteering}" in tex
     assert "Open Source, Mentoring" in tex
-    assert r"\skillgroup{Technical skills}{Python, Go}" in tex
+    assert r"\skillgroup{Languages}{Python, Go}" in tex
+    assert r"\skillgroup{Tools}{Docker}" in tex
 
 
-def test_build_latex_zip_contains_required_files():
+def test_build_latex_zip_contains_required_files() -> None:
     raw_zip = build_latex_zip({"personalInfo": {"name": "Jane Doe"}}, _settings())
     with zipfile.ZipFile(io.BytesIO(raw_zip), "r") as zf:
         names = set(zf.namelist())
@@ -163,11 +183,21 @@ def test_build_latex_zip_contains_required_files():
 
 
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="pdflatex not installed")
-def test_pdflatex_compiles_generated_zip():
+def test_pdflatex_compiles_generated_zip() -> None:
     raw_zip = build_latex_zip(
         {
             "personalInfo": {"name": "Sarah Chen", "email": "sarah@example.com"},
             "summary": "Backend engineer.",
+            "workExperience": [
+                {
+                    "company": "Fernway",
+                    "title": "SWE",
+                    "location": "SF",
+                    "years": "2024",
+                    "description": ["Plain row"],
+                    "descriptionStyles": ["plain"],
+                }
+            ],
         },
         _settings(),
     )
@@ -179,7 +209,7 @@ def test_pdflatex_compiles_generated_zip():
             cwd=tmpdir,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=60,
         )
         assert proc.returncode == 0, proc.stdout + proc.stderr
         assert (Path(tmpdir) / "main.pdf").exists()

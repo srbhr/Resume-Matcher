@@ -9,6 +9,7 @@ import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 SUPPORTED_LATEX_TEMPLATES = frozenset(
     {"latex", "clean", "modern", "swiss-single"}
@@ -34,9 +35,11 @@ _LATEX_ESCAPE_MAP = {
 _ACCENT_HEX_MAP = {
     "blue": "1D4ED8",
     "green": "15803D",
-    "orange": "F97316",
+    "orange": "EA580C",
     "red": "DC2626",
 }
+
+_SAFE_URI_SCHEMES = frozenset({"http", "https", "mailto", "tel"})
 
 _SECTION_GAP_PT = {1: 6, 2: 8, 3: 10, 4: 13, 5: 16}
 _ITEM_GAP_PT = {1: 2, 2: 3, 3: 5, 4: 7, 5: 9}
@@ -51,13 +54,26 @@ def escape_latex(text: str | None) -> str:
     return _LATEX_ESCAPE_RE.sub(lambda m: _LATEX_ESCAPE_MAP[m.group(1)], text)
 
 
+def _sanitize_uri(uri: str | None) -> str:
+    """Return uri if its scheme is safe (http/https/mailto/tel), else empty string."""
+    if not uri:
+        return ""
+    trimmed = uri.strip()
+    scheme = urlsplit(trimmed).scheme.lower()
+    if scheme and scheme not in _SAFE_URI_SCHEMES:
+        return ""
+    if not scheme and ":" in trimmed.split("/", 1)[0]:
+        return ""
+    return trimmed
+
+
 class _HtmlToLatexParser(HTMLParser):
     """Convert simple rich-text editor HTML into LaTeX macros."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
         self.parts: list[str] = []
-        self._link_stack: list[str] = []
+        self._link_stack: list[bool] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -68,9 +84,12 @@ class _HtmlToLatexParser(HTMLParser):
         elif tag == "u":
             self.parts.append(r"\underline{")
         elif tag == "a":
-            href = dict(attrs).get("href") or ""
-            self._link_stack.append(href)
-            self.parts.append(rf"\href{{{escape_latex(href)}}}{{")
+            href = _sanitize_uri(dict(attrs).get("href"))
+            if href:
+                self._link_stack.append(True)
+                self.parts.append(rf"\href{{{escape_latex(href)}}}{{")
+            else:
+                self._link_stack.append(False)
         elif tag == "br":
             self.parts.append(r"\\ ")
 
@@ -79,8 +98,8 @@ class _HtmlToLatexParser(HTMLParser):
         if tag in ("b", "strong", "i", "em", "u"):
             self.parts.append("}")
         elif tag == "a" and self._link_stack:
-            self._link_stack.pop()
-            self.parts.append("}")
+            if self._link_stack.pop():
+                self.parts.append("}")
         elif tag == "p":
             self.parts.append(" ")
 
@@ -113,14 +132,6 @@ def _split_name(full_name: str | None) -> tuple[str, str]:
     if len(parts) == 1:
         return (parts[0], "")
     return (parts[0], parts[1])
-
-
-def _format_dates(start: str | None, end: str | None, is_current: bool = False) -> str:
-    s = (start or "").strip()
-    e = "Present" if is_current else (end or "").strip()
-    if s and e:
-        return f"{escape_latex(s)} -- {escape_latex(e)}"
-    return escape_latex(s or e)
 
 
 def generate_main_tex(resume_data: dict[str, Any], print_settings: Any) -> str:
@@ -178,18 +189,65 @@ def generate_main_tex(resume_data: dict[str, Any], print_settings: Any) -> str:
 
 
 def _render_highlights(
-    bullets: list[str] | None, *, plain: bool = False
+    bullets: list[str] | None,
+    styles: list[str] | None = None,
 ) -> list[str]:
-    items = [b for b in (bullets or []) if b and b.strip()]
-    if not items:
+    raw_items = bullets or []
+    raw_styles = styles or []
+    rows: list[tuple[str, str]] = []
+    for idx, b in enumerate(raw_items):
+        if b and b.strip():
+            style = raw_styles[idx] if idx < len(raw_styles) else "bullet"
+            rows.append((b, style))
+    if not rows:
         return []
-    if plain:
-        return [rf"\plainitem{{{html_to_latex(b)}}}" for b in items]
-    lines = [r"\begin{highlights}"]
-    for b in items:
-        lines.append(rf"  \item {html_to_latex(b)}")
-    lines.append(r"\end{highlights}")
+
+    lines: list[str] = []
+    in_list = False
+    for text, style in rows:
+        if style == "plain":
+            if in_list:
+                lines.append(r"\end{highlights}")
+                in_list = False
+            lines.append(rf"\plainitem{{{html_to_latex(text)}}}")
+        else:
+            if not in_list:
+                lines.append(r"\begin{highlights}")
+                in_list = True
+            lines.append(rf"  \item {html_to_latex(text)}")
+    if in_list:
+        lines.append(r"\end{highlights}")
     return lines
+
+
+def _render_skill_groups(items: list[str] | None, default_label: str) -> list[str]:
+    """Render skill items, honoring '---' dividers and 'Label:' group headers."""
+    cleaned = [v.strip() for v in (items or []) if v and v.strip()]
+    if not cleaned:
+        return []
+
+    groups: list[tuple[str, list[str]]] = []
+    current_label = default_label
+    current_items: list[str] = []
+
+    for entry in cleaned:
+        if entry == "---":
+            if current_items:
+                groups.append((current_label, current_items))
+                current_items = []
+                current_label = default_label
+        elif entry.endswith(":") and len(entry) > 1:
+            if current_items:
+                groups.append((current_label, current_items))
+                current_items = []
+            current_label = entry[:-1].strip()
+        else:
+            current_items.append(escape_latex(entry))
+
+    if current_items:
+        groups.append((current_label, current_items))
+
+    return [rf"\skillgroup{{{escape_latex(lbl)}}}{{{', '.join(vals)}}}" for lbl, vals in groups]
 
 
 def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str:
@@ -207,14 +265,17 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
         ph = personal["phone"].strip()
         contacts.append(rf"\contact{{phone}}{{tel:{escape_latex(ph)}}}{{{escape_latex(ph)}}}")
     if personal.get("linkedin"):
-        li = personal["linkedin"].strip()
-        contacts.append(rf"\contact{{linkedin}}{{{escape_latex(li)}}}{{LinkedIn}}")
+        li = _sanitize_uri(personal["linkedin"])
+        if li:
+            contacts.append(rf"\contact{{linkedin}}{{{escape_latex(li)}}}{{LinkedIn}}")
     if personal.get("github"):
-        gh = personal["github"].strip()
-        contacts.append(rf"\contact{{github}}{{{escape_latex(gh)}}}{{GitHub}}")
+        gh = _sanitize_uri(personal["github"])
+        if gh:
+            contacts.append(rf"\contact{{github}}{{{escape_latex(gh)}}}{{GitHub}}")
     if personal.get("website"):
-        ws = personal["website"].strip()
-        contacts.append(rf"\contact{{globe}}{{{escape_latex(ws)}}}{{{escape_latex(ws)}}}")
+        ws = _sanitize_uri(personal["website"])
+        if ws:
+            contacts.append(rf"\contact{{globe}}{{{escape_latex(ws)}}}{{{escape_latex(ws)}}}")
 
     contact_lines: list[str] = []
     for i in range(0, len(contacts), 2):
@@ -229,15 +290,13 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
         "",
     ]
 
-    desc_styles = resume_data.get("descriptionStyles") or {}
     section_meta = resume_data.get("sectionMeta") or []
-
     default_order = [
-        {"id": "summary", "isVisible": True, "displayName": "Summary"},
-        {"id": "workExperience", "isVisible": True, "displayName": "Experience"},
-        {"id": "personalProjects", "isVisible": True, "displayName": "Projects"},
-        {"id": "education", "isVisible": True, "displayName": "Education"},
-        {"id": "additional", "isVisible": True, "displayName": "Additional Information"},
+        {"id": "summary", "key": "summary", "isVisible": True, "displayName": "Summary"},
+        {"id": "workExperience", "key": "workExperience", "isVisible": True, "displayName": "Experience"},
+        {"id": "personalProjects", "key": "personalProjects", "isVisible": True, "displayName": "Projects"},
+        {"id": "education", "key": "education", "isVisible": True, "displayName": "Education"},
+        {"id": "additional", "key": "additional", "isVisible": True, "displayName": "Additional Information"},
     ]
     ordered_meta = (
         sorted(section_meta, key=lambda s: s.get("order", 999))
@@ -245,16 +304,16 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
         else default_order
     )
 
-    custom_sections = {
-        cs.get("id"): cs
-        for cs in (resume_data.get("customSections") or [])
-        if cs.get("id")
-    }
+    raw_custom = resume_data.get("customSections") or {}
+    custom_sections: dict[str, dict[str, Any]] = (
+        raw_custom if isinstance(raw_custom, dict) else {}
+    )
 
     for meta in ordered_meta:
         if meta.get("isVisible", True) is False:
             continue
         sec_id = meta.get("id", "")
+        sec_key = meta.get("key") or sec_id
         heading = escape_latex(meta.get("displayName") or sec_id.title())
 
         if sec_id == "summary" and resume_data.get("summary"):
@@ -264,44 +323,55 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
 
         elif sec_id == "workExperience" and resume_data.get("workExperience"):
             lines.append(rf"\resumesection{{{heading}}}")
-            plain = desc_styles.get("workExperience") == "plain"
             for exp in resume_data["workExperience"]:
-                dates = _format_dates(
-                    exp.get("startDate"), exp.get("endDate"), bool(exp.get("isCurrent"))
-                )
+                condensed = bool(exp.get("condensed"))
+                loc = "" if condensed else escape_latex(exp.get("location"))
+                dates = escape_latex(exp.get("years") or "")
                 lines.append(
                     rf"\experience{{{escape_latex(exp.get('company'))}}}"
                     rf"{{{escape_latex(exp.get('title'))}}}"
-                    rf"{{{escape_latex(exp.get('location'))}}}"
+                    rf"{{{loc}}}"
                     rf"{{{dates}}}"
                 )
-                lines.extend(_render_highlights(exp.get("description"), plain=plain))
+                if not condensed:
+                    lines.extend(
+                        _render_highlights(
+                            exp.get("description"), exp.get("descriptionStyles")
+                        )
+                    )
                 lines.append("")
 
         elif sec_id == "personalProjects" and resume_data.get("personalProjects"):
             lines.append(rf"\resumesection{{{heading}}}")
-            plain = desc_styles.get("personalProjects") == "plain"
             for proj in resume_data["personalProjects"]:
-                dates = _format_dates(proj.get("startDate"), proj.get("endDate"))
-                url = escape_latex(proj.get("url") or "")
+                dates = escape_latex(proj.get("years") or "")
+                url = escape_latex(
+                    _sanitize_uri(proj.get("website") or proj.get("github"))
+                )
                 lines.append(
                     rf"\project{{{escape_latex(proj.get('name'))}}}"
                     rf"{{{escape_latex(proj.get('role'))}}}"
                     rf"{{{dates}}}{{{url}}}"
                 )
-                lines.extend(_render_highlights(proj.get("description"), plain=plain))
+                lines.extend(
+                    _render_highlights(
+                        proj.get("description"), proj.get("descriptionStyles")
+                    )
+                )
                 lines.append("")
 
         elif sec_id == "education" and resume_data.get("education"):
             lines.append(rf"\resumesection{{{heading}}}")
             for edu in resume_data["education"]:
-                dates = _format_dates(edu.get("startDate"), edu.get("endDate"))
+                dates = escape_latex(edu.get("years") or "")
                 lines.append(
                     rf"\education{{{escape_latex(edu.get('institution'))}}}"
                     rf"{{{escape_latex(edu.get('degree'))}}}"
                     rf"{{{escape_latex(edu.get('location'))}}}"
                     rf"{{{dates}}}"
                 )
+                if edu.get("description"):
+                    lines.append(html_to_latex(edu["description"]))
             lines.append("")
 
         elif sec_id == "additional" and resume_data.get("additional"):
@@ -313,17 +383,15 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
                 ("certificationsTraining", "Certifications"),
                 ("awards", "Awards"),
             ):
-                vals = [escape_latex(v) for v in (add.get(key) or []) if v and v.strip()]
-                if vals:
-                    skill_lines.append(rf"\skillgroup{{{label}}}{{{', '.join(vals)}}}")
+                skill_lines.extend(_render_skill_groups(add.get(key), label))
             if skill_lines:
                 lines.append(rf"\resumesection{{{heading}}}")
                 lines.extend(skill_lines)
                 lines.append("")
 
-        elif sec_id in custom_sections:
-            cs = custom_sections[sec_id]
-            cs_type = cs.get("sectionType", "text")
+        elif sec_key in custom_sections:
+            cs = custom_sections[sec_key]
+            cs_type = meta.get("sectionType") or cs.get("sectionType", "text")
             lines.append(rf"\resumesection{{{heading}}}")
             if cs_type == "text" and cs.get("text"):
                 lines.append(html_to_latex(cs["text"]))
@@ -333,14 +401,18 @@ def generate_resume_tex(resume_data: dict[str, Any], print_settings: Any) -> str
                     lines.append(", ".join(vals))
             elif cs_type == "itemList" and cs.get("items"):
                 for item in cs["items"]:
-                    dates = _format_dates(item.get("startDate"), item.get("endDate"))
+                    dates = escape_latex(item.get("years") or "")
                     lines.append(
                         rf"\experience{{{escape_latex(item.get('title'))}}}"
                         rf"{{{escape_latex(item.get('subtitle'))}}}"
                         rf"{{{escape_latex(item.get('location'))}}}"
                         rf"{{{dates}}}"
                     )
-                    lines.extend(_render_highlights(item.get("description")))
+                    lines.extend(
+                        _render_highlights(
+                            item.get("description"), item.get("descriptionStyles")
+                        )
+                    )
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"

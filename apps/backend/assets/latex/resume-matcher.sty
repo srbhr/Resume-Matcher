@@ -110,9 +110,7 @@
   \if\relax\detokenize{#3}\relax\else
     \vspace{3pt}{\ifRMvivid\ttfamily\else\ifRMclassic\itshape\fi\fi #3\par}%
   \fi
-  \ifRMclassic
-    \if\relax\detokenize{#4}\relax\else\vspace{2pt}#4\par\fi
-  \fi
+  \if\relax\detokenize{#4}\relax\else\vspace{2pt}#4\par\fi
   \vspace{5pt}
   {\footnotesize\color{ResumeMuted}%
     \ifRMclassic\else\ifRMclean\else\ttfamily\fi\fi
@@ -210,7 +208,7 @@
   \begin{itemize}[leftmargin=1.3em,label=\RMbullet,itemsep=2pt,parsep=0pt,topsep=2pt,partopsep=0pt]
 }{\end{itemize}\par}
 % Within highlights, use \plainitem for an unbulleted description row.
-\newcommand{\plainitem}{\item[]}
+\newcommand{\plainitem}[1]{\par #1\par}
 \newcommand{\skillgroup}[2]{\par\addvspace{3pt}\textbf{#1:} #2\par}
 \newcommand{\skilltag}[1]{%
   {\setlength{\fboxsep}{2.5pt}\setlength{\fboxrule}{0.3pt}%

@@ -1400,7 +1400,7 @@ async def download_resume_latex(
     if not _has_renderable_resume_data(resume):
         raise HTTPException(status_code=409, detail=UNPARSED_RESUME_PDF_DETAIL)
 
-    processed = resume.get("processed_data") or {}
+    processed = resume.get("processed_data") or resume.get("content") or {}
     if isinstance(processed, str):
         import json
         processed = json.loads(processed)
