@@ -108,12 +108,7 @@ Resume Matcher が就職活動の役に立ったなら、[GitHub でスポンサ
 Resume Matcher をご覧いただきありがとうございます。つながりやコラボレーション、あるいは挨拶だけでも、お気軽にご連絡ください！
 ~ **Saurabh Rai** ✨
 
-以下でフォローできます：
-
-- Website: [https://srbhr.com](https://srbhr.com)
-- Linkedin: [https://www.linkedin.com/in/srbhr/](https://www.linkedin.com/in/srbhr/)
-- Twitter: [https://x.com/srbhrr](https://x.com/srbhrr)
-- GitHub: [https://github.com/srbhr](https://github.com/srbhr)
+<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.png" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.png" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.png" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
 ## 主な機能
 
