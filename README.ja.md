@@ -84,6 +84,8 @@ Star を付けていただけると開発の励みになります（リリース
 
 [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) が Resume Matcher のスポンサーです。
 
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.png" alt="Visit Apideck" height="56"></a>
+
 過去のスポンサーとプログラム：
 
 - [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：Resume Matcher は Vercel OSS プログラム（Summer 2025）に参加しています。

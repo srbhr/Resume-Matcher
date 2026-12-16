@@ -86,6 +86,8 @@ Dale una estrella al repositorio para apoyar el desarrollo y recibir notificacio
 
 [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) patrocina Resume Matcher.
 
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.png" alt="Visit Apideck" height="56"></a>
+
 Patrocinadores y programas anteriores:
 
 - [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): Resume Matcher forma parte del programa Vercel OSS (Summer 2025).

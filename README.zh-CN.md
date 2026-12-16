@@ -84,6 +84,8 @@ Resume Matcher 的工作方式是先建立一份“主简历”，然后针对�
 
 [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) 赞助了 Resume Matcher。
 
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.png" alt="Visit Apideck" height="56"></a>
+
 过往赞助商与计划：
 
 - [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：Resume Matcher 是 Vercel OSS 计划（Summer 2025）的一员。
