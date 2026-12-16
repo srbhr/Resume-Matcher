@@ -72,6 +72,7 @@ async def render(preview: bool) -> None:
         for asset in await page.query_selector_all(".asset"):
             name = await asset.get_attribute("id")
             out = ASSETS / f"{name}.png"
+            out.parent.mkdir(exist_ok=True)
             if await asset.get_attribute("data-blink") is None:
                 await asset.screenshot(path=str(out), omit_background=True)
             else:

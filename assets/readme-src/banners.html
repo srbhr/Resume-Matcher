@@ -384,12 +384,60 @@ svg { display: block; fill: currentColor; }
   border-radius: inherit;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgb(4 10 22 / 0.42) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(rgb(4 10 22 / 0.42) 1px, transparent 1px) 0 0 / 4px 4px;
+    linear-gradient(90deg, rgb(4 10 22 / 0.34) 0.5px, transparent 0.5px) 0 0 / 4px 4px,
+    linear-gradient(rgb(4 10 22 / 0.34) 0.5px, transparent 0.5px) 0 0 / 4px 4px;
 }
 .readout { position: relative; overflow: hidden; }
-.glass .name, .glass .person, .readout { text-shadow: 0 0 14px rgb(195 248 74 / 0.38), 0 0 2px rgb(195 248 74 / 0.5); }
-.cursor { box-shadow: 0 0 14px rgb(195 248 74 / 0.4); }
+.glass .name, .glass .person, .readout { text-shadow: 0 0 8px rgb(195 248 74 / 0.2); }
+.cursor { box-shadow: 0 0 8px rgb(195 248 74 / 0.22); }
+.glass .led, .readout .led { position: relative; z-index: 1; }
+
+/* README badges: one plate or key each, its shadow in the transparent margin.
+   Stats sit on a small LCD; links are keys. */
+.asset.badge { width: max-content; padding: 4px 12px 14px 4px; }
+.plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 5px 0 14px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(var(--white), #e9f2fa);
+  box-shadow:
+    inset 0 1px 0 var(--white),
+    3px 3px 0 var(--shade),
+    5px 6px 10px -5px rgb(21 38 65 / 0.35);
+}
+.plate .lbl { font-size: 12px; }
+.lcd {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--display);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.75);
+  color: var(--display-text);
+  font: 600 15px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lcd::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(4 10 22 / 0.3) 0.5px, transparent 0.5px) 0 0 / 3px 3px,
+    linear-gradient(rgb(4 10 22 / 0.3) 0.5px, transparent 0.5px) 0 0 / 3px 3px;
+}
+.key.small { height: 38px; padding: 0 16px 0 14px; gap: 9px; border-radius: 6px; font-size: 13px; letter-spacing: 0.08em; }
+.key.small svg { width: 17px; height: 17px; }
 </style>
 </head>
 <body>
@@ -400,6 +448,9 @@ svg { display: block; fill: currentColor; }
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M8.03 19.14c0 0.1-0.11 0.17-0.25 0.18-0.16 0.01-0.27-0.06-0.28-0.18 0-0.1 0.11-0.17 0.26-0.17 0.15-0.01 0.27 0.06 0.27 0.17z m-1.51-0.22c-0.03 0.1 0.06 0.21 0.21 0.24 0.13 0.05 0.27 0 0.3-0.1 0.03-0.1-0.06-0.21-0.21-0.25-0.13-0.03-0.27 0.01-0.3 0.11z m2.14-0.08c-0.14 0.03-0.24 0.13-0.22 0.24 0.01 0.1 0.14 0.16 0.28 0.12 0.14-0.03 0.24-0.13 0.23-0.22-0.01-0.09-0.15-0.15-0.29-0.14z m3.19-18.54c-6.71 0-11.85 5.1-11.85 11.81 0 5.37 3.38 9.96 8.2 11.57 0.62 0.11 0.84-0.27 0.84-0.59 0-0.3-0.01-1.95-0.02-2.97 0 0-3.39 0.73-4.09-1.44 0 0-0.55-1.41-1.35-1.77 0 0-1.11-0.76 0.08-0.74 0 0 1.2 0.1 1.87 1.24 1.06 1.87 2.84 1.33 3.52 1.02 0.11-0.77 0.43-1.31 0.78-1.64-2.7-0.3-5.43-0.69-5.44-5.34 0-1.33 0.37-2 1.15-2.85-0.13-0.31-0.54-1.61 0.12-3.29 1.01-0.31 3.34 1.31 3.34 1.31 0.97-0.27 2.01-0.41 3.04-0.41 1.03 0 2.07 0.14 3.04 0.41 0 0 2.33-1.63 3.34-1.31 0.66 1.68 0.25 2.97 0.12 3.29 0.77 0.86 1.25 1.52 1.25 2.85 0 4.67-2.85 5.04-5.55 5.34 0.45 0.38 0.82 1.11 0.82 2.25 0 1.63-0.01 3.65-0.02 4.05 0 0.31 0.22 0.7 0.84 0.58 4.84-1.61 8.12-6.2 8.12-11.56 0-6.71-5.44-11.81-12.15-11.81z m-7.15 16.69c-0.06 0.05-0.05 0.16 0.04 0.25 0.08 0.08 0.19 0.11 0.25 0.05 0.06-0.05 0.05-0.16-0.04-0.25-0.08-0.08-0.19-0.11-0.25-0.05z m-0.52-0.39c-0.03 0.06 0.01 0.14 0.11 0.19 0.08 0.05 0.17 0.03 0.21-0.04 0.03-0.06-0.01-0.14-0.11-0.19-0.1-0.03-0.17-0.01-0.21 0.04z m1.57 1.72c-0.08 0.06-0.05 0.21 0.06 0.3 0.11 0.11 0.25 0.13 0.32 0.05 0.06-0.06 0.03-0.21-0.07-0.3-0.11-0.11-0.25-0.13-0.31-0.05z m-0.55-0.71c-0.08 0.05-0.08 0.17 0 0.28 0.08 0.11 0.21 0.16 0.27 0.11 0.08-0.06 0.08-0.19 0-0.3-0.07-0.11-0.19-0.16-0.27-0.09z"/></symbol>
     <symbol id="i-discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol>
     <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M20.45 20.45h-3.56v-5.57c0-1.33-0.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.13 2.94v5.67h-3.56v-11.45h3.42v1.56h0.04a3.74 3.74 0 0 1 3.37-1.85c3.6 0 4.27 2.37 4.27 5.46z m-15.11-13.02a2.06 2.06 0 1 1 2.06-2.06 2.06 2.06 0 0 1-2.06 2.06m1.78 13.02h-3.56v-11.45h3.56z m15.1-20.45h-20.45a1.75 1.75 0 0 0-1.77 1.73v20.54a1.75 1.75 0 0 0 1.77 1.73h20.45a1.76 1.76 0 0 0 1.78-1.73v-20.54a1.76 1.76 0 0 0-1.78-1.73"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2.5H12A9.5 9.5 0 0 1 20.2 7.2H3.8A9.5 9.5 0 0 1 12 2.5ZM3.06 8.8H20.94A9.5 9.5 0 0 1 21.47 11.2H2.53A9.5 9.5 0 0 1 3.06 8.8ZM2.53 12.8H21.47A9.5 9.5 0 0 1 20.94 15.2H3.06A9.5 9.5 0 0 1 2.53 12.8ZM3.8 16.8H20.2A9.5 9.5 0 0 1 12 21.5H12A9.5 9.5 0 0 1 3.8 16.8Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M3 9H17V15.5A4.5 4.5 0 0 1 12.5 20H7.5A4.5 4.5 0 0 1 3 15.5ZM17 10.5H18.5A3.25 3.25 0 0 1 18.5 17H17V15H18.5A1.25 1.25 0 0 0 18.5 12.5H17Z"/><path d="M6.6 2.5H8.4V7H6.6ZM11.6 2.5H13.4V7H11.6Z" fill="#ff5a1f"/></symbol>
     <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M5 2H19V22H5ZM8 7.9H16V6.1H8ZM8 11.9H16V10.1H8ZM8 15.9H13V14.1H8Z"/></symbol>
     <symbol id="i-clipboard-text" viewBox="0 0 24 24"><path d="M4 4H20V22H4ZM7.6 1.1H16.4V7.4H7.6ZM9.4 2.9V5.6H14.6V2.9ZM9.4 4V5.6H14.6V4ZM7.5 11.9H16.5V10.1H7.5ZM7.5 15.9H13.5V14.1H7.5Z"/></symbol>
     <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M5.2 3H6.8V21H5.2ZM11.2 3H12.8V21H11.2ZM17.2 3H18.8V21H17.2ZM3.5 13.5H8.5V17.1H3.5ZM15.5 10H20.5V13.6H15.5Z"/><path d="M9.5 6H14.5V9.6H9.5Z" fill="#ff5a1f"/></symbol>
@@ -611,6 +662,18 @@ svg { display: block; fill: currentColor; }
   </div>
 </section>
 
+<!-- ========================================================== badges -->
+<section class="asset badge" id="badges/stars"><span class="plate"><span class="lbl">Stars</span><span class="lcd">30K</span></span></section>
+<section class="asset badge" id="badges/forks"><span class="plate"><span class="lbl">Forks</span><span class="lcd">5K</span></span></section>
+<section class="asset badge" id="badges/license"><span class="plate"><span class="lbl">License</span><span class="lcd">Apache-2.0</span></span></section>
+<section class="asset badge" id="badges/version"><span class="plate"><span class="lbl">Version</span><span class="lcd">1.4 Short Circuit</span></span></section>
+<section class="asset badge" id="badges/discord"><span class="key small primary"><svg><use href="#i-discord"/></svg>Join Discord</span></section>
+<section class="asset badge" id="badges/linkedin"><span class="key small"><svg><use href="#i-linkedin"/></svg>LinkedIn</span></section>
+<section class="asset badge" id="badges/website"><span class="key small"><svg><use href="#i-globe"/></svg>Website</span></section>
+<section class="asset badge" id="badges/x"><span class="key small"><svg><use href="#i-x"/></svg>Twitter / X</span></section>
+
+<section class="asset badge" id="badges/sponsor"><span class="key small primary"><svg><use href="#i-github"/></svg>Sponsor</span></section>
+<section class="asset badge" id="badges/coffee"><span class="key small"><svg><use href="#i-coffee"/></svg>Buy me a coffee</span></section>
 <script>
   const bg = new URLSearchParams(location.search).get('bg');
   if (bg) document.body.dataset.bg = bg;

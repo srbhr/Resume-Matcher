@@ -18,10 +18,9 @@ Gerador de currículos (CV) gratuito e de código aberto que adapta o seu currí
 
 <div align="center">
 
-![Stars](https://img.shields.io/github/stars/srbhr/Resume-Matcher?labelColor=E8F4FC&style=for-the-badge&color=136cfc)
-![Apache 2.0](https://img.shields.io/github/license/srbhr/Resume-Matcher?labelColor=E8F4FC&style=for-the-badge&color=136cfc) ![Forks](https://img.shields.io/github/forks/srbhr/Resume-Matcher?labelColor=E8F4FC&style=for-the-badge&color=136cfc) ![version](https://img.shields.io/badge/Version-1.4%20Short%20Circuit%20-FFF?labelColor=E8F4FC&style=for-the-badge&color=136cfc)
+<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.png" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.png" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.png" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.png" alt="Version: 1.4 Short Circuit" height="56"></a>
 
-[![Discord](https://img.shields.io/discord/1122069176962531400?labelColor=E8F4FC&logo=discord&logoColor=136cfc&style=for-the-badge&color=136cfc)](https://dsc.gg/resume-matcher) [![Website](https://img.shields.io/badge/website-Resume%20Matcher-FFF?labelColor=E8F4FC&style=for-the-badge&color=136cfc)](https://resumematcher.fyi/) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Resume%20Matcher-FFF?labelColor=E8F4FC&logo=LinkedIn&style=for-the-badge&color=136cfc)](https://www.linkedin.com/company/resume-matcher/)
+<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.png" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.png" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.png" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.png" alt="Twitter / X" height="56"></a>
 
 <a href="https://trendshift.io/repositories/565" target="_blank"><img src="https://trendshift.io/api/badge/repositories/565" alt="srbhr%2FResume-Matcher | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
@@ -35,7 +34,7 @@ Gerador de currículos (CV) gratuito e de código aberto que adapta o seu currí
 
 <div align="center">
 
-[![Sponsor on GitHub](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&label=Sponsor&color=136cfc&labelColor=E8F4FC&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=136cfc&labelColor=E8F4FC&logoColor=black)](https://www.buymeacoffee.com/srbhr)
+<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.png" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.png" alt="Buy me a coffee" height="56"></a>
 
 </div>
 
