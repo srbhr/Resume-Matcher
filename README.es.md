@@ -107,6 +107,8 @@ Si Resume Matcher te ayudó a buscar trabajo, puedes [patrocinar en GitHub](http
 
 ## Nota del Creador
 
+[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
+
 Gracias por visitar Resume Matcher. Si quieres conectar, colaborar o simplemente saludar, no dudes en contactarme.
 ~ **Saurabh Rai**
 

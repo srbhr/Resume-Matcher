@@ -105,6 +105,8 @@ Resume Matcher が就職活動の役に立ったなら、[GitHub でスポンサ
 
 ## 制作者ノート
 
+[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
+
 Resume Matcher をご覧いただきありがとうございます。つながりやコラボレーション、あるいは挨拶だけでも、お気軽にご連絡ください。
 ~ **Saurabh Rai**
 

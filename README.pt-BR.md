@@ -105,7 +105,7 @@ Se o Resume Matcher ajudou na sua busca por emprego, você pode [patrocinar no G
 
 ## Nota do criador
 
-[![srbhr](assets/creators_note.png)](https://srbhr.com)
+[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
 
 Obrigado por conhecer o Resume Matcher. Se você quiser se conectar, colaborar ou só dar um oi, fique à vontade para entrar em contato.
 ~ **Saurabh Rai**

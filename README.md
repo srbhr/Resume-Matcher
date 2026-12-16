@@ -103,7 +103,7 @@ If Resume Matcher helped your job search, you can [sponsor on GitHub](https://gi
 
 ## Creators' Note
 
-[![srbhr](assets/creators_note.png)](https://srbhr.com)
+[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
 
 Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out.
 ~ **Saurabh Rai**
