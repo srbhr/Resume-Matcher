@@ -105,8 +105,8 @@ Resume Matcher 的工作方式是先建立一份“主简历”，然后针对�
 
 ## 创作者留言
 
-感谢您关注 Resume Matcher。如果您想联系、合作或只是打个招呼，请随时联系我！
-~ **Saurabh Rai** ✨
+感谢您关注 Resume Matcher。如果您想联系、合作或只是打个招呼，请随时联系我。
+~ **Saurabh Rai**
 
 <a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.png" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.png" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.png" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 

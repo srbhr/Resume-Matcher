@@ -105,8 +105,8 @@ If Resume Matcher helped your job search, you can [sponsor on GitHub](https://gi
 
 [![srbhr](assets/creators_note.png)](https://srbhr.com)
 
-Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out!
-~ **Saurabh Rai** ✨
+Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out.
+~ **Saurabh Rai**
 
 <a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.png" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.png" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.png" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
