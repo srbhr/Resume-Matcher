@@ -278,6 +278,17 @@ Resume Matcher supports multiple AI providers. You can configure your provider t
 
 **OpenAI-Compatible** targets any local server that exposes the OpenAI Chat Completions API — llama.cpp, vLLM, LM Studio, etc. API key is optional.
 
+Hosted OpenAI-compatible gateways work through the same provider. MartLLM (https://martllm.com), for one, serves models from several vendors behind a single endpoint:
+
+```env
+LLM_PROVIDER=openai_compatible
+LLM_MODEL=deepseek/deepseek-v3.2
+LLM_API_BASE=https://api.martllm.com/v1
+LLM_API_KEY=your-martllm-key
+```
+
+`anthropic/claude-sonnet-4.6` is another model id you can put in `LLM_MODEL`.
+
 Example `.env` for Anthropic:
 
 ```env
