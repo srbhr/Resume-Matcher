@@ -40,24 +40,24 @@ Free, open-source resume builder that tailors your resume (CV) to each job descr
 
 ## Getting Started
 
-Resume Matcher works by creating a master resume that you can use to tailor for each job application. Installation instructions here: [How to Install](#how-to-install)
+You keep one master resume, and Resume Matcher tailors a copy of it to each job you apply for. To set it up, see [How to Install](#how-to-install).
 
 ### How It Works
 
-1. **Upload** your master resume (PDF or DOCX)
-2. **Paste** a job description you're targeting
-3. **Review** AI-generated improvements and tailored content
-4. **Cover Letter** and optional interview preparation for the job application
-5. **Customize** the layout and sections to fit your style
-6. **Export** as a professional PDF with your preferred template
+1. **Upload** your master resume (PDF or DOCX).
+2. **Paste** the job description you're targeting.
+3. **Review** the AI's suggested changes and the tailored content.
+4. **Generate** a cover letter and, if you want, interview prep for the role.
+5. **Customize** the layout and sections to fit your style.
+6. **Export** a PDF in the template you prefer.
 
 ### Built for Software Engineers
 
 Installing Resume Matcher takes a terminal, so most of the people running it write software. It fits the way you already work:
 
-- **It runs on your machine.** A FastAPI backend, a Next.js frontend and a SQLite file. Clone the repo or start one Docker container. You don't create an account, and your resume stays in your own database.
+- **It runs on your machine.** It's a FastAPI backend, a Next.js frontend and a SQLite file, run from a clone of the repo or one Docker container. There's no account to create, and your resume stays in your own database.
 - **You choose the model.** Bring an API key for OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter or Groq, or run a local model with Ollama so your resume never leaves the machine.
-- **Claude Code can drive it.** The [MCP server](SETUP.md#use-resume-matcher-from-claude-code-or-claude-desktop-mcp) lets Claude Code, Cursor or Codex write the tailored resume while Resume Matcher stores, checks and renders it, with no LLM key.
+- **Claude Code can drive it.** Through the [MCP server](SETUP.md#use-resume-matcher-from-claude-code-or-claude-desktop-mcp), Claude Code, Cursor or Codex writes the tailored resume, and Resume Matcher stores, checks and renders it without an API key of its own.
 - **It sticks to your real experience.** The tailoring prompts forbid adding skills, tools, employers or metrics that aren't in your master resume.
 - **The scores are plain code.** The ATS score ([`services/ats.py`](apps/backend/app/services/ats.py)) and the ATS check ([`services/ats_parse/`](apps/backend/app/services/ats_parse/)) make no LLM call. The ATS check runs your PDF through pdfminer to show what an applicant tracking system would extract.
 - **The templates look like engineering resumes.** Deedy, Modern Deedy and a LaTeX-style layout sit next to single- and two-column options. Seven of the designs also come as editable pdfLaTeX projects for Overleaf in [resume-matcher-templates](https://github.com/resume-matcher/resume-matcher-templates).
@@ -114,9 +114,11 @@ Thank you for checking out Resume Matcher. If you want to connect, collaborate, 
 
 ![resume_matcher_features](assets/features.png)
 
-### Core Features
+<a id="core-features"></a>
 
-**Master Resume**: Create a comprehensive master resume to draw from your existing one.
+### Master Resume
+
+Upload the resume you already have, and it becomes your master resume: the complete version every tailored copy starts from. The dashboard keeps the master and its tailored copies together.
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -124,65 +126,75 @@ Thank you for checking out Resume Matcher. If you want to connect, collaborate, 
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-Paste in a job description and get AI-powered resume tailored for that specific role.
-
-You can:
-
-- Modify suggested content
-- Add/remove sections
-- Rearrange sections via drag-and-drop
-- Choose from multiple resume templates
+Paste a job description, and Resume Matcher tailors your master resume to that role. You stay in charge of the result: edit the suggested content, add or remove sections, drag sections into a new order and switch templates.
 
 ### Cover Letter Generator
 
-Generate tailored cover letters based on the job description and your resume.
+Resume Matcher writes a cover letter from the job description and your resume. By default it opens with a specific hook, gives two or three examples from your experience that fit the role, explains why you fit the company from the job description, and ends with a confident call to action, aiming for 200–300 words. It adapts tone and regional conventions when your inputs give enough context.
 
-The default writing approach uses a specific opening hook, two or three relevant experience examples, a company-fit paragraph grounded in the supplied job description, and a confident call to action. Letters aim for 200–300 words and adapt tone and regional conventions when the inputs provide enough context. Names, metrics, company research, and personal motivations must be supported by the supplied information. Existing custom cover-letter prompts in Settings continue to override the default.
-
-This approach is adapted from the [jezweb resume-cover-letter skill](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md). Resume Matcher's existing editor, preview, and PDF export remain available.
+It uses names, metrics, company research and personal motivations only when the information you supplied supports them. A custom cover-letter prompt in Settings still overrides the default. The approach is adapted from the [jezweb resume-cover-letter skill](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md).
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
 ### Interview Preparation
 
-Generate structured, resume-grounded interview prep for saved tailored resumes. Use the Builder's Interview Prep tab on demand, or enable automatic generation in Settings.
+Once you have a tailored resume, Resume Matcher can prepare you for the interview. The prep is built from that resume and the job description:
+
+- how your background fits the role;
+- questions an interviewer may ask about your resume and your projects, with points to cover in each answer;
+- skill gaps worth preparing for, and how to prepare;
+- talking points to bring up.
+
+Generate it from the Interview Prep tab in the Builder, or turn on automatic generation in Settings.
 
 ### Tailoring Queue
 
-Paste several job descriptions on the Tailoring Queue page and they are tailored from your master resume one after another in the background. Role, company and job ID are detected from the text without an AI call, and you can edit them. An optional cooldown between jobs (0 to 60 seconds) lowers the risk of hitting your provider's rate limits. Queued jobs are kept in the database and resume after a restart.
+Applying to several jobs? Paste their job descriptions on the Tailoring Queue page, and Resume Matcher tailors your master resume to each one in turn, in the background. It reads the role, company and job ID from each description without an AI call, and you can correct them. An optional pause of 0 to 60 seconds between jobs lowers the risk of hitting your provider's rate limits. Queued jobs are saved in the database, so they carry on after a restart.
 
 ### ATS Score, ATS Check & Keyword Highlighting
 
-The JD Match tab shows the job description beside your resume with the shared keywords highlighted, plus an **ATS score** out of 100: keyword match (40%), skills coverage (20%), job-title match (15%), section completeness (15%) and date consistency (10%). It lists the missing keywords, and the ones your master resume already has, so you can add those without inventing anything.
+An applicant tracking system (ATS) is the software employers use to screen applications. Three tools show how your resume looks to one, and none of them calls an AI model:
 
-The **ATS Check** tab renders your PDF and reads the text back the way an applicant tracking system's text extractor does, then reports parseability, reading order, contact details and section headings. Both run as plain code. [What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explains the formulas.
+- **Keyword highlighting:** the JD Match tab puts the job description beside your resume and highlights the keywords they share.
+- **ATS score:** the same tab scores your resume out of 100: keyword match (40%), skills coverage (20%), job-title match (15%), section completeness (15%) and date consistency (10%). It lists the keywords you're missing and points out the ones your master resume already has, so you can add those without inventing anything.
+- **ATS check:** the ATS Check tab renders your PDF and reads the text back the way an ATS text extractor does, then reports parseability, reading order, contact details and section headings.
+
+[What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explains the formulas.
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
 ### PDF Export
 
-Export your tailored resume and cover letter in PDF.
+Export your tailored resume and cover letter as PDFs.
 
 ### Templates
 
-The templates export text-based PDFs in A4 or US Letter that applicant tracking systems can parse.
+Every template exports a text-based PDF, in A4 or US Letter, that applicant tracking systems can parse. Click a preview to open its sample PDF.
 
-| Template Name | Preview | Description |
-|---------------|---------|-------------|
-| **Single Column** | ![Single Column](assets/pdf-templates/single-column.webp) | Traditional full-width layout with maximum content density. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/single-column.pdf) |
-| **Two Column** | ![Two Column](assets/pdf-templates/two-column.webp) | Experience-focused main column with sidebar for skills. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/two-column.pdf) |
-| **Modern** | ![Modern](assets/pdf-templates/modern-single-column.webp) | Colorful accents with customizable theme colors. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-single-column.pdf) |
-| **Modern Two Column** | ![Modern Two Column](assets/pdf-templates/modern-two-column.webp) | Two-column layout with modern colorful accents and themes. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | Classic serif academic layout with ruled section headers. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/latex.pdf) |
-| **Clean** | ![Clean](assets/pdf-templates/clean.webp) | Minimal sans layout with large understated section headers. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/clean.pdf) |
-| **Vivid** | ![Vivid](assets/pdf-templates/vivid.webp) | Colorful two-column layout with accent headers and arrow bullets. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid.pdf) |
-| **Vivid Single Column** | ![Vivid Single Column](assets/pdf-templates/vivid-single.webp) | Colorful single-column layout with accent headers and arrow bullets. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Dense one-page layout in Lato with light grey uppercase section headings. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | Two-column layout with a hairline name, a narrow left column and light gray headings. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">View PDF</a></td>
+</tr>
+</table>
 
 ### Internationalization
 
-- **Multi-Language UI**: Interface available in English, Spanish, Chinese, Japanese, Brazilian Portuguese, French and Korean
+- **Multi-Language UI**: Interface available in English, Spanish, Chinese, Japanese, Brazilian Portuguese, French, Korean and Arabic (right to left)
 - **Multi-Language Content**: Generate resumes and cover letters in your preferred language
 
 ### Roadmap
