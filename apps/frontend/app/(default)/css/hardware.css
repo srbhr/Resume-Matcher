@@ -166,6 +166,53 @@
     outline-offset: -4px;
   }
 
+  /* ------------------------------------------------------------ glimmer */
+
+  /* An active key catches the light: on the chosen option (a latched fill key, or a key
+     row's chosen option) a soft band sweeps across the face and then rests, every 4s,
+     like the shine on an old desktop's default button. The one decorative loop in the
+     app (owner call, 2026-12-18); all other motion is feedback. A sweep wants
+     ease-in-out, not the house curve. Not on a toggled key (aria-pressed): an undone
+     change is a withdrawal, not a choice. It is lighting, so it doesn't mirror right to
+     left. At rest the band sits off the face, clipped by the key, so with no animation
+     (reduced motion) the key looks as it always did. The peak stays low enough to keep
+     white text on ink above 4.5:1. */
+  .key[aria-checked='true']:not(.key-tile, :disabled, [aria-disabled='true']),
+  .key-row > [aria-checked='true']:not(:disabled, [aria-disabled='true']) {
+    position: relative;
+    overflow: clip;
+  }
+  .key[aria-checked='true']:not(.key-tile, :disabled, [aria-disabled='true'])::after,
+  .key-row > [aria-checked='true']:not(:disabled, [aria-disabled='true'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      105deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.22) 50%,
+      transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: key-glimmer 4s ease-in-out infinite;
+  }
+  @keyframes key-glimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    30%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key[aria-checked='true']:not(.key-tile, :disabled, [aria-disabled='true'])::after,
+    .key-row > [aria-checked='true']:not(:disabled, [aria-disabled='true'])::after {
+      animation: none;
+    }
+  }
+
   /* -------------------------------------------------------------- steps */
 
   /* A level meter: every step up to the chosen one is lit. The button is the

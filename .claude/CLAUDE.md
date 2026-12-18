@@ -194,7 +194,7 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 2px alerts |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
 | Shadows | Hard, by role, in blue-grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
-| Motion | `import { m } from 'motion/react'` only; feedback only |
+| Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer (`hardware.css`) |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 
 Full token set and rules: [Swiss design system pack](../docs/portable/swiss-design-system/README.md); frontend specifics in [`apps/frontend/CLAUDE.md`](../apps/frontend/CLAUDE.md).
