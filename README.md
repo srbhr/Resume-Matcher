@@ -214,15 +214,9 @@ The [Resume Matcher blog](https://resumematcher.fyi/blog/) has writing guides fo
 
 ![Installation](assets/how_to_install_resumematcher.png)
 
-For detailed setup instructions, see **[SETUP.md](SETUP.md)** (English) or: [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md), [Português (BR)](SETUP.pt-BR.md).
+<a id="prerequisites"></a>
 
-### Prerequisites
-
-| Tool | Version | Installation |
-|------|---------|--------------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1 (pinned in `.nvmrc`) | [nodejs.org](https://nodejs.org) |
-| uv | Latest | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+You need Python 3.14+, Node.js 26.13.1 (pinned in `.nvmrc`) and [uv](https://docs.astral.sh/uv/getting-started/installation/). For full setup, Windows 11 and troubleshooting, see **[SETUP.md](SETUP.md)** (English) or: [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md), [Português (BR)](SETUP.pt-BR.md).
 
 ### Quick Start
 
@@ -245,51 +239,30 @@ npm install
 npm run dev
 ```
 
-Open **<http://localhost:3000>** and configure your AI provider in Settings.
-
-**Windows 11:** see [Windows 11 Setup](SETUP.md#windows-11-setup) for PowerShell commands.
+Open **<http://localhost:3000>** and configure your AI provider in Settings. On Windows 11, see [Windows 11 Setup](SETUP.md#windows-11-setup).
 
 ### Supported AI Providers
 
 | Provider | Local/Cloud | Notes |
 |----------|-------------|-------|
-| **Your coding agent** | Local | No API key. Open Claude Code, Codex, Cursor or Copilot in this folder and ask it to set up Resume Matcher and tailor your resume: the agent does the AI work in its own app, and Resume Matcher stores, checks and renders the result for you to edit. Choose **Coding agent** in Settings. See [SETUP.md](SETUP.md#use-resume-matcher-with-a-coding-agent). |
+| **Your coding agent** | Local | No API key. Claude Code, Codex, Cursor or Copilot does the AI work, and Resume Matcher stores, checks and renders the result. [Setup](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | Local | Free, runs on your machine |
-| **Claude subscription (via Claude Code)** | Cloud (via local CLI) | Runs your installed `claude` CLI, so this app needs no API key and never sees or stores your Claude credentials, but prompts still go to Anthropic through your Claude Code login and count toward your plan's usage limits (Anthropic may draw them from usage credits instead). Anthropic doesn't allow third-party apps to route requests through Claude Free/Pro/Max plans, this option may count as one, and Anthropic can enforce that without notice; Settings asks you to accept that risk first. For guaranteed access, use the **Anthropic** provider with an API key, or let Claude Code do the work as [your coding agent](SETUP.md#use-resume-matcher-with-a-coding-agent). Set `LLM_PROVIDER=claude_cli`; pick the model in Settings or with `LLM_MODEL` (`fable`, `opus`, `sonnet`, `haiku` or a full `claude-…` name). Requires [Claude Code](https://claude.com/claude-code) installed and signed in (`claude auth login`); not available inside the Docker images. |
-| **ChatGPT plan (Sign in with ChatGPT)** | Cloud | Community-built. Uses OpenAI's official [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) (preview, may change) with ChatGPT Plus or Pro: choose **ChatGPT plan** in Settings and click **Continue with ChatGPT**; no API key needed. Requests go from your machine to OpenAI's Responses API and count toward your plan's limits (on Plus the five-hour limit is shared with your other apps; Pro has none). Sign in from a browser on the machine running the backend; the default Docker setup can't complete the sign-in (see [SETUP.md](SETUP.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt)). For guaranteed access, use the **OpenAI** provider with an API key. Set `LLM_PROVIDER=chatgpt`. |
-| **OpenAI** | Cloud | GPT-5 Nano, GPT-4o |
-| **Anthropic** | Cloud | Claude Haiku 4.5 |
-| **Google Gemini** | Cloud | Gemini 3 Flash |
-| **OpenRouter** | Cloud | Access to multiple models |
-| **DeepSeek** | Cloud | DeepSeek Chat |
-| **Groq** | Cloud | Llama 3.3 70B, GPT-OSS |
+| **Claude subscription (via Claude Code)** | Cloud (via local CLI) | No API key. Anthropic doesn't allow third-party apps to route requests through Claude Free, Pro or Max plans, and this option may count as one. [Read before using it](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **ChatGPT plan (Sign in with ChatGPT)** | Cloud | Community-built. Uses your ChatGPT Plus or Pro plan, no API key. [Setup](SETUP.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, **DeepSeek**, **Groq** | Cloud | Needs an API key. [Setup](SETUP.md#configuring-your-ai-provider) |
 
 ### Docker Deployment
 
-Official Docker images are published for `linux/amd64` and `linux/arm64` on:
-
-- `ghcr.io/srbhr/resume-matcher`
-- `srbhr/resume-matcher`
-
-Run on a single public port (`3000`) with API available at `/api`:
+Official images for `linux/amd64` and `linux/arm64` are published as `ghcr.io/srbhr/resume-matcher` and `srbhr/resume-matcher`:
 
 ```bash
 docker run --name resume-matcher \
-  -p 3000:3000 \
+  -p 127.0.0.1:3000:3000 \
   -v resume-data:/app/backend/data \
   ghcr.io/srbhr/resume-matcher:latest
 ```
 
-Prefer pinning a version in production, for example `ghcr.io/srbhr/resume-matcher:1.4.0` or
-`ghcr.io/srbhr/resume-matcher:1.4`.
-
-Endpoints:
-
-- App: <http://localhost:3000>
-- API health check: <http://localhost:3000/api/v1/health>
-- API docs: <http://localhost:3000/docs>
-
-> **Using Ollama with Docker?** Use `http://host.docker.internal:11434` as the Ollama URL instead of `localhost` (on Linux, Ollama must also listen beyond `127.0.0.1`; see [SETUP.md](SETUP.md#using-ollama-with-docker)). Docker publishes the app on `127.0.0.1` only; to open it from another device, see [SETUP.md](SETUP.md#opening-it-from-another-device).
+Open <http://localhost:3000>. [SETUP.md](SETUP.md#docker-deployment) covers Docker Compose, pinning a version, Ollama in Docker and opening the app from another device.
 
 ### Tech Stack
 

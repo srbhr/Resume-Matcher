@@ -204,15 +204,9 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ![Installation](assets/how_to_install_resumematcher.png)
 
-詳細なセットアップ手順は **[SETUP.ja.md](SETUP.ja.md)** を参照してください（[English](SETUP.md) / [Español](SETUP.es.md) / [简体中文](SETUP.zh-CN.md) / [Português (BR)](SETUP.pt-BR.md) も利用できます）。
+<a id="前提条件"></a>
 
-### 前提条件
-
-| ツール | バージョン | インストール |
-|--------|------------|--------------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1（`.nvmrc` で固定） | [nodejs.org](https://nodejs.org) |
-| uv | 最新 | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+Python 3.14+、Node.js 26.13.1（`.nvmrc` で固定）、[uv](https://docs.astral.sh/uv/getting-started/installation/) が必要です。セットアップの全手順、Windows 11、トラブルシューティングは **[SETUP.ja.md](SETUP.ja.md)** を参照してください（[English](SETUP.md) / [Español](SETUP.es.md) / [简体中文](SETUP.zh-CN.md) / [Português (BR)](SETUP.pt-BR.md) も利用できます）。
 
 ### クイックスタート
 
@@ -235,30 +229,30 @@ npm install
 npm run dev
 ```
 
-**<http://localhost:3000>** を開き、Settings で AI プロバイダを設定してください。
+**<http://localhost:3000>** を開き、Settings で AI プロバイダを設定してください。Windows 11 では [Windows 11 でのセットアップ](SETUP.ja.md#windows-11-setup) を参照してください。
 
 ### 対応 AI プロバイダ
 
 | プロバイダ | ローカル/クラウド | 備考 |
 |------------|-------------------|------|
+| **コーディングエージェント** | ローカル | API キー不要。Claude Code、Codex、Cursor、Copilot が AI の作業を行い、Resume Matcher が結果を保存・チェック・レンダリングします。[セットアップ（英語）](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | ローカル | 無料。手元のマシンで動作 |
-| **OpenAI** | クラウド | GPT-4o、GPT-4o-mini |
-| **Anthropic** | クラウド | Claude 3.5 Sonnet |
-| **Google Gemini** | クラウド | Gemini 1.5 Flash/Pro |
-| **OpenRouter** | クラウド | 複数モデルへアクセス |
-| **DeepSeek** | クラウド | DeepSeek Chat |
+| **Claude サブスクリプション（Claude Code 経由）** | クラウド（ローカル CLI 経由） | API キー不要。Anthropic はサードパーティ製アプリが Claude Free / Pro / Max プラン経由でリクエストを送ることを認めておらず、このオプションもそれに該当する可能性があります。[使う前に読む（英語）](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **ChatGPT プラン（Sign in with ChatGPT）** | クラウド | コミュニティ製。ChatGPT Plus または Pro のプランを使い、API キーは不要。[セットアップ](SETUP.ja.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**、**Anthropic**、**Google Gemini**、**OpenRouter**、**DeepSeek**、**Groq** | クラウド | API キーが必要。[セットアップ](SETUP.ja.md#configuring-your-ai-provider) |
 
 ### Docker デプロイ
 
-```bash
-docker pull srbhr/resume-matcher:latest
+`linux/amd64` と `linux/arm64` 向けの公式イメージを `ghcr.io/srbhr/resume-matcher` と `srbhr/resume-matcher` として公開しています：
 
-docker run srbhr/resume-matcher:latest
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
 ```
 
-<!-- 注：Docker ドキュメントは準備中です。現在は docker-compose.yml を参照してください -->
-
-> **Docker で Ollama を使う場合**：Ollama の URL は `localhost` ではなく `http://host.docker.internal:11434` を指定します。
+<http://localhost:3000> を開いてください。Docker Compose は [SETUP.ja.md](SETUP.ja.md#docker-deployment) で、バージョンの固定、Docker での Ollama、他のデバイスからのアクセスは [SETUP.md](SETUP.md#docker-deployment)（英語）で説明しています。
 
 ### 技術スタック
 

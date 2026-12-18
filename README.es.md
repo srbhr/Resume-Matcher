@@ -206,15 +206,9 @@ El [blog de Resume Matcher](https://resumematcher.fyi/es/blog/) tiene guías par
 
 ![Instalación](assets/how_to_install_resumematcher.png)
 
-Para instrucciones detalladas de configuración, consulta **[SETUP.es.md](SETUP.es.md)**. También está disponible en [English](SETUP.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md) y [Português (BR)](SETUP.pt-BR.md).
+<a id="requisitos-previos"></a>
 
-### Requisitos previos
-
-| Herramienta | Versión | Instalación |
-|------------|---------|-------------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1 (fijada en `.nvmrc`) | [nodejs.org](https://nodejs.org) |
-| uv | Última | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+Necesitas Python 3.14+, Node.js 26.13.1 (fijada en `.nvmrc`) y [uv](https://docs.astral.sh/uv/getting-started/installation/). Para la instalación completa, Windows 11 y la solución de problemas, consulta **[SETUP.es.md](SETUP.es.md)**. También está disponible en [English](SETUP.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md) y [Português (BR)](SETUP.pt-BR.md).
 
 ### Inicio rápido
 
@@ -237,30 +231,30 @@ npm install
 npm run dev
 ```
 
-Abre **<http://localhost:3000>** y configura tu proveedor de IA en Settings.
+Abre **<http://localhost:3000>** y configura tu proveedor de IA en Settings. En Windows 11, consulta [Configuración en Windows 11](SETUP.es.md#windows-11-setup).
 
 ### Proveedores de IA compatibles
 
 | Proveedor | Local/Nube | Notas |
-|----------|------------|-------|
+|-----------|------------|-------|
+| **Tu agente de código** | Local | Sin API key. Claude Code, Codex, Cursor o Copilot hace el trabajo de IA, y Resume Matcher guarda, comprueba y renderiza el resultado. [Configuración (en inglés)](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | Local | Gratis, se ejecuta en tu máquina |
-| **OpenAI** | Nube | GPT-4o, GPT-4o-mini |
-| **Anthropic** | Nube | Claude 3.5 Sonnet |
-| **Google Gemini** | Nube | Gemini 1.5 Flash/Pro |
-| **OpenRouter** | Nube | Acceso a múltiples modelos |
-| **DeepSeek** | Nube | DeepSeek Chat |
+| **Suscripción de Claude (vía Claude Code)** | Nube (vía CLI local) | Sin API key. Anthropic no permite que apps de terceros enruten solicitudes a través de los planes Claude Free, Pro o Max, y esta opción puede contar como una de ellas. [Léelo antes de usarla (en inglés)](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **Plan de ChatGPT (Sign in with ChatGPT)** | Nube | Creado por la comunidad. Usa tu plan ChatGPT Plus o Pro, sin API key. [Configuración](SETUP.es.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, **DeepSeek**, **Groq** | Nube | Necesita una API key. [Configuración](SETUP.es.md#configuring-your-ai-provider) |
 
 ### Despliegue con Docker
 
-```bash
-docker pull srbhr/resume-matcher:latest
+Las imágenes oficiales para `linux/amd64` y `linux/arm64` se publican como `ghcr.io/srbhr/resume-matcher` y `srbhr/resume-matcher`:
 
-docker run srbhr/resume-matcher:latest
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
 ```
 
-<!-- Nota: La documentación de Docker está pendiente. Por ahora, usa docker-compose.yml como referencia -->
-
-> **¿Usas Ollama con Docker?** Usa `http://host.docker.internal:11434` como URL de Ollama en lugar de `localhost`.
+Abre <http://localhost:3000>. [SETUP.es.md](SETUP.es.md#docker-deployment) explica Docker Compose; [SETUP.md](SETUP.md#docker-deployment) (en inglés) también cubre cómo fijar una versión, Ollama en Docker y cómo abrir la app desde otro dispositivo.
 
 ### Stack tecnológico
 

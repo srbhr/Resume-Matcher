@@ -204,15 +204,9 @@ Resume Matcher 的工作方式是先建立一份“主简历”，然后针对�
 
 ![Installation](assets/how_to_install_resumematcher.png)
 
-更详细的安装与配置说明请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
+<a id="前置条件"></a>
 
-### 前置条件
-
-| 工具 | 版本 | 安装 |
-|------|------|------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1（在 `.nvmrc` 中固定） | [nodejs.org](https://nodejs.org) |
-| uv | 最新版 | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+你需要 Python 3.14+、Node.js 26.13.1（在 `.nvmrc` 中固定）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。完整的安装步骤、Windows 11 与故障排查请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
 
 ### 快速开始
 
@@ -235,30 +229,30 @@ npm install
 npm run dev
 ```
 
-打开 **<http://localhost:3000>**，并在 Settings 中配置你的 AI 提供商。
+打开 **<http://localhost:3000>**，并在 Settings 中配置你的 AI 提供商。Windows 11 用户请参阅 [Windows 11 安装](SETUP.zh-CN.md#windows-11-setup)。
 
 ### 支持的 AI 提供商
 
 | 提供商 | 本地/云 | 说明 |
 |--------|---------|------|
+| **你的编码智能体** | 本地 | 无需 API Key。由 Claude Code、Codex、Cursor 或 Copilot 完成 AI 工作，Resume Matcher 负责保存、检查和渲染结果。[配置（英文）](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | 本地 | 免费，在你的机器上运行 |
-| **OpenAI** | 云 | GPT-4o、GPT-4o-mini |
-| **Anthropic** | 云 | Claude 3.5 Sonnet |
-| **Google Gemini** | 云 | Gemini 1.5 Flash/Pro |
-| **OpenRouter** | 云 | 访问多种模型 |
-| **DeepSeek** | 云 | DeepSeek Chat |
+| **Claude 订阅（通过 Claude Code）** | 云（通过本地 CLI） | 无需 API Key。Anthropic 不允许第三方应用通过 Claude Free、Pro 或 Max 订阅转发请求，而此选项可能属于这种情况。[使用前请先阅读（英文）](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **ChatGPT 订阅（Sign in with ChatGPT）** | 云 | 社区贡献。使用你的 ChatGPT Plus 或 Pro 订阅，无需 API Key。[配置](SETUP.zh-CN.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**、**Anthropic**、**Google Gemini**、**OpenRouter**、**DeepSeek**、**Groq** | 云 | 需要 API Key。[配置](SETUP.zh-CN.md#configuring-your-ai-provider) |
 
 ### Docker 部署
 
-```bash
-docker pull srbhr/resume-matcher:latest
+官方镜像支持 `linux/amd64` 和 `linux/arm64`，发布为 `ghcr.io/srbhr/resume-matcher` 和 `srbhr/resume-matcher`：
 
-docker run srbhr/resume-matcher:latest
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
 ```
 
-<!-- 注意：Docker 文档正在编写中。目前请参考 docker-compose.yml -->
-
-> **在 Docker 中使用 Ollama？** 将 Ollama URL 配置为 `http://host.docker.internal:11434`（而不是 `localhost`）。
+打开 <http://localhost:3000>。[安装文档](SETUP.zh-CN.md#docker-deployment) 介绍了 Docker Compose；[SETUP.md](SETUP.md#docker-deployment)（英文）还介绍了如何固定版本、在 Docker 中使用 Ollama 以及从其他设备访问。
 
 ### 技术栈
 

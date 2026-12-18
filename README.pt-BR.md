@@ -216,15 +216,9 @@ O [blog do Resume Matcher](https://resumematcher.fyi/blog/) tem guias de escrita
 
 ![Installation](assets/how_to_install_resumematcher.png)
 
-Para instruções detalhadas de instalação, veja **[SETUP.pt-BR.md](SETUP.pt-BR.md)**. Também disponível em [English](SETUP.md), [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md) e [日本語](SETUP.ja.md).
+<a id="pré-requisitos"></a>
 
-### Pré-requisitos
-
-| Ferramenta | Versão | Instalação |
-|------|---------|--------------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1 (fixada em `.nvmrc`) | [nodejs.org](https://nodejs.org) |
-| uv | Mais recente | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+Você precisa de Python 3.14+, Node.js 26.13.1 (fixada em `.nvmrc`) e [uv](https://docs.astral.sh/uv/getting-started/installation/). Para a instalação completa, o Windows 11 e a solução de problemas, veja **[SETUP.pt-BR.md](SETUP.pt-BR.md)**. Também disponível em [English](SETUP.md), [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md) e [日本語](SETUP.ja.md).
 
 ### Início rápido
 
@@ -247,51 +241,30 @@ npm install
 npm run dev
 ```
 
-Abra **<http://localhost:3000>** e configure o seu provedor de IA em Configurações.
-
-**Windows 11:** veja [Instalação no Windows 11](SETUP.pt-BR.md#windows-11-setup) para os comandos do PowerShell.
+Abra **<http://localhost:3000>** e configure o seu provedor de IA em Configurações. No Windows 11, veja [Instalação no Windows 11](SETUP.pt-BR.md#windows-11-setup).
 
 ### Provedores de IA compatíveis
 
 | Provedor | Local/Nuvem | Observações |
-|----------|-------------|-------|
-| **Seu agente de código** | Local | Sem chave de API. Abra o Claude Code, o Codex, o Cursor ou o Copilot nesta pasta e peça para ele configurar o Resume Matcher e adaptar o seu currículo: o agente faz o trabalho de IA no próprio app, e o Resume Matcher armazena, verifica e renderiza o resultado para você editar. Escolha **Agente de código** (Coding agent) em Configurações. Veja [SETUP.pt-BR.md](SETUP.pt-BR.md#use-resume-matcher-with-a-coding-agent). |
+|----------|-------------|-------------|
+| **Seu agente de código** | Local | Sem chave de API. O Claude Code, o Codex, o Cursor ou o Copilot faz o trabalho de IA, e o Resume Matcher armazena, verifica e renderiza o resultado. [Configuração](SETUP.pt-BR.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | Local | Gratuito, roda na sua máquina |
-| **Assinatura do Claude (via Claude Code)** | Nuvem (via CLI local) | Executa a CLI `claude` que você já instalou, então este app não precisa de chave de API e nunca vê nem armazena as suas credenciais do Claude, mas os prompts ainda vão para a Anthropic por meio do seu login no Claude Code e contam para os limites de uso do seu plano (a Anthropic pode, em vez disso, descontá-los de créditos de uso). A Anthropic não permite que apps de terceiros encaminhem requisições pelos planos Claude Free/Pro/Max, esta opção pode ser considerada um desses casos, e a Anthropic pode aplicar essa regra sem aviso; Configurações pede que você aceite esse risco antes. Para ter acesso garantido, use o provedor **Anthropic** com uma chave de API, ou deixe o Claude Code fazer o trabalho como [o seu agente de código](SETUP.pt-BR.md#use-resume-matcher-with-a-coding-agent). Defina `LLM_PROVIDER=claude_cli`; escolha o modelo em Configurações ou com `LLM_MODEL` (`fable`, `opus`, `sonnet`, `haiku` ou um nome completo `claude-…`). Requer o [Claude Code](https://claude.com/claude-code) instalado e com login feito (`claude auth login`); não disponível dentro das imagens Docker. |
-| **Plano do ChatGPT (Sign in with ChatGPT)** | Nuvem | Criado pela comunidade. Usa o [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) oficial da OpenAI (preview, pode mudar) com ChatGPT Plus ou Pro: escolha **Plano ChatGPT** (ChatGPT plan) em Configurações e clique em **Continuar com o ChatGPT** (Continue with ChatGPT); não precisa de chave de API. As requisições saem da sua máquina para a API Responses da OpenAI e contam para os limites do seu plano (no Plus, o limite de cinco horas é compartilhado com os seus outros apps; o Pro não tem esse limite). Faça o login em um navegador na máquina que executa o backend; a configuração padrão do Docker não consegue concluir o login (veja [SETUP.pt-BR.md](SETUP.pt-BR.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt)). Para ter acesso garantido, use o provedor **OpenAI** com uma chave de API. Defina `LLM_PROVIDER=chatgpt`. |
-| **OpenAI** | Nuvem | GPT-5 Nano, GPT-4o |
-| **Anthropic** | Nuvem | Claude Haiku 4.5 |
-| **Google Gemini** | Nuvem | Gemini 3 Flash |
-| **OpenRouter** | Nuvem | Acesso a vários modelos |
-| **DeepSeek** | Nuvem | DeepSeek Chat |
-| **Groq** | Nuvem | Llama 3.3 70B, GPT-OSS |
+| **Assinatura do Claude (via Claude Code)** | Nuvem (via CLI local) | Sem chave de API. A Anthropic não permite que apps de terceiros encaminhem requisições pelos planos Claude Free, Pro ou Max, e esta opção pode ser considerada um deles. [Leia antes de usar](SETUP.pt-BR.md#option-d-your-claude-subscription-via-claude-code) |
+| **Plano do ChatGPT (Sign in with ChatGPT)** | Nuvem | Criado pela comunidade. Usa o seu plano ChatGPT Plus ou Pro, sem chave de API. [Configuração](SETUP.pt-BR.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, **DeepSeek**, **Groq** | Nuvem | Exige uma chave de API. [Configuração](SETUP.pt-BR.md#configuring-your-ai-provider) |
 
 ### Deploy com Docker
 
-Imagens Docker oficiais são publicadas para `linux/amd64` e `linux/arm64` em:
-
-- `ghcr.io/srbhr/resume-matcher`
-- `srbhr/resume-matcher`
-
-Execute em uma única porta pública (`3000`), com a API disponível em `/api`:
+Imagens oficiais para `linux/amd64` e `linux/arm64` são publicadas como `ghcr.io/srbhr/resume-matcher` e `srbhr/resume-matcher`:
 
 ```bash
 docker run --name resume-matcher \
-  -p 3000:3000 \
+  -p 127.0.0.1:3000:3000 \
   -v resume-data:/app/backend/data \
   ghcr.io/srbhr/resume-matcher:latest
 ```
 
-Em produção, prefira fixar uma versão, por exemplo `ghcr.io/srbhr/resume-matcher:1.4.0` ou
-`ghcr.io/srbhr/resume-matcher:1.4`.
-
-Endpoints:
-
-- App: <http://localhost:3000>
-- Verificação de saúde da API: <http://localhost:3000/api/v1/health>
-- Documentação da API: <http://localhost:3000/docs>
-
-> **Usando o Ollama com Docker?** Use `http://host.docker.internal:11434` como URL do Ollama em vez de `localhost` (no Linux, o Ollama também precisa escutar além de `127.0.0.1`; veja [SETUP.pt-BR.md](SETUP.pt-BR.md#using-ollama-with-docker)). O Docker publica o app apenas em `127.0.0.1`; para abri-lo de outro dispositivo, veja [SETUP.pt-BR.md](SETUP.pt-BR.md#opening-it-from-another-device).
+Abra <http://localhost:3000>. O [SETUP.pt-BR.md](SETUP.pt-BR.md#docker-deployment) explica o Docker Compose, como fixar uma versão, o Ollama no Docker e como abrir o app de outro dispositivo.
 
 ### Stack tecnológica
 

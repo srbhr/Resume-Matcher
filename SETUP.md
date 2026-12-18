@@ -19,6 +19,7 @@ Welcome! This guide will walk you through setting up Resume Matcher on your loca
   - [Option A: Cloud Providers](#option-a-cloud-providers)
   - [Option B: Local AI with Ollama](#option-b-local-ai-with-ollama-free)
   - [Option C: Your ChatGPT plan (Sign in with ChatGPT)](#option-c-your-chatgpt-plan-sign-in-with-chatgpt)
+  - [Option D: Your Claude subscription (via Claude Code)](#option-d-your-claude-subscription-via-claude-code)
 - [Docker Deployment](#docker-deployment)
 - [Accessing the Application](#accessing-the-application)
 - [Use Resume Matcher with a coding agent](#use-resume-matcher-with-a-coding-agent)
@@ -274,6 +275,7 @@ Resume Matcher supports multiple AI providers. You can configure your provider t
 | **Google Gemini** | `LLM_PROVIDER=gemini`<br>`LLM_MODEL=gemini/gemini-3-flash-preview` | [aistudio.google.com](https://aistudio.google.com/app/apikey) |
 | **OpenRouter** | `LLM_PROVIDER=openrouter`<br>`LLM_MODEL=deepseek/deepseek-chat` | [openrouter.ai](https://openrouter.ai/keys) |
 | **DeepSeek** | `LLM_PROVIDER=deepseek`<br>`LLM_MODEL=deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com/) |
+| **Groq** | `LLM_PROVIDER=groq`<br>`LLM_MODEL=llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com/keys) |
 | **OpenAI-Compatible** | `LLM_PROVIDER=openai_compatible`<br>`LLM_MODEL=llama-3.1-8b`<br>`LLM_API_BASE=http://localhost:8080/v1` | — (local) |
 
 **OpenAI-Compatible** targets any local server that exposes the OpenAI Chat Completions API — llama.cpp, vLLM, LM Studio, etc. API key is optional.
@@ -339,6 +341,24 @@ LLM_PROVIDER=chatgpt
 LLM_MODEL=gpt-6.1-sol  # replace with a model from your account's list in Settings
 ```
 
+### Option D: Your Claude subscription (via Claude Code)
+
+This provider runs the `claude` CLI installed and signed in on your machine, so Resume Matcher needs no API key and never sees or stores your Claude credentials. Your prompts still go to Anthropic through your Claude Code login and count toward your plan's usage limits (Anthropic may draw them from usage credits instead).
+
+> **Use at your own risk.** Anthropic doesn't allow third-party apps to route requests through Claude Free, Pro or Max plans, this option may count as one, and Anthropic can enforce that without notice. Settings asks you to accept that risk first. For guaranteed access, use the **Anthropic** provider with an API key, or let Claude Code do the work as [your coding agent](#use-resume-matcher-with-a-coding-agent).
+
+1. Install [Claude Code](https://claude.com/claude-code) and sign in with `claude auth login`.
+2. In **Settings**, choose **Claude plan** and pick a model.
+
+The equivalent `.env`:
+
+```env
+LLM_PROVIDER=claude_cli
+LLM_MODEL=claude_cli  # Claude Code's default model, or fable, opus, sonnet, haiku or a full claude-… name
+```
+
+It isn't available inside the Docker images.
+
 ---
 
 ## Docker Deployment
@@ -357,6 +377,19 @@ docker compose logs -f
 # Stop the container
 docker compose down
 ```
+
+### Running the published image without cloning
+
+Official images for `linux/amd64` and `linux/arm64` are published as `ghcr.io/srbhr/resume-matcher` and `srbhr/resume-matcher`. To run one without the repository:
+
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
+```
+
+Like the Compose file, this publishes the app on `127.0.0.1` only. The sections below use Compose; with `docker run`, open it to another device with `-p 3000:3000 -e ALLOWED_HOSTS=<address>`, and for Ollama on Linux add `--add-host=host.docker.internal:host-gateway`. Prefer pinning a version in production, for example `ghcr.io/srbhr/resume-matcher:1.4.0` or `ghcr.io/srbhr/resume-matcher:1.4`.
 
 ### Customizing Ports
 
