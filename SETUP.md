@@ -284,8 +284,9 @@ Hosted OpenAI-compatible gateways work through the same provider. MartLLM (https
 LLM_PROVIDER=openai_compatible
 LLM_MODEL=deepseek/deepseek-v3.2
 LLM_API_BASE=https://api.martllm.com/v1
-LLM_API_KEY=your-martllm-key
 ```
+
+Enter the MartLLM key in Settings, in the API key field for OpenAI-Compatible. `LLM_API_KEY` in `.env` is not used for this provider.
 
 `anthropic/claude-sonnet-4.6` is another model id you can put in `LLM_MODEL`.
 
