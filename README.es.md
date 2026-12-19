@@ -42,16 +42,16 @@ Esperamos convertir esto en **el VS Code para crear currículums**.
 
 ## Primeros pasos
 
-Resume Matcher funciona creando un currículum maestro que puedes usar para adaptar cada postulación. Instrucciones de instalación aquí: [Cómo instalar](#how-to-install)
+Tienes un currículum maestro, y Resume Matcher adapta una copia de él a cada empleo al que te postulas. Para instalarlo, consulta [Cómo instalar](#how-to-install).
 
 ### Cómo funciona
 
-1. **Sube** tu currículum maestro (PDF o DOCX)
-2. **Pega** la descripción del puesto al que apuntas
-3. **Revisa** mejoras y contenido adaptado generado por IA
-4. **Genera** carta de presentación y plantillas de email para la postulación
-5. **Personaliza** el diseño y las secciones a tu estilo
-6. **Exporta** como PDF profesional con tu plantilla preferida
+1. **Sube** tu currículum maestro (PDF o DOCX).
+2. **Pega** la descripción del puesto al que apuntas.
+3. **Revisa** los cambios que sugiere la IA y el contenido adaptado.
+4. **Genera** una carta de presentación y, si quieres, la preparación para la entrevista.
+5. **Personaliza** el diseño y las secciones a tu estilo.
+6. **Exporta** un PDF con la plantilla que prefieras.
 
 ### Hecho para ingenieros de software
 
@@ -118,9 +118,11 @@ Gracias por visitar Resume Matcher. Si quieres conectar, colaborar o simplemente
 
 ![resume_matcher_features](assets/features.png)
 
-### Funciones principales
+<a id="funciones-principales"></a>
 
-**Currículum maestro**: crea un currículum maestro completo a partir de tu currículum actual.
+### Currículum maestro
+
+Sube el currículum que ya tienes y se convierte en tu currículum maestro: la versión completa de la que parte cada copia adaptada. El Panel muestra el maestro y sus copias adaptadas juntos.
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -128,26 +130,40 @@ Gracias por visitar Resume Matcher. Si quieres conectar, colaborar o simplemente
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-Pega una descripción del puesto y obtén un currículum adaptado con ayuda de IA.
+Pega una descripción del puesto y Resume Matcher adapta tu currículum maestro a ese puesto. Tú decides el resultado: edita el contenido sugerido, añade o quita secciones, arrástralas a otro orden y cambia de plantilla.
 
-Puedes:
+### Generador de carta de presentación
 
-- Modificar el contenido sugerido
-- Añadir/quitar secciones
-- Reordenar secciones con arrastrar y soltar
-- Elegir entre múltiples plantillas
+Resume Matcher escribe una carta de presentación a partir de la descripción del puesto y tu currículum. Por defecto abre con un gancho concreto, da dos o tres ejemplos de tu experiencia que encajan con el puesto, explica por qué encajas en la empresa a partir de la descripción del puesto y cierra con una llamada a la acción segura, con un objetivo de 200 a 300 palabras. Adapta el tono y las convenciones regionales cuando tus datos dan suficiente contexto.
 
-### Generador de carta de presentación y email
-
-Genera cartas de presentación y plantillas de email adaptadas según la descripción del puesto y tu currículum.
+Usa nombres, métricas, información sobre la empresa y motivaciones personales solo cuando la información que aportaste los respalda. Un prompt personalizado de carta de presentación en Configuración sigue teniendo prioridad sobre el predeterminado. El enfoque está adaptado de la [skill resume-cover-letter de jezweb](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md).
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
+### Preparación para entrevistas
+
+Cuando tienes un currículum adaptado, Resume Matcher puede prepararte para la entrevista. La preparación se basa en ese currículum y en la descripción del puesto:
+
+- cómo encaja tu perfil con el puesto;
+- preguntas que podrían hacerte sobre tu currículum y tus proyectos, con los puntos que cubrir en cada respuesta;
+- carencias de habilidades que conviene preparar, y cómo prepararlas;
+- temas que conviene sacar en la conversación.
+
+Genérala desde la pestaña Preparación de entrevista del Constructor de CV, o activa la generación automática en Configuración.
+
+### Cola de adaptación
+
+¿Te postulas a varios empleos? Pega sus descripciones en la página Cola de adaptación y Resume Matcher adapta tu currículum maestro a cada una por turnos, en segundo plano. Lee el puesto, la empresa y el ID de la oferta de cada descripción sin llamar a la IA, y puedes corregirlos. Una pausa opcional de 0 a 60 segundos entre ofertas reduce el riesgo de alcanzar los límites de uso de tu proveedor. Las ofertas en cola se guardan en la base de datos, así que continúan tras un reinicio.
+
 ### Puntuación ATS, Revisión ATS y resaltado de palabras clave
 
-La pestaña Coincidencia JD muestra la oferta junto a tu currículum con las palabras clave en común resaltadas, y una **puntuación ATS** sobre 100: coincidencia de palabras clave (40%), cobertura de habilidades (20%), coincidencia de título (15%), secciones completas (15%) y consistencia de fechas (10%). Lista las palabras clave que faltan y las que ya tiene tu currículum maestro, para que agregues esas sin inventar nada.
+Un sistema de seguimiento de candidatos (ATS, por sus siglas en inglés) es el software que usan las empresas para filtrar postulaciones. Tres herramientas muestran cómo ve tu currículum uno de ellos, y ninguna llama a un modelo de IA:
 
-La pestaña **Revisión ATS** genera tu PDF, lee el texto de vuelta como lo hace el extractor de texto de un sistema de seguimiento de candidatos e informa la legibilidad, el orden de lectura, los datos de contacto y los encabezados de sección. Las dos funcionan con código simple. [¿Qué es la puntuación ATS?](https://resumematcher.fyi/es/blog/what-is-an-ats-score/) explica las fórmulas.
+- **Resaltado de palabras clave:** la pestaña Coincidencia JD pone la descripción del puesto junto a tu currículum y resalta las palabras clave que comparten.
+- **Puntuación ATS:** la misma pestaña puntúa tu currículum sobre 100: coincidencia de palabras clave (40%), cobertura de habilidades (20%), coincidencia de título (15%), secciones completas (15%) y consistencia de fechas (10%). Enumera las palabras clave que te faltan y señala las que tu currículum maestro ya tiene, para que puedas añadirlas sin inventar nada.
+- **Revisión ATS:** la pestaña Revisión ATS genera tu PDF y lee el texto de vuelta como lo hace el extractor de texto de un ATS; después informa la legibilidad, el orden de lectura, los datos de contacto y los encabezados de sección.
+
+[¿Qué es la puntuación ATS?](https://resumematcher.fyi/es/blog/what-is-an-ats-score/) explica las fórmulas.
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
@@ -157,24 +173,32 @@ Exporta tu currículum adaptado y tu carta de presentación en PDF.
 
 ### Plantillas
 
-Las plantillas exportan PDF con texto real, en A4 o US Letter, que los sistemas de seguimiento de candidatos (ATS) pueden leer.
+Cada plantilla exporta un PDF basado en texto, en A4 o US Letter, que los sistemas de seguimiento de candidatos pueden leer. Haz clic en una vista previa para abrir su PDF de ejemplo.
 
-| Nombre de plantilla | Vista previa | Descripción |
-|---------------------|-------------|-------------|
-| **Una columna** | ![Una columna](assets/pdf-templates/single-column.webp) | Diseño tradicional de ancho completo con máxima densidad de contenido. [Ver PDF](assets/pdf-templates/single-column.pdf) |
-| **Dos columnas** | ![Dos columnas](assets/pdf-templates/two-column.webp) | Columna principal centrada en experiencia con barra lateral para habilidades. [Ver PDF](assets/pdf-templates/two-column.pdf) |
-| **Moderno** | ![Moderno](assets/pdf-templates/modern-single-column.webp) | Acentos coloridos con colores de tema personalizables. [Ver PDF](assets/pdf-templates/modern-single-column.pdf) |
-| **Moderno de dos columnas** | ![Moderno de dos columnas](assets/pdf-templates/modern-two-column.webp) | Diseño de dos columnas moderno con acentos coloridos y temas. [Ver PDF](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | Diseño académico clásico con tipografía serif y encabezados con líneas. [Ver PDF](assets/pdf-templates/latex.pdf) |
-| **Limpio** | ![Limpio](assets/pdf-templates/clean.webp) | Diseño minimalista sans con encabezados grandes y sobrios. [Ver PDF](assets/pdf-templates/clean.pdf) |
-| **Vívido** | ![Vívido](assets/pdf-templates/vivid.webp) | Diseño de dos columnas colorido con encabezados de acento y viñetas de flecha. [Ver PDF](assets/pdf-templates/vivid.pdf) |
-| **Vívido de una columna** | ![Vívido de una columna](assets/pdf-templates/vivid-single.webp) | Diseño de una columna colorido con encabezados de acento y viñetas de flecha. [Ver PDF](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Diseño denso de una página en Lato con encabezados de sección en mayúsculas de gris claro. [Ver PDF](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | Diseño de dos columnas con nombre en trazo fino, columna izquierda estrecha y encabezados en gris claro. [Ver PDF](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">Ver PDF</a></td>
+</tr>
+</table>
 
 ### Internacionalización
 
-- **UI multilingüe**: interfaz disponible en inglés, español, chino, japonés, portugués de Brasil, francés y coreano
+- **UI multilingüe**: interfaz disponible en inglés, español, chino, japonés, portugués de Brasil, francés, coreano y árabe (de derecha a izquierda)
 - **Contenido multilingüe**: genera currículums y cartas de presentación en tu idioma preferido
 
 ### Roadmap

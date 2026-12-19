@@ -40,16 +40,16 @@ Gerador de currículos (CV) gratuito e de código aberto que adapta o seu currí
 
 ## Primeiros passos
 
-O Resume Matcher funciona criando um currículo mestre que você usa para adaptar cada candidatura. Instruções de instalação aqui: [Como instalar](#how-to-install)
+Você mantém um currículo mestre, e o Resume Matcher adapta uma cópia dele para cada vaga a que você se candidata. Para instalar, veja [Como instalar](#how-to-install).
 
 ### Como funciona
 
-1. **Envie** o seu currículo mestre (PDF ou DOCX)
-2. **Cole** a descrição da vaga que você tem em mente
-3. **Revise** as melhorias geradas por IA e o conteúdo adaptado
-4. **Carta de apresentação** e preparação opcional para entrevistas para a candidatura
-5. **Personalize** o layout e as seções ao seu gosto
-6. **Exporte** como um PDF profissional com o template de sua preferência
+1. **Envie** o seu currículo mestre (PDF ou DOCX).
+2. **Cole** a descrição da vaga que você tem em mente.
+3. **Revise** as mudanças sugeridas pela IA e o conteúdo adaptado.
+4. **Gere** uma carta de apresentação e, se quiser, a preparação para a entrevista.
+5. **Personalize** o layout e as seções ao seu gosto.
+6. **Exporte** um PDF no template de sua preferência.
 
 ### Feito para engenheiros de software
 
@@ -116,9 +116,11 @@ Obrigado por conhecer o Resume Matcher. Se você quiser se conectar, colaborar o
 
 ![resume_matcher_features](assets/features.png)
 
-### Recursos essenciais
+<a id="recursos-essenciais"></a>
 
-**Currículo mestre**: crie um currículo mestre completo, a partir do que você já tem, para servir de base.
+### Currículo mestre
+
+Envie o currículo que você já tem, e ele vira o seu currículo mestre: a versão completa de onde sai cada cópia adaptada. O Painel mostra o currículo mestre e as cópias adaptadas juntos.
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -126,38 +128,40 @@ Obrigado por conhecer o Resume Matcher. Se você quiser se conectar, colaborar o
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-Cole uma descrição de vaga e receba um currículo gerado por IA e adaptado a essa função específica.
-
-Você pode:
-
-- Modificar o conteúdo sugerido
-- Adicionar/remover seções
-- Reordenar seções arrastando e soltando
-- Escolher entre vários templates de currículo
+Cole uma descrição de vaga, e o Resume Matcher adapta o seu currículo mestre a essa função. Quem decide o resultado é você: edite o conteúdo sugerido, adicione ou remova seções, arraste as seções para outra ordem e troque de template.
 
 ### Gerador de cartas de apresentação
 
-Gere cartas de apresentação sob medida com base na descrição da vaga e no seu currículo.
+O Resume Matcher escreve uma carta de apresentação a partir da descrição da vaga e do seu currículo. Por padrão, ela abre com um gancho específico, traz dois ou três exemplos da sua experiência que combinam com a vaga, explica por que você combina com a empresa com base na descrição da vaga e termina com uma chamada para ação confiante, buscando ter entre 200 e 300 palavras. Ela adapta o tom e as convenções regionais quando as informações fornecidas dão contexto suficiente.
 
-A abordagem de escrita padrão usa uma abertura específica, dois ou três exemplos de experiência relevantes, um parágrafo de adequação à empresa baseado na descrição da vaga fornecida e uma chamada para ação confiante. As cartas buscam ter entre 200 e 300 palavras e adaptam o tom e as convenções regionais quando as informações fornecidas dão contexto suficiente. Nomes, métricas, pesquisa sobre a empresa e motivações pessoais precisam estar sustentados pelas informações fornecidas. Prompts personalizados de carta de apresentação já existentes em Configurações continuam substituindo o padrão.
-
-Essa abordagem é adaptada da [skill resume-cover-letter da jezweb](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md). O editor, a prévia e a exportação em PDF que o Resume Matcher já tinha continuam disponíveis.
+Ela só usa nomes, métricas, pesquisa sobre a empresa e motivações pessoais quando as informações que você forneceu os sustentam. Um prompt personalizado de carta de apresentação em Configurações continua substituindo o padrão. A abordagem é adaptada da [skill resume-cover-letter da jezweb](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md).
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
 ### Preparação para entrevistas
 
-Gere uma preparação para entrevistas estruturada e baseada no seu currículo, para os currículos adaptados que você salvou. Use a aba Preparação para entrevista (Interview Prep) do Construtor sob demanda ou ative a geração automática em Configurações.
+Com um currículo adaptado em mãos, o Resume Matcher pode preparar você para a entrevista. A preparação é feita a partir desse currículo e da descrição da vaga:
+
+- como a sua experiência se encaixa na vaga;
+- perguntas que o entrevistador pode fazer sobre o seu currículo e os seus projetos, com os pontos a cobrir em cada resposta;
+- lacunas de habilidades que vale a pena preparar, e como prepará-las;
+- pontos para você levantar na conversa.
+
+Gere a preparação na aba Preparação para entrevista do Construtor, ou ative a geração automática em Configurações.
 
 ### Fila de personalização
 
-Cole várias descrições de vaga na página Fila de personalização (Tailoring Queue) e elas são adaptadas a partir do seu currículo mestre, uma depois da outra, em segundo plano. Cargo, empresa e ID da vaga são detectados a partir do texto sem chamar IA, e você pode editá-los. Um intervalo opcional entre as vagas (de 0 a 60 segundos) reduz o risco de atingir os limites de taxa do seu provedor. As vagas na fila ficam salvas no banco de dados e continuam depois de uma reinicialização.
+Vai se candidatar a várias vagas? Cole as descrições delas na página Fila de personalização, e o Resume Matcher adapta o seu currículo mestre a cada uma, uma de cada vez, em segundo plano. Ele lê o cargo, a empresa e o ID da vaga de cada descrição sem chamar IA, e você pode corrigi-los. Um intervalo opcional de 0 a 60 segundos entre as vagas reduz o risco de atingir os limites de taxa do seu provedor. As vagas na fila ficam salvas no banco de dados, então continuam depois de uma reinicialização.
 
 ### Pontuação ATS, verificação ATS e destaque de palavras-chave
 
-A aba Análise de vaga (JD Match) mostra a descrição da vaga ao lado do seu currículo, com as palavras-chave em comum destacadas, além de uma **pontuação ATS** de 0 a 100: correspondência de palavras-chave (40%), cobertura de habilidades (20%), correspondência do título da vaga (15%), completude das seções (15%) e consistência das datas (10%). Ela lista as palavras-chave que faltam e as que o seu currículo mestre já tem, para que você possa incluí-las sem inventar nada.
+Um sistema de rastreamento de candidatos (ATS, na sigla em inglês) é o software que as empresas usam para triar candidaturas. Três ferramentas mostram como o seu currículo aparece para um deles, e nenhuma chama um modelo de IA:
 
-A aba **Verificação ATS** (ATS Check) renderiza o seu PDF e lê o texto de volta do mesmo jeito que o extrator de texto de um sistema de rastreamento de candidatos, e depois informa a legibilidade para o parser, a ordem de leitura, os dados de contato e os títulos das seções. As duas rodam como código simples. [O que é uma pontuação ATS?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explica as fórmulas.
+- **Destaque de palavras-chave:** a aba Análise de vaga (JD Match) mostra a descrição da vaga ao lado do seu currículo e destaca as palavras-chave em comum.
+- **Pontuação ATS:** a mesma aba dá ao seu currículo uma nota de 0 a 100: correspondência de palavras-chave (40%), cobertura de habilidades (20%), correspondência do título da vaga (15%), completude das seções (15%) e consistência das datas (10%). Ela lista as palavras-chave que faltam e aponta as que o seu currículo mestre já tem, para que você possa incluí-las sem inventar nada.
+- **Verificação ATS:** a aba Verificação ATS (ATS Check) renderiza o seu PDF e lê o texto de volta do mesmo jeito que o extrator de texto de um ATS, e depois informa a legibilidade para o parser, a ordem de leitura, os dados de contato e os títulos das seções.
+
+[O que é uma pontuação ATS?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explica as fórmulas.
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
@@ -167,24 +171,32 @@ Exporte o seu currículo adaptado e a sua carta de apresentação em PDF.
 
 ### Templates
 
-Os templates exportam PDFs baseados em texto, em A4 ou US Letter, que os sistemas de rastreamento de candidatos conseguem interpretar.
+Todo template exporta um PDF baseado em texto, em A4 ou US Letter, que os sistemas de rastreamento de candidatos conseguem interpretar. Clique em uma prévia para abrir o PDF de exemplo.
 
-| Template | Prévia | Descrição |
-|---------------|---------|-------------|
-| **Single Column** | ![Single Column](assets/pdf-templates/single-column.webp) | Layout tradicional de largura total, com a máxima densidade de conteúdo. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/single-column.pdf) |
-| **Two Column** | ![Two Column](assets/pdf-templates/two-column.webp) | Coluna principal focada em experiência, com barra lateral para habilidades. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/two-column.pdf) |
-| **Modern** | ![Modern](assets/pdf-templates/modern-single-column.webp) | Detalhes coloridos com cores de tema personalizáveis. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-single-column.pdf) |
-| **Modern Two Column** | ![Modern Two Column](assets/pdf-templates/modern-two-column.webp) | Layout de duas colunas com detalhes coloridos modernos e temas. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | Layout acadêmico clássico com serifa e títulos de seção sublinhados. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/latex.pdf) |
-| **Clean** | ![Clean](assets/pdf-templates/clean.webp) | Layout minimalista sem serifa, com títulos de seção grandes e discretos. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/clean.pdf) |
-| **Vivid** | ![Vivid](assets/pdf-templates/vivid.webp) | Layout colorido de duas colunas, com títulos em destaque e marcadores em seta. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid.pdf) |
-| **Vivid Single Column** | ![Vivid Single Column](assets/pdf-templates/vivid-single.webp) | Layout colorido de coluna única, com títulos em destaque e marcadores em seta. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Layout denso de uma página em Lato, com títulos de seção em maiúsculas cinza-claro. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | Layout de duas colunas com nome em traço fino, coluna esquerda estreita e títulos em cinza-claro. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">Ver PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">Ver PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">Ver PDF</a></td>
+</tr>
+</table>
 
 ### Internacionalização
 
-- **Interface multilíngue**: interface disponível em inglês, espanhol, chinês, japonês, português do Brasil, francês e coreano
+- **Interface multilíngue**: interface disponível em inglês, espanhol, chinês, japonês, português do Brasil, francês, coreano e árabe (da direita para a esquerda)
 - **Conteúdo multilíngue**: gere currículos e cartas de apresentação no idioma de sua preferência
 
 ### Roadmap

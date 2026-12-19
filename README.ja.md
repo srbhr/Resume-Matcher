@@ -40,14 +40,14 @@
 
 ## はじめに
 
-Resume Matcher は、まず「マスター履歴書」を作り、それを各求人応募向けに調整する形で動作します。インストール手順は：[インストール方法](#how-to-install)
+マスター履歴書を 1 つ用意すれば、Resume Matcher が応募する求人ごとにそのコピーを最適化します。セットアップは [インストール方法](#how-to-install) を参照してください。
 
 ### 仕組み
 
 1. **アップロード**：マスター履歴書（PDF / DOCX）
 2. **貼り付け**：応募先の求人票（Job Description）
-3. **確認**：AI が生成した改善案と最適化内容
-4. **生成**：求人向けのカバーレターとメール文面
+3. **確認**：AI が提案した変更と最適化した内容
+4. **生成**：カバーレターと、必要に応じて面接準備
 5. **調整**：レイアウトやセクションを好みに合わせてカスタマイズ
 6. **書き出し**：好みのテンプレートで PDF を出力
 
@@ -116,9 +116,11 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ![resume_matcher_features](assets/features.png)
 
-### コア機能
+<a id="コア機能"></a>
 
-**マスター履歴書（Master Resume）**：既存の履歴書から、再利用できる包括的なマスター履歴書を作成します。
+### マスター履歴書
+
+手元の履歴書をアップロードすると、それがマスター履歴書になります。最適化したコピーはすべて、この完全版から作られます。ダッシュボードには、マスター履歴書とその最適化コピーがまとめて表示されます。
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -126,26 +128,40 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-求人票を貼り付けると、その職種に合わせた AI 提案の履歴書を生成します。
+求人票を貼り付けると、Resume Matcher がマスター履歴書をその職種に合わせて最適化します。仕上げはあなた次第です。提案内容の編集、セクションの追加や削除、ドラッグでの並べ替え、テンプレートの切り替えができます。
 
-できること：
+### カバーレター生成
 
-- 提案内容の編集
-- セクションの追加/削除
-- ドラッグ＆ドロップで順序変更
-- 複数テンプレートから選択
+Resume Matcher は求人票と履歴書からカバーレターを書きます。標準では、具体的な書き出しで始め、職種に合う経験の例を 2〜3 個挙げ、求人票をもとにその会社に合う理由を説明し、自信のある行動喚起で締めくくります。長さの目安は 200〜300 語です。入力から十分な文脈が得られる場合は、トーンや地域ごとの慣習にも合わせます。
 
-### カバーレター＆メール生成
-
-求人票と履歴書に基づき、カスタマイズされたカバーレターとメール文面を生成します。
+名前、数値、企業研究、個人的な動機は、入力した情報で裏付けられる場合にだけ使います。設定でカスタムのカバーレター用プロンプトを指定している場合は、引き続きそちらが優先されます。この書き方は [jezweb の resume-cover-letter スキル](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md) をもとにしています。
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
+### 面接準備
+
+最適化した履歴書ができたら、Resume Matcher で面接の準備もできます。準備内容は、その履歴書と求人票をもとに作られます：
+
+- 経歴がその職種にどう合うか
+- 履歴書やプロジェクトについて面接官が聞きそうな質問と、各回答で押さえるポイント
+- 準備しておきたいスキルのギャップと、その準備方法
+- 面接で伝えたいポイント
+
+履歴書ビルダーの「面接準備」タブから生成するか、設定で自動生成をオンにしてください。
+
+### カスタマイズキュー
+
+複数の求人に応募するなら、「カスタマイズキュー」ページに求人票をまとめて貼り付けてください。Resume Matcher がバックグラウンドで 1 件ずつ、マスター履歴書を最適化します。職種名、会社名、求人 ID は AI を使わずに各求人票から読み取り、あとから修正できます。求人ごとに 0〜60 秒の待機時間を任意で入れると、プロバイダのレート制限にかかるリスクを下げられます。キューに入った求人はデータベースに保存されるので、再起動後も処理が続きます。
+
 ### ATS スコア・ATS チェック・キーワードハイライト
 
-「JD一致」タブでは、求人票と履歴書を並べて共通のキーワードをハイライトし、100 点満点の **ATS スコア**を表示します。内訳はキーワード一致（40%）、スキルの網羅（20%）、職種名の一致（15%）、セクションの充足（15%）、日付形式の一貫性（10%）です。不足しているキーワードと、マスター履歴書にすでにあるキーワードも一覧にするので、後者は事実を足さずに追加できます。
+応募者追跡システム（ATS）は、企業が応募書類の選考に使うソフトウェアです。次の 3 つのツールで、ATS から履歴書がどう見えるかを確認できます。どれも AI モデルを呼び出しません：
 
-「ATSチェック」タブは PDF を生成し、応募者追跡システム（ATS）のテキスト抽出と同じように文字を読み戻して、読み取りやすさ、読み順、連絡先、セクション見出しを報告します。どちらも普通のコードで動きます。計算式は [What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/)（英語）で説明しています。
+- **キーワードハイライト**：「JD一致」タブで求人票と履歴書を並べ、共通のキーワードをハイライトします。
+- **ATS スコア**：同じタブで履歴書を 100 点満点で採点します。内訳はキーワード一致（40%）、スキルの網羅（20%）、職種名の一致（15%）、セクションの充足（15%）、日付形式の一貫性（10%）です。不足しているキーワードを一覧にし、そのうちマスター履歴書にすでにあるものを示すので、事実を足さずに追加できます。
+- **ATS チェック**：「ATSチェック」タブで PDF を生成し、ATS のテキスト抽出と同じように文字を読み戻して、読み取りやすさ、読み順、連絡先、セクション見出しを報告します。
+
+計算式は [What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/)（英語）で説明しています。
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
@@ -155,24 +171,32 @@ Resume Matcher をご覧いただきありがとうございます。つなが�
 
 ### テンプレート
 
-どのテンプレートも、テキストを含む PDF（A4 または US Letter）として書き出すので、応募者追跡システム（ATS）で読み取れます。
+どのテンプレートも、ATS が読み取れるテキストベースの PDF を A4 または US Letter で出力します。プレビューをクリックすると、サンプル PDF が開きます。
 
-| テンプレート名 | プレビュー | 説明 |
-|---------------|-----------|------|
-| **1カラム** | ![1カラム](assets/pdf-templates/single-column.webp) | 内容密度が高い伝統的な全幅レイアウト。[PDF を見る](assets/pdf-templates/single-column.pdf) |
-| **2カラム** | ![2カラム](assets/pdf-templates/two-column.webp) | 経験中心のメイン列とスキル用サイドバー。[PDF を見る](assets/pdf-templates/two-column.pdf) |
-| **モダン** | ![モダン](assets/pdf-templates/modern-single-column.webp) | カラフルなアクセントとテーマ色のカスタマイズ。[PDF を見る](assets/pdf-templates/modern-single-column.pdf) |
-| **モダン2カラム** | ![モダン2カラム](assets/pdf-templates/modern-two-column.webp) | モダンな2カラムとカラフルなアクセント。[PDF を見る](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | 罫線付き見出しのクラシックなセリフ体レイアウト。[PDF を見る](assets/pdf-templates/latex.pdf) |
-| **クリーン** | ![クリーン](assets/pdf-templates/clean.webp) | 大きく控えめな見出しのミニマルなサンセリフ体レイアウト。[PDF を見る](assets/pdf-templates/clean.pdf) |
-| **ビビッド** | ![ビビッド](assets/pdf-templates/vivid.webp) | アクセント見出しと矢印箇条書きのカラフルな2カラムレイアウト。[PDF を見る](assets/pdf-templates/vivid.pdf) |
-| **ビビッド1カラム** | ![ビビッド1カラム](assets/pdf-templates/vivid-single.webp) | アクセント見出しと矢印箇条書きのカラフルな1カラムレイアウト。[PDF を見る](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Lato書体の1ページ向け高密度レイアウト。見出しは淡いグレーの大文字。[PDF を見る](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | 細字の名前、狭い左カラム、薄いグレーの見出しを備えた2カラムレイアウト。[PDF を見る](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">PDF を見る</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">PDF を見る</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">PDF を見る</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">PDF を見る</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">PDF を見る</a></td>
+</tr>
+</table>
 
 ### 国際化
 
-- **多言語 UI**：英語・スペイン語・中国語・日本語・ポルトガル語（ブラジル）・フランス語・韓国語に対応
+- **多言語 UI**：英語・スペイン語・中国語・日本語・ポルトガル語（ブラジル）・フランス語・韓国語・アラビア語（右から左）に対応
 - **多言語コンテンツ**：希望言語で履歴書とカバーレターを生成
 
 ### ロードマップ
