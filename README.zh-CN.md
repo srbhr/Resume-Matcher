@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -10,7 +10,7 @@
 
 免费开源简历生成器：根据每一份职位描述（JD）定制你的简历。自托管的 AI 工具，支持 Claude、ChatGPT、DeepSeek、Kimi、GLM、Gemma 等本地或云端 LLM。
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.gif)
+![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
 
 </div>
 
@@ -18,9 +18,9 @@
 
 <div align="center">
 
-<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.png" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.png" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.png" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.png" alt="Version: 1.4 Short Circuit" height="56"></a>
+<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.webp" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.webp" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.webp" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.webp" alt="Version: 1.4 Short Circuit" height="56"></a>
 
-<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.png" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.png" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.png" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.png" alt="Twitter / X" height="56"></a>
+<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.webp" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.webp" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.webp" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.webp" alt="Twitter / X" height="56"></a>
 
 <a href="https://trendshift.io/repositories/565" target="_blank"><img src="https://trendshift.io/api/badge/repositories/565" alt="srbhr%2FResume-Matcher | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
@@ -34,7 +34,7 @@
 
 <div align="center">
 
-<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.png" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.png" alt="Buy me a coffee" height="56"></a>
+<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.webp" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.webp" alt="Buy me a coffee" height="56"></a>
 
 </div>
 
@@ -64,15 +64,15 @@
 
 ### 保持联系
 
-[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
 
 加入我们的 [Discord](https://dsc.gg/resume-matcher)，参与讨论、功能需求与社区支持。
 
-[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
 
 关注我们的 [LinkedIn](https://www.linkedin.com/company/resume-matcher/) 获取更新。
 
-![Star Resume Matcher](assets/star_resume_matcher.png)
+![Star Resume Matcher](assets/star_resume_matcher.webp)
 
 给仓库点 Star 来支持开发，并及时获取新版本通知。
 
@@ -80,11 +80,11 @@
 
 ## 赞助商
 
-![Resume Matcher sponsors](assets/sponsors.png)
+![Resume Matcher sponsors](assets/sponsors.webp)
 
 [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) 赞助了 Resume Matcher。
 
-<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.png" alt="Visit Apideck" height="56"></a>
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
 过往赞助商与计划：
 
@@ -99,22 +99,22 @@
 
 ### 以个人身份支持
 
-![Support Resume Matcher](assets/supporting_resume_matcher.png)
+![Support Resume Matcher](assets/supporting_resume_matcher.webp)
 
 如果 Resume Matcher 帮助了你的求职，你可以[在 GitHub 上赞助](https://github.com/sponsors/srbhr)或[请我喝杯咖啡](https://www.buymeacoffee.com/srbhr)。你会在 README 和我们的网站上获得鸣谢。
 
 ## 创作者留言
 
-[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
+[![Saurabh Rai](assets/creators_note.webp)](https://srbhr.com)
 
 感谢您关注 Resume Matcher。如果您想联系、合作或只是打个招呼，请随时联系我。
 ~ **Saurabh Rai**
 
-<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.png" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.png" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.png" alt="Follow Saurabh Rai on GitHub" height="56"></a>
+<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.webp" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.webp" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.webp" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
 ## 主要功能
 
-![resume_matcher_features](assets/features.png)
+![resume_matcher_features](assets/features.webp)
 
 <a id="核心能力"></a>
 
@@ -226,7 +226,7 @@ Resume Matcher 会根据职位描述和你的简历撰写求职信。默认写�
 
 ## 如何安装
 
-![Installation](assets/how_to_install_resumematcher.png)
+![Installation](assets/how_to_install_resumematcher.webp)
 
 <a id="前置条件"></a>
 
@@ -290,7 +290,7 @@ docker run --name resume-matcher \
 
 ## 参与贡献
 
-![how to contribute](assets/how_to_contribute.png)
+![how to contribute](assets/how_to_contribute.webp)
 
 我们欢迎所有人的贡献！无论你是开发者、设计师，还是希望帮忙的用户。所有贡献者都会展示在我们官网的 [about 页面](https://resumematcher.fyi/about/)，也会显示在 GitHub README 中。
 
@@ -300,7 +300,7 @@ docker run --name resume-matcher \
 
 ## 贡献者
 
-![Contributors](assets/contributors.png)
+![Contributors](assets/contributors.webp)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

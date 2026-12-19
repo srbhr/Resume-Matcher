@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Resume Matcher](assets/header.png)](https://resumematcher.fyi/)
+[![Resume Matcher](assets/header.webp)](https://resumematcher.fyi/)
 
 # Resume Matcher
 
@@ -12,7 +12,7 @@ Constructor de currículums gratuito y de código abierto que adapta tu currícu
 
 Esperamos convertir esto en **el VS Code para crear currículums**.
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.gif)
+![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
 
 </div>
 
@@ -20,9 +20,9 @@ Esperamos convertir esto en **el VS Code para crear currículums**.
 
 <div align="center">
 
-<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.png" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.png" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.png" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.png" alt="Version: 1.4 Short Circuit" height="56"></a>
+<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.webp" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.webp" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.webp" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.webp" alt="Version: 1.4 Short Circuit" height="56"></a>
 
-<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.png" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.png" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.png" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.png" alt="Twitter / X" height="56"></a>
+<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.webp" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.webp" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.webp" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.webp" alt="Twitter / X" height="56"></a>
 
 <a href="https://trendshift.io/repositories/565" target="_blank"><img src="https://trendshift.io/api/badge/repositories/565" alt="srbhr%2FResume-Matcher | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
@@ -36,7 +36,7 @@ Esperamos convertir esto en **el VS Code para crear currículums**.
 
 <div align="center">
 
-<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.png" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.png" alt="Buy me a coffee" height="56"></a>
+<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.webp" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.webp" alt="Buy me a coffee" height="56"></a>
 
 </div>
 
@@ -66,15 +66,15 @@ Instalar Resume Matcher requiere una terminal, así que la mayoría de quienes l
 
 ### Mantente conectado
 
-[![Discord](assets/resume_matcher_discord.png)](https://dsc.gg/resume-matcher)
+[![Discord](assets/resume_matcher_discord.webp)](https://dsc.gg/resume-matcher)
 
 Únete a nuestro [Discord](https://dsc.gg/resume-matcher) para discusiones, solicitudes de funcionalidades y soporte de la comunidad.
 
-[![LinkedIn](assets/resume_matcher_linkedin.png)](https://www.linkedin.com/company/resume-matcher/)
+[![LinkedIn](assets/resume_matcher_linkedin.webp)](https://www.linkedin.com/company/resume-matcher/)
 
 Síguenos en [LinkedIn](https://www.linkedin.com/company/resume-matcher/) para actualizaciones.
 
-![Star Resume Matcher](assets/star_resume_matcher.png)
+![Star Resume Matcher](assets/star_resume_matcher.webp)
 
 Dale una estrella al repositorio para apoyar el desarrollo y recibir notificaciones de nuevas versiones.
 
@@ -82,11 +82,11 @@ Dale una estrella al repositorio para apoyar el desarrollo y recibir notificacio
 
 ## Patrocinadores
 
-![Resume Matcher sponsors](assets/sponsors.png)
+![Resume Matcher sponsors](assets/sponsors.webp)
 
 [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) patrocina Resume Matcher.
 
-<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.png" alt="Visit Apideck" height="56"></a>
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
 Patrocinadores y programas anteriores:
 
@@ -101,22 +101,22 @@ Este apoyo mantiene Resume Matcher gratis. Para que tu empresa aparezca aquí, l
 
 ### Apoya como particular
 
-![Support Resume Matcher](assets/supporting_resume_matcher.png)
+![Support Resume Matcher](assets/supporting_resume_matcher.webp)
 
 Si Resume Matcher te ayudó a buscar trabajo, puedes [patrocinar en GitHub](https://github.com/sponsors/srbhr) o [invitarme a un café](https://www.buymeacoffee.com/srbhr). Recibirás un agradecimiento en el README y en nuestro sitio web.
 
 ## Nota del Creador
 
-[![Saurabh Rai](assets/creators_note.png)](https://srbhr.com)
+[![Saurabh Rai](assets/creators_note.webp)](https://srbhr.com)
 
 Gracias por visitar Resume Matcher. Si quieres conectar, colaborar o simplemente saludar, no dudes en contactarme.
 ~ **Saurabh Rai**
 
-<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.png" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.png" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.png" alt="Follow Saurabh Rai on GitHub" height="56"></a>
+<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.webp" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.webp" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.webp" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
 ## Funciones clave
 
-![resume_matcher_features](assets/features.png)
+![resume_matcher_features](assets/features.webp)
 
 <a id="funciones-principales"></a>
 
@@ -228,7 +228,7 @@ El [blog de Resume Matcher](https://resumematcher.fyi/es/blog/) tiene guías par
 
 ## Cómo instalar
 
-![Instalación](assets/how_to_install_resumematcher.png)
+![Instalación](assets/how_to_install_resumematcher.webp)
 
 <a id="requisitos-previos"></a>
 
@@ -292,7 +292,7 @@ Abre <http://localhost:3000>. [SETUP.es.md](SETUP.es.md#docker-deployment) expli
 
 ## Únete y contribuye
 
-![Cómo contribuir](assets/how_to_contribute.png)
+![Cómo contribuir](assets/how_to_contribute.webp)
 
 ¡Damos la bienvenida a las contribuciones de todos! Ya seas un desarrollador, diseñador o simplemente alguien que quiere ayudar. Todos los colaboradores están listados en la [página "Acerca de"](https://resumematcher.fyi/about/) en nuestro sitio web y en el Readme de GitHub.
 
@@ -302,7 +302,7 @@ Echa un vistazo al roadmap si te gustaría trabajar en las características que 
 
 ## Colaboradores
 
-![Colaboradores](assets/contributors.png)
+![Colaboradores](assets/contributors.webp)
 
 <a href="https://github.com/srbhr/Resume-Matcher/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=srbhr/Resume-Matcher" />

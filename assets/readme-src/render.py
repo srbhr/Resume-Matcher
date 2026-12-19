@@ -1,12 +1,12 @@
-"""Render the README banners in banners.html to transparent PNGs in assets/.
+"""Render the README banners in banners.html to transparent WebP images in assets/.
 
-Run from the repository root:
+Run from the repository root (needs ImageMagick 7, `magick`, built with WebP):
     uv run --project apps/backend python assets/readme-src/render.py
 
-Each <section class="asset" id="name"> becomes assets/<name>.png at 2x, with a
+Each <section class="asset" id="name"> becomes assets/<name>.webp at 2x, with a
 transparent background so the card's shadow lands on GitHub's page in light and
 dark mode. An asset marked data-blink is drawn twice (data-frame 0 and 1) and
-joined by ffmpeg into an animated PNG that loops, alpha kept. Pass --preview to also write the cards over GitHub's light and dark
+joined into an animated WebP that loops, alpha kept. Pass --preview to also write the cards over GitHub's light and dark
 page colours to assets/readme-src/preview-light.png and preview-dark.png.
 """
 
@@ -29,30 +29,27 @@ FONT_LOADED = """async () => {
   );
 }"""
 
-# Each frame shows for 0.6 s: a cursor's on and off.
-BLINK_FPS = "5/3"
+# Each frame shows for 0.6 s (60 hundredths): a cursor's on and off.
+BLINK_DELAY = "60"
+
+# Quality 90 keeps the LCD dot grid sharp (80 softens it); alpha stays lossless.
+WEBP_OPTIONS = [
+    "-quality",
+    "90",
+    "-define",
+    "webp:method=6",
+    "-define",
+    "webp:alpha-quality=100",
+    "-define",
+    "webp:use-sharp-yuv=true",
+]
 
 
-def join_frames(frames: Path, out: Path) -> None:
-    """Join frames/0.png and frames/1.png into a looping animated PNG at out."""
+def to_webp(frames: list[Path], out: Path) -> None:
+    """Encode one PNG, or several as a looping animation, to a WebP at out."""
+    animate = ["-delay", BLINK_DELAY, "-loop", "0"] if len(frames) > 1 else []
     subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-loglevel",
-            "error",
-            "-framerate",
-            BLINK_FPS,
-            "-i",
-            str(frames / "%d.png"),
-            "-plays",
-            "0",
-            "-pix_fmt",
-            "rgba",
-            "-f",
-            "apng",
-            str(out),
-        ],
+        ["magick", *animate, *map(str, frames), *WEBP_OPTIONS, str(out)],
         check=True,
     )
 
@@ -71,21 +68,24 @@ async def render(preview: bool) -> None:
 
         for asset in await page.query_selector_all(".asset"):
             name = await asset.get_attribute("id")
-            out = ASSETS / f"{name}.png"
+            out = ASSETS / f"{name}.webp"
             out.parent.mkdir(exist_ok=True)
-            if await asset.get_attribute("data-blink") is None:
-                await asset.screenshot(path=str(out), omit_background=True)
-            else:
-                with tempfile.TemporaryDirectory() as tmp:
+            with tempfile.TemporaryDirectory() as tmp:
+                frames: list[Path] = []
+                if await asset.get_attribute("data-blink") is None:
+                    frames.append(Path(tmp) / "0.png")
+                    await asset.screenshot(path=str(frames[0]), omit_background=True)
+                else:
                     for frame in ("0", "1"):
                         await asset.evaluate(
                             "(el, f) => el.setAttribute('data-frame', f)", frame
                         )
+                        frames.append(Path(tmp) / f"{frame}.png")
                         await asset.screenshot(
-                            path=f"{tmp}/{frame}.png", omit_background=True
+                            path=str(frames[-1]), omit_background=True
                         )
                     await asset.evaluate("el => el.removeAttribute('data-frame')")
-                    join_frames(Path(tmp), out)
+                to_webp(frames, out)
             print(f"wrote {out.relative_to(ASSETS.parent)}")
 
         if preview:

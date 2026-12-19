@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Resume Matcher README banners</title>
 <!--
-  Source for the README banners in assets/. Each .asset renders to assets/<id>.png
+  Source for the README banners in assets/. Each .asset renders to assets/<id>.webp
   on a transparent background, so the card and its shadow sit on GitHub's page in
   light and dark mode. Re-render with:
     uv run --project apps/backend python assets/readme-src/render.py
@@ -54,7 +54,7 @@ body {
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
 }
-/* Preview only (?bg=light|dark): render.py's PNGs never set it. */
+/* Preview only (?bg=light|dark): render.py's images never set it. */
 body[data-bg='light'] { background: #ffffff; }
 body[data-bg='dark'] { background: #0d1117; }
 
