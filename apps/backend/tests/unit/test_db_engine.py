@@ -1,8 +1,13 @@
 """SQLite connection setup retries only transient failures within one deadline."""
 
+import asyncio
 import sqlite3
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
 from unittest.mock import Mock
 
+import aiosqlite
 import pytest
 from sqlalchemy import create_engine, event, exc
 
@@ -116,6 +121,7 @@ def test_wal_on_connect(clock: Clock, persistent: bool) -> None:
             assert "PRAGMA busy_timeout=5000" not in statements
         else:
             with engine.connect():
+                assert clock.sleeps == [0.01]
                 assert statements[-3:] == [
                     wal,
                     "PRAGMA foreign_keys=ON",
@@ -126,3 +132,34 @@ def test_wal_on_connect(clock: Clock, persistent: bool) -> None:
     finally:
         engine.dispose()
         connection.close()
+
+
+@pytest.mark.parametrize("message", ["disk I/O error", "database is locked"])
+async def test_async_wal_backoff_yields_to_event_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: Clock, message: str
+) -> None:
+    progress = asyncio.Event()
+    attempts = 0
+    execute = aiosqlite.Cursor.execute
+
+    async def transient_failure(
+        cursor: aiosqlite.Cursor, sql: str, parameters: Iterable[Any] | None = None
+    ) -> aiosqlite.Cursor:
+        nonlocal attempts
+        if sql == "PRAGMA journal_mode=WAL":
+            attempts += 1
+            if attempts == 1:
+                asyncio.get_running_loop().call_soon(progress.set)
+                raise sqlite3.OperationalError(message)
+            # Check before the real driver can yield on the second attempt.
+            assert progress.is_set()
+        return await execute(cursor, sql, parameters)
+
+    monkeypatch.setattr(aiosqlite.Cursor, "execute", transient_failure)
+    engine = db_engine.make_async_engine(tmp_path / "test.db")
+    try:
+        async with engine.connect():
+            assert attempts == 2
+            assert not clock.sleeps
+    finally:
+        await engine.dispose()
