@@ -48,6 +48,8 @@ const SPOKES = [Math.PI / 2, Math.PI / 6, -Math.PI / 6].map((a) => [
 function KeywordField({ total, matched }: { total: number; matched: number }) {
   if (total === 0) return null;
   const marks = Math.min(total, MAX_MARKS);
+  const width = Math.min(marks, FIELD_COLUMNS) * FIELD_PITCH;
+  const height = Math.ceil(marks / FIELD_COLUMNS) * FIELD_PITCH;
   const lit = Math.round((marks * matched) / total);
   const centre = (i: number) => [
     (i % FIELD_COLUMNS) * FIELD_PITCH + FIELD_PITCH / 2,
@@ -68,9 +70,10 @@ function KeywordField({ total, matched }: { total: number; matched: number }) {
   return (
     <svg
       aria-hidden="true"
-      className="max-w-full"
-      width={Math.min(marks, FIELD_COLUMNS) * FIELD_PITCH}
-      height={Math.ceil(marks / FIELD_COLUMNS) * FIELD_PITCH}
+      className="h-auto max-w-full"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
     >
       <path d={spokes} strokeWidth="1.5" className="stroke-ink" />
       {dots.map(([x, y]) => (

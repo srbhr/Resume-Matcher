@@ -22,11 +22,13 @@
 /* The layout snaps into place. Leave room for the focus outline at each edge. */
 @layer components {
   [data-slot='collapsible-panel'] {
+    height: var(--collapsible-panel-height);
     overflow: clip;
     overflow-clip-margin: 4px;
     transition: opacity 200ms var(--ease-out-expo);
 
     &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
       opacity: 0;
     }
   }
