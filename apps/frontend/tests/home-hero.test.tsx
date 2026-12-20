@@ -47,8 +47,8 @@ describe('Hero entrance', () => {
       Node.DOCUMENT_POSITION_FOLLOWING
     );
     expect(follow).toHaveClass('text-steel');
-    expect(launch).toHaveClass('bg-primary');
-    expect(follow).not.toHaveClass('bg-primary');
+    expect(launch).toHaveClass('key-primary');
+    expect(follow).not.toHaveClass('key-primary');
   });
 
   it('sits on plain Canvas', () => {

@@ -64,6 +64,16 @@ describe('multi-master api client', () => {
     expect(fit).not.toHaveProperty('lang');
   });
 
+  it('carries the photo side, with the right side for settings saved before it', () => {
+    expect(toPageFitSettings({ ...DEFAULT_TEMPLATE_SETTINGS, photoSide: 'left' })).toMatchObject({
+      photoSide: 'left',
+    });
+    const { photoSide: _p, ...older } = DEFAULT_TEMPLATE_SETTINGS;
+    expect(toPageFitSettings(older as typeof DEFAULT_TEMPLATE_SETTINGS)).toMatchObject({
+      photoSide: 'right',
+    });
+  });
+
   it('carries the link style and list rows, with defaults for settings saved before them', () => {
     const fit = toPageFitSettings({
       ...DEFAULT_TEMPLATE_SETTINGS,

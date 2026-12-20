@@ -248,6 +248,7 @@
       "unknownSectionType": "Type de section inconnu : {type}",
       "unknownDefaultSection": "Section par défaut inconnue : {section}"
     },
+    "sectionRail": "Sections",
     "sectionHeader": {
       "renameSection": "Renommer la section",
       "customTag": "Personnalisée",
@@ -558,6 +559,11 @@
       "loose": "Aéré",
       "resetMargins": "Réinitialiser les marges",
       "marginsLinked": "Identiques sur tous les côtés",
+      "photo": "Photo",
+      "photoSides": {
+        "left": "Gauche",
+        "right": "Droite"
+      },
       "links": "Liens des projets",
       "linksHint": "Comment les liens GitHub et web s’impriment dans Projets.",
       "linkStyles": {
@@ -890,6 +896,9 @@
       "awardChanges": "Modifications des récompenses",
       "rejectButton": "Rejeter et régénérer",
       "confirmButton": "Confirmer et enregistrer",
+      "saveKept": "Enregistrer les modifications retenues ({count})",
+      "undo": "Annuler",
+      "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
       "heavyTag": "Réécriture complète"
     },
     "atsScore": {
@@ -1748,7 +1757,6 @@
     "emptyTitle": "Collez la fiche de poste",
     "paste": "Coller depuis le presse-papiers",
     "pasteFailed": "Impossible de lire le presse-papiers. Collez avec Cmd+V ou Ctrl+V.",
-    "minimum": "Min. {min}",
     "pasteEmpty": "Le presse-papiers ne contient aucun texte à coller."
   },
   "processingErrors": {

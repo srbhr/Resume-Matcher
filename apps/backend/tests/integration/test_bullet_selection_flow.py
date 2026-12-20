@@ -782,6 +782,47 @@ async def test_rewritten_condensed_bullet_confirms(
     assert saved["processed_data"]["workExperience"][0]["description"] == expected
 
 
+async def test_undoing_a_condensed_rewrite_keeps_the_condensed_bullet(
+    client: AsyncClient, master: dict[str, Any], job: dict[str, Any], isolated_db: Any
+) -> None:
+    """Undo puts back the condensed source's bullet, and the trimmed ones stay out."""
+    rewritten = "Migrated the Python billing service from cron jobs to a queue"
+    diff = ImproveDiffResult(
+        changes=[
+            ResumeChange(
+                path="workExperience[0].description[1]",
+                action="replace",
+                original=CONDENSED_WORK[1],
+                value=rewritten,
+                reason="Emphasise Python",
+            )
+        ]
+    )
+    data = await _selection_preview(client, master, job, diff)
+    [change] = [
+        c
+        for c in data["detailed_changes"]
+        if c["field_path"] == "workExperience[0].description"
+    ]
+    assert change["new_value"] == rewritten
+
+    confirm = await client.post(
+        "/api/v1/resumes/improve/confirm",
+        json={
+            "resume_id": master["resume_id"],
+            "job_id": job["job_id"],
+            "preview_id": data["preview_id"],
+            "improved_data": data["resume_preview"],
+            "improvements": data["improvements"],
+            "rejected_changes": [change],
+        },
+    )
+
+    assert confirm.status_code == 200, confirm.text
+    saved = await isolated_db.get_resume(confirm.json()["data"]["resume_id"])
+    assert saved["processed_data"]["workExperience"][0]["description"] == CONDENSED_WORK
+
+
 async def _master_with_condensed_old_role(
     isolated_db: Any,
 ) -> tuple[dict[str, Any], dict[str, Any]]:

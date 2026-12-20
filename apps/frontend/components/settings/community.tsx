@@ -45,7 +45,7 @@ export function SettingsAbout({ stats }: { stats: DatabaseStats | null }) {
         </h2>
       </div>
 
-      <div className="flex items-center gap-2 font-mono text-xs text-primary">
+      <div className="flex items-center gap-2 font-mono text-xs text-primary-text">
         {/* oxlint-disable-next-line nextjs/no-img-element -- an SVG, which next/image passes through unoptimised; it would only add its runtime to first load */}
         <img src="/logo.svg" alt="" width={20} height={20} className="w-5 h-5" />
         <span className="uppercase font-bold">Resume Matcher</span>

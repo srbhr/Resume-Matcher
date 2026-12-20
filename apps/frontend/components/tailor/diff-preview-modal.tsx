@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useMemo, useRef } from 'react';
 import { Warning } from '@/components/ui/icons/warning';
 import { X } from '@/components/ui/icons/x';
 import { CaretDown } from '@/components/ui/icons/caret-down';
@@ -25,6 +25,7 @@ import type {
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import type { BulletSelectionSummary } from '@/lib/api/resume';
+import { canUndo, changeUnitKeys, keptSummary } from '@/lib/tailor/change-units';
 import { formatSelectionSummary } from '@/lib/tailor/selection-summary';
 import { locatePath, splitByKeywords } from '@/lib/utils/resume-paths';
 
@@ -33,7 +34,8 @@ interface DiffPreviewModalProps {
   isConfirming?: boolean;
   onClose: () => void;
   onReject: () => void;
-  onConfirm: () => void;
+  /** Saves the preview without the changes the user undid. */
+  onConfirm: (rejected: ResumeFieldDiff[]) => void;
   diffSummary?: ResumeDiffSummary;
   detailedChanges?: ResumeFieldDiff[];
   errorMessage?: string;
@@ -72,6 +74,16 @@ export function DiffPreviewModal({
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(['summary', 'skills', 'descriptions', 'experience'])
   );
+
+  // Changes the user undid, by unit key. A refreshed list (keywords applied) keeps
+  // the choices whose changes are still in it.
+  const unitKeys = useMemo(() => changeUnitKeys(detailedChanges ?? []), [detailedChanges]);
+  const [undone, setUndone] = useState<ReadonlySet<string>>(() => new Set());
+  const [undoneFor, setUndoneFor] = useState(detailedChanges);
+  if (undoneFor !== detailedChanges) {
+    setUndoneFor(detailedChanges);
+    setUndone((previous) => new Set([...previous].filter((key) => unitKeys.includes(key))));
+  }
 
   // Elapsed timer while confirming
   const [elapsed, setElapsed] = useState(0);
@@ -113,7 +125,7 @@ export function DiffPreviewModal({
             <Button variant="outline" onClick={onClose} disabled={isConfirming}>
               {t('common.cancel')}
             </Button>
-            <Button variant="warning" onClick={onConfirm} disabled={isConfirming}>
+            <Button variant="warning" onClick={() => onConfirm([])} disabled={isConfirming}>
               {isConfirming ? (
                 <>
                   <SpinnerGap className="w-4 h-4 animate-spin" />
@@ -139,19 +151,50 @@ export function DiffPreviewModal({
     setExpandedSections(newExpanded);
   };
 
-  const selectionLine = selectionSummary ? formatSelectionSummary(selectionSummary, t) : null;
   const highlighted = placements?.filter((p) => p.paths.length > 0).map((p) => p.keyword) ?? [];
 
+  const items = detailedChanges.map((change, index) => ({
+    change,
+    unit: unitKeys[index],
+    id: `${unitKeys[index]}/${index}`,
+  }));
+  const rejected = items.filter((item) => undone.has(item.unit)).map((item) => item.change);
+  const selectionLine = selectionSummary
+    ? formatSelectionSummary(selectionSummary, t, rejected.length > 0)
+    : null;
+  const keptCount = detailedChanges.length - rejected.length;
+  const counts = keptSummary(diffSummary, rejected);
+  const keptOf = (list: typeof items) => list.filter((item) => !undone.has(item.unit)).length;
+  const toggleUndo = (unit: string) =>
+    setUndone((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(unit)) next.add(unit);
+      return next;
+    });
+  const renderChanges = (list: typeof items) =>
+    list.map((item) => (
+      <ChangeItem
+        key={item.id}
+        change={item.change}
+        highlight={highlighted}
+        undone={undone.has(item.unit)}
+        onToggleUndo={canUndo(item.change) ? () => toggleUndo(item.unit) : undefined}
+        undoDisabled={isConfirming || actionsDisabled}
+      />
+    ));
+
   // Group changes by type
-  const summaryChanges = detailedChanges.filter((c) => c.field_type === 'summary');
-  const skillChanges = detailedChanges.filter((c) => c.field_type === 'skill');
-  const descChanges = detailedChanges.filter((c) => c.field_type === 'description');
-  const certChanges = detailedChanges.filter((c) => c.field_type === 'certification');
-  const experienceChanges = detailedChanges.filter((c) => c.field_type === 'experience');
-  const educationChanges = detailedChanges.filter((c) => c.field_type === 'education');
-  const projectChanges = detailedChanges.filter((c) => c.field_type === 'project');
-  const languageChanges = detailedChanges.filter((c) => c.field_type === 'language');
-  const awardChanges = detailedChanges.filter((c) => c.field_type === 'award');
+  const ofType = (type: ResumeFieldDiff['field_type']) =>
+    items.filter((item) => item.change.field_type === type);
+  const summaryChanges = ofType('summary');
+  const skillChanges = ofType('skill');
+  const descChanges = ofType('description');
+  const certChanges = ofType('certification');
+  const experienceChanges = ofType('experience');
+  const educationChanges = ofType('education');
+  const projectChanges = ofType('project');
+  const languageChanges = ofType('language');
+  const awardChanges = ofType('award');
 
   return (
     <Dialog
@@ -184,28 +227,28 @@ export function DiffPreviewModal({
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
               <StatCard
                 label={t('tailor.diffModal.skillsAdded')}
-                value={diffSummary.skills_added}
+                value={counts.skills_added}
                 variant="success"
               />
               <StatCard
                 label={t('tailor.diffModal.skillsRemoved')}
-                value={diffSummary.skills_removed}
+                value={counts.skills_removed}
                 variant="warning"
               />
               <StatCard
                 label={t('tailor.diffModal.certificationsAdded')}
-                value={diffSummary.certifications_added}
+                value={counts.certifications_added}
                 variant="info"
               />
               <StatCard
                 label={t('tailor.diffModal.descriptionsModified')}
-                value={diffSummary.descriptions_modified}
+                value={counts.descriptions_modified}
                 variant="info"
               />
               <StatCard
                 label={t('tailor.diffModal.highRiskChanges')}
-                value={diffSummary.high_risk_changes}
-                variant={diffSummary.high_risk_changes > 0 ? 'danger' : 'success'}
+                value={counts.high_risk_changes}
+                variant={counts.high_risk_changes > 0 ? 'danger' : 'success'}
               />
             </div>
 
@@ -215,12 +258,12 @@ export function DiffPreviewModal({
               </p>
             )}
 
-            {diffSummary.high_risk_changes > 0 && (
+            {counts.high_risk_changes > 0 && (
               <Alert
                 tone="warning"
                 className="mt-4"
                 title={t('tailor.diffModal.warningTitle', {
-                  count: diffSummary.high_risk_changes,
+                  count: counts.high_risk_changes,
                 })}
               >
                 {t('tailor.diffModal.warningMessage')}
@@ -251,12 +294,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.summaryChanges')}
                 count={summaryChanges.length}
+                kept={keptOf(summaryChanges)}
                 isExpanded={expandedSections.has('summary')}
                 onToggle={() => toggleSection('summary')}
               >
-                {summaryChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(summaryChanges)}
               </ChangeSection>
             )}
 
@@ -265,12 +307,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.skillChanges')}
                 count={skillChanges.length}
+                kept={keptOf(skillChanges)}
                 isExpanded={expandedSections.has('skills')}
                 onToggle={() => toggleSection('skills')}
               >
-                {skillChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(skillChanges)}
               </ChangeSection>
             )}
 
@@ -279,12 +320,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.experienceChanges')}
                 count={experienceChanges.length}
+                kept={keptOf(experienceChanges)}
                 isExpanded={expandedSections.has('experience')}
                 onToggle={() => toggleSection('experience')}
               >
-                {experienceChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(experienceChanges)}
               </ChangeSection>
             )}
 
@@ -293,12 +333,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.descriptionChanges')}
                 count={descChanges.length}
+                kept={keptOf(descChanges)}
                 isExpanded={expandedSections.has('descriptions')}
                 onToggle={() => toggleSection('descriptions')}
               >
-                {descChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(descChanges)}
               </ChangeSection>
             )}
 
@@ -307,12 +346,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.educationChanges')}
                 count={educationChanges.length}
+                kept={keptOf(educationChanges)}
                 isExpanded={expandedSections.has('education')}
                 onToggle={() => toggleSection('education')}
               >
-                {educationChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(educationChanges)}
               </ChangeSection>
             )}
 
@@ -321,12 +359,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.projectChanges')}
                 count={projectChanges.length}
+                kept={keptOf(projectChanges)}
                 isExpanded={expandedSections.has('project')}
                 onToggle={() => toggleSection('project')}
               >
-                {projectChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(projectChanges)}
               </ChangeSection>
             )}
 
@@ -335,12 +372,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.certificationChanges')}
                 count={certChanges.length}
+                kept={keptOf(certChanges)}
                 isExpanded={expandedSections.has('certifications')}
                 onToggle={() => toggleSection('certifications')}
               >
-                {certChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(certChanges)}
               </ChangeSection>
             )}
 
@@ -349,12 +385,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.languageChanges')}
                 count={languageChanges.length}
+                kept={keptOf(languageChanges)}
                 isExpanded={expandedSections.has('languages')}
                 onToggle={() => toggleSection('languages')}
               >
-                {languageChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(languageChanges)}
               </ChangeSection>
             )}
 
@@ -363,12 +398,11 @@ export function DiffPreviewModal({
               <ChangeSection
                 title={t('tailor.diffModal.awardChanges')}
                 count={awardChanges.length}
+                kept={keptOf(awardChanges)}
                 isExpanded={expandedSections.has('awards')}
                 onToggle={() => toggleSection('awards')}
               >
-                {awardChanges.map((change, idx) => (
-                  <ChangeItem key={idx} change={change} highlight={highlighted} />
-                ))}
+                {renderChanges(awardChanges)}
               </ChangeSection>
             )}
           </div>
@@ -393,14 +427,18 @@ export function DiffPreviewModal({
             )}
             <Button
               variant="success"
-              onClick={onConfirm}
-              disabled={isConfirming || actionsDisabled}
+              onClick={() => onConfirm(rejected)}
+              disabled={
+                isConfirming || actionsDisabled || (detailedChanges.length > 0 && keptCount === 0)
+              }
             >
               {isConfirming ? (
                 <>
                   <SpinnerGap className="w-4 h-4 animate-spin" />
                   {t('common.saving')}
                 </>
+              ) : rejected.length > 0 ? (
+                t('tailor.diffModal.saveKept', { count: keptCount })
               ) : (
                 t('tailor.diffModal.confirmButton')
               )}
@@ -424,7 +462,7 @@ function StatCard({ label, value, variant }: StatCardProps) {
     success: 'border-success bg-success-tint text-success',
     warning: 'border-warning bg-warning-tint text-warning-text',
     danger: 'border-destructive bg-destructive-tint text-destructive',
-    info: 'border-primary bg-info-tint text-primary',
+    info: 'border-primary bg-info-tint text-primary-text',
   };
 
   return (
@@ -439,12 +477,14 @@ function StatCard({ label, value, variant }: StatCardProps) {
 interface ChangeSectionProps {
   title: string;
   count: number;
+  /** How many of the section's changes Save keeps. */
+  kept: number;
   isExpanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }
 
-function ChangeSection({ title, count, isExpanded, onToggle, children }: ChangeSectionProps) {
+function ChangeSection({ title, count, kept, isExpanded, onToggle, children }: ChangeSectionProps) {
   return (
     <div className="border-2 border-ink bg-white">
       <button
@@ -456,7 +496,7 @@ function ChangeSection({ title, count, isExpanded, onToggle, children }: ChangeS
         <div className="flex items-center gap-2">
           {isExpanded ? <CaretDown className="size-4" /> : <CaretRight className="size-4" />}
           <span className="font-mono text-sm font-bold uppercase tracking-wider tabular-nums">
-            {title} ({count})
+            {title} ({kept === count ? count : `${kept}/${count}`})
           </span>
         </div>
       </button>
@@ -471,10 +511,22 @@ interface ChangeItemProps {
   change: ResumeFieldDiff;
   /** Keywords to mark in the new text (forced keywords). */
   highlight?: string[];
+  /** The user undid this change: the master's text stays. */
+  undone?: boolean;
+  /** Toggles Undo; absent when this change can't be undone on its own. */
+  onToggleUndo?: () => void;
+  undoDisabled?: boolean;
 }
 
-function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
+function ChangeItem({
+  change,
+  highlight = [],
+  undone = false,
+  onToggleUndo,
+  undoDisabled = false,
+}: ChangeItemProps) {
   const { t } = useTranslations();
+  const textId = useId();
   // Background tint + leading glyph instead of left-stripe borders.
   // Side-stripe borders are an impeccable absolute_ban (BAN 1) — the most
   // overused dashboard "design touch". The leading +/-/~ glyph carries the
@@ -488,7 +540,7 @@ function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
   const typeGlyphColors = {
     added: 'text-success',
     removed: 'text-destructive',
-    modified: 'text-primary',
+    modified: 'text-primary-text',
   };
 
   const typeLabels = {
@@ -498,7 +550,9 @@ function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
   };
 
   return (
-    <div className={`border border-ink p-3 ${typeBackgrounds[change.change_type]}`}>
+    <div
+      className={`border border-ink p-3 ${undone ? 'bg-paper' : typeBackgrounds[change.change_type]}`}
+    >
       <div className="flex items-start gap-2">
         <span
           className={`font-mono text-base font-bold uppercase tracking-wider ${typeGlyphColors[change.change_type]}`}
@@ -506,14 +560,18 @@ function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
         >
           {typeLabels[change.change_type]}
         </span>
-        <div className="flex-1">
+        <div id={textId} className="flex-1">
           {change.original_value && (
-            <del className="mb-1 block text-sm text-destructive line-through">
+            <del
+              className={`mb-1 block text-sm ${undone ? 'text-ink no-underline' : 'text-destructive line-through'}`}
+            >
               {change.original_value}
             </del>
           )}
           {change.new_value && (
-            <ins className="block text-sm text-ink-soft no-underline">
+            <ins
+              className={`block text-sm ${undone ? 'text-steel line-through' : 'text-ink-soft no-underline'}`}
+            >
               {splitByKeywords(change.new_value, highlight).map((part, i) =>
                 part.match ? (
                   <mark key={i} className="bg-primary px-1 text-white">
@@ -532,6 +590,19 @@ function ChangeItem({ change, highlight = [] }: ChangeItemProps) {
             aria-label={t('tailor.diffModal.highRiskChanges')}
             className="size-4 shrink-0 text-warning-text"
           />
+        )}
+        {onToggleUndo && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={undone}
+            aria-describedby={textId}
+            onClick={onToggleUndo}
+            disabled={undoDisabled}
+            className="shrink-0"
+          >
+            {t('tailor.diffModal.undo')}
+          </Button>
         )}
       </div>
     </div>
@@ -564,7 +635,7 @@ function KeywordPlacementList({
     >
       <h3
         id="keyword-placements-heading"
-        className="mb-3 font-mono text-sm font-bold uppercase tracking-wider text-primary"
+        className="mb-3 font-mono text-sm font-bold uppercase tracking-wider text-primary-text"
       >
         {t('tailor.forceKeywords.placementsTitle')}
       </h3>

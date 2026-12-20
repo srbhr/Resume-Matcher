@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { BackLink } from '@/components/ui/back-link';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Hatch } from '@/components/ui/hatch';
 import { Input } from '@/components/ui/input';
 import { PageFrame } from '@/components/ui/page-frame';
 import { PageHeader } from '@/components/ui/page-header';
@@ -56,7 +55,7 @@ export default function ResumeViewerPage() {
   useLayoutEffect(() => {
     translationsRef.current = t;
   }, [t]);
-  const { uiLanguage } = useLanguage();
+  const { uiLanguage, contentLanguage } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const {
@@ -389,7 +388,7 @@ export default function ResumeViewerPage() {
     setIsDownloading(true);
     try {
       setDownloadError(null);
-      const blob = await downloadResumePdf(resumeId, templateSettings, uiLanguage);
+      const blob = await downloadResumePdf(resumeId, templateSettings, uiLanguage, contentLanguage);
       const filename = sanitizeFilename(resumeTitle, resumeId, 'resume');
       downloadBlobAsFile(blob, filename);
       if (!isCurrentDownload(token)) return;
@@ -398,7 +397,12 @@ export default function ResumeViewerPage() {
       if (!isCurrentDownload(token)) return;
       console.error('Failed to download resume:', err);
       if (err instanceof TypeError && err.message.includes('Failed to fetch')) {
-        const fallbackUrl = getResumePdfUrl(resumeId, templateSettings, uiLanguage);
+        const fallbackUrl = getResumePdfUrl(
+          resumeId,
+          templateSettings,
+          uiLanguage,
+          contentLanguage
+        );
         const didOpen = openUrlInNewTab(fallbackUrl);
         if (!didOpen) {
           setDownloadError(t('common.popupBlocked', { url: fallbackUrl }));
@@ -496,9 +500,9 @@ export default function ResumeViewerPage() {
 
   if (loading) {
     return (
-      <PageFrame ground="crosses-wide">
+      <PageFrame>
         <div className="flex items-center gap-3 p-8 md:p-12">
-          <SpinnerGap aria-hidden="true" className="size-6 animate-spin text-primary" />
+          <SpinnerGap aria-hidden="true" className="size-6 animate-spin text-primary-text" />
           <StatusIndicator tone="active">{t('resumeViewer.loading')}</StatusIndicator>
         </div>
       </PageFrame>
@@ -511,7 +515,7 @@ export default function ResumeViewerPage() {
 
     return (
       <>
-        <PageFrame ground="crosses-wide">
+        <PageFrame>
           <div className="flex max-w-2xl flex-col gap-6 p-8 md:p-12">
             <Alert tone={isProcessing ? 'info' : isFailed ? 'warning' : 'error'}>
               {error || t('resumeViewer.resumeNotFound')}
@@ -551,7 +555,7 @@ export default function ResumeViewerPage() {
   }
 
   return (
-    <PageFrame ground="crosses-wide">
+    <PageFrame>
       {/* One compact toolbar row, as in the builder and tracker, so the sheet starts high. */}
       <PageHeader className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3 md:px-6 md:py-3 no-print">
         <BackLink label={t('nav.backToDashboard')} />
@@ -620,7 +624,7 @@ export default function ResumeViewerPage() {
 
         {/* Edit sits above the resume itself, so it isn't repeated here. Enhance is a
             master's one primary action. */}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           {isMasterResume && (
             <Button type="button" size="sm" onClick={() => setShowEnrichmentModal(true)}>
               {t('resumeViewer.enhanceResume')}
@@ -642,9 +646,10 @@ export default function ResumeViewerPage() {
               {t('interviewPrep.title')}
             </Button>
           )}
+          {/* A master's one primary action is Enhance; elsewhere it is the download. */}
           <Button
             type="button"
-            variant="outline"
+            variant={isMasterResume ? 'outline' : 'default'}
             size="sm"
             onClick={handleDownload}
             disabled={isDownloading}
@@ -655,9 +660,7 @@ export default function ResumeViewerPage() {
         </div>
       </PageHeader>
 
-      {/* The sheet sits on a quiet hatch; only buttons and backed labels sit on it. */}
-      <div className="relative isolate px-8 py-6 md:px-12 md:py-8">
-        <Hatch className="-z-10 text-panel-hover" />
+      <div className="px-8 py-6 md:px-12 md:py-8">
         {/* Resume Viewer */}
         <div className="flex justify-center pb-4">
           <div className="no-print w-full max-w-[250mm]">

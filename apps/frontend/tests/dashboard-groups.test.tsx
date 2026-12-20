@@ -20,6 +20,7 @@ vi.mock('@/lib/i18n', () => ({
     t: (key: string, params?: Record<string, string | number>) =>
       params ? `${key}:${Object.values(params).join('|')}` : key,
     locale: 'en',
+    contentLanguage: 'ar',
   }),
 }));
 vi.mock('@/lib/context/status-cache', () => ({
@@ -118,6 +119,29 @@ describe('dashboard groups', () => {
     expect(follows(tailored, screen.getByText('T-one'))).toBe(true);
   });
 
+  it('draws each count in dot-matrix, with one box per master slot, beside the read-out sentence', async () => {
+    api.list.mockResolvedValue([master, row('T-one'), row('T-two')]);
+    render(<DashboardPage />);
+    await screen.findByText('T-one');
+
+    const mastersRow = screen.getByText('dashboard.groups.masters:1|5').parentElement!;
+    const panel = mastersRow.querySelector('p[aria-hidden="true"]')!;
+    expect(panel.querySelector('svg[role="img"]')).toHaveAttribute('aria-label', '1');
+    const boxes = panel.querySelectorAll('i');
+    expect(boxes).toHaveLength(5);
+    expect(Array.from(boxes).filter((box) => box.classList.contains('bg-ink'))).toHaveLength(1);
+    // The heading keeps the whole translated sentence for assistive tech.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'dashboard.groups.masters:1|5' })
+    ).toHaveClass('sr-only');
+
+    const tailoredRow = screen.getByText('dashboard.groups.tailored:2').parentElement!;
+    const tailoredPanel = tailoredRow.querySelector('p[aria-hidden="true"]')!;
+    expect(tailoredPanel.querySelector('svg[role="img"]')).toHaveAttribute('aria-label', '2');
+    // An uncapped group has no slot boxes.
+    expect(tailoredPanel.querySelectorAll('i')).toHaveLength(0);
+  });
+
   it('finishes each group row with hatched cells at 2, 3, 4 and 5 columns', async () => {
     // Masters holds two cells: the default and Add master track.
     api.list.mockResolvedValue([master, row('T-one')]);
@@ -156,13 +180,15 @@ describe('dashboard groups', () => {
     expect(after.filter((cell) => cell.className.includes('@7xl:block'))).toHaveLength(9);
   });
 
-  it('colours squares by kind: masters blue, tailored ink', async () => {
-    api.list.mockResolvedValue([master, row('T-one')]);
+  it('colours squares by kind: masters blue, tailored lime or navy', async () => {
+    api.list.mockResolvedValue([master, row('T-one'), row('T-lime')]);
     render(<DashboardPage />);
     await screen.findByText('T-one');
 
     expect(tile('m1').querySelector('.size-12')).toHaveClass('bg-primary');
-    expect(tile('T-one').querySelector('.size-12')).toHaveClass('bg-ink');
+    // The id picks the fill: 'T-one' has an odd character sum, 'T-lime' an even one.
+    expect(tile('T-one').querySelector('.size-12')).toHaveClass('bg-ink', 'text-white');
+    expect(tile('T-lime').querySelector('.size-12')).toHaveClass('bg-on-light', 'text-ink');
   });
 
   it('shows status only when it needs attention, titles on three lines, the full title on hover', async () => {
@@ -291,7 +317,7 @@ describe('dashboard tile quick actions', () => {
     );
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith('builder.alerts.downloadSuccess'));
     // With the tile's own saved settings.
-    expect(api.download).toHaveBeenCalledWith('T-one', settings, 'en');
+    expect(api.download).toHaveBeenCalledWith('T-one', settings, 'en', 'ar');
     expect(api.saveFile).toHaveBeenCalledWith(expect.any(Blob), 'T-one.pdf');
   });
 

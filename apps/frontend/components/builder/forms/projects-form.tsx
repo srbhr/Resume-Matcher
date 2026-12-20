@@ -128,7 +128,7 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange }) =>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={`${fieldId}-${item.id}-github`}>
-                    <BrandIcon name="github" className="size-4 inline mr-1" />
+                    <BrandIcon name="github" className="size-4 inline me-1" />
                     GitHub <span className="text-steel">({t('common.optional')})</span>
                   </Label>
                   <Input
@@ -140,7 +140,7 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({ data, onChange }) =>
                 </div>
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor={`${fieldId}-${item.id}-website`}>
-                    <Globe aria-hidden="true" className="size-4 inline mr-1" />
+                    <Globe aria-hidden="true" className="size-4 inline me-1" />
                     {t('builder.forms.projects.fields.website')}{' '}
                     <span className="text-steel">({t('common.optional')})</span>
                   </Label>

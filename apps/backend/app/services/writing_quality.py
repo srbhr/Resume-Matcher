@@ -7,10 +7,10 @@ languages get the em dash rule only (the AI critic covers the rest there).
 
 import re
 from collections.abc import Iterable, Iterator
-from typing import Any
+from typing import Any, Literal
 
 from app.prompts.refinement import AI_PHRASE_BLACKLIST
-from app.schemas.writing import WritingFinding, WritingReport
+from app.schemas.writing import WritingFinding, WritingReport, WritingRule
 from app.services.resume_preservation import _novel_numbers
 from app.services.text_match import keyword_in_text
 
@@ -121,7 +121,7 @@ def check_writing(data: dict[str, Any], language: str = "en") -> list[WritingFin
     for path, text in iter_writing_units(data):
         excerpt = _excerpt(text)
 
-        def add(rule: str, severity: str) -> None:
+        def add(rule: WritingRule, severity: Literal["hard", "soft"]) -> None:
             findings.append(
                 WritingFinding(path=path, rule=rule, severity=severity, excerpt=excerpt)
             )

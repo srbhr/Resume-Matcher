@@ -176,3 +176,46 @@ def test_concurrent_snapshot_replacements_are_serialized(
     assert maximum_active_replacements == 1
     assert json.loads(config_path.read_text()) in snapshots
     assert list(tmp_path.glob(".config.json.*.tmp")) == []
+
+
+def test_config_with_non_ascii_values_loads_under_a_windows_code_page(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A config.json holding non-ASCII text must load on a cp1252 machine.
+
+    The file is written as UTF-8 below, and ``Path.read_text()`` with no
+    encoding uses the platform default. On Windows that is cp1252, which
+    decodes those bytes to the wrong characters or raises UnicodeDecodeError
+    (byte 0x8D from "č" is undefined there). The read then returned {} and the
+    user lost their settings.
+    """
+    config_path = tmp_path / "config.json"
+    note = "Bewerbung – naïve, č"
+    # ensure_ascii=False, so the file holds real non-ASCII bytes rather than
+    # \uXXXX escapes the default code page could read back by accident.
+    config_path.write_text(
+        json.dumps({"provider": "ollama", "note": note}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(config_module, "CONFIG_FILE_PATH", config_path)
+
+    # Apply the Windows code page on every platform, so this test fails
+    # wherever the explicit UTF-8 read is removed.
+    # Patch before pathlib resolves an omitted encoding to "locale" or "utf-8".
+    read_text = Path.read_text
+
+    def read_with_windows_default(
+        path: Path, encoding: str | None = None, *args: Any, **kwargs: Any
+    ) -> str:
+        if path == config_path and encoding in (None, "locale"):
+            encoding = "cp1252"
+        return read_text(path, encoding, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_with_windows_default)
+
+    with pytest.raises(UnicodeDecodeError):
+        config_path.read_text()
+    invalidate_config_cache()
+
+    assert load_config_file()["note"] == note

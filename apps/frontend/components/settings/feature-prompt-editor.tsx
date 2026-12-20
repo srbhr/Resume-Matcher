@@ -36,7 +36,7 @@ export function FeaturePromptEditor({
   const { t } = useTranslations();
   const errorId = `${id}-error`;
   return (
-    <div className="pl-6 space-y-2">
+    <div className="ps-6 space-y-2">
       <Label htmlFor={id}>{t('settings.contentGeneration.customPromptLabel')}</Label>
       <Textarea
         id={id}

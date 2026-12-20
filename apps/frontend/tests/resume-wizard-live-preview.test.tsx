@@ -15,7 +15,7 @@ describe('LivePreview', () => {
     const empty = screen.getByText('resumeWizard.preview.empty');
     // An empty state (EmptyState plain), not a live "active" status.
     expect(empty).toHaveClass('text-ink');
-    expect(empty).not.toHaveClass('text-primary');
+    expect(empty).not.toHaveClass('text-primary-text');
     expect(empty.parentElement).toHaveClass('py-6', 'items-start');
     expect(screen.getByRole('complementary').querySelector('.bg-primary')).toBeNull();
   });

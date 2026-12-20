@@ -365,15 +365,15 @@ export function ResumeUploadDialog({
               <div className="flex flex-col items-center py-4">
                 <SpinnerGap
                   aria-hidden="true"
-                  className="w-10 h-10 animate-spin text-primary mb-4"
+                  className="w-10 h-10 animate-spin text-primary-text mb-4"
                 />
-                <p className="font-mono text-sm font-bold uppercase text-primary">
+                <p className="font-mono text-sm font-bold uppercase text-primary-text">
                   {t('common.uploading')}
                 </p>
               </div>
             ) : currentFile ? (
               <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-left overflow-hidden">
+                <div className="flex items-center gap-3 text-start overflow-hidden">
                   <div className="w-10 h-10 border border-ink bg-paper flex items-center justify-center shrink-0">
                     <FileIcon aria-hidden="true" className="w-5 h-5 text-ink" />
                   </div>

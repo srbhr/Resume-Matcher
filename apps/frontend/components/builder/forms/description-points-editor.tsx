@@ -98,7 +98,7 @@ export const DescriptionPointsEditor: React.FC<DescriptionPointsEditorProps> = (
           variant="ghost"
           size="sm"
           onClick={handleAddDescription}
-          className="h-6 text-xs text-primary hover:text-primary-hover hover:bg-info-tint"
+          className="h-6 text-xs text-primary-text hover:text-primary-hover hover:bg-info-tint"
         >
           <Plus aria-hidden="true" />
           {t('builder.genericItemForm.actions.addPoint')}
@@ -122,7 +122,7 @@ export const DescriptionPointsEditor: React.FC<DescriptionPointsEditorProps> = (
               />
               {/* The point's own controls, at the right end of the editor's toolbar band
                   (its p-1 inside the 1px border puts them on the toolbar's row). */}
-              <div className="absolute right-1 top-1 flex gap-3">
+              <div className="absolute end-1 top-1 flex gap-3">
                 <Button
                   variant="ghost"
                   size="icon-sm"

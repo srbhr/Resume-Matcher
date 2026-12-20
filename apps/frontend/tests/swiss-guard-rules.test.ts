@@ -42,6 +42,13 @@ describe('Swiss guard rules', () => {
     ['motion-import', "import { motion } from 'framer-motion';"],
     ['glyph', '<span>✓</span>'],
     ['glyph', '<li><span>•</span> tip</li>'],
+    ['physical-side', '<div className="ml-auto" />'],
+    ['physical-side', '<div className="xl:border-l-[3px]" />'],
+    ['physical-side', '<div className="border-r-(length:--edge)" />'],
+    ['physical-side', '<div className="-ml-(--space)" />'],
+    ['physical-side', '<div className="pr-12 text-left" />'],
+    ['physical-side', '<div className="absolute -right-1 top-0" />'],
+    ['physical-side', '<div className="sm:border-l first:border-l-0" />'],
   ])('flags %s in %s', (rule, src) => {
     expect(rulesIn(src)).toContain(rule);
   });
@@ -58,6 +65,8 @@ describe('Swiss guard rules', () => {
     "import { Check, Plus, Gear } from '@phosphor-icons/react';",
     "import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';",
     "import { Check } from '@/components/ui/icons/check';",
+    '<div className="ms-auto pe-12 text-start absolute -end-1 border-s sm:first:border-s-0" />',
+    '<p aria-label="Move left">right-aligned</p>',
   ])('allows %s', (src) => {
     expect(rulesIn(src)).toEqual([]);
   });
@@ -73,6 +82,13 @@ describe('Swiss guard rules', () => {
     expect(rulesIn('<b className="ps-4 pe-3.5" />', 'components/builder/x.tsx')).toContain(
       'spacing'
     );
+  });
+
+  it('lets the pictures of the sheet, which stays left to right, use left and right', () => {
+    const src = '<div className="pl-1 border-l" />';
+    expect(rulesIn(src, 'components/builder/template-selector.tsx')).toEqual([]);
+    expect(rulesIn(src, 'components/preview/page-container.tsx')).toEqual([]);
+    expect(rulesIn(src, 'components/builder/formatting-controls.tsx')).toContain('physical-side');
   });
 
   it('reports 1-based line numbers', () => {

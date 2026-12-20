@@ -3,11 +3,17 @@ import { render } from '@testing-library/react';
 import type { TemplateSettings } from '@/lib/types/template-settings';
 import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 
-const received: { settings?: TemplateSettings } = {};
+const received: { settings?: TemplateSettings; locale?: string; heading?: string } = {};
 
 vi.mock('@/components/dashboard/resume-component', () => ({
-  default: (props: { settings: TemplateSettings }) => {
+  default: (props: {
+    settings: TemplateSettings;
+    locale: string;
+    sectionHeadings: { experience: string };
+  }) => {
     received.settings = props.settings;
+    received.locale = props.locale;
+    received.heading = props.sectionHeadings.experience;
     return <div data-testid="resume" />;
   },
 }));
@@ -78,6 +84,26 @@ describe('print route template settings from the query string', () => {
     });
   });
 
+  it.each([
+    ['left', 'left'],
+    ['right', 'right'],
+    ['top', 'right'],
+    [undefined, 'right'],
+  ])('reads photoSide=%s as the %s side', async (value, side) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { processed_resume: { personalInfo: { name: 'Jane' } } } }),
+      })
+    );
+
+    await renderWith(value === undefined ? {} : { photoSide: value });
+
+    expect(received.settings?.photoSide).toBe(side);
+  });
+
   it('prints links as chips and lists as pills when the query says nothing', async () => {
     vi.stubGlobal(
       'fetch',
@@ -93,4 +119,23 @@ describe('print route template settings from the query string', () => {
     expect(received.settings?.linkStyle).toBe('chip');
     expect(received.settings?.listStyle).toEqual(DEFAULT_TEMPLATE_SETTINGS.listStyle);
   });
+});
+
+it('prints Arabic content using its own fonts with English section labels', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { processed_resume: { personalInfo: { name: 'سارة' } } } }),
+    })
+  );
+  try {
+    const view = await renderWith({ lang: 'en', contentLang: 'ar' });
+    expect(received.locale).toBe('ar');
+    expect(view.container.querySelector('.resume-print')).toHaveAttribute('lang', 'ar');
+    expect(received.heading).toMatch(/experience/i);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -37,11 +37,12 @@ export interface ParseCheckReport {
 export async function checkResumeParse(
   resumeId: string,
   settings: TemplateSettings,
-  locale?: string
+  locale?: string,
+  contentLanguage?: string
 ): Promise<ParseCheckReport> {
   const res = await apiPost(
     `/resumes/${encodeURIComponent(resumeId)}/parse-check`,
-    toPageFitSettings(settings, locale)
+    toPageFitSettings(settings, locale, contentLanguage)
   );
   if (!res.ok) throw await apiError(res, `Parse check failed (status ${res.status}).`);
   return res.json() as Promise<ParseCheckReport>;

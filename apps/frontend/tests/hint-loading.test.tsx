@@ -107,3 +107,18 @@ describe('Hint loading', () => {
     );
   });
 });
+
+it('keeps disabled controls hint-free before loading and on load failure', async () => {
+  const gate = gateTooltip();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { Hint } = await import('@/components/ui/hint');
+  render(
+    <Hint label="Delete section">
+      <button disabled>Delete section</button>
+    </Hint>
+  );
+  expect(control()).not.toHaveAttribute('title');
+  await gate.fail();
+  await waitFor(() => expect(warn).toHaveBeenCalled());
+  expect(control()).not.toHaveAttribute('title');
+});

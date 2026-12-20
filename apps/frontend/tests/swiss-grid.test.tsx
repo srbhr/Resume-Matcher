@@ -38,7 +38,8 @@ describe('SwissGrid', () => {
       // A visible name beside its icon, in the outline button style.
       expect(link).toHaveTextContent(name);
       expect(link.querySelector('svg')).not.toBeNull();
-      expect(link).toHaveClass('border', 'border-ink', 'shadow-sw-sm');
+      expect(link).toHaveClass('key');
+      expect(link).not.toHaveClass('key-primary');
       expect(link.parentElement).toBe(nav);
     }
     expect(screen.queryByRole('button', { name: /search/i })).toBeNull();

@@ -562,12 +562,13 @@ def _sync_custom_section_meta(
     used_ids = {meta["id"] for meta in entries if isinstance(meta.get("id"), str)}
     # Raw stored rows can carry decimal orders (6.0); bool is not an order, and
     # NaN or infinity can't be turned into one (schema validation rejects them).
+    # An int is always finite, and math.isfinite overflows on one too big for a float.
     orders = [
-        meta.get("order")
-        for meta in entries
-        if isinstance(meta.get("order"), (int, float))
-        and not isinstance(meta.get("order"), bool)
-        and math.isfinite(meta.get("order"))
+        order
+        for order in (meta.get("order") for meta in entries)
+        if isinstance(order, (int, float))
+        and not isinstance(order, bool)
+        and (isinstance(order, int) or math.isfinite(order))
     ]
     next_order = int(max(orders, default=0)) + 1
     for key, section in custom_sections.items():
@@ -765,8 +766,8 @@ class JobUploadRequest(BaseModel):
     resume_id: str | None = None
     # The role and company the user confirmed or corrected, for a single
     # description. They win over what tailoring extracts for the tracker card.
-    role: str | None = Field(None, max_length=200)
-    company: str | None = Field(None, max_length=200)
+    role: str | None = Field(default=None, max_length=200)
+    company: str | None = Field(default=None, max_length=200)
 
 
 class JobUploadResponse(BaseModel):
@@ -795,25 +796,25 @@ ResumeTemplate = Literal[
 class TemplateMargins(BaseModel):
     """Page margins in mm."""
 
-    top: int = Field(10, ge=5, le=25)
-    bottom: int = Field(10, ge=5, le=25)
-    left: int = Field(10, ge=5, le=25)
-    right: int = Field(10, ge=5, le=25)
+    top: int = Field(default=10, ge=5, le=25)
+    bottom: int = Field(default=10, ge=5, le=25)
+    left: int = Field(default=10, ge=5, le=25)
+    right: int = Field(default=10, ge=5, le=25)
 
 
 class TemplateSpacing(BaseModel):
     """Spacing levels (1-5)."""
 
-    section: int = Field(3, ge=1, le=5)
-    item: int = Field(2, ge=1, le=5)
-    lineHeight: int = Field(3, ge=1, le=5)
+    section: int = Field(default=3, ge=1, le=5)
+    item: int = Field(default=2, ge=1, le=5)
+    lineHeight: int = Field(default=3, ge=1, le=5)
 
 
 class TemplateFontSize(BaseModel):
     """Type scale levels (1-5) and font families."""
 
-    base: int = Field(3, ge=1, le=5)
-    headerScale: int = Field(3, ge=1, le=5)
+    base: int = Field(default=3, ge=1, le=5)
+    headerScale: int = Field(default=3, ge=1, le=5)
     headerFont: Literal["serif", "sans-serif", "mono"] = "serif"
     bodyFont: Literal["serif", "sans-serif", "mono"] = "sans-serif"
 
@@ -844,12 +845,14 @@ class TemplateSettings(BaseModel):
     # How project links print: a boxed button, the bare address, or linked text.
     linkStyle: Literal["chip", "url", "text"] = "chip"
     listStyle: TemplateListStyle = Field(default_factory=TemplateListStyle)
+    # Which side of the header a photo CV's photo sits on.
+    photoSide: Literal["left", "right"] = "right"
     # Orders saves from one builder session (a tab): `revision` counts up per session.
     # A save older than the stored one from the same session is ignored, so that
     # tab's requests arriving out of order cannot undo its newer choice. Saves from
     # other sessions always apply (the last to arrive wins); no clocks involved.
-    session: str | None = Field(None, max_length=64)
-    revision: int = Field(0, ge=0)
+    session: str | None = Field(default=None, max_length=64)
+    revision: int = Field(default=0, ge=0)
 
 
 # ResumeFetchData is declared above TemplateSettings.
@@ -869,15 +872,15 @@ class PrintSettings(BaseModel):
 
     template: ResumeTemplate = "swiss-single"
     pageSize: Literal["A4", "LETTER"] = "A4"
-    marginTop: int = Field(10, ge=5, le=25)
-    marginBottom: int = Field(10, ge=5, le=25)
-    marginLeft: int = Field(10, ge=5, le=25)
-    marginRight: int = Field(10, ge=5, le=25)
-    sectionSpacing: int = Field(3, ge=1, le=5)
-    itemSpacing: int = Field(2, ge=1, le=5)
-    lineHeight: int = Field(3, ge=1, le=5)
-    fontSize: int = Field(3, ge=1, le=5)
-    headerScale: int = Field(3, ge=1, le=5)
+    marginTop: int = Field(default=10, ge=5, le=25)
+    marginBottom: int = Field(default=10, ge=5, le=25)
+    marginLeft: int = Field(default=10, ge=5, le=25)
+    marginRight: int = Field(default=10, ge=5, le=25)
+    sectionSpacing: int = Field(default=3, ge=1, le=5)
+    itemSpacing: int = Field(default=2, ge=1, le=5)
+    lineHeight: int = Field(default=3, ge=1, le=5)
+    fontSize: int = Field(default=3, ge=1, le=5)
+    headerScale: int = Field(default=3, ge=1, le=5)
     headerFont: Literal["serif", "sans-serif", "mono"] = "serif"
     bodyFont: Literal["serif", "sans-serif", "mono"] = "sans-serif"
     compactMode: bool = False
@@ -888,7 +891,9 @@ class PrintSettings(BaseModel):
     listLanguages: Literal["pills", "comma"] = "pills"
     listCertifications: Literal["pills", "comma"] = "pills"
     listAwards: Literal["pills", "comma"] = "pills"
-    lang: str | None = Field(None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
+    photoSide: Literal["left", "right"] = "right"
+    lang: str | None = Field(default=None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
+    contentLang: str | None = Field(default=None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
 
     def to_query(self) -> dict[str, str]:
         query: dict[str, str] = {}
@@ -914,12 +919,14 @@ class ImproveResumeRequest(BaseModel):
     resume_id: str
     job_id: str
     prompt_id: str | None = None
-    max_bullets_per_entry: int | None = Field(None, ge=1, le=10)
+    max_bullets_per_entry: int | None = Field(default=None, ge=1, le=10)
     page_fit: PageFitSettings | None = None
     # Page budget for page_fit; ignored without page_fit.
-    max_pages: int = Field(1, ge=1, le=5)
+    max_pages: int = Field(default=1, ge=1, le=5)
     # Client-chosen id for GET /resumes/improve/progress/{id} (live stages).
-    progress_id: str | None = Field(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    progress_id: str | None = Field(
+        default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
 
 class BulletSelectionSummary(BaseModel):
@@ -947,21 +954,29 @@ class ImprovementSuggestion(BaseModel):
     lineNumber: int | None = None
 
 
+DiffFieldType = Literal[
+    "skill",
+    "description",
+    "summary",
+    "certification",
+    "experience",
+    "education",
+    "project",
+    "language",
+    "award",
+]
+
+
 class ResumeFieldDiff(BaseModel):
     """Single field change record."""
 
     field_path: str  # Example: "workExperience[0].description[2]"
-    field_type: Literal[
-        "skill",
-        "description",
-        "summary",
-        "certification",
-        "experience",
-        "education",
-        "project",
-        "language",
-        "award",
-    ]
+    field_type: DiffFieldType
+    occurrence: int = Field(
+        default=0,
+        ge=0,
+        description="Zero-based occurrence of this identical row edit within the field",
+    )
     change_type: Literal["added", "removed", "modified"]
     original_value: str | None = None
     new_value: str | None = None
@@ -1106,6 +1121,11 @@ class ImproveResumeConfirmRequest(BaseModel):
     forced_keywords: list[str] = Field(default_factory=list, max_length=30)
     # Confirmed ("I have this") keywords to add to the master's skills list.
     master_skills_to_add: list[str] = Field(default_factory=list, max_length=30)
+    # Changes from the preview's diff the user undid in the review dialog; they go
+    # back to the baseline and the rest is saved (services/change_review.py).
+    rejected_changes: list[ResumeFieldDiff] = Field(
+        default_factory=list, max_length=500
+    )
 
     @model_validator(mode="after")
     def _validate_source_budget(self) -> "ImproveResumeConfirmRequest":
@@ -1180,7 +1200,7 @@ class LanguageConfigResponse(BaseModel):
 
     ui_language: str = "en"  # Interface language
     content_language: str = "en"  # Generated content language
-    supported_languages: list[str] = ["en", "es", "zh", "ja", "pt", "fr", "ko"]
+    supported_languages: list[str] = ["en", "es", "zh", "ja", "pt", "fr", "ko", "ar"]
 
 
 class PromptOption(BaseModel):
@@ -1397,10 +1417,10 @@ class JobQueueAddRequest(BaseModel):
     )
     prompt_id: str | None = None
     # The same length options as ImproveResumeRequest.
-    max_bullets_per_entry: int | None = Field(None, ge=1, le=10)
+    max_bullets_per_entry: int | None = Field(default=None, ge=1, le=10)
     page_fit: PageFitSettings | None = None
     # Page budget for page_fit; ignored without page_fit.
-    max_pages: int = Field(1, ge=1, le=5)
+    max_pages: int = Field(default=1, ge=1, le=5)
 
 
 class JobQueueItemResponse(BaseModel):

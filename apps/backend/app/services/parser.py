@@ -25,9 +25,9 @@ from pdfminer.pdfdevice import PDFDevice
 from pdfminer.pdfdocument import (
     PDFDocument,
     PDFEncryptionError,
-    PDFObjectNotFound,
     PDFPasswordIncorrect,
 )
+from pdfminer.pdfexceptions import PDFObjectNotFound
 from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
 from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
@@ -43,11 +43,10 @@ from pdfminer.pdftypes import (
     LITERALS_LZW_DECODE,
     LITERALS_RUNLENGTH_DECODE,
     PDFStream,
-    apply_png_predictor,
-    apply_tiff_predictor,
     int_value,
 )
 from pdfminer.psparser import PSKeyword, literal_name
+from pdfminer.utils import apply_png_predictor, apply_tiff_predictor
 
 from app.llm import (
     complete_json,
@@ -318,6 +317,8 @@ class _BoundedPDFStream(PDFStream):
     """PDF stream whose decoder charges a request-local shared budget."""
 
     def __init__(self, stream: PDFStream, budget: _PDFDecodeBudget) -> None:
+        # Wrapped as soon as it is parsed, so it still holds its undecoded bytes.
+        assert stream.rawdata is not None
         super().__init__(stream.attrs, stream.rawdata, stream.decipher)
         self._budget = budget
 
@@ -444,8 +445,8 @@ def _validate_docx_container(source: Path | BinaryIO) -> None:
             for member in members:
                 if member.is_dir():
                     continue
-                with archive.open(member) as source:
-                    while chunk := source.read(DOCUMENT_IO_CHUNK_SIZE):
+                with archive.open(member) as member_file:
+                    while chunk := member_file.read(DOCUMENT_IO_CHUNK_SIZE):
                         streamed_size += len(chunk)
                         if streamed_size > MAX_UNPACKED_DOCUMENT_BYTES:
                             raise DocumentResourceLimitError(
@@ -527,25 +528,52 @@ def _validate_extracted_text(text: str) -> None:
             )
 
 
+_AR_MONTH_NAMES = {
+    "Jan": ("يناير", "كانون الثاني"),
+    "Feb": ("فبراير", "شباط"),
+    "Mar": ("مارس", "آذار", "اذار"),
+    "Apr": ("أبريل", "ابريل", "نيسان"),
+    "May": ("مايو", "أيار", "ايار"),
+    "Jun": ("يونيو", "حزيران"),
+    "Jul": ("يوليو", "تموز"),
+    "Aug": ("أغسطس", "اغسطس", "آب", "اب"),
+    "Sep": ("سبتمبر", "أيلول", "ايلول"),
+    "Oct": ("أكتوبر", "اكتوبر", "تشرين الأول", "تشرين الاول"),
+    "Nov": ("نوفمبر", "تشرين الثاني"),
+    "Dec": ("ديسمبر", "كانون الأول", "كانون الاول"),
+}
+_AR_TO_EN = {name: month for month, names in _AR_MONTH_NAMES.items() for name in names}
+_AR_MONTHS = r"\b(?:" + "|".join(_AR_TO_EN) + ")"
+_AR_PRESENT = r"الحالي|الحاضر|حتى الآن"
+_AR_DATE_TOKEN = re.compile(_AR_MONTHS + "|" + _AR_PRESENT)
+_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _canonical_date(value: str) -> str:
+    return _AR_DATE_TOKEN.sub(
+        lambda match: _AR_TO_EN.get(match[0], "Present"), value
+    ).translate(_AR_DIGITS)
+
+
 # Matches date ranges like "Jan 2020 - Dec 2023", "May 2021 - Present",
 # "January 2020 - Current", and single dates like "Jun 2023".
 _MD_DATE_RE = re.compile(
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)"
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4})"
     r"(?:\s*[-–—]\s*"
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)"
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4}"
-    r"|Present|Current|Now|Ongoing))?",
+    r"|Present|Current|Now|Ongoing|" + _AR_PRESENT + r"))?",
     re.IGNORECASE,
 )
 _MONTH_RE = re.compile(
     r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?)",
+    r"|Dec(?:ember)?|" + _AR_MONTHS + r")",
     re.IGNORECASE,
 )
 
@@ -567,12 +595,16 @@ def restore_dates_from_markdown(
     """
 
     def date_key(value: str) -> str:
-        years = re.findall(r"\d{4}", value)
+        years = re.findall(r"\d{4}", value.translate(_AR_DIGITS))
         if not years:
             return ""
         suffix = (
             "current"
-            if re.search(r"\b(?:present|current|now|ongoing)\b", value, re.IGNORECASE)
+            if re.search(
+                r"\b(?:present|current|now|ongoing)\b|" + _AR_PRESENT,
+                value,
+                re.IGNORECASE,
+            )
             else ""
         )
         if not suffix and len(years) == 2 and years[0] == years[1]:
@@ -589,7 +621,9 @@ def restore_dates_from_markdown(
             )
             key = date_key(full_date)
             if key:
-                occurrences.append((key, full_date, line_context, line_index))
+                occurrences.append(
+                    (key, _canonical_date(full_date), line_context, line_index)
+                )
     if not occurrences:
         return parsed_data
 

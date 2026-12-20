@@ -12,6 +12,7 @@ vi.mock('@/lib/api/ats', () => ({
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({
+    contentLanguage: 'ar',
     t: (key: string, params?: Record<string, string | number>) =>
       params && Object.keys(params).length ? `${key} ${JSON.stringify(params)}` : key,
   }),
@@ -70,7 +71,7 @@ describe('AtsCheckView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'builder.atsCheck.runButton' }));
     await screen.findByText('88');
 
-    expect(checkResumeParse).toHaveBeenCalledWith('r1', DEFAULT_TEMPLATE_SETTINGS, 'en');
+    expect(checkResumeParse).toHaveBeenCalledWith('r1', DEFAULT_TEMPLATE_SETTINGS, 'en', 'ar');
     expect(screen.getByText('94')).toBeInTheDocument();
     expect(screen.getByText('builder.atsCheck.status.fail')).toBeInTheDocument();
     expect(screen.getByText('builder.atsCheck.status.warn')).toBeInTheDocument();

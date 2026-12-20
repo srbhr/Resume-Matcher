@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { withFallback } from '@/components/common/lazy-fallback';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Hatch } from '@/components/ui/hatch';
+import { DotMatrix } from '@/components/ui/dot-matrix';
 import { Dropdown } from '@/components/ui/dropdown';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
@@ -102,8 +103,37 @@ function UploadDialogFailed({
 
 // A group's label row spans the grid, on the canvas between the ink rules.
 const GROUP_ROW =
-  'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-canvas px-6 py-3';
+  'col-span-full flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-canvas px-6 py-2';
 const GROUP_LABEL = 'font-mono text-xs font-bold uppercase tracking-wider text-ink';
+
+// Stands in for the count while a label is split around it, so the count can be drawn.
+const COUNT_SLOT = '\u0000';
+
+/**
+ * A group label as the panel reads it: the translated words around a dot-matrix count,
+ * and, for a capped group, one box per slot with the used ones filled. Hidden from
+ * assistive tech, which reads the sentence from the group's heading instead.
+ */
+function GroupCount({ label, count, max }: { label: string; count: number; max?: number }) {
+  const [before, after = ''] = label.split(COUNT_SLOT);
+  return (
+    <p aria-hidden="true" className={cn(GROUP_LABEL, 'flex items-center gap-3')}>
+      <span>{before.replace(/\s*·\s*$/, '')}</span>
+      <DotMatrix value={String(count)} dot={2.6} gap={1.2} />
+      {after && <span className="text-steel">{after}</span>}
+      {max !== undefined && (
+        <span className="flex gap-1">
+          {Array.from({ length: max }, (_, i) => (
+            <i
+              key={i}
+              className={cn('size-3 border border-ink', i < count ? 'bg-ink' : 'bg-white')}
+            />
+          ))}
+        </span>
+      )}
+    </p>
+  );
+}
 
 /**
  * Hatched cells that finish a group's last row (plus, with `spareRow`, one whole row more)
@@ -125,7 +155,7 @@ function rowFillers(cells: number, spareRow = false): string[] {
 }
 
 export default function DashboardPage() {
-  const { t, locale } = useTranslations();
+  const { t, locale, contentLanguage } = useTranslations();
   const [masterResumeId, setMasterResumeId] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus>('loading');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -504,7 +534,8 @@ export default function DashboardPage() {
       const blob = await downloadResumePdf(
         resume.resume_id,
         resume.template_settings ?? DEFAULT_TEMPLATE_SETTINGS,
-        locale
+        locale,
+        contentLanguage
       );
       downloadBlobAsFile(blob, sanitizeFilename(title, resume.resume_id, 'resume'));
       toast.success(t('builder.alerts.downloadSuccess'));
@@ -702,9 +733,14 @@ export default function DashboardPage() {
         <>
           {/* Masters: the label row, then the default, the other tracks and Add track. */}
           <div className={GROUP_ROW}>
-            <h2 className={GROUP_LABEL}>
+            <h2 className="sr-only">
               {t('dashboard.groups.masters', { count: masterCount, max: MAX_MASTER_RESUMES })}
             </h2>
+            <GroupCount
+              label={t('dashboard.groups.masters', { count: COUNT_SLOT, max: MAX_MASTER_RESUMES })}
+              count={masterCount}
+              max={MAX_MASTER_RESUMES}
+            />
           </div>
 
           {/* 1. Master Resume Logic */}
@@ -829,7 +865,7 @@ export default function DashboardPage() {
                         aria-hidden="true"
                         className={cn(
                           'size-4 animate-spin',
-                          statusDisplay.tone === 'active' ? 'text-primary' : 'text-steel',
+                          statusDisplay.tone === 'active' ? 'text-primary-text' : 'text-steel',
                           TILE_WHITE
                         )}
                       />
@@ -966,11 +1002,11 @@ export default function DashboardPage() {
                 noPadding
                 className={cn(
                   TILE_SHAPE,
-                  'pointer-events-none relative bg-canvas text-steel',
+                  'pointer-events-none relative bg-canvas text-shade',
                   visibility
                 )}
               >
-                <Hatch />
+                <Hatch pitch={11} />
               </Card>
             )
           )}
@@ -979,15 +1015,20 @@ export default function DashboardPage() {
           {(masterResumeId || tailoredResumes.length > 0) && (
             <>
               <div className={GROUP_ROW}>
-                <h2 className={GROUP_LABEL}>
+                <h2 className="sr-only">
                   {t('dashboard.groups.tailored', { count: shownTailored.length })}
                 </h2>
+                <GroupCount
+                  label={t('dashboard.groups.tailored', { count: COUNT_SLOT })}
+                  count={shownTailored.length}
+                />
                 {tailoredResumes.length === 0 ? (
                   <p className="text-sm text-ink-soft">{t('dashboard.noTailored')}</p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-4">
                     {masterOptions.length > 1 && (
                       <Dropdown
+                        size="sm"
                         className="w-56"
                         // Named for assistive technology: the value alone ("All masters") says nothing.
                         label={t('dashboard.filter.label')}
@@ -1039,11 +1080,11 @@ export default function DashboardPage() {
                   noPadding
                   className={cn(
                     TILE_SHAPE,
-                    'pointer-events-none relative bg-canvas text-steel',
+                    'pointer-events-none relative bg-canvas text-shade',
                     visibility
                   )}
                 >
-                  <Hatch />
+                  <Hatch pitch={11} />
                 </Card>
               ))}
             </>

@@ -63,7 +63,7 @@ describe('KanbanBoard header', () => {
 
     const back = screen.getByRole('link', { name: 'nav.backToDashboard' });
     expect(back).toHaveAttribute('href', '/dashboard');
-    expect(back).toHaveClass('border-ink', 'h-8', 'w-8');
+    expect(back).toHaveClass('key', 'h-8', 'w-8');
     expect(back).not.toHaveClass('mb-8');
     // The arrow alone, named by its label, as on every page. Its hint is the
     // Hint around it (loaded here, so no native title beside the tooltip).
@@ -84,7 +84,7 @@ describe('KanbanBoard header', () => {
     expect(manage).toHaveClass('h-8');
     expect(add).toHaveClass('h-8');
     // Actions stay right-aligned when they wrap onto their own row.
-    expect(add.parentElement).toHaveClass('ml-auto');
+    expect(add.parentElement).toHaveClass('ms-auto');
   });
 
   const card = { application_id: 'a1', company: 'Acme', role: 'Engineer' } as Application;

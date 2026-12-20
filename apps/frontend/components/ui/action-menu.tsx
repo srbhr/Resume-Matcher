@@ -46,7 +46,8 @@ export function ActionMenu({
           {children}
         </MenuTrigger>
       </Hint>
-      <MenuContent className="min-w-40 rounded-none border border-ink bg-white p-1 text-ink shadow-sw-default">
+      {/* Fades as the Select's list does: 120ms in, 80ms out (lib/motion's menuIn and menuOut). */}
+      <MenuContent className="min-w-40 rounded-none border border-ink bg-white p-1 text-ink shadow-sw-default transition-opacity duration-120 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-80">
         {items.map((item) => (
           <MenuItem
             key={item.value}

@@ -5,7 +5,7 @@ import json
 import re
 from collections import Counter, deque
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeIs
 
 from pydantic import (
     BaseModel,
@@ -31,6 +31,7 @@ from app.schemas.resume_wizard import (
     ResumeWizardHistoryEntry,
     ResumeWizardProgress,
     ResumeWizardQuestion,
+    ResumeWizardSection,
     ResumeWizardState,
 )
 from app.services.improver import _sanitize_user_input
@@ -95,9 +96,13 @@ def section_prompt(section: str, language: str = "en") -> str:
     return wizard_copy(language, section if section in _VALID_SECTIONS else "next")
 
 
-def valid_section(section: str) -> str:
+def _is_section(value: str) -> TypeIs[ResumeWizardSection]:
+    return value in _VALID_SECTIONS
+
+
+def valid_section(section: str) -> ResumeWizardSection:
     """Clamp an LLM-provided section to a known value (defaults to review)."""
-    return section if section in _VALID_SECTIONS else "review"
+    return section if _is_section(section) else "review"
 
 
 def build_initial_wizard_state() -> ResumeWizardState:
@@ -176,7 +181,7 @@ def normalize_wizard_resume_data(data: dict[str, Any]) -> dict[str, Any]:
     return ResumeData.model_validate(normalized).model_dump()
 
 
-def _next_gap_section(data: ResumeData) -> str:
+def _next_gap_section(data: ResumeData) -> ResumeWizardSection:
     """Pick the next obviously-empty section, else review."""
     if not data.workExperience:
         return "workExperience"

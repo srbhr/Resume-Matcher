@@ -1,0 +1,6 @@
+{
+  "include": ["apps/backend/app"],
+  "venvPath": "apps/backend",
+  "venv": ".venv",
+  "executionEnvironments": [{ "root": "apps/backend" }]
+}

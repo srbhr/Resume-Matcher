@@ -6,9 +6,10 @@ export type IconProps = SVGProps<SVGSVGElement> & {
 };
 
 /**
- * The frame every icon in this folder draws in: Phosphor's 256-unit box, filled with the
- * text colour, as @phosphor-icons/react drew it. Props such as `className` and
- * `aria-hidden` go on the <svg>.
+ * The frame every icon in this folder draws in: a 24-unit box filled with the text colour.
+ * Holes are cut by the path itself, so they show whatever is behind the icon. An accent
+ * part (`.icon-accent`) paints in orange. Props such as `className` and `aria-hidden` go
+ * on the <svg>.
  */
 export function IconSvg({ size = '1em', children, ...props }: IconProps) {
   return (
@@ -17,7 +18,7 @@ export function IconSvg({ size = '1em', children, ...props }: IconProps) {
       width={size}
       height={size}
       fill="currentColor"
-      viewBox="0 0 256 256"
+      viewBox="0 0 24 24"
       {...props}
     >
       {children}

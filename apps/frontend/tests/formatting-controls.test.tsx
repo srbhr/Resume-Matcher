@@ -126,7 +126,7 @@ describe('FormattingControls', () => {
       .getByRole('button', { name: 'builder.formatting.resetDefaults' })
       .querySelector('svg');
     expect(icon).not.toBeNull();
-    // Phosphor draws no class of its own, so a bare icon has no class attribute.
+    // An icon draws no class of its own, so a bare icon has no class attribute.
     expect(icon?.getAttribute('class') ?? '').not.toMatch(/\bsize-/);
   });
 
@@ -270,10 +270,19 @@ describe('FormattingControls', () => {
     );
   });
 
-  it('says which way the spacing scales run', () => {
+  it('says which way the spacing scales run, once, on the spacing bracket', () => {
     renderControls();
-    expect(screen.getAllByText('builder.formatting.tight')).toHaveLength(3);
-    expect(screen.getAllByText('builder.formatting.loose')).toHaveLength(3);
+    const spacing = screen.getByRole('group', { name: 'builder.formatting.spacing' });
+    expect(spacing).toHaveClass('bracket');
+    expect(
+      within(spacing).getByText(/builder\.formatting\.tight → builder\.formatting\.loose/)
+    ).toBeInTheDocument();
+    // Each level is a step meter: every step up to the chosen one lit.
+    const section = within(spacing).getByRole('radiogroup', {
+      name: 'builder.formatting.spacingSection',
+    });
+    const lit = section.querySelectorAll('[role="radio"][data-lit]');
+    expect(lit).toHaveLength(DEFAULT_TEMPLATE_SETTINGS.spacing.section);
   });
 
   it('keeps the effective output closed until asked for, then shows it as a table', () => {
@@ -290,6 +299,27 @@ describe('FormattingControls', () => {
     expect(within(rows[3]).getByRole('rowheader')).toHaveTextContent(
       'builder.formatting.effectiveLineHeight'
     );
+  });
+
+  it("offers the photo's side only when the resume has a photo", () => {
+    renderControls();
+    expect(screen.queryByRole('radiogroup', { name: 'builder.formatting.photo' })).toBeNull();
+    cleanup();
+
+    const onChange = vi.fn();
+    render(
+      <FormattingControls settings={DEFAULT_TEMPLATE_SETTINGS} onChange={onChange} hasPhoto />
+    );
+    const side = screen.getByRole('radiogroup', { name: 'builder.formatting.photo' });
+    expect(
+      within(side).getByRole('radio', { name: 'builder.formatting.photoSides.right' })
+    ).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(
+      within(side).getByRole('radio', { name: 'builder.formatting.photoSides.left' })
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ photoSide: 'left' }));
   });
 
   it('offers the link style and every list row for the single-column template', () => {

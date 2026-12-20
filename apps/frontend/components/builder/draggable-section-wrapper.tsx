@@ -46,14 +46,15 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
 
   return (
     // data-section-id: where a click on this section in the preview scrolls the editor.
-    <div ref={setNodeRef} style={style} className="relative" data-section-id={id}>
+    // scroll-mt: a jump lands the section below the sticky section rail.
+    <div ref={setNodeRef} style={style} className="relative scroll-mt-20" data-section-id={id}>
       {/* Drag Handle */}
       {!disabled && (
         <Hint label={handleLabel}>
           <div
             {...attributes}
             {...listeners}
-            className="absolute left-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10"
+            className="absolute start-0 top-0 h-full w-4 flex items-start justify-center cursor-grab active:cursor-grabbing z-10"
             aria-label={handleLabel}
           >
             <DotsSixVertical
@@ -65,7 +66,7 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
       )}
 
       {/* Section Content - add left padding to make room for drag handle */}
-      <div className={!disabled ? 'pl-4' : ''}>{children}</div>
+      <div className={!disabled ? 'ps-4' : ''}>{children}</div>
     </div>
   );
 };

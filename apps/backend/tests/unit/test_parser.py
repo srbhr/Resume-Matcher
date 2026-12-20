@@ -248,3 +248,29 @@ class TestMeaningfulResumeContent:
         mock_complete_json.return_value = {"workExperience": [{}]}
         with pytest.raises(ValueError, match="empty structured resume"):
             await parse_resume_to_json("Jane Doe")
+
+
+def test_arabic_month_ranges_are_matched_as_dates() -> None:
+    from app.services.parser import _MD_DATE_RE
+
+    assert _MD_DATE_RE.findall("يناير 2020 - الحالي") == ["يناير 2020 - الحالي"]
+    assert _MD_DATE_RE.findall("مارس 2021 - ديسمبر 2023") == ["مارس 2021 - ديسمبر 2023"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("ابريل 2020 - اغسطس 2021", "Apr 2020 - Aug 2021"),
+        ("أكتوبر 2020 - الحالي", "Oct 2020 - Present"),
+        ("كانون الثاني 2020 - تشرين الأول 2021", "Jan 2020 - Oct 2021"),
+        ("اكتوبر ٢٠٢٠ - حتى الآن", "Oct 2020 - Present"),
+    ],
+)
+def test_restore_arabic_dates(raw: str, expected: str) -> None:
+    from app.services.parser import restore_dates_from_markdown
+
+    years = "2020 - Present" if "Present" in expected else "2020 - 2021"
+    data = {"workExperience": [{"years": years}]}
+    assert (
+        restore_dates_from_markdown(data, raw)["workExperience"][0]["years"] == expected
+    )

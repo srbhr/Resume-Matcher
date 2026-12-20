@@ -16,6 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from e2e_monitor.baseline import diff_against_baseline, summary_to_baseline
 from e2e_monitor.bundle import Bundle
@@ -77,7 +78,13 @@ def _now_iso() -> str:
 
 
 def _run_id() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    """Bundle name: start time plus a suffix that makes it unique.
+
+    The timestamp alone repeats for two sweeps started in the same second.
+    ``Bundle.ensure()`` accepts an existing directory, so the second run then
+    writes into the first run's bundle and shares its seeded database.
+    """
+    return f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex}"
 
 
 def _jds() -> list[tuple[str, str]]:

@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { OutreachPreview } from '@/components/builder/outreach-preview';
 import { ProjectsForm } from '@/components/builder/forms/projects-form';
 import { BrandIcon, type BrandIconName } from '@/components/ui/brand-icon';
+import { compile } from '../scripts/icon-geometry.mjs';
+import { DRAWINGS } from '../scripts/icon-set.mjs';
 
 /**
  * The outreach preview and the project form show the official LinkedIn and GitHub marks
- * (BrandIcon), not the generic Phosphor glyphs. Phosphor draws on a 256 box, BrandIcon on a
- * 24 box, so comparing against a rendered BrandIcon pins the right artwork at the call site.
+ * (BrandIcon), not a generic icon. Comparing against a rendered BrandIcon's paths pins the
+ * right artwork at the call site.
  */
 
 vi.mock('@/lib/i18n', () => ({
@@ -57,7 +59,8 @@ describe('OutreachPreview channel marks', () => {
 
     const svg = iconNextTo('outreach.preview.channels.email');
 
-    expect(svg).not.toHaveAttribute('viewBox', '0 0 24 24');
+    // The set's letter, not a brand mark (both draw in a 24 box, so compare the artwork).
+    expect(artwork(svg)).toBe(compile(DRAWINGS.letter.shapes));
     expect(artwork(svg)).not.toBe(markArtwork('linkedin'));
   });
 });
@@ -75,7 +78,7 @@ describe('ProjectsForm GitHub mark', () => {
     expect(artwork(svg)).toBe(markArtwork('github'));
     expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveClass('size-4', 'inline', 'mr-1');
+    expect(svg).toHaveClass('size-4', 'inline', 'me-1');
   });
 
   it('leaves the website label on the generic globe', () => {
@@ -84,7 +87,8 @@ describe('ProjectsForm GitHub mark', () => {
     );
 
     const svg = container.querySelector('label[for$="-website"] svg');
-    expect(svg).not.toBeNull();
-    expect(svg).not.toHaveAttribute('viewBox', '0 0 24 24');
+    if (!svg) throw new Error('the website label has no icon');
+    expect(artwork(svg)).toBe(compile(DRAWINGS.language.shapes));
+    expect(artwork(svg)).not.toBe(markArtwork('github'));
   });
 });

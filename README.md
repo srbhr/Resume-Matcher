@@ -4,13 +4,13 @@
 
 # Resume Matcher
 
-[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://twitter.com/srbhr_r) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
+[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://x.com/srbhrr) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
 
 **English** | [Español](README.es.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Português (BR)](README.pt-BR.md)
 
 Free, open-source resume builder that tailors your resume (CV) to each job description. A self-hosted AI harness for Claude, ChatGPT, DeepSeek, Kimi, GLM, Gemma and other LLMs, local or remote.
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.gif)
+![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
 
 </div>
 
@@ -18,10 +18,9 @@ Free, open-source resume builder that tailors your resume (CV) to each job descr
 
 <div align="center">
 
-![Stars](https://img.shields.io/github/stars/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)
-![Apache 2.0](https://img.shields.io/github/license/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8) ![Forks](https://img.shields.io/github/forks/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8) ![version](https://img.shields.io/badge/Version-1.4%20Short%20Circuit%20-FFF?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)
+<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.webp" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.webp" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.webp" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.webp" alt="Version: 1.4 Short Circuit" height="56"></a>
 
-[![Discord](https://img.shields.io/discord/1122069176962531400?labelColor=F0F0E8&logo=discord&logoColor=1d4ed8&style=for-the-badge&color=1d4ed8)](https://dsc.gg/resume-matcher) [![Website](https://img.shields.io/badge/website-Resume%20Matcher-FFF?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)](https://resumematcher.fyi/) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Resume%20Matcher-FFF?labelColor=F0F0E8&logo=LinkedIn&style=for-the-badge&color=1d4ed8)](https://www.linkedin.com/company/resume-matcher/)
+<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.webp" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.webp" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.webp" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.webp" alt="Twitter / X" height="56"></a>
 
 <a href="https://trendshift.io/repositories/565" target="_blank"><img src="https://trendshift.io/api/badge/repositories/565" alt="srbhr%2FResume-Matcher | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
@@ -35,32 +34,30 @@ Free, open-source resume builder that tailors your resume (CV) to each job descr
 
 <div align="center">
 
-[![Sponsor on GitHub](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&label=Sponsor&color=1d4ed8&labelColor=F0F0E8&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=1d4ed8&labelColor=F0F0E8&logoColor=black)](https://www.buymeacoffee.com/srbhr)
-
-**Sponsoring for a company?** Put your logo in front of 27k+ developers → **[become a sponsor ↓](#sponsors)**
+<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.webp" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.webp" alt="Buy me a coffee" height="56"></a>
 
 </div>
 
 ## Getting Started
 
-Resume Matcher works by creating a master resume that you can use to tailor for each job application. Installation instructions here: [How to Install](#how-to-install)
+You keep one master resume, and Resume Matcher tailors a copy of it to each job you apply for. To set it up, see [How to Install](#how-to-install).
 
 ### How It Works
 
-1. **Upload** your master resume (PDF or DOCX)
-2. **Paste** a job description you're targeting
-3. **Review** AI-generated improvements and tailored content
-4. **Cover Letter** and optional interview preparation for the job application
-5. **Customize** the layout and sections to fit your style
-6. **Export** as a professional PDF with your preferred template
+1. **Upload** your master resume (PDF or DOCX).
+2. **Paste** the job description you're targeting.
+3. **Review** the AI's suggested changes and the tailored content.
+4. **Generate** a cover letter and, if you want, interview prep for the role.
+5. **Customize** the layout and sections to fit your style.
+6. **Export** a PDF in the template you prefer.
 
 ### Built for Software Engineers
 
 Installing Resume Matcher takes a terminal, so most of the people running it write software. It fits the way you already work:
 
-- **It runs on your machine.** A FastAPI backend, a Next.js frontend and a SQLite file. Clone the repo or start one Docker container. You don't create an account, and your resume stays in your own database.
+- **It runs on your machine.** It's a FastAPI backend, a Next.js frontend and a SQLite file, run from a clone of the repo or one Docker container. There's no account to create, and your resume stays in your own database.
 - **You choose the model.** Bring an API key for OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter or Groq, or run a local model with Ollama so your resume never leaves the machine.
-- **Claude Code can drive it.** The [MCP server](SETUP.md#use-resume-matcher-from-claude-code-or-claude-desktop-mcp) lets Claude Code, Cursor or Codex write the tailored resume while Resume Matcher stores, checks and renders it, with no LLM key.
+- **Claude Code can drive it.** Through the [MCP server](SETUP.md#use-resume-matcher-from-claude-code-or-claude-desktop-mcp), Claude Code, Cursor or Codex writes the tailored resume, and Resume Matcher stores, checks and renders it without an API key of its own.
 - **It sticks to your real experience.** The tailoring prompts forbid adding skills, tools, employers or metrics that aren't in your master resume.
 - **The scores are plain code.** The ATS score ([`services/ats.py`](apps/backend/app/services/ats.py)) and the ATS check ([`services/ats_parse/`](apps/backend/app/services/ats_parse/)) make no LLM call. The ATS check runs your PDF through pdfminer to show what an applicant tracking system would extract.
 - **The templates look like engineering resumes.** Deedy, Modern Deedy and a LaTeX-style layout sit next to single- and two-column options. Seven of the designs also come as editable pdfLaTeX projects for Overleaf in [resume-matcher-templates](https://github.com/resume-matcher/resume-matcher-templates).
@@ -81,59 +78,47 @@ Star the repo to support development and get notified of new releases.
 
 ## Sponsors
 
-![sponsors](assets/sponsors.webp)
+![Resume Matcher sponsors](assets/sponsors.webp)
 
-Resume Matcher is free and open-source, kept alive by its sponsors and backers. If it helps you, please consider supporting its development.
+[**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) sponsors Resume Matcher.
 
-### Companies backing Resume Matcher
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
-Sponsor at a company tier and **your logo + link + blurb lands here** — in front of a community of **27k+ stars and 4.9k forks**, featured on [Trendshift](https://trendshift.io/repositories/565) and the [Vercel OSS Program](https://vercel.com/oss).
+Past sponsors and programs:
 
-| Sponsor | Description |
-|---------|-------------|
-| [Apideck](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | One API to connect your app to 200+ SaaS platforms (accounting, HRIS, CRM, file storage). Build integrations once, not 50 times. 🌐 [apideck.com](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Vercel](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Resume Matcher is a part of Vercel OSS // Summer 2025 Program 🌐 [vercel.com](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Cubic provides PR reviews for Resume Matcher 🌐 [cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Kilo Code](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Kilo Code provides AI code reviews and coding credits to Resume Matcher 🌐 [kilo.ai](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [ZanReal](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | ZanReal is an AI-driven development company building scalable cloud solutions, from strategy and UX to DevOps, helping teams ship faster and turn ideas into production. 🌐 [zanreal.com](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| **✦ Your company here** | Reach 27k+ developers and 4.9k forks. **[Become a sponsor →](https://github.com/sponsors/srbhr)** |
+- [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): Resume Matcher is part of the Vercel OSS Program (Summer 2025).
+- [**Cubic**](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) and [**Kilo Code**](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): AI code reviews on our pull requests. Kilo Code also gave coding credits.
+- [**ZanReal**](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): technology partner.
+- **OpenAI** and **Anthropic**: Resume Matcher was in their open-source programs, which gave it free credits for a limited time.
 
-Read the [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/) for tiers and details. Sponsors get a special thank-you in the README and on our website.
+Support like this keeps Resume Matcher free. To put your company here, read the [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/).
 
 <a id="support-the-development-by-donating"></a>
 
 ### Support as an individual
 
-![donate](assets/supporting_resume_matcher.webp)
+![Support Resume Matcher](assets/supporting_resume_matcher.webp)
 
-Every bit keeps Resume Matcher free and funds new features — and you'll be thanked in the README and on our website.
-
-| Platform  | Link                                   |
-|-----------|----------------------------------------|
-| GitHub    | [![GitHub Sponsors](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&color=1d4ed8&labelColor=F0F0E8&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) |
-| Buy Me a Coffee | [![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=1d4ed8&labelColor=F0F0E8&logoColor=black)](https://www.buymeacoffee.com/srbhr) |
+If Resume Matcher helped your job search, you can [sponsor on GitHub](https://github.com/sponsors/srbhr) or [buy me a coffee](https://www.buymeacoffee.com/srbhr). You'll be thanked in the README and on our website.
 
 ## Creators' Note
 
-[![srbhr](assets/creators_note.webp)](https://srbhr.com)
+[![Saurabh Rai](assets/creators_note.webp)](https://srbhr.com)
 
-Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out!
-~ **Saurabh Rai** ✨
+Thank you for checking out Resume Matcher. If you want to connect, collaborate, or just say hi, feel free to reach out.
+~ **Saurabh Rai**
 
-You can follow me on:
-
-- Website: [https://srbhr.com](https://srbhr.com)
-- Linkedin: [https://www.linkedin.com/in/srbhr/](https://www.linkedin.com/in/srbhr/)
-- Twitter: [https://twitter.com/srbhr_r](https://twitter.com/srbhr_r)
-- GitHub: [https://github.com/srbhr](https://github.com/srbhr)
+<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.webp" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.webp" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.webp" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
 ## Key Features
 
 ![resume_matcher_features](assets/features.webp)
 
-### Core Features
+<a id="core-features"></a>
 
-**Master Resume**: Create a comprehensive master resume to draw from your existing one.
+### Master Resume
+
+Upload the resume you already have, and it becomes your master resume: the complete version every tailored copy starts from. The dashboard keeps the master and its tailored copies together.
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -141,65 +126,75 @@ You can follow me on:
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-Paste in a job description and get AI-powered resume tailored for that specific role.
-
-You can:
-
-- Modify suggested content
-- Add/remove sections
-- Rearrange sections via drag-and-drop
-- Choose from multiple resume templates
+Paste a job description, and Resume Matcher tailors your master resume to that role. You stay in charge of the result: edit the suggested content, add or remove sections, drag sections into a new order and switch templates.
 
 ### Cover Letter Generator
 
-Generate tailored cover letters based on the job description and your resume.
+Resume Matcher writes a cover letter from the job description and your resume. By default it opens with a specific hook, gives two or three examples from your experience that fit the role, explains why you fit the company from the job description, and ends with a confident call to action, aiming for 200–300 words. It adapts tone and regional conventions when your inputs give enough context.
 
-The default writing approach uses a specific opening hook, two or three relevant experience examples, a company-fit paragraph grounded in the supplied job description, and a confident call to action. Letters aim for 200–300 words and adapt tone and regional conventions when the inputs provide enough context. Names, metrics, company research, and personal motivations must be supported by the supplied information. Existing custom cover-letter prompts in Settings continue to override the default.
-
-This approach is adapted from the [jezweb resume-cover-letter skill](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md). Resume Matcher's existing editor, preview, and PDF export remain available.
+It uses names, metrics, company research and personal motivations only when the information you supplied supports them. A custom cover-letter prompt in Settings still overrides the default. The approach is adapted from the [jezweb resume-cover-letter skill](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md).
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
 ### Interview Preparation
 
-Generate structured, resume-grounded interview prep for saved tailored resumes. Use the Builder's Interview Prep tab on demand, or enable automatic generation in Settings.
+Once you have a tailored resume, Resume Matcher can prepare you for the interview. The prep is built from that resume and the job description:
+
+- how your background fits the role;
+- questions an interviewer may ask about your resume and your projects, with points to cover in each answer;
+- skill gaps worth preparing for, and how to prepare;
+- talking points to bring up.
+
+Generate it from the Interview Prep tab in the Builder, or turn on automatic generation in Settings.
 
 ### Tailoring Queue
 
-Paste several job descriptions on the Tailoring Queue page and they are tailored from your master resume one after another in the background. Role, company and job ID are detected from the text without an AI call, and you can edit them. An optional cooldown between jobs (0 to 60 seconds) lowers the risk of hitting your provider's rate limits. Queued jobs are kept in the database and resume after a restart.
+Applying to several jobs? Paste their job descriptions on the Tailoring Queue page, and Resume Matcher tailors your master resume to each one in turn, in the background. It reads the role, company and job ID from each description without an AI call, and you can correct them. An optional pause of 0 to 60 seconds between jobs lowers the risk of hitting your provider's rate limits. Queued jobs are saved in the database, so they carry on after a restart.
 
 ### ATS Score, ATS Check & Keyword Highlighting
 
-The JD Match tab shows the job description beside your resume with the shared keywords highlighted, plus an **ATS score** out of 100: keyword match (40%), skills coverage (20%), job-title match (15%), section completeness (15%) and date consistency (10%). It lists the missing keywords, and the ones your master resume already has, so you can add those without inventing anything.
+An applicant tracking system (ATS) is the software employers use to screen applications. Three tools show how your resume looks to one, and none of them calls an AI model:
 
-The **ATS Check** tab renders your PDF and reads the text back the way an applicant tracking system's text extractor does, then reports parseability, reading order, contact details and section headings. Both run as plain code. [What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explains the formulas.
+- **Keyword highlighting:** the JD Match tab puts the job description beside your resume and highlights the keywords they share.
+- **ATS score:** the same tab scores your resume out of 100: keyword match (40%), skills coverage (20%), job-title match (15%), section completeness (15%) and date consistency (10%). It lists the keywords you're missing and points out the ones your master resume already has, so you can add those without inventing anything.
+- **ATS check:** the ATS Check tab renders your PDF and reads the text back the way an ATS text extractor does, then reports parseability, reading order, contact details and section headings.
+
+[What is an ATS score?](https://resumematcher.fyi/blog/what-is-an-ats-score/) explains the formulas.
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
 ### PDF Export
 
-Export your tailored resume and cover letter in PDF.
+Export your tailored resume and cover letter as PDFs.
 
 ### Templates
 
-The templates export text-based PDFs in A4 or US Letter that applicant tracking systems can parse.
+Every template exports a text-based PDF, in A4 or US Letter, that applicant tracking systems can parse. Click a preview to open its sample PDF.
 
-| Template Name | Preview | Description |
-|---------------|---------|-------------|
-| **Single Column** | ![Single Column](assets/pdf-templates/single-column.webp) | Traditional full-width layout with maximum content density. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/single-column.pdf) |
-| **Two Column** | ![Two Column](assets/pdf-templates/two-column.webp) | Experience-focused main column with sidebar for skills. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/two-column.pdf) |
-| **Modern** | ![Modern](assets/pdf-templates/modern-single-column.webp) | Colorful accents with customizable theme colors. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-single-column.pdf) |
-| **Modern Two Column** | ![Modern Two Column](assets/pdf-templates/modern-two-column.webp) | Two-column layout with modern colorful accents and themes. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | Classic serif academic layout with ruled section headers. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/latex.pdf) |
-| **Clean** | ![Clean](assets/pdf-templates/clean.webp) | Minimal sans layout with large understated section headers. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/clean.pdf) |
-| **Vivid** | ![Vivid](assets/pdf-templates/vivid.webp) | Colorful two-column layout with accent headers and arrow bullets. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid.pdf) |
-| **Vivid Single Column** | ![Vivid Single Column](assets/pdf-templates/vivid-single.webp) | Colorful single-column layout with accent headers and arrow bullets. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Dense one-page layout in Lato with light grey uppercase section headings. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | Two-column layout with a hairline name, a narrow left column and light gray headings. [𝐕𝐢𝐞𝐰 𝐏𝐃𝐅](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">View PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">View PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">View PDF</a></td>
+</tr>
+</table>
 
 ### Internationalization
 
-- **Multi-Language UI**: Interface available in English, Spanish, Chinese, Japanese, Brazilian Portuguese, French and Korean
+- **Multi-Language UI**: Interface available in English, Spanish, Chinese, Japanese, Brazilian Portuguese, French, Korean and Arabic (right to left)
 - **Multi-Language Content**: Generate resumes and cover letters in your preferred language
 
 ### Roadmap
@@ -231,15 +226,9 @@ The [Resume Matcher blog](https://resumematcher.fyi/blog/) has writing guides fo
 
 ![Installation](assets/how_to_install_resumematcher.webp)
 
-For detailed setup instructions, see **[SETUP.md](SETUP.md)** (English) or: [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md), [Português (BR)](SETUP.pt-BR.md).
+<a id="prerequisites"></a>
 
-### Prerequisites
-
-| Tool | Version | Installation |
-|------|---------|--------------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1 (pinned in `.nvmrc`) | [nodejs.org](https://nodejs.org) |
-| uv | Latest | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+You need Python 3.14+, Node.js 26.13.1 (pinned in `.nvmrc`) and [uv](https://docs.astral.sh/uv/getting-started/installation/). For full setup, Windows 11 and troubleshooting, see **[SETUP.md](SETUP.md)** (English) or: [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md), [日本語](SETUP.ja.md), [Português (BR)](SETUP.pt-BR.md).
 
 ### Quick Start
 
@@ -262,51 +251,30 @@ npm install
 npm run dev
 ```
 
-Open **<http://localhost:3000>** and configure your AI provider in Settings.
-
-**Windows 11:** see [Windows 11 Setup](SETUP.md#windows-11-setup) for PowerShell commands.
+Open **<http://localhost:3000>** and configure your AI provider in Settings. On Windows 11, see [Windows 11 Setup](SETUP.md#windows-11-setup).
 
 ### Supported AI Providers
 
 | Provider | Local/Cloud | Notes |
 |----------|-------------|-------|
-| **Your coding agent** | Local | No API key. Open Claude Code, Codex, Cursor or Copilot in this folder and ask it to set up Resume Matcher and tailor your resume: the agent does the AI work in its own app, and Resume Matcher stores, checks and renders the result for you to edit. Choose **Coding agent** in Settings. See [SETUP.md](SETUP.md#use-resume-matcher-with-a-coding-agent). |
+| **Your coding agent** | Local | No API key. Claude Code, Codex, Cursor or Copilot does the AI work, and Resume Matcher stores, checks and renders the result. [Setup](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | Local | Free, runs on your machine |
-| **Claude subscription (via Claude Code)** | Cloud (via local CLI) | Runs your installed `claude` CLI, so this app needs no API key and never sees or stores your Claude credentials, but prompts still go to Anthropic through your Claude Code login and count toward your plan's usage limits (Anthropic may draw them from usage credits instead). Anthropic doesn't allow third-party apps to route requests through Claude Free/Pro/Max plans, this option may count as one, and Anthropic can enforce that without notice; Settings asks you to accept that risk first. For guaranteed access, use the **Anthropic** provider with an API key, or let Claude Code do the work as [your coding agent](SETUP.md#use-resume-matcher-with-a-coding-agent). Set `LLM_PROVIDER=claude_cli`; pick the model in Settings or with `LLM_MODEL` (`fable`, `opus`, `sonnet`, `haiku` or a full `claude-…` name). Requires [Claude Code](https://claude.com/claude-code) installed and signed in (`claude auth login`); not available inside the Docker images. |
-| **ChatGPT plan (Sign in with ChatGPT)** | Cloud | Community-built. Uses OpenAI's official [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) (preview, may change) with ChatGPT Plus or Pro: choose **ChatGPT plan** in Settings and click **Continue with ChatGPT**; no API key needed. Requests go from your machine to OpenAI's Responses API and count toward your plan's limits (on Plus the five-hour limit is shared with your other apps; Pro has none). Sign in from a browser on the machine running the backend; the default Docker setup can't complete the sign-in (see [SETUP.md](SETUP.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt)). For guaranteed access, use the **OpenAI** provider with an API key. Set `LLM_PROVIDER=chatgpt`. |
-| **OpenAI** | Cloud | GPT-5 Nano, GPT-4o |
-| **Anthropic** | Cloud | Claude Haiku 4.5 |
-| **Google Gemini** | Cloud | Gemini 3 Flash |
-| **OpenRouter** | Cloud | Access to multiple models |
-| **DeepSeek** | Cloud | DeepSeek Chat |
-| **Groq** | Cloud | Llama 3.3 70B, GPT-OSS |
+| **Claude subscription (via Claude Code)** | Cloud (via local CLI) | No API key. Anthropic doesn't allow third-party apps to route requests through Claude Free, Pro or Max plans, and this option may count as one. [Read before using it](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **ChatGPT plan (Sign in with ChatGPT)** | Cloud | Community-built. Uses your ChatGPT Plus or Pro plan, no API key. [Setup](SETUP.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, **DeepSeek**, **Groq** | Cloud | Needs an API key. [Setup](SETUP.md#configuring-your-ai-provider) |
 
 ### Docker Deployment
 
-Official Docker images are published for `linux/amd64` and `linux/arm64` on:
-
-- `ghcr.io/srbhr/resume-matcher`
-- `srbhr/resume-matcher`
-
-Run on a single public port (`3000`) with API available at `/api`:
+Official images for `linux/amd64` and `linux/arm64` are published as `ghcr.io/srbhr/resume-matcher` and `srbhr/resume-matcher`:
 
 ```bash
 docker run --name resume-matcher \
-  -p 3000:3000 \
+  -p 127.0.0.1:3000:3000 \
   -v resume-data:/app/backend/data \
   ghcr.io/srbhr/resume-matcher:latest
 ```
 
-Prefer pinning a version in production, for example `ghcr.io/srbhr/resume-matcher:1.4.0` or
-`ghcr.io/srbhr/resume-matcher:1.4`.
-
-Endpoints:
-
-- App: <http://localhost:3000>
-- API health check: <http://localhost:3000/api/v1/health>
-- API docs: <http://localhost:3000/docs>
-
-> **Using Ollama with Docker?** Use `http://host.docker.internal:11434` as the Ollama URL instead of `localhost` (on Linux, Ollama must also listen beyond `127.0.0.1`; see [SETUP.md](SETUP.md#using-ollama-with-docker)). Docker publishes the app on `127.0.0.1` only; to open it from another device, see [SETUP.md](SETUP.md#opening-it-from-another-device).
+Open <http://localhost:3000>. [SETUP.md](SETUP.md#docker-deployment) covers Docker Compose, pinning a version, Ollama in Docker and opening the app from another device.
 
 ### Tech Stack
 

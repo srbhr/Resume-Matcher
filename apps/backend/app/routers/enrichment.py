@@ -685,6 +685,8 @@ async def regenerate_items(request: RegenerateRequest) -> RegenerateResponse:
                 )
             )
             continue
+        if isinstance(result, BaseException):  # KeyboardInterrupt, SystemExit
+            raise result
 
         regenerated_items.append(result)
 

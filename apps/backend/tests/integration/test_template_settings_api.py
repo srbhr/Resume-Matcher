@@ -30,6 +30,7 @@ VIVID: dict[str, Any] = {
         "certifications": "comma",
         "awards": "pills",
     },
+    "photoSide": "left",
     "session": "tab-1",
     "revision": 3,
 }
@@ -107,6 +108,7 @@ async def test_editing_content_keeps_the_saved_settings(
         {**VIVID, "template": "not-a-template"},
         {**VIVID, "margins": {**VIVID["margins"], "top": 99}},
         {**VIVID, "fontSize": {**VIVID["fontSize"], "bodyFont": "comic"}},
+        {**VIVID, "photoSide": "top"},
     ],
 )
 async def test_invalid_settings_are_rejected_and_not_saved(
@@ -232,18 +234,25 @@ async def test_pdf_forwards_link_and_list_styles_to_the_print_page(
 
     res = await client.get(
         f"/api/v1/resumes/{resume['resume_id']}/pdf",
-        params={"linkStyle": "url", "listSkills": "comma", "listAwards": "comma"},
+        params={
+            "linkStyle": "url",
+            "listSkills": "comma",
+            "listAwards": "comma",
+            "photoSide": "left",
+        },
     )
 
     assert res.status_code == 200, res.text
     (url,) = rendered
     assert "linkStyle=url" in url
+    assert "photoSide=left" in url
     assert "listSkills=comma" in url and "listAwards=comma" in url
     assert "listLanguages=pills" in url and "listCertifications=pills" in url
 
 
 @pytest.mark.parametrize(
-    ("name", "value"), [("linkStyle", "badge"), ("listSkills", "bullets")]
+    ("name", "value"),
+    [("linkStyle", "badge"), ("listSkills", "bullets"), ("photoSide", "top")],
 )
 async def test_pdf_rejects_unknown_link_and_list_styles(
     client: AsyncClient, isolated_db: Database, name: str, value: str

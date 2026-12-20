@@ -44,7 +44,6 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@phosphor-icons/core": "2.1.1",
     "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "4.3.4",
     "@testing-library/jest-dom": "7.0.1",

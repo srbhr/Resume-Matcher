@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JobInput } from '@/components/jobs/job-input';
 import type { JobDetails } from '@/hooks/use-job-details';
 
-vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (k: string) => k, locale: 'en' }) }));
+vi.mock('@/lib/i18n', () => ({
+  useTranslations: () => ({
+    t: (k: string, params?: Record<string, unknown>) =>
+      params ? `${k}${JSON.stringify(params)}` : k,
+    locale: 'en',
+  }),
+}));
 
 const details: JobDetails = {
   role: '',
@@ -34,6 +40,19 @@ afterEach(() => {
 });
 
 describe('JobInput', () => {
+  it('reads the count against the 50-character minimum until it is met, in orange once started', () => {
+    const { rerender } = render(<JobInput id="jd" value="" onChange={vi.fn()} details={details} />);
+    const counter = () => screen.getByText(/^tailor\.charactersCount/);
+    expect(counter()).toHaveTextContent('tailor.charactersCount{"count":"0 / 50"}');
+    expect(counter()).toHaveClass('text-steel');
+    rerender(<JobInput id="jd" value={'x'.repeat(12)} onChange={vi.fn()} details={details} />);
+    expect(counter()).toHaveTextContent('tailor.charactersCount{"count":"12 / 50"}');
+    expect(counter()).toHaveClass('text-warning-text');
+    rerender(<JobInput id="jd" value={'x'.repeat(1234)} onChange={vi.fn()} details={details} />);
+    expect(counter()).toHaveTextContent('tailor.charactersCount{"count":"1,234"}');
+    expect(counter()).toHaveClass('text-steel');
+  });
+
   it('keeps the paste prompt for a field holding only spaces, which counts as empty', () => {
     render(<Field initial="   " />);
     expect(screen.getByText('jobInput.emptyTitle')).toBeInTheDocument();
@@ -82,4 +101,9 @@ describe('JobInput', () => {
     expect(screen.getByText('jobInput.emptyTitle')).toBeInTheDocument();
     expect(screen.queryByText('jobInput.pasteFailed')).toBeNull();
   });
+});
+
+it('counts trimmed characters above the minimum too', () => {
+  render(<Field initial={'  ' + 'a'.repeat(50) + ' '} />);
+  expect(screen.getByText(/^tailor\.charactersCount/)).toHaveTextContent('{"count":"50"}');
 });

@@ -4,13 +4,13 @@ import { PageFrame } from '@/components/ui/page-frame';
 import { PageHeader } from '@/components/ui/page-header';
 
 describe('PageFrame + PageHeader', () => {
-  it('frames the page on a plain Canvas base', () => {
+  it('frames the page on the plain ground', () => {
     const { container } = render(
       <PageFrame width="wide">
         <p>content</p>
       </PageFrame>
     );
-    expect(container.firstChild).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(container.firstChild).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(container.firstChild).not.toHaveClass('bg-blueprint');
     expect(screen.getByText('content').parentElement).toHaveClass(
       'border',
@@ -76,7 +76,7 @@ describe('PageFrame + PageHeader', () => {
       </PageHeader>
     );
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('border-ink', 'h-8');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('key', 'h-8');
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toHaveClass(
       'font-serif',
       'font-bold',

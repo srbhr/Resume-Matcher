@@ -81,15 +81,24 @@ export const LINE_RULES = [
     hint: 'steel-grey→steel, paper-tint→paper, muted-foreground→steel, secondary→panel, background→canvas, foreground→ink.',
   },
   {
+    id: 'physical-side',
+    re: /(?<![\w-])-?(?:m[lr]|p[lr]|left|right)-(?:\d[\w./%-]*|px|auto|full|\[[^\]\s]+\]|\([^\s)]+\))|(?<![\w-])(?:text-(?:left|right)|border-[lr](?:-(?:\d+|\[[^\]\s]+\]|\([^\s)]+\)))?)(?![\w-])/g,
+    // These picture the resume sheet, which prints left to right in every language.
+    skip: (file) =>
+      file === 'components/builder/template-selector.tsx' ||
+      file === 'components/preview/page-container.tsx',
+    hint: 'Use start/end so an Arabic page mirrors: ms/me, ps/pe, start-/end-, text-start/end, border-s/e.',
+  },
+  {
     id: 'glyph',
     re: /[✨✓✔⭐🚀]|>[^<{}\n]*•[^<{}\n]*</g,
-    hint: 'No text glyphs as icons — use a Phosphor icon with aria-hidden, or nothing.',
+    hint: 'No text glyphs as icons — use an icon from @/components/ui/icons with aria-hidden, or nothing.',
   },
   {
     id: 'lucide-import',
     re: /from\s*['"]lucide-react/g,
     skip: (file) => file.startsWith('components/resume/'),
-    hint: 'Import each icon from @/components/ui/icons/<name> (Phosphor, regular weight; npm run icons writes it). lucide-react stays only in the printed resume templates.',
+    hint: 'Import each icon from @/components/ui/icons/<name> (drawn in scripts/icon-set.mjs; npm run icons writes it). lucide-react stays only in the printed resume templates.',
   },
 ];
 

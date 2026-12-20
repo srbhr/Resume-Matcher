@@ -192,40 +192,36 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
             </Hint>
           )}
 
-          {/* Move Up. A disabled button gets no pointer events, so the hint
-              lives on a wrapping span. */}
+          {/* Move Up. Its hint is off while it's disabled: a disabled button gets no
+              pointer events or focus, so the hint could never show. */}
           {!isPersonalInfo && (
             <Hint label={t('builder.sectionHeader.moveUp')}>
-              <span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-steel hover:text-ink-soft disabled:opacity-30"
-                  onClick={onMoveUp}
-                  disabled={isFirst}
-                  aria-label={t('builder.sectionHeader.moveUp')}
-                >
-                  <CaretUp aria-hidden="true" />
-                </Button>
-              </span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-steel hover:text-ink-soft disabled:opacity-30"
+                onClick={onMoveUp}
+                disabled={isFirst}
+                aria-label={t('builder.sectionHeader.moveUp')}
+              >
+                <CaretUp aria-hidden="true" />
+              </Button>
             </Hint>
           )}
 
           {/* Move Down */}
           {!isPersonalInfo && (
             <Hint label={t('builder.sectionHeader.moveDown')}>
-              <span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-steel hover:text-ink-soft disabled:opacity-30"
-                  onClick={onMoveDown}
-                  disabled={isLast}
-                  aria-label={t('builder.sectionHeader.moveDown')}
-                >
-                  <CaretDown aria-hidden="true" />
-                </Button>
-              </span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-steel hover:text-ink-soft disabled:opacity-30"
+                onClick={onMoveDown}
+                disabled={isLast}
+                aria-label={t('builder.sectionHeader.moveDown')}
+              >
+                <CaretDown aria-hidden="true" />
+              </Button>
             </Hint>
           )}
 

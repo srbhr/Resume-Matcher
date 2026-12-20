@@ -41,6 +41,10 @@ export type AccentColor = 'blue' | 'green' | 'orange' | 'red';
 export type LinkStyle = 'chip' | 'url' | 'text';
 export const LINK_STYLES: readonly LinkStyle[] = ['chip', 'url', 'text'];
 
+/** Which side of the header a photo CV's photo sits on. */
+export type PhotoSide = 'left' | 'right';
+export const PHOTO_SIDES: readonly PhotoSide[] = ['left', 'right'];
+
 /** How a list row prints: boxed pills, or one line of comma-separated text. */
 export type ListStyle = 'pills' | 'comma';
 export const LIST_STYLES: readonly ListStyle[] = ['pills', 'comma'];
@@ -105,6 +109,7 @@ export interface TemplateSettings {
   accentColor: AccentColor; // Accent color for Modern template
   linkStyle: LinkStyle; // How project links print
   listStyle: ListStyleSettings; // Pills or commas, per list row
+  photoSide: PhotoSide; // Which side of the header the photo sits on
   // On saved settings: which builder session saved them, and its save number.
   session?: string | null;
   revision?: number;
@@ -124,6 +129,7 @@ export const DEFAULT_TEMPLATE_SETTINGS: TemplateSettings = {
   accentColor: 'blue',
   linkStyle: 'chip',
   listStyle: { skills: 'pills', languages: 'pills', certifications: 'pills', awards: 'pills' },
+  photoSide: 'right',
 };
 
 /**
@@ -207,6 +213,14 @@ const CJK_FONT_STACKS: Record<string, string[]> = {
 
 const DEFAULT_CJK_STACK = CJK_FONT_STACKS.zh;
 
+// Prefer the bundled Arabic face over system fallbacks for Arabic content.
+// The primary family comes first so it still draws Latin text.
+const isArabicLocale = (locale?: string): boolean =>
+  (locale ?? '').toLowerCase().split('-')[0] === 'ar';
+
+const arabicVar = (locale?: string): string =>
+  isArabicLocale(locale) ? 'var(--font-noto-sans-arabic), ' : '';
+
 const cjkVars = (locale?: string): string => {
   const key = (locale ?? '').toLowerCase().split('-')[0];
   const stack = CJK_FONT_STACKS[key] ?? DEFAULT_CJK_STACK;
@@ -218,9 +232,9 @@ const cjkVars = (locale?: string): string => {
 // resume-component.tsx), so the preview and the PDF renderer use the same font file
 // whatever fonts their machines have.
 export const buildHeaderFontMap = (locale?: string): Record<HeaderFontFamily, string> => ({
-  serif: `"Noto Serif", ui-serif, Georgia, Cambria, "Times New Roman", ${cjkVars(locale)}, Times, serif`,
-  'sans-serif': `"Noto Sans", ui-sans-serif, system-ui, ${cjkVars(locale)}, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"`,
-  mono: `"Noto Sans Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, ${cjkVars(locale)}, monospace`,
+  serif: `"Noto Serif", ${arabicVar(locale)}ui-serif, Georgia, Cambria, "Times New Roman", ${cjkVars(locale)}, Times, serif`,
+  'sans-serif': `"Noto Sans", ${arabicVar(locale)}ui-sans-serif, system-ui, ${cjkVars(locale)}, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"`,
+  mono: `"Noto Sans Mono", ${arabicVar(locale)}ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, ${cjkVars(locale)}, monospace`,
 });
 
 export const buildBodyFontMap = (locale?: string): Record<BodyFontFamily, string> =>

@@ -39,6 +39,7 @@ from app.schemas import (
     ATSScore,
     ATSScoreRecord,
     ATSSubScores,
+    ImprovementSuggestion,
     ImproveResumeData,
     ImproveResumeRequest,
     ImproveResumeResponse,
@@ -454,21 +455,20 @@ async def generate_auxiliary_messages(
                 exc_info=result,
             )
             warnings.append(f"{label.replace('_', ' ').title()} generation failed")
-        else:
-            if label != "interview_prep" and (
-                not isinstance(result, str) or not result.strip()
-            ):
-                logger.warning("%s generation returned empty output", label)
-                warnings.append(f"{label.replace('_', ' ').title()} generation failed")
-                continue
-            if label == "title":
-                title = result.strip()
-            elif label == "cover_letter":
-                cover_letter = result.strip()
-            elif label == "outreach":
-                outreach_message = result.strip()
-            elif label == "interview_prep":
+        elif isinstance(result, BaseException):  # cancelled or interrupted
+            raise result
+        elif label == "interview_prep":
+            if isinstance(result, InterviewPrepData):
                 interview_prep = result
+        elif not isinstance(result, str) or not result.strip():
+            logger.warning("%s generation returned empty output", label)
+            warnings.append(f"{label.replace('_', ' ').title()} generation failed")
+        elif label == "title":
+            title = result.strip()
+        elif label == "cover_letter":
+            cover_letter = result.strip()
+        elif label == "outreach":
+            outreach_message = result.strip()
 
     return cover_letter, outreach_message, title, interview_prep, warnings
 
@@ -844,10 +844,10 @@ async def improve_preview_flow(
             job_id=request.job_id,
             resume_preview=ResumeData.model_validate(improved_data),
             improvements=[
-                {
-                    "suggestion": imp["suggestion"],
-                    "lineNumber": imp.get("lineNumber"),
-                }
+                ImprovementSuggestion(
+                    suggestion=imp["suggestion"],
+                    lineNumber=imp.get("lineNumber"),
+                )
                 for imp in improvements
             ],
             markdownOriginal=resume["content"],

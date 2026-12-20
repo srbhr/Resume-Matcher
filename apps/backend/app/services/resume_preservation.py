@@ -684,6 +684,17 @@ def _protected_field_changed(
     )
 
 
+def same_entry(
+    section: str, source_entry: dict[str, Any], candidate_entry: dict[str, Any]
+) -> bool:
+    """Whether ``candidate_entry`` is ``source_entry``: none of its protected fields
+    (the ones finalize_ai_resume restores, like a job's title and dates) differ."""
+    return not any(
+        _protected_field_changed(field, source_entry, candidate_entry)
+        for field in _PROTECTED_FIELDS[section]
+    )
+
+
 def _entry_bucket_violation(
     source_entries: list[dict[str, Any]],
     candidate_entries: list[dict[str, Any]],

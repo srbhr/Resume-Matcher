@@ -14,7 +14,7 @@ import re
 from typing import Any
 
 from app.ai_budget import AIOperationDeadlineExceeded
-from app.ai_limits import PromptSizeError
+from app.ai_limits import PromptSizeError, validate_prompt_size
 from app.llm import complete_json
 from app.prompts.refinement import (
     AI_PHRASE_BLACKLIST,
@@ -28,13 +28,11 @@ from app.schemas.refinement import (
     RefinementConfig,
     RefinementResult,
 )
+from app.services.improver import _sanitize_user_input
 from app.services.resume_preservation import finalize_ai_resume
 from app.services.text_match import keyword_in_text, normalize_skill_key
 
 logger = logging.getLogger(__name__)
-
-# LLM-012: Job description truncation limits
-MAX_JD_LENGTH = 2000
 
 
 def count_retained_keywords(keywords: list[str], resume: dict[str, Any]) -> int:
@@ -523,24 +521,6 @@ def validate_master_alignment(
     )
 
 
-def _prepare_job_description(job_description: str) -> tuple[str, bool]:
-    """LLM-012: Prepare job description for prompt, with truncation warning.
-
-    Returns:
-        Tuple of (truncated_text, was_truncated)
-    """
-    was_truncated = len(job_description) > MAX_JD_LENGTH
-
-    if was_truncated:
-        logger.warning(
-            "Job description truncated from %d to %d characters",
-            len(job_description),
-            MAX_JD_LENGTH,
-        )
-
-    return job_description[:MAX_JD_LENGTH], was_truncated
-
-
 def _validate_resume_structure(data: dict[str, Any]) -> bool:
     """LLM-014: Validate resume maintains required structure after keyword injection.
 
@@ -653,23 +633,26 @@ async def inject_keywords(
     Returns:
         Updated resume data with keywords injected
 
-    LLM-012: Truncates job description with warning.
+    Keep the entire posting. Skip this optional pass if the combined prompt
+    cannot fit, even though each input fits its own limit.
+    LLM-011: Sanitizes the job description, as the improve steps do.
     LLM-014: Validates result structure before returning.
     """
-    # LLM-012: Prepare job description with truncation handling
-    truncated_jd, was_truncated = _prepare_job_description(job_description)
-    if was_truncated:
-        logger.info(
-            "Job description was truncated for keyword injection (original: %d chars)",
-            len(job_description),
-        )
-
     prompt = KEYWORD_INJECTION_PROMPT.format(
-        keywords_to_inject=json.dumps(keywords_to_inject),
-        current_resume=json.dumps(tailored),
-        master_resume=json.dumps(master),
-        job_description=truncated_jd,
+        keywords_to_inject=json.dumps(keywords_to_inject, ensure_ascii=False),
+        current_resume=json.dumps(tailored, ensure_ascii=False),
+        master_resume=json.dumps(master, ensure_ascii=False),
+        job_description=_sanitize_user_input(job_description),
     )
+    system_prompt = (
+        "You are a resume editor. Inject keywords naturally without adding "
+        "fabricated content. Return only valid JSON matching the input schema."
+    )
+    try:
+        validate_prompt_size(prompt + system_prompt)
+    except PromptSizeError:
+        logger.warning("Skipping keyword injection: combined prompt exceeds limit")
+        return tailored
 
     def validate_writer_result(result: dict[str, Any]) -> dict[str, Any]:
         if not _validate_resume_structure(result):
@@ -682,10 +665,7 @@ async def inject_keywords(
     try:
         result = await complete_json(
             prompt=prompt,
-            system_prompt=(
-                "You are a resume editor. Inject keywords naturally without adding "
-                "fabricated content. Return only valid JSON matching the input schema."
-            ),
+            system_prompt=system_prompt,
             max_tokens=8192,
             response_validator=validate_writer_result,
             operation="keyword_injection",

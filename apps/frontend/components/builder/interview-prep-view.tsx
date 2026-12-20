@@ -113,7 +113,7 @@ export function InterviewBrief({ title, keywords, jobDescription, prep }: Interv
           )}
           {jobDescription && (
             <Collapsible className="border border-ink bg-white">
-              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 px-3 py-2 text-left font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 px-3 py-2 text-start font-mono text-xs font-bold uppercase tracking-wider text-ink-soft hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                 {t('interviewPrep.brief.fullDescription')}
                 <CaretDown
                   aria-hidden="true"
@@ -218,13 +218,13 @@ function QuestionRow({
           <Collapsible open={showPoints} onOpenChange={setShowPoints} className="contents">
             <CollapsibleTrigger
               aria-describedby={`${id}-question`}
-              className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="font-mono text-xs uppercase tracking-wide text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {showPoints
                 ? t('interviewPrep.practice.hidePoints')
                 : t('interviewPrep.practice.showPoints')}
             </CollapsibleTrigger>
-            <CollapsiblePanel className="order-last mt-2 basis-full border-l-2 border-ink pl-3">
+            <CollapsiblePanel className="order-last mt-2 basis-full border-s-2 border-ink ps-3">
               <p className="mb-2 font-mono text-xs font-bold uppercase text-steel">
                 {t('interviewPrep.suggestedAnswerPoints')}
               </p>
@@ -235,7 +235,7 @@ function QuestionRow({
         <Collapsible open={showNotes} onOpenChange={setNotesOpen} className="contents">
           <CollapsibleTrigger
             aria-describedby={`${id}-question`}
-            className="font-mono text-xs uppercase tracking-wide text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="font-mono text-xs uppercase tracking-wide text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {t('interviewPrep.practice.notes')}
           </CollapsibleTrigger>

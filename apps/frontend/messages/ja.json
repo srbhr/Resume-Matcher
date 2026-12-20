@@ -248,6 +248,7 @@
       "unknownSectionType": "不明なセクションタイプ：{type}",
       "unknownDefaultSection": "不明なデフォルトセクション：{section}"
     },
+    "sectionRail": "セクション",
     "sectionHeader": {
       "renameSection": "セクション名を変更",
       "customTag": "カスタム",
@@ -558,6 +559,11 @@
       "loose": "広い",
       "resetMargins": "余白をリセット",
       "marginsLinked": "すべての辺を同じにする",
+      "photo": "写真",
+      "photoSides": {
+        "left": "左",
+        "right": "右"
+      },
       "links": "プロジェクトのリンク",
       "linksHint": "プロジェクト欄の GitHub とウェブサイトのリンクの印刷方法。",
       "linkStyles": {
@@ -890,6 +896,9 @@
       "awardChanges": "賞の変更",
       "rejectButton": "拒否して再生成",
       "confirmButton": "確認して保存",
+      "saveKept": "{count} 件を保存",
+      "undo": "元に戻す",
+      "undoRefused": "これらの変更は個別に元に戻せません。そのまま残すか、このプレビューを却下してください。",
       "heavyTag": "大幅な書き直し"
     },
     "atsScore": {
@@ -1748,7 +1757,6 @@
     "emptyTitle": "求人内容を貼り付けてください",
     "paste": "クリップボードから貼り付け",
     "pasteFailed": "クリップボードを読み取れませんでした。Cmd+V または Ctrl+V で貼り付けてください。",
-    "minimum": "最低 {min}",
     "pasteEmpty": "クリップボードに貼り付けるテキストがありません。"
   },
   "processingErrors": {

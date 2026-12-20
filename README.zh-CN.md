@@ -6,11 +6,11 @@
 
 [English](README.md) | [Español](README.es.md) | **简体中文** | [日本語](README.ja.md) | [Português (BR)](README.pt-BR.md)
 
-[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://twitter.com/srbhr_r) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
+[𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕](https://resumematcher.fyi/docs/installation/) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚘𝚛𝚜](#contributors) ✦ [𝚂𝚙𝚘𝚗𝚜𝚘𝚛](#sponsors) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛/𝚇](https://x.com/srbhrr) ✦ [𝙻𝚒𝚗𝚔𝚎𝚍𝙸𝚗](https://www.linkedin.com/company/resume-matcher/) ✦ [𝙲𝚛𝚎𝚊𝚝𝚘𝚛](https://srbhr.com)
 
 免费开源简历生成器：根据每一份职位描述（JD）定制你的简历。自托管的 AI 工具，支持 Claude、ChatGPT、DeepSeek、Kimi、GLM、Gemma 等本地或云端 LLM。
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.gif)
+![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
 
 </div>
 
@@ -18,10 +18,9 @@
 
 <div align="center">
 
-![Stars](https://img.shields.io/github/stars/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)
-![Apache 2.0](https://img.shields.io/github/license/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8) ![Forks](https://img.shields.io/github/forks/srbhr/Resume-Matcher?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8) ![version](https://img.shields.io/badge/Version-1.4%20Short%20Circuit%20-FFF?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)
+<a href="https://github.com/srbhr/Resume-Matcher/stargazers"><img src="assets/badges/stars.webp" alt="Stars: 30K" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/forks"><img src="assets/badges/forks.webp" alt="Forks: 5K" height="56"></a> <a href="LICENSE"><img src="assets/badges/license.webp" alt="License: Apache-2.0" height="56"></a> <a href="https://github.com/srbhr/Resume-Matcher/releases"><img src="assets/badges/version.webp" alt="Version: 1.4 Short Circuit" height="56"></a>
 
-[![Discord](https://img.shields.io/discord/1122069176962531400?labelColor=F0F0E8&logo=discord&logoColor=1d4ed8&style=for-the-badge&color=1d4ed8)](https://dsc.gg/resume-matcher) [![Website](https://img.shields.io/badge/website-Resume%20Matcher-FFF?labelColor=F0F0E8&style=for-the-badge&color=1d4ed8)](https://resumematcher.fyi/) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Resume%20Matcher-FFF?labelColor=F0F0E8&logo=LinkedIn&style=for-the-badge&color=1d4ed8)](https://www.linkedin.com/company/resume-matcher/)
+<a href="https://dsc.gg/resume-matcher"><img src="assets/badges/discord.webp" alt="Join Discord" height="56"></a> <a href="https://www.linkedin.com/company/resume-matcher/"><img src="assets/badges/linkedin.webp" alt="LinkedIn" height="56"></a> <a href="https://resumematcher.fyi/"><img src="assets/badges/website.webp" alt="Website" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/x.webp" alt="Twitter / X" height="56"></a>
 
 <a href="https://trendshift.io/repositories/565" target="_blank"><img src="https://trendshift.io/api/badge/repositories/565" alt="srbhr%2FResume-Matcher | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
@@ -35,24 +34,22 @@
 
 <div align="center">
 
-[![Sponsor on GitHub](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&label=Sponsor&color=1d4ed8&labelColor=F0F0E8&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=1d4ed8&labelColor=F0F0E8&logoColor=black)](https://www.buymeacoffee.com/srbhr)
-
-**代表公司赞助？** 让你的 Logo 展示在 27k+ 开发者面前 → **[成为赞助商 ↓](#sponsors)**
+<a href="https://github.com/sponsors/srbhr"><img src="assets/badges/sponsor.webp" alt="Sponsor on GitHub" height="56"></a> <a href="https://www.buymeacoffee.com/srbhr"><img src="assets/badges/coffee.webp" alt="Buy me a coffee" height="56"></a>
 
 </div>
 
 ## 快速开始
 
-Resume Matcher 的工作方式是先建立一份“主简历”，然后针对每个职位描述进行定制。安装说明见：[如何安装](#how-to-install)
+你只需维护一份主简历，Resume Matcher 会针对你投递的每个职位定制一份副本。安装方法见：[如何安装](#how-to-install)。
 
 ### 工作流程
 
 1. **上传**你的主简历（PDF 或 DOCX）
 2. **粘贴**你要投递的职位描述（JD）
-3. **审阅**AI 生成的改进建议与定制内容
-4. **生成**该岗位的求职信与邮件模板
+3. **审阅**AI 建议的修改与定制内容
+4. **生成**求职信，并可按需生成面试准备
 5. **自定义**版式与章节，匹配你的风格
-6. **导出**为你选定模板的专业 PDF
+6. **导出**为你选定模板的 PDF
 
 ### 为软件工程师打造
 
@@ -83,57 +80,47 @@ Resume Matcher 的工作方式是先建立一份“主简历”，然后针对�
 
 ## 赞助商
 
-![sponsors](assets/sponsors.webp)
+![Resume Matcher sponsors](assets/sponsors.webp)
 
-Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转。如果它对你有帮助，欢迎支持它的开发。
+[**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) 赞助了 Resume Matcher。
 
-### 支持 Resume Matcher 的公司
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
-以公司档位赞助，**你的 Logo + 链接 + 简介将展示在这里** —— 面向 **27k+ Star、4.9k Fork** 的社区，并登上 [Trendshift](https://trendshift.io/repositories/565) 与 [Vercel OSS 计划](https://vercel.com/oss)。
+过往赞助商与计划：
 
-| Sponsor | Description |
-|---------|-------------|
-| [APIDECK](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | One API to connect your app to 200+ SaaS platforms (accounting, HRIS, CRM, file storage). Build integrations once, not 50 times. 🌐 [apideck.com](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Vercel](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Resume Matcher 是 Vercel OSS // Summer 2025 计划的一部分 🌐 [vercel.com](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Cubic 为 Resume Matcher 提供 PR 审查 🌐 [cubic.dev](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [Kilo Code](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | Kilo Code 为 Resume Matcher 提供 AI 代码审查和编码积分 🌐 [kilo.ai](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| [ZanReal](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) | ZanReal 是一家以 AI 驱动的开发公司，构建可扩展的云解决方案，从战略、UX 到 DevOps，帮助团队更快交付、把创意变为产品。 🌐 [zanreal.com](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) |
-| **✦ 你的公司可展示于此** | 触达 27k+ 开发者与 4.9k Fork。**[成为赞助商 →](https://github.com/sponsors/srbhr)** |
+- [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：Resume Matcher 是 Vercel OSS 计划（Summer 2025）的一员。
+- [**Cubic**](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) 和 [**Kilo Code**](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：为我们的 Pull Request 提供 AI 代码审查。Kilo Code 还提供了编码积分。
+- [**ZanReal**](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：技术合作伙伴。
+- **OpenAI** 和 **Anthropic**：Resume Matcher 曾加入它们的开源计划，并在限定时间内获得免费额度。
 
-请阅读我们的 [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/) 了解您的赞助如何帮助本项目。您将在 ReadME 和我们的网站上获得特别鸣谢。
+正是这些支持让 Resume Matcher 保持免费。如果希望你的公司出现在这里，请阅读 [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/)。
 
 <a id="support-the-development-by-donating"></a>
 
 ### 以个人身份支持
 
-![donate](assets/supporting_resume_matcher.webp)
+![Support Resume Matcher](assets/supporting_resume_matcher.webp)
 
-每一份支持都让 Resume Matcher 保持免费，并资助新功能的开发 —— 你也会在 ReadME 和我们的网站上获得鸣谢。
-
-| 平台  | 链接 |
-|------|------|
-| GitHub | [![GitHub Sponsors](https://img.shields.io/github/sponsors/srbhr?style=for-the-badge&color=1d4ed8&labelColor=F0F0E8&logo=github&logoColor=black)](https://github.com/sponsors/srbhr) |
-| Buy Me a Coffee | [![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&color=1d4ed8&labelColor=F0F0E8&logoColor=black)](https://www.buymeacoffee.com/srbhr) |
+如果 Resume Matcher 帮助了你的求职，你可以[在 GitHub 上赞助](https://github.com/sponsors/srbhr)或[请我喝杯咖啡](https://www.buymeacoffee.com/srbhr)。你会在 README 和我们的网站上获得鸣谢。
 
 ## 创作者留言
 
-感谢您关注 Resume Matcher。如果您想联系、合作或只是打个招呼，请随时联系我！
-~ **Saurabh Rai** ✨
+[![Saurabh Rai](assets/creators_note.webp)](https://srbhr.com)
 
-您可以在以下平台关注我：
+感谢您关注 Resume Matcher。如果您想联系、合作或只是打个招呼，请随时联系我。
+~ **Saurabh Rai**
 
-- Website: [https://srbhr.com](https://srbhr.com)
-- Linkedin: [https://www.linkedin.com/in/srbhr/](https://www.linkedin.com/in/srbhr/)
-- Twitter: [https://twitter.com/srbhr_r](https://twitter.com/srbhr_r)
-- GitHub: [https://github.com/srbhr](https://github.com/srbhr)
+<a href="https://www.linkedin.com/in/srbhr/"><img src="assets/badges/follow-linkedin.webp" alt="Follow Saurabh Rai on LinkedIn" height="56"></a> <a href="https://x.com/srbhrr"><img src="assets/badges/follow-x.webp" alt="Follow Saurabh Rai on X" height="56"></a> <a href="https://github.com/srbhr"><img src="assets/badges/follow-github.webp" alt="Follow Saurabh Rai on GitHub" height="56"></a>
 
 ## 主要功能
 
 ![resume_matcher_features](assets/features.webp)
 
-### 核心能力
+<a id="核心能力"></a>
 
-**主简历（Master Resume）**：基于你现有简历创建一份完整的主简历，后续每次投递都从这份主简历中抽取与定制。
+### 主简历
+
+上传你现有的简历，它就成为你的主简历：每一份定制副本都从这份完整版本开始。仪表板会把主简历和它的定制副本放在一起。
 
 ![Dashboard with a master resume and seven tailored resumes](assets/step_2.webp)
 
@@ -141,26 +128,40 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ![Resume Builder with the template picker and a live preview of a software engineer resume](assets/step_5.webp)
 
-粘贴职位描述后，获得针对该岗位定制的 AI 简历建议。
+粘贴职位描述，Resume Matcher 就会把你的主简历定制为适合该岗位的版本。结果由你掌控：编辑建议内容、添加或移除章节、拖拽调整章节顺序，或切换模板。
 
-你可以：
+### 求职信生成器
 
-- 修改建议内容
-- 添加/移除章节
-- 通过拖拽调整章节顺序
-- 从多种简历模板中选择
+Resume Matcher 会根据职位描述和你的简历撰写求职信。默认写法是：用具体的开头吸引注意，举出两三个与岗位相关的经历示例，结合职位描述说明你为何适合这家公司，最后以自信的行动号召收尾，篇幅目标为 200–300 词。当输入提供了足够的背景时，它还会调整语气并遵循当地惯例。
 
-### 求职信与邮件生成器
-
-基于职位描述与你的简历，生成定制化的求职信与邮件模板。
+只有当你提供的信息能够支持时，它才会使用人名、数据、公司调研和个人动机。你在设置中自定义的求职信提示词仍会覆盖默认写法。这一写法改编自 [jezweb 的 resume-cover-letter skill](https://github.com/jezweb/claude-skills/blob/main/plugins/writing/skills/resume-cover-letter/SKILL.md)。
 
 ![Cover letter editor next to its PDF preview](assets/cover_letter.webp)
 
+### 面试准备
+
+有了定制简历后，Resume Matcher 还能帮你准备面试。准备内容基于该简历和职位描述生成：
+
+- 你的背景与岗位的匹配情况；
+- 面试官可能针对你的简历和项目提出的问题，以及每个回答要覆盖的要点；
+- 值得提前准备的技能差距，以及准备方法；
+- 可以主动提及的要点。
+
+在简历生成器的「面试准备」标签页中生成，或在设置中开启自动生成。
+
+### 定制队列
+
+要同时投递多个职位？把它们的职位描述粘贴到「定制队列」页面，Resume Matcher 会在后台依次为每个职位定制你的主简历。它无需调用 AI 就能从每份描述中识别职位名称、公司和职位 ID，你也可以修改。可选的 0 到 60 秒间隔能降低触发服务商速率限制的风险。排队中的任务保存在数据库里，重启后会继续处理。
+
 ### ATS 评分、ATS 检查与关键词高亮
 
-「JD 匹配」标签页把职位描述和你的简历并排显示，高亮共同的关键词，并给出满分 100 的 **ATS 评分**：关键词匹配（40%）、技能覆盖（20%）、职位名称匹配（15%）、板块完整度（15%）和日期格式一致性（10%）。它会列出缺失的关键词，以及主简历里已有的关键词，这些可以直接加回来，不会编造内容。
+招聘系统（ATS，Applicant Tracking System）是企业用来筛选求职申请的软件。下面三个工具能让你看到简历在 ATS 眼中的样子，而且都不调用 AI 模型：
 
-**ATS 检查**标签页会生成你的 PDF，像招聘系统（ATS）的文本提取器那样把文字读回来，报告可读性、阅读顺序、联系方式和板块标题。两者都由普通代码计算。[什么是 ATS 分数？](https://resumematcher.fyi/zh/blog/what-is-an-ats-score/)讲了具体公式。
+- **关键词高亮**：「JD 匹配」标签页把职位描述和你的简历并排显示，并高亮共同的关键词。
+- **ATS 评分**：同一标签页给出满分 100 的评分：关键词匹配（40%）、技能覆盖（20%）、职位名称匹配（15%）、板块完整度（15%）和日期格式一致性（10%）。它会列出你缺失的关键词，并指出其中主简历里已有的那些，方便你直接加回来，不会编造内容。
+- **ATS 检查**：「ATS 检查」标签页会生成你的 PDF，像 ATS 的文本提取器那样把文字读回来，然后报告可读性、阅读顺序、联系方式和板块标题。
+
+[什么是 ATS 分数？](https://resumematcher.fyi/zh/blog/what-is-an-ats-score/)讲了具体公式。
 
 ![JD Match tab with the ATS score breakdown and matching keywords highlighted](assets/keyword_highlighter.webp)
 
@@ -170,24 +171,32 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ### 模板
 
-所有模板导出的都是带文本层的 PDF（A4 或 US Letter），招聘系统（ATS）可以正常解析。
+每个模板都会导出基于文本、ATS 可以解析的 PDF，支持 A4 或 US Letter。点击预览图即可打开示例 PDF。
 
-| 模板名称 | 预览 | 说明 |
-|---------|------|------|
-| **单栏** | ![单栏](assets/pdf-templates/single-column.webp) | 传统全宽布局，内容密度最高。[查看 PDF](assets/pdf-templates/single-column.pdf) |
-| **双栏** | ![双栏](assets/pdf-templates/two-column.webp) | 以经历为主的主栏布局，侧栏展示技能。[查看 PDF](assets/pdf-templates/two-column.pdf) |
-| **现代** | ![现代](assets/pdf-templates/modern-single-column.webp) | 彩色点缀，支持自定义主题色。[查看 PDF](assets/pdf-templates/modern-single-column.pdf) |
-| **现代双栏** | ![现代双栏](assets/pdf-templates/modern-two-column.webp) | 现代双栏布局，带彩色点缀与主题色。[查看 PDF](assets/pdf-templates/modern-two-column.pdf) |
-| **LaTeX** | ![LaTeX](assets/pdf-templates/latex.webp) | 经典衬线学术版式，带分隔线的栏目标题。[查看 PDF](assets/pdf-templates/latex.pdf) |
-| **简洁** | ![简洁](assets/pdf-templates/clean.webp) | 极简无衬线版式，栏目标题大而低调。[查看 PDF](assets/pdf-templates/clean.pdf) |
-| **鲜明** | ![鲜明](assets/pdf-templates/vivid.webp) | 彩色双栏布局，强调色标题与箭头项目符号。[查看 PDF](assets/pdf-templates/vivid.pdf) |
-| **鲜明单栏** | ![鲜明单栏](assets/pdf-templates/vivid-single.webp) | 彩色单栏布局，强调色标题与箭头项目符号。[查看 PDF](assets/pdf-templates/vivid-single.pdf) |
-| **Modern Deedy** | ![Modern Deedy](assets/pdf-templates/modern-deedy.webp) | Lato 字体的单页紧凑版式，栏目标题为浅灰色大写。[查看 PDF](assets/pdf-templates/modern-deedy.pdf) |
-| **Deedy** | ![Deedy](assets/pdf-templates/deedy.webp) | 双栏布局，细体姓名、窄左栏与浅灰色标题。[查看 PDF](assets/pdf-templates/deedy.pdf) |
+<table>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/single-column.pdf"><img src="assets/pdf-templates/single-column.webp" alt="Single Column template" width="250"></a><br><b>Single Column</b><br><a href="assets/pdf-templates/single-column.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/two-column.pdf"><img src="assets/pdf-templates/two-column.webp" alt="Two Column template" width="250"></a><br><b>Two Column</b><br><a href="assets/pdf-templates/two-column.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-single-column.pdf"><img src="assets/pdf-templates/modern-single-column.webp" alt="Modern template" width="250"></a><br><b>Modern</b><br><a href="assets/pdf-templates/modern-single-column.pdf">查看 PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-two-column.pdf"><img src="assets/pdf-templates/modern-two-column.webp" alt="Modern Two Column template" width="250"></a><br><b>Modern Two Column</b><br><a href="assets/pdf-templates/modern-two-column.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/latex.pdf"><img src="assets/pdf-templates/latex.webp" alt="LaTeX template" width="250"></a><br><b>LaTeX</b><br><a href="assets/pdf-templates/latex.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/clean.pdf"><img src="assets/pdf-templates/clean.webp" alt="Clean template" width="250"></a><br><b>Clean</b><br><a href="assets/pdf-templates/clean.pdf">查看 PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid.pdf"><img src="assets/pdf-templates/vivid.webp" alt="Vivid template" width="250"></a><br><b>Vivid</b><br><a href="assets/pdf-templates/vivid.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/vivid-single.pdf"><img src="assets/pdf-templates/vivid-single.webp" alt="Vivid Single Column template" width="250"></a><br><b>Vivid Single Column</b><br><a href="assets/pdf-templates/vivid-single.pdf">查看 PDF</a></td>
+<td align="center" width="33%"><a href="assets/pdf-templates/modern-deedy.pdf"><img src="assets/pdf-templates/modern-deedy.webp" alt="Modern Deedy template" width="250"></a><br><b>Modern Deedy</b><br><a href="assets/pdf-templates/modern-deedy.pdf">查看 PDF</a></td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="assets/pdf-templates/deedy.pdf"><img src="assets/pdf-templates/deedy.webp" alt="Deedy template" width="250"></a><br><b>Deedy</b><br><a href="assets/pdf-templates/deedy.pdf">查看 PDF</a></td>
+</tr>
+</table>
 
 ### 国际化
 
-- **多语言 UI**：界面支持英语、西班牙语、中文、日语、巴西葡萄牙语、法语与韩语
+- **多语言 UI**：界面支持英语、西班牙语、中文、日语、巴西葡萄牙语、法语、韩语与阿拉伯语（从右到左）
 - **多语言内容**：可按你偏好的语言生成简历与求职信
 
 ### 路线图
@@ -219,15 +228,9 @@ Resume Matcher 是免费且开源的，依靠赞助商与支持者维持运转�
 
 ![Installation](assets/how_to_install_resumematcher.webp)
 
-更详细的安装与配置说明请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
+<a id="前置条件"></a>
 
-### 前置条件
-
-| 工具 | 版本 | 安装 |
-|------|------|------|
-| Python | 3.14+ | [python.org](https://python.org) |
-| Node.js | 26.13.1（在 `.nvmrc` 中固定） | [nodejs.org](https://nodejs.org) |
-| uv | 最新版 | [astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) |
+你需要 Python 3.14+、Node.js 26.13.1（在 `.nvmrc` 中固定）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。完整的安装步骤、Windows 11 与故障排查请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
 
 ### 快速开始
 
@@ -250,30 +253,30 @@ npm install
 npm run dev
 ```
 
-打开 **<http://localhost:3000>**，并在 Settings 中配置你的 AI 提供商。
+打开 **<http://localhost:3000>**，并在 Settings 中配置你的 AI 提供商。Windows 11 用户请参阅 [Windows 11 安装](SETUP.zh-CN.md#windows-11-setup)。
 
 ### 支持的 AI 提供商
 
 | 提供商 | 本地/云 | 说明 |
 |--------|---------|------|
+| **你的编码智能体** | 本地 | 无需 API Key。由 Claude Code、Codex、Cursor 或 Copilot 完成 AI 工作，Resume Matcher 负责保存、检查和渲染结果。[配置（英文）](SETUP.md#use-resume-matcher-with-a-coding-agent) |
 | **Ollama** | 本地 | 免费，在你的机器上运行 |
-| **OpenAI** | 云 | GPT-4o、GPT-4o-mini |
-| **Anthropic** | 云 | Claude 3.5 Sonnet |
-| **Google Gemini** | 云 | Gemini 1.5 Flash/Pro |
-| **OpenRouter** | 云 | 访问多种模型 |
-| **DeepSeek** | 云 | DeepSeek Chat |
+| **Claude 订阅（通过 Claude Code）** | 云（通过本地 CLI） | 无需 API Key。Anthropic 不允许第三方应用通过 Claude Free、Pro 或 Max 订阅转发请求，而此选项可能属于这种情况。[使用前请先阅读（英文）](SETUP.md#option-d-your-claude-subscription-via-claude-code) |
+| **ChatGPT 订阅（Sign in with ChatGPT）** | 云 | 社区贡献。使用你的 ChatGPT Plus 或 Pro 订阅，无需 API Key。[配置](SETUP.zh-CN.md#option-c-your-chatgpt-plan-sign-in-with-chatgpt) |
+| **OpenAI**、**Anthropic**、**Google Gemini**、**OpenRouter**、**DeepSeek**、**Groq** | 云 | 需要 API Key。[配置](SETUP.zh-CN.md#configuring-your-ai-provider) |
 
 ### Docker 部署
 
-```bash
-docker pull srbhr/resume-matcher:latest
+官方镜像支持 `linux/amd64` 和 `linux/arm64`，发布为 `ghcr.io/srbhr/resume-matcher` 和 `srbhr/resume-matcher`：
 
-docker run srbhr/resume-matcher:latest
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
 ```
 
-<!-- 注意：Docker 文档正在编写中。目前请参考 docker-compose.yml -->
-
-> **在 Docker 中使用 Ollama？** 将 Ollama URL 配置为 `http://host.docker.internal:11434`（而不是 `localhost`）。
+打开 <http://localhost:3000>。[安装文档](SETUP.zh-CN.md#docker-deployment) 介绍了 Docker Compose；[SETUP.md](SETUP.md#docker-deployment)（英文）还介绍了如何固定版本、在 Docker 中使用 Ollama 以及从其他设备访问。
 
 ### 技术栈
 

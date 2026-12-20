@@ -2,15 +2,15 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Swiss button. 1px ink border, 2px hard shadow, press-in on hover
- * (translate 1px into the shadow). Transition timing comes from the theme
- * default (100ms ease-out-expo), see globals.css.
+ * Swiss button, drawn as a raised key (v3): it stands on an under-edge cast down
+ * and to the right, and presses 2px into it (`.key` in app/(default)/css/hardware.css, which holds the
+ * edge, the face and the disabled look). Ghost and link stay flat.
  *
- * - default: Hyper Blue, the one primary action per region
+ * - default: blue (primary), the one primary action per region
  * - destructive / outline-destructive: delete, remove
  * - success: confirm, complete
- * - warning: risky but reversible, orange fill with ink text
- * - outline / secondary / ghost / link: everything else
+ * - warning: risky but reversible, orange key with ink text
+ * - outline (white key) / secondary (grey key) / ghost / link: everything else
  */
 export type ButtonVariant =
   | 'default'
@@ -30,53 +30,29 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   size?: ButtonSize;
 }
 
+// A key's own shadow is its edge, so focus is an outline, never a ring (a ring is a
+// box-shadow and would replace the edge).
 const BASE = cn(
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-none',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap',
   'font-mono text-sm font-medium uppercase tracking-wide',
   'transition-[transform,box-shadow,background-color,color]',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-  'disabled:pointer-events-none disabled:opacity-50',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'disabled:pointer-events-none',
   "[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0"
 );
 
-// A filled button that can't be pressed yet goes flat: a panel fill, ink-soft text,
-// no shadow. Fading its colour instead reads as a washed-out lavender or pink, not as
-// "not yet". Outline, secondary and ghost buttons keep the plain fade.
-const FILLED_DISABLED =
-  'disabled:border-ink disabled:bg-panel disabled:text-ink-soft disabled:opacity-100 disabled:shadow-none';
-
-const PRESS =
-  'shadow-sw-sm hover:translate-x-px hover:translate-y-px hover:shadow-none active:translate-x-[2px] active:translate-y-[2px]';
-
 const VARIANTS: Record<ButtonVariant, string> = {
-  default: cn(
-    'border border-ink bg-primary text-white hover:bg-primary-hover',
-    PRESS,
-    FILLED_DISABLED
-  ),
-  destructive: cn(
-    'border border-ink bg-destructive text-white hover:bg-destructive-hover',
-    PRESS,
-    FILLED_DISABLED
-  ),
-  'outline-destructive': cn(
-    'border border-destructive bg-canvas text-destructive hover:bg-destructive-tint',
-    PRESS
-  ),
-  success: cn(
-    'border border-ink bg-success text-white hover:bg-success-hover',
-    PRESS,
-    FILLED_DISABLED
-  ),
-  warning: cn(
-    'border border-ink bg-warning text-ink hover:bg-warning-hover',
-    PRESS,
-    FILLED_DISABLED
-  ),
-  outline: cn('border border-ink bg-canvas text-ink hover:bg-panel', PRESS),
-  secondary: cn('border border-ink bg-panel text-ink hover:bg-panel-hover', PRESS),
-  ghost: 'border-none bg-transparent text-ink shadow-none hover:bg-panel active:bg-panel-hover',
-  link: 'h-auto border-none bg-transparent p-0 text-primary underline-offset-4 shadow-none hover:underline',
+  default: 'key key-primary',
+  destructive: 'key key-destructive',
+  'outline-destructive':
+    'key border-destructive text-destructive disabled:border-key-edge disabled:text-ink-soft aria-disabled:border-key-edge aria-disabled:text-ink-soft',
+  success: 'key key-success',
+  warning: 'key key-warning',
+  outline: 'key',
+  secondary: 'key key-grey',
+  ghost:
+    'rounded-none border-none bg-transparent text-ink shadow-none hover:bg-panel active:bg-panel-hover disabled:opacity-50',
+  link: 'h-auto rounded-none border-none bg-transparent p-0 text-primary-text underline-offset-4 shadow-none hover:underline disabled:opacity-50',
 };
 
 // WCAG 2.2 AA target size (2.5.8) is 24×24; 44×44 is the house target (2.5.5 AAA).

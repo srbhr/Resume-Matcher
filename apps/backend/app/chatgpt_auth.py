@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import secrets
+import sys
 import tempfile
 import time
 import uuid
@@ -305,7 +306,7 @@ def _try_lock_file(fd: int) -> bool:
     try:
         if fcntl is not None:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        elif msvcrt is not None:  # pragma: no cover - Windows
+        elif sys.platform == "win32" and msvcrt is not None:  # pragma: no cover
             msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
     except OSError:
         return False

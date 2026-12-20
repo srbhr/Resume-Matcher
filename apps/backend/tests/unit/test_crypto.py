@@ -1,5 +1,7 @@
 """Tests for the Fernet API-key encryption helper."""
 
+import os
+
 import pytest
 
 from app import crypto
@@ -26,8 +28,10 @@ class TestCrypto:
         crypto.encrypt("x")
         secret = isolated_secret / ".secret_key"
         assert secret.exists()
-        # Owner read/write only (mode bits 0o600). Skip the check on platforms
-        # that don't support chmod semantics.
+        # Owner read/write only (mode bits 0o600). Windows keeps ACLs instead
+        # of POSIX mode bits, so chmod cannot produce 0o600 there.
+        if os.name == "nt":
+            pytest.skip("Windows does not apply POSIX mode bits")
         mode = secret.stat().st_mode & 0o777
         assert mode == 0o600
 

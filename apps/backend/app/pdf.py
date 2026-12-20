@@ -18,6 +18,7 @@ from urllib.parse import urljoin, urlsplit
 from playwright.async_api import (
     Browser,
     Page,
+    PdfMargins,
     Playwright,
     Route,
     WebSocketRoute,
@@ -307,7 +308,7 @@ def _resolve_pdf_format(page_size: str) -> str:
     return format_map.get(page_size, "A4")
 
 
-def _resolve_pdf_margins(margins: Optional[dict]) -> dict:
+def _resolve_pdf_margins(margins: Optional[dict]) -> PdfMargins:
     if margins:
         return {
             "top": f"{margins.get('top', 10)}mm",
@@ -411,7 +412,7 @@ async def _render_page_to_pdf(
     url: str,
     selector: str,
     pdf_format: str,
-    pdf_margins: dict,
+    pdf_margins: PdfMargins,
     work_deadline: float | None = None,
 ) -> bytes:
     # NOTE: do NOT use wait_until="networkidle" here. The Next.js dev server
@@ -617,7 +618,7 @@ async def _render_with_browser(
     url: str,
     selector: str,
     pdf_format: str,
-    pdf_margins: dict,
+    pdf_margins: PdfMargins,
     work_deadline: float | None = None,
     total_deadline: float | None = None,
 ) -> bytes:
@@ -704,7 +705,7 @@ def _render_resume_pdf_sync(
     url: str,
     selector: str,
     pdf_format: str,
-    pdf_margins: dict,
+    pdf_margins: PdfMargins,
     monotonic_deadline: float,
 ) -> bytes:
     async def _run() -> bytes:
@@ -745,7 +746,7 @@ async def _render_resume_pdf_in_thread(
     url: str,
     selector: str,
     pdf_format: str,
-    pdf_margins: dict,
+    pdf_margins: PdfMargins,
     total_deadline: float,
 ) -> asyncio.Task[bytes]:
     """Start a fallback worker whose lifetime can outlast its awaiting request."""
@@ -1073,7 +1074,7 @@ async def _render_on_shared_browser(
     url: str,
     selector: str,
     pdf_format: str,
-    pdf_margins: dict,
+    pdf_margins: PdfMargins,
     work_deadline: float,
     total_deadline: float,
 ) -> bytes:

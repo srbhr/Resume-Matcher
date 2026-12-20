@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EntryCard, entrySummary } from '@/components/builder/forms/entry-card';
 
@@ -15,6 +15,19 @@ describe('EntryCard', () => {
     const remove = screen.getByRole('button', { name: 'a11y.removeItem' });
     expect(duplicate.parentElement).toBe(remove.parentElement);
     expect(duplicate.parentElement).toHaveClass('gap-3');
+  });
+
+  it("points a closed entry's caret along the line, which runs leftward right to left", () => {
+    render(
+      <EntryCard title="Acme" summary="" handle={null} onDuplicate={vi.fn()} onRemove={vi.fn()}>
+        <p>Body</p>
+      </EntryCard>
+    );
+    const toggle = screen.getByRole('button', { name: /builder\.entry\.(collapse|expand)/ });
+    if (toggle.getAttribute('aria-expanded') === 'true') fireEvent.click(toggle);
+    const caret = toggle.querySelector('svg');
+
+    expect(caret).toHaveClass('-rotate-90', 'rtl:rotate-90');
   });
 });
 

@@ -31,7 +31,7 @@ import logging
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import (
     Column,
@@ -68,6 +68,11 @@ class SchemaVersionError(RuntimeError):
     """The database was written by a newer release than this one."""
 
 
+def _table(model: type[Base]) -> Table:
+    """A model's table: declarative types ``__table__`` as a FromClause."""
+    return cast(Table, model.__table__)
+
+
 def _add_missing_column(
     conn: Connection, column: Column[Any], schema: str | None = None
 ) -> None:
@@ -86,9 +91,9 @@ def _add_missing_column(
 
 def _baseline_postgres(conn: Connection, schema: str | None) -> None:
     Base.metadata.create_all(conn)
-    _add_missing_column(conn, Improvement.__table__.c.ats_score, schema)
-    _add_missing_column(conn, Improvement.__table__.c.forced_keywords, schema)
-    _add_missing_column(conn, Resume.__table__.c.template_settings, schema)
+    _add_missing_column(conn, _table(Improvement).c.ats_score, schema)
+    _add_missing_column(conn, _table(Improvement).c.forced_keywords, schema)
+    _add_missing_column(conn, _table(Resume).c.template_settings, schema)
 
 
 def _baseline_sqlite(conn: Connection) -> None:
@@ -123,9 +128,9 @@ def _baseline_sqlite(conn: Connection) -> None:
             "ON resumes (is_default_master) WHERE is_default_master = 1"
         )
 
-    _add_missing_column(conn, Improvement.__table__.c.ats_score)
-    _add_missing_column(conn, Improvement.__table__.c.forced_keywords)
-    _add_missing_column(conn, Resume.__table__.c.template_settings)
+    _add_missing_column(conn, _table(Improvement).c.ats_score)
+    _add_missing_column(conn, _table(Improvement).c.forced_keywords)
+    _add_missing_column(conn, _table(Resume).c.template_settings)
 
     preview_columns = (
         conn.exec_driver_sql("PRAGMA table_info(tailoring_previews)").mappings().all()
@@ -162,7 +167,7 @@ def _delete_orphan_improvements(conn: Connection, _schema: str | None) -> None:
     can show that row (every reader goes through the tailored resume, and the queue
     worker checks that it still exists), but it holds text from the deleted resume.
     """
-    improvements, resumes = Improvement.__table__, Resume.__table__
+    improvements, resumes = _table(Improvement), _table(Resume)
     deleted = conn.execute(
         delete(improvements).where(
             ~exists().where(resumes.c.resume_id == improvements.c.tailored_resume_id)
@@ -174,23 +179,23 @@ def _delete_orphan_improvements(conn: Connection, _schema: str | None) -> None:
 
 def _add_resume_photo(conn: Connection, schema: str | None) -> None:
     """Revision 3: ``resumes.photo``, an optional photo for photo CVs."""
-    _add_missing_column(conn, Resume.__table__.c.photo, schema)
+    _add_missing_column(conn, _table(Resume).c.photo, schema)
 
 
 def _add_resume_processing_error(conn: Connection, schema: str | None) -> None:
     """Revision 4: ``resumes.processing_error``, why the last AI parse failed."""
-    _add_missing_column(conn, Resume.__table__.c.processing_error, schema)
+    _add_missing_column(conn, _table(Resume).c.processing_error, schema)
 
 
 def _add_queue_length_options(conn: Connection, schema: str | None) -> None:
     """Revision 5: a queued job's page limit and bullets per role."""
     for name in ("max_bullets_per_entry", "page_fit", "max_pages"):
-        _add_missing_column(conn, QueueItem.__table__.c[name], schema)
+        _add_missing_column(conn, _table(QueueItem).c[name], schema)
 
 
 def _add_queue_outcome(conn: Connection, schema: str | None) -> None:
     """Revision 6: what a queued job's length options did, for its row."""
-    _add_missing_column(conn, QueueItem.__table__.c.bullet_selection, schema)
+    _add_missing_column(conn, _table(QueueItem).c.bullet_selection, schema)
 
 
 MIGRATIONS: dict[int, Callable[[Connection, str | None], None]] = {

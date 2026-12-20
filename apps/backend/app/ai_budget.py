@@ -2,9 +2,10 @@
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
+from typing import Any
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
@@ -74,9 +75,11 @@ def operation_error_content(request: Request, detail: str) -> dict[str, str | bo
 class AIOperationRoute(APIRoute):
     """Bound POST handlers including validation, database reads and persistence."""
 
-    def get_route_handler(self) -> Callable[[Request], Awaitable[Response]]:
+    def get_route_handler(
+        self,
+    ) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
-        if "POST" not in self.methods:
+        if not self.methods or "POST" not in self.methods:
             return handler
 
         async def bounded_handler(request: Request) -> Response:

@@ -99,7 +99,7 @@ export function SideTab({
     <TabsTab
       value={value}
       className={cn(
-        'flex h-10 shrink-0 items-center gap-3 whitespace-nowrap border-0 bg-transparent px-3 text-left font-sans text-sm text-ink-soft shadow-none transition-colors',
+        'flex h-10 shrink-0 items-center gap-3 whitespace-nowrap border-0 bg-transparent px-3 text-start font-sans text-sm text-ink-soft shadow-none transition-colors',
         'hover:bg-panel hover:text-ink',
         'data-selected:bg-ink data-selected:font-semibold data-selected:text-white data-selected:hover:bg-ink',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',

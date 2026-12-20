@@ -89,6 +89,7 @@ export interface ResumeFieldDiff {
     | 'language'
     | 'award';
   change_type: 'added' | 'removed' | 'modified';
+  occurrence?: number;
   original_value?: string;
   new_value?: string;
   confidence: 'low' | 'medium' | 'high';

@@ -248,6 +248,7 @@
       "unknownSectionType": "Unknown section type: {type}",
       "unknownDefaultSection": "Unknown default section: {section}"
     },
+    "sectionRail": "Sections",
     "sectionHeader": {
       "renameSection": "Rename section",
       "customTag": "Custom",
@@ -558,6 +559,11 @@
       "loose": "Loose",
       "resetMargins": "Reset margins",
       "marginsLinked": "Same on all sides",
+      "photo": "Photo",
+      "photoSides": {
+        "left": "Left",
+        "right": "Right"
+      },
       "links": "Project links",
       "linksHint": "How GitHub and website links print in Projects.",
       "linkStyles": {
@@ -890,6 +896,9 @@
       "awardChanges": "Award Changes",
       "rejectButton": "Reject & Regenerate",
       "confirmButton": "Confirm & Save",
+      "saveKept": "Save changes ({count} kept)",
+      "undo": "Undo",
+      "undoRefused": "These changes can't be undone one at a time. Keep them, or reject this preview.",
       "heavyTag": "Heavy rewrite"
     },
     "atsScore": {
@@ -1748,7 +1757,6 @@
     "emptyTitle": "Paste the job description",
     "paste": "Paste from clipboard",
     "pasteFailed": "Couldn't read the clipboard. Paste with Cmd+V or Ctrl+V.",
-    "minimum": "Min {min}",
     "pasteEmpty": "The clipboard has no text to paste."
   },
   "processingErrors": {

@@ -78,7 +78,7 @@ describe('resume viewer layout', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     // The compact one-row header: a smaller title, clipped after two lines.
     expect(title).toHaveClass('font-serif', 'uppercase', 'md:text-2xl', 'line-clamp-2');
-    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(screen.getByRole('link', { name: 'nav.backToDashboard' })).toHaveAttribute(
       'href',
       '/dashboard'
@@ -92,15 +92,31 @@ describe('resume viewer layout', () => {
     render(<ResumeViewerPage />);
 
     const enhance = await screen.findByRole('button', { name: 'resumeViewer.enhanceResume' });
-    expect(enhance).toHaveClass('bg-primary');
+    expect(enhance).toHaveClass('key-primary');
     expect(enhance.querySelector('svg')).toBeNull();
     const primaries = screen
       .getAllByRole('button')
-      .filter((button) => button.classList.contains('bg-primary'));
+      .filter((button) => button.classList.contains('key-primary'));
     expect(primaries).toEqual([enhance]);
     const download = screen.getByRole('button', { name: 'resumeViewer.downloadResume' });
-    expect(download).not.toHaveClass('bg-success');
-    expect(download).toHaveClass('bg-canvas', 'border-ink');
+    expect(download).not.toHaveClass('key-success');
+    expect(download).toHaveClass('key');
+    expect(download).not.toHaveClass('key-primary');
+  });
+
+  it('makes Download the one primary action on a resume that is not a master, on the plain canvas', async () => {
+    mockResume({ title: 'SWE track' });
+    const { container } = render(<ResumeViewerPage />);
+    await screen.findByRole('heading', { level: 1, name: 'SWE track' });
+
+    const download = screen.getByRole('button', { name: 'resumeViewer.downloadResume' });
+    const primaries = screen
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('key-primary'));
+    expect(primaries).toEqual([download]);
+    // No grid or hatch behind the sheet (owner decision, 2026-12-14): the only svg
+    // pattern on the page is the plus field on the ground, outside the frame.
+    expect(container.querySelectorAll('pattern')).toHaveLength(1);
   });
 
   it('renames through an icon button and the Input primitive', async () => {
@@ -144,13 +160,13 @@ describe('resume viewer layout', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveClass('border-warning', 'bg-warning-tint');
     expect(alert).toHaveTextContent('resumeViewer.errors.processingFailed');
-    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(screen.getByRole('button', { name: 'resumeViewer.retryProcessing' })).toHaveClass(
-      'bg-primary'
+      'key-primary'
     );
     const remove = screen.getByRole('button', { name: 'resumeViewer.deleteAndStartOver' });
     expect(remove).toHaveClass('border-destructive', 'text-destructive');
-    expect(remove).not.toHaveClass('bg-destructive');
+    expect(remove).not.toHaveClass('key-destructive');
   });
 
   it('shows the loading state left-aligned inside the frame', () => {
@@ -158,10 +174,10 @@ describe('resume viewer layout', () => {
     const { container } = render(<ResumeViewerPage />);
 
     const frame = container.firstChild as HTMLElement;
-    expect(frame).toHaveClass('relative', 'isolate', 'bg-canvas');
+    expect(frame).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(frame.querySelector('svg.animate-spin')).not.toBeNull();
     const label = within(frame).getByText('resumeViewer.loading');
-    expect(label).toHaveClass('font-mono', 'text-primary');
+    expect(label).toHaveClass('font-mono', 'text-primary-text');
     expect(label.closest('.justify-center')).toBe(frame);
   });
 });

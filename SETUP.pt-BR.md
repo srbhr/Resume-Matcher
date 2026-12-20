@@ -19,6 +19,7 @@ Bem-vindo! Este guia vai levar você pela instalação do Resume Matcher na sua 
   - [Opção A: provedores em nuvem](#option-a-cloud-providers)
   - [Opção B: IA local com Ollama (grátis)](#option-b-local-ai-with-ollama-free)
   - [Opção C: seu plano do ChatGPT (Sign in with ChatGPT)](#option-c-your-chatgpt-plan-sign-in-with-chatgpt)
+  - [Opção D: sua assinatura do Claude (via Claude Code)](#option-d-your-claude-subscription-via-claude-code)
 - [Deploy com Docker](#docker-deployment)
 - [Acessar a aplicação](#accessing-the-application)
 - [Usar o Resume Matcher com um agente de código](#use-resume-matcher-with-a-coding-agent)
@@ -292,6 +293,7 @@ O Resume Matcher é compatível com vários provedores de IA. Você pode configu
 | **Google Gemini** | `LLM_PROVIDER=gemini`<br>`LLM_MODEL=gemini/gemini-3-flash-preview` | [aistudio.google.com](https://aistudio.google.com/app/apikey) |
 | **OpenRouter** | `LLM_PROVIDER=openrouter`<br>`LLM_MODEL=deepseek/deepseek-chat` | [openrouter.ai](https://openrouter.ai/keys) |
 | **DeepSeek** | `LLM_PROVIDER=deepseek`<br>`LLM_MODEL=deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com/) |
+| **Groq** | `LLM_PROVIDER=groq`<br>`LLM_MODEL=llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com/keys) |
 | **OpenAI-Compatible** | `LLM_PROVIDER=openai_compatible`<br>`LLM_MODEL=llama-3.1-8b`<br>`LLM_API_BASE=http://localhost:8080/v1` | - (local) |
 
 **OpenAI-Compatible** serve para qualquer servidor local que exponha a API Chat Completions da OpenAI: llama.cpp, vLLM, LM Studio etc. A chave de API é opcional.
@@ -361,6 +363,26 @@ LLM_PROVIDER=chatgpt
 LLM_MODEL=gpt-6.1-sol  # troque por um modelo da lista da sua conta em Configurações
 ```
 
+<a id="option-d-your-claude-subscription-via-claude-code"></a>
+
+### Opção D: sua assinatura do Claude (via Claude Code)
+
+Este provedor executa a CLI `claude` instalada e conectada na sua máquina, então o Resume Matcher não precisa de chave de API e nunca vê nem armazena as suas credenciais do Claude. Os seus prompts ainda vão para a Anthropic pelo seu login do Claude Code e contam nos limites de uso do seu plano (a Anthropic pode descontá-los dos créditos de uso).
+
+> **Use por sua conta e risco.** A Anthropic não permite que apps de terceiros encaminhem requisições pelos planos Claude Free, Pro ou Max, esta opção pode ser considerada um deles, e a Anthropic pode aplicar essa regra sem aviso. As Configurações pedem que você aceite esse risco antes. Para ter acesso garantido, use o provedor **Anthropic** com uma chave de API, ou deixe o Claude Code fazer o trabalho como [seu agente de código](#use-resume-matcher-with-a-coding-agent).
+
+1. Instale o [Claude Code](https://claude.com/claude-code) e entre na sua conta com `claude auth login`.
+2. Em **Configurações** (Settings), escolha **Plano Claude** e um modelo.
+
+O `.env` equivalente:
+
+```env
+LLM_PROVIDER=claude_cli
+LLM_MODEL=claude_cli  # o modelo padrão do Claude Code, ou fable, opus, sonnet, haiku ou um nome completo claude-…
+```
+
+Não está disponível nas imagens Docker.
+
 ---
 
 <a id="docker-deployment"></a>
@@ -381,6 +403,21 @@ docker compose logs -f
 # Para o contêiner
 docker compose down
 ```
+
+<a id="running-the-published-image-without-cloning"></a>
+
+### Rodar a imagem publicada sem clonar
+
+Imagens oficiais para `linux/amd64` e `linux/arm64` são publicadas como `ghcr.io/srbhr/resume-matcher` e `srbhr/resume-matcher`. Para rodar uma sem o repositório:
+
+```bash
+docker run --name resume-matcher \
+  -p 127.0.0.1:3000:3000 \
+  -v resume-data:/app/backend/data \
+  ghcr.io/srbhr/resume-matcher:latest
+```
+
+Assim como o arquivo do Compose, isso publica o app apenas em `127.0.0.1`. As seções abaixo usam o Compose; com `docker run`, para abrir de outro dispositivo use `-p 3000:3000 -e ALLOWED_HOSTS=<address>`, e para o Ollama no Linux adicione `--add-host=host.docker.internal:host-gateway`. Em produção, prefira fixar uma versão, por exemplo `ghcr.io/srbhr/resume-matcher:1.4.0` ou `ghcr.io/srbhr/resume-matcher:1.4`.
 
 ### Personalizar portas
 

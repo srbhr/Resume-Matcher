@@ -47,6 +47,7 @@ export function CoverLetterPreview({
 
   return (
     <div
+      dir="ltr"
       className={cn('bg-white border border-ink', 'shadow-sw-nested', 'overflow-hidden', className)}
     >
       {/* Letter Content */}

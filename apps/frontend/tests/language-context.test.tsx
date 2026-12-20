@@ -69,3 +69,37 @@ describe('LanguageProvider content language', () => {
     expect(screen.getByText('language: es')).toBeInTheDocument();
   });
 });
+
+function UiProbe() {
+  const { setUiLanguage } = useLanguage();
+  return (
+    <>
+      <button onClick={() => setUiLanguage('ar')}>Arabic</button>
+      <button onClick={() => setUiLanguage('en')}>English</button>
+    </>
+  );
+}
+
+describe('LanguageProvider interface direction', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    api.fetchLanguageConfig.mockResolvedValue({ content_language: 'en' });
+    document.documentElement.removeAttribute('dir');
+  });
+
+  it('turns the page right to left for Arabic and back for English', async () => {
+    render(
+      <LanguageProvider>
+        <UiProbe />
+      </LanguageProvider>
+    );
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('dir', 'ltr'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Arabic' }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('dir', 'rtl'));
+    expect(document.documentElement.lang).toBe('ar');
+
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('dir', 'ltr'));
+  });
+});

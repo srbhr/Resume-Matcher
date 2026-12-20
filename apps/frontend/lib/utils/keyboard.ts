@@ -11,3 +11,14 @@ export function isImeComposing(event: ReactKeyboardEvent | KeyboardEvent): boole
   const native = 'nativeEvent' in event ? event.nativeEvent : event;
   return native.isComposing || event.keyCode === 229;
 }
+
+/**
+ * How far an arrow key moves along a row of options: 1 forward, -1 back, 0 for any
+ * other key. In a right-to-left page the row starts on the right, so ArrowLeft is forward.
+ */
+export function inlineStep(key: string, element: Element): number {
+  const rtl = element.closest('[dir]')?.getAttribute('dir') === 'rtl';
+  if (key === 'ArrowRight') return rtl ? -1 : 1;
+  if (key === 'ArrowLeft') return rtl ? 1 : -1;
+  return 0;
+}

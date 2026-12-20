@@ -14,7 +14,7 @@ import {
 import { CaretDown } from './icons/caret-down';
 import { Check } from './icons/check';
 import type { DropdownProps } from './dropdown';
-import { DROPDOWN_LABEL_CLASS, DROPDOWN_TRIGGER_CLASS } from './dropdown-style';
+import { DROPDOWN_LABEL_CLASS, dropdownTriggerClass } from './dropdown-style';
 import { cn } from '@/lib/utils';
 import { useTranslations } from '@/lib/i18n';
 
@@ -32,6 +32,7 @@ export function SwissSelect({
   description,
   placeholder,
   disabled = false,
+  size,
   className,
 }: DropdownProps) {
   const { t } = useTranslations();
@@ -70,7 +71,7 @@ export function SwissSelect({
         <SelectTrigger
           aria-label={label ? undefined : placeholderText}
           aria-describedby={description ? descriptionId : undefined}
-          className={cn(DROPDOWN_TRIGGER_CLASS, 'group')}
+          className={cn(dropdownTriggerClass(size), 'group')}
         >
           <SelectValue className="min-w-0 flex-1 truncate font-bold text-ink data-placeholder:font-normal data-placeholder:text-steel" />
           <CaretDown
@@ -88,7 +89,7 @@ export function SwissSelect({
               key={option.id}
               value={option.id}
               label={option.label}
-              className="group/item flex min-h-0 w-full cursor-default items-start justify-between gap-2 rounded-none px-3 py-2 text-left font-mono text-sm text-ink focus-visible:outline-none data-selected:not-data-highlighted:bg-panel data-selected:font-bold data-highlighted:bg-ink data-highlighted:text-white"
+              className="group/item flex min-h-0 w-full cursor-default items-start justify-between gap-2 rounded-none px-3 py-2 text-start font-mono text-sm text-ink focus-visible:outline-none data-selected:not-data-highlighted:bg-panel data-selected:font-bold data-highlighted:bg-ink data-highlighted:text-white"
             >
               <span className="min-w-0 flex-1">
                 <span className="block">{option.label}</span>

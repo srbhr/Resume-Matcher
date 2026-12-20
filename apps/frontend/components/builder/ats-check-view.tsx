@@ -49,7 +49,7 @@ export function AtsCheckView({
   locale,
   hasUnsavedChanges = false,
 }: AtsCheckViewProps) {
-  const { t } = useTranslations();
+  const { t, contentLanguage } = useTranslations();
   const [report, setReport] = React.useState<ParseCheckReport | null>(null);
   const [running, setRunning] = React.useState(false);
   const [error, setError] = React.useState(false);
@@ -59,7 +59,7 @@ export function AtsCheckView({
     setRunning(true);
     setError(false);
     try {
-      setReport(await checkResumeParse(resumeId, settings, locale));
+      setReport(await checkResumeParse(resumeId, settings, locale, contentLanguage));
     } catch (e) {
       console.error('Parse check failed:', e);
       setReport(null);

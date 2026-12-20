@@ -248,6 +248,7 @@
       "unknownSectionType": "Tipo de seção desconhecido: {type}",
       "unknownDefaultSection": "Seção padrão desconhecida: {section}"
     },
+    "sectionRail": "Seções",
     "sectionHeader": {
       "renameSection": "Renomear seção",
       "customTag": "Personalizado",
@@ -558,6 +559,11 @@
       "loose": "Amplo",
       "resetMargins": "Redefinir margens",
       "marginsLinked": "Igual em todos os lados",
+      "photo": "Foto",
+      "photoSides": {
+        "left": "Esquerda",
+        "right": "Direita"
+      },
       "links": "Links de projetos",
       "linksHint": "Como os links do GitHub e de sites são impressos em Projetos.",
       "linkStyles": {
@@ -890,6 +896,9 @@
       "awardChanges": "Alterações de prêmios",
       "rejectButton": "Rejeitar e regenerar",
       "confirmButton": "Confirmar e salvar",
+      "saveKept": "Salvar alterações mantidas ({count})",
+      "undo": "Desfazer",
+      "undoRefused": "Essas alterações não podem ser desfeitas uma a uma. Mantenha-as ou rejeite esta prévia.",
       "heavyTag": "Reescrita completa"
     },
     "atsScore": {
@@ -1748,7 +1757,6 @@
     "emptyTitle": "Cole a descrição da vaga",
     "paste": "Colar da área de transferência",
     "pasteFailed": "Não foi possível ler a área de transferência. Cole com Cmd+V ou Ctrl+V.",
-    "minimum": "Mín. {min}",
     "pasteEmpty": "A área de transferência não tem texto para colar."
   },
   "processingErrors": {

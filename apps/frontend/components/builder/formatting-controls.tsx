@@ -2,7 +2,8 @@
 
 import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { SegmentedControl, type SegmentedItem } from '@/components/ui/segmented-control';
+import { BracketLabel } from '@/components/ui/bracket-label';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { RangeSlider } from '@/components/ui/range-slider';
 import { cn } from '@/lib/utils';
@@ -31,8 +32,8 @@ import {
   LINK_STYLES,
   LINK_STYLE_TEMPLATES,
   LIST_STYLE_ROWS,
+  PHOTO_SIDES,
   type ListRow,
-  type ListStyle,
 } from '@/lib/types/template-settings';
 
 /** Each list row is named as the resume names its section. */
@@ -48,6 +49,8 @@ import { useTranslations } from '@/lib/i18n';
 interface FormattingControlsProps {
   settings: TemplateSettings;
   onChange: (settings: TemplateSettings) => void;
+  /** Whether the resume has a photo: the photo's side is offered only then. */
+  hasPhoto?: boolean;
 }
 
 /**
@@ -63,7 +66,11 @@ interface FormattingControlsProps {
  *
  * Swiss design: Square buttons, monospace labels, high contrast
  */
-export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings, onChange }) => {
+export const FormattingControls: React.FC<FormattingControlsProps> = ({
+  settings,
+  onChange,
+  hasPhoto = false,
+}) => {
   const { t } = useTranslations();
   const contentId = useId();
   const compactMultiplier = settings.compactMode ? COMPACT_MULTIPLIER : 1;
@@ -198,6 +205,7 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
 
   // Settings saved before these options existed have neither; they print the defaults.
   const linkStyle = settings.linkStyle ?? DEFAULT_TEMPLATE_SETTINGS.linkStyle;
+  const photoSide = settings.photoSide ?? DEFAULT_TEMPLATE_SETTINGS.photoSide;
   const listStyle = { ...DEFAULT_TEMPLATE_SETTINGS.listStyle, ...settings.listStyle };
   const listRows = LIST_STYLE_ROWS[settings.template] ?? [];
 
@@ -262,7 +270,8 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
                 title: templateLabels[template.id].description,
                 label: (
                   <span className="flex w-full flex-col">
-                    <span className="flex justify-center p-2">
+                    {/* A picture of the sheet, which prints left to right. */}
+                    <span dir="ltr" className="flex justify-center p-2">
                       <TemplateThumbnail type={template.id} isActive={selected} />
                     </span>
                     <span
@@ -280,274 +289,261 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
           />
         </div>
 
-        {/* Accent Color Selection - Visible for Modern templates */}
-        {(settings.template === 'modern' ||
-          settings.template === 'modern-two-column' ||
-          settings.template === 'vivid' ||
-          settings.template === 'vivid-single') && (
-          <div>
-            <h4
-              id={`${contentId}-accent`}
-              className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
-            >
-              {t('builder.formatting.accentColor')}
-            </h4>
-            <SegmentedControl
-              size="sm"
-              aria-labelledby={`${contentId}-accent`}
-              value={settings.accentColor}
-              onChange={handleAccentColorChange}
-              items={(Object.keys(ACCENT_COLOR_MAP) as AccentColor[]).map((color) => ({
-                value: color,
-                label: (
-                  <span className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="size-4 border border-steel"
-                      style={{ backgroundColor: ACCENT_COLOR_MAP[color].primary }}
-                    />
-                    {t(`builder.formatting.accentColors.${color}`)}
-                  </span>
-                ),
-              }))}
-            />
-          </div>
-        )}
-
-        {/* Page Size Selection */}
-        <div>
-          <h4
-            id={`${contentId}-page-size`}
-            className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
-          >
-            {t('builder.formatting.pageSize')}
-          </h4>
-          <SegmentedControl
-            size="sm"
-            aria-labelledby={`${contentId}-page-size`}
-            className="grid grid-cols-2"
-            value={settings.pageSize}
-            onChange={handlePageSizeChange}
-            items={(Object.keys(PAGE_SIZE_INFO) as PageSize[]).map((size) => ({
-              value: size,
-              label: (
-                <span className="flex flex-col items-center py-1">
-                  <span className="font-bold">
-                    {size === 'A4' ? 'A4' : t('builder.pageSize.usLetter')}
-                  </span>
-                  <span className="normal-case tracking-normal tabular-nums">
-                    {PAGE_SIZE_INFO[size].dimensions}
-                  </span>
-                </span>
-              ),
-            }))}
-          />
-        </div>
-
-        {/* Margins Section */}
-        <div>
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
-              {t('builder.formatting.margins')}
-            </h4>
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto px-0"
-              onClick={() =>
-                onChange({ ...settings, margins: { ...DEFAULT_TEMPLATE_SETTINGS.margins } })
-              }
-            >
-              {t('builder.formatting.resetMargins')}
-            </Button>
-          </div>
-          <div className="space-y-3">
-            <ToggleSwitch
-              variant="inline"
-              label={t('builder.formatting.marginsLinked')}
-              checked={marginsLinked}
-              onCheckedChange={(linked) => {
-                setMarginsUnlinked(!linked);
-                // Linking takes the top margin for every side.
-                if (linked) handleAllMarginsChange(settings.margins.top);
-              }}
-            />
-            {marginsLinked ? (
-              <MarginSlider
-                label={t('builder.formatting.margin.all')}
-                value={settings.margins.top}
-                onChange={handleAllMarginsChange}
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-3 @md:grid-cols-2">
-                {(['top', 'bottom', 'left', 'right'] as const).map((side) => (
-                  <MarginSlider
-                    key={side}
-                    label={t(`builder.formatting.margin.${side}`)}
-                    value={settings.margins[side]}
-                    onChange={(v) => handleMarginChange(side, v)}
-                  />
-                ))}
+        {/* The rest in two columns: page and layout on the left, type on the right, each
+            group under a bracket. */}
+        <div className="grid gap-x-8 gap-y-6 @xl:grid-cols-2 [--bracket-bg:var(--color-white)]">
+          <div className="space-y-6">
+            {/* Accent Color Selection - Visible for Modern templates */}
+            {(settings.template === 'modern' ||
+              settings.template === 'modern-two-column' ||
+              settings.template === 'vivid' ||
+              settings.template === 'vivid-single') && (
+              <div>
+                <h4
+                  id={`${contentId}-accent`}
+                  className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
+                >
+                  {t('builder.formatting.accentColor')}
+                </h4>
+                <SegmentedControl
+                  size="sm"
+                  className="grid grid-cols-2"
+                  aria-labelledby={`${contentId}-accent`}
+                  value={settings.accentColor}
+                  onChange={handleAccentColorChange}
+                  items={(Object.keys(ACCENT_COLOR_MAP) as AccentColor[]).map((color) => ({
+                    value: color,
+                    label: (
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="size-4 border border-steel"
+                          style={{ backgroundColor: ACCENT_COLOR_MAP[color].primary }}
+                        />
+                        {t(`builder.formatting.accentColors.${color}`)}
+                      </span>
+                    ),
+                  }))}
+                />
               </div>
             )}
-          </div>
-        </div>
 
-        {/* Spacing Section */}
-        <div>
-          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-            {t('builder.formatting.spacing')}
-          </h4>
-          <div className="space-y-3">
-            <SpacingSelector
-              label={t('builder.formatting.spacingSection')}
-              value={settings.spacing.section}
-              onChange={(v) => handleSpacingChange('section', v)}
-              ends={spacingEnds}
-            />
-            <SpacingSelector
-              label={t('builder.formatting.spacingItems')}
-              value={settings.spacing.item}
-              onChange={(v) => handleSpacingChange('item', v)}
-              ends={spacingEnds}
-            />
-            <SpacingSelector
-              label={t('builder.formatting.spacingLines')}
-              value={settings.spacing.lineHeight}
-              onChange={(v) => handleSpacingChange('lineHeight', v)}
-              ends={spacingEnds}
-            />
-          </div>
-        </div>
-
-        {/* Font Size Section */}
-        <div>
-          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-            {t('builder.formatting.fontSize')}
-          </h4>
-          <div className="space-y-3">
-            <SpacingSelector
-              label={t('builder.formatting.baseFontSize')}
-              value={settings.fontSize.base}
-              onChange={(v) => handleFontChange('base', v)}
-            />
-            <SpacingSelector
-              label={t('builder.formatting.headerScale')}
-              value={settings.fontSize.headerScale}
-              onChange={(v) => handleFontChange('headerScale', v)}
-            />
-            {/* Header Font Family */}
-            <div className="flex items-center gap-2">
-              <span
-                id={`${contentId}-header-font`}
-                className="w-32 shrink-0 font-mono text-xs text-ink-soft"
+            {/* Page Size Selection */}
+            <div>
+              <h4
+                id={`${contentId}-page-size`}
+                className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft"
               >
-                {t('builder.formatting.headerFontFamily')}
-              </span>
+                {t('builder.formatting.pageSize')}
+              </h4>
               <SegmentedControl
+                variant="row"
                 size="sm"
-                className="gap-1"
-                aria-labelledby={`${contentId}-header-font`}
-                value={settings.fontSize.headerFont}
-                onChange={handleHeaderFontChange}
-                items={(['serif', 'sans-serif', 'mono'] as HeaderFontFamily[]).map((font) => ({
-                  value: font,
+                aria-labelledby={`${contentId}-page-size`}
+                value={settings.pageSize}
+                onChange={handlePageSizeChange}
+                items={(Object.keys(PAGE_SIZE_INFO) as PageSize[]).map((size) => ({
+                  value: size,
                   label: (
-                    <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
+                    <span className="flex flex-col items-center py-1">
+                      <span className="font-bold">
+                        {size === 'A4' ? 'A4' : t('builder.pageSize.usLetter')}
+                      </span>
+                      <span className="normal-case tracking-normal tabular-nums">
+                        {PAGE_SIZE_INFO[size].dimensions}
+                      </span>
+                    </span>
                   ),
                 }))}
               />
             </div>
-            {/* Body Font Family */}
-            <div className="flex items-center gap-2">
-              <span
-                id={`${contentId}-body-font`}
-                className="w-32 shrink-0 font-mono text-xs text-ink-soft"
-              >
-                {t('builder.formatting.bodyFontFamily')}
-              </span>
-              <SegmentedControl
-                size="sm"
-                className="gap-1"
-                aria-labelledby={`${contentId}-body-font`}
-                value={settings.fontSize.bodyFont}
-                onChange={handleBodyFontChange}
-                items={(['serif', 'sans-serif', 'mono'] as BodyFontFamily[]).map((font) => ({
-                  value: font,
-                  label: (
-                    <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
-                  ),
-                }))}
-              />
-            </div>
-          </div>
-        </div>
 
-        {/* Project links: how GitHub and website links print, where the template shows them. */}
-        {LINK_STYLE_TEMPLATES.has(settings.template) && (
-          <div>
-            <h4
-              id={`${contentId}-links`}
-              className="font-mono text-xs font-bold uppercase tracking-wider mb-1 text-ink-soft"
-            >
-              {t('builder.formatting.links')}
-            </h4>
-            <p className="mb-3 text-xs text-steel">{t('builder.formatting.linksHint')}</p>
-            <SegmentedControl
-              size="sm"
-              aria-labelledby={`${contentId}-links`}
-              className="gap-1"
-              value={linkStyle}
-              onChange={(value) => onChange({ ...settings, linkStyle: value })}
-              items={LINK_STYLES.map((style) => ({
-                value: style,
-                label: t(`builder.formatting.linkStyles.${style}`),
-              }))}
-            />
-          </div>
-        )}
-
-        {/* Lists: pills or one comma-separated line, row by row, where the template draws pills. */}
-        {listRows.length > 0 && (
-          <div>
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-              {t('builder.formatting.lists')}
-            </h4>
-            <div className="space-y-3">
-              {listRows.map((row) => (
-                <ListStyleRow
-                  key={row}
-                  label={t(LIST_ROW_LABELS[row])}
-                  value={listStyle[row]}
-                  pills={t('builder.formatting.listStyles.pills')}
-                  commas={t('builder.formatting.listStyles.comma')}
-                  onChange={(value) =>
-                    onChange({ ...settings, listStyle: { ...listStyle, [row]: value } })
+            <BracketLabel
+              label={t('builder.formatting.margins')}
+              aside={
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-0"
+                  onClick={() =>
+                    onChange({ ...settings, margins: { ...DEFAULT_TEMPLATE_SETTINGS.margins } })
                   }
+                >
+                  {t('builder.formatting.resetMargins')}
+                </Button>
+              }
+            >
+              <div className="space-y-3">
+                <ToggleSwitch
+                  variant="inline"
+                  label={t('builder.formatting.marginsLinked')}
+                  checked={marginsLinked}
+                  onCheckedChange={(linked) => {
+                    setMarginsUnlinked(!linked);
+                    // Linking takes the top margin for every side.
+                    if (linked) handleAllMarginsChange(settings.margins.top);
+                  }}
                 />
-              ))}
-            </div>
-          </div>
-        )}
+                {marginsLinked ? (
+                  <MarginSlider
+                    label={t('builder.formatting.margin.all')}
+                    value={settings.margins.top}
+                    onChange={handleAllMarginsChange}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {(['top', 'bottom', 'left', 'right'] as const).map((side) => (
+                      <MarginSlider
+                        key={side}
+                        label={t(`builder.formatting.margin.${side}`)}
+                        value={settings.margins[side]}
+                        onChange={(v) => handleMarginChange(side, v)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </BracketLabel>
 
-        {/* Options Section */}
-        <div>
-          <h4 className="font-mono text-xs font-bold uppercase tracking-wider mb-3 text-ink-soft">
-            {t('builder.formatting.options')}
-          </h4>
-          <div className="space-y-3">
-            <ToggleSwitch
-              variant="inline"
-              label={t('builder.formatting.compactMode')}
-              checked={settings.compactMode}
-              onCheckedChange={handleCompactModeToggle}
-            />
-            <ToggleSwitch
-              variant="inline"
-              label={t('builder.formatting.contactIcons')}
-              checked={settings.showContactIcons}
-              onCheckedChange={handleShowContactIconsToggle}
-            />
+            <BracketLabel label={t('builder.formatting.options')}>
+              <div className="space-y-3">
+                <ToggleSwitch
+                  variant="inline"
+                  label={t('builder.formatting.compactMode')}
+                  checked={settings.compactMode}
+                  onCheckedChange={handleCompactModeToggle}
+                />
+                <ToggleSwitch
+                  variant="inline"
+                  label={t('builder.formatting.contactIcons')}
+                  checked={settings.showContactIcons}
+                  onCheckedChange={handleShowContactIconsToggle}
+                />
+              </div>
+            </BracketLabel>
+          </div>
+
+          <div className="space-y-6">
+            <BracketLabel
+              label={t('builder.formatting.spacing')}
+              aside={
+                <span className="text-steel">
+                  {spacingEnds[0]} → {spacingEnds[1]}
+                </span>
+              }
+            >
+              <div className="space-y-3">
+                <SpacingSelector
+                  label={t('builder.formatting.spacingSection')}
+                  value={settings.spacing.section}
+                  onChange={(v) => handleSpacingChange('section', v)}
+                />
+                <SpacingSelector
+                  label={t('builder.formatting.spacingItems')}
+                  value={settings.spacing.item}
+                  onChange={(v) => handleSpacingChange('item', v)}
+                />
+                <SpacingSelector
+                  label={t('builder.formatting.spacingLines')}
+                  value={settings.spacing.lineHeight}
+                  onChange={(v) => handleSpacingChange('lineHeight', v)}
+                />
+              </div>
+            </BracketLabel>
+
+            <BracketLabel label={t('builder.formatting.fontSize')}>
+              <div className="space-y-3">
+                <SpacingSelector
+                  label={t('builder.formatting.baseFontSize')}
+                  value={settings.fontSize.base}
+                  onChange={(v) => handleFontChange('base', v)}
+                />
+                <SpacingSelector
+                  label={t('builder.formatting.headerScale')}
+                  value={settings.fontSize.headerScale}
+                  onChange={(v) => handleFontChange('headerScale', v)}
+                />
+                <ChoiceRow
+                  label={t('builder.formatting.headerFontFamily')}
+                  value={settings.fontSize.headerFont}
+                  onChange={handleHeaderFontChange}
+                  items={(['serif', 'sans-serif', 'mono'] as HeaderFontFamily[]).map((font) => ({
+                    value: font,
+                    label: (
+                      <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
+                    ),
+                  }))}
+                />
+                <ChoiceRow
+                  label={t('builder.formatting.bodyFontFamily')}
+                  value={settings.fontSize.bodyFont}
+                  onChange={handleBodyFontChange}
+                  items={(['serif', 'sans-serif', 'mono'] as BodyFontFamily[]).map((font) => ({
+                    value: font,
+                    label: (
+                      <span style={{ fontFamily: FONT_PREVIEW[font] }}>{getFontLabel(font)}</span>
+                    ),
+                  }))}
+                />
+              </div>
+            </BracketLabel>
+
+            {/* Photo: which side of the header it sits on, for a resume that has one. */}
+            {hasPhoto && (
+              <BracketLabel label={t('builder.formatting.photo')}>
+                <SegmentedControl
+                  variant="row"
+                  size="sm"
+                  aria-label={t('builder.formatting.photo')}
+                  value={photoSide}
+                  onChange={(value) => onChange({ ...settings, photoSide: value })}
+                  items={PHOTO_SIDES.map((side) => ({
+                    value: side,
+                    label: t(`builder.formatting.photoSides.${side}`),
+                  }))}
+                />
+              </BracketLabel>
+            )}
+
+            {/* Project links: how GitHub and website links print, where the template shows them. */}
+            {LINK_STYLE_TEMPLATES.has(settings.template) && (
+              <BracketLabel label={t('builder.formatting.links')}>
+                <p className="mb-3 text-xs text-steel">{t('builder.formatting.linksHint')}</p>
+                <SegmentedControl
+                  variant="row"
+                  size="sm"
+                  aria-label={t('builder.formatting.links')}
+                  value={linkStyle}
+                  onChange={(value) => onChange({ ...settings, linkStyle: value })}
+                  items={LINK_STYLES.map((style) => ({
+                    value: style,
+                    label: t(`builder.formatting.linkStyles.${style}`),
+                  }))}
+                />
+              </BracketLabel>
+            )}
+
+            {/* Lists: pills or one comma-separated line, row by row, where the template draws pills. */}
+            {listRows.length > 0 && (
+              <BracketLabel label={t('builder.formatting.lists')}>
+                <div className="space-y-3">
+                  {listRows.map((row) => (
+                    <ChoiceRow
+                      key={row}
+                      label={t(LIST_ROW_LABELS[row])}
+                      value={listStyle[row]}
+                      onChange={(value) =>
+                        onChange({ ...settings, listStyle: { ...listStyle, [row]: value } })
+                      }
+                      items={[
+                        { value: 'pills', label: t('builder.formatting.listStyles.pills') },
+                        { value: 'comma', label: t('builder.formatting.listStyles.comma') },
+                      ]}
+                    />
+                  ))}
+                </div>
+              </BracketLabel>
+            )}
           </div>
         </div>
 
@@ -567,10 +563,10 @@ export const FormattingControls: React.FC<FormattingControlsProps> = ({ settings
               <tbody>
                 {effectiveRows.map(([label, value]) => (
                   <tr key={label} className="border-t border-panel-hover first:border-t-0">
-                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink-soft">
+                    <th scope="row" className="px-3 py-2 text-start font-normal text-ink-soft">
                       {label}
                     </th>
-                    <td className="px-3 py-2 text-right text-ink">{value}</td>
+                    <td className="px-3 py-2 text-end text-ink">{value}</td>
                   </tr>
                 ))}
               </tbody>
@@ -661,7 +657,7 @@ const MarginSlider: React.FC<MarginSliderProps> = ({ label, value, onChange }) =
               commitDraft();
             }
           }}
-          className="h-8 w-12 border border-ink bg-white px-1 text-right font-mono text-xs tabular-nums text-ink focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="field h-8 w-12 border border-ink bg-white px-1 text-end font-mono text-xs tabular-nums text-ink focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
         />
         <span aria-hidden="true" className="font-mono text-xs text-steel">
           mm
@@ -674,79 +670,63 @@ const MarginSlider: React.FC<MarginSliderProps> = ({ label, value, onChange }) =
 /**
  * Spacing Selector Component
  *
- * Segmented control for selecting levels 1-5, with optional captions at the two
- * ends ("Tight" ... "Loose") saying which way the scale runs.
+ * A level from 1 to 5 as a step meter, every step up to the chosen one lit. Which way
+ * the scale runs (tight to loose) is on the group's bracket.
  */
 interface SpacingSelectorProps {
   label: string;
   value: SpacingLevel;
   onChange: (value: SpacingLevel) => void;
-  ends?: [string, string];
 }
 
 const SPACING_LEVELS: SpacingLevel[] = [1, 2, 3, 4, 5];
 
-const SpacingSelector: React.FC<SpacingSelectorProps> = ({ label, value, onChange, ends }) => {
+const SpacingSelector: React.FC<SpacingSelectorProps> = ({ label, value, onChange }) => {
   const labelId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span id={labelId} className="w-32 shrink-0 font-mono text-xs text-ink-soft">
-        {label}
-      </span>
-      <span className="flex items-center gap-2">
-        {ends && (
-          <span aria-hidden="true" className="font-mono text-xs text-steel">
-            {ends[0]}
-          </span>
-        )}
-        <SegmentedControl
-          size="sm"
-          className="gap-1"
-          aria-labelledby={labelId}
-          value={String(value)}
-          onChange={(level) => onChange(Number(level) as SpacingLevel)}
-          items={SPACING_LEVELS.map((level) => ({
-            value: String(level),
-            label: <span className="tabular-nums">{level}</span>,
-          }))}
-        />
-        {ends && (
-          <span aria-hidden="true" className="font-mono text-xs text-steel">
-            {ends[1]}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-};
-
-/** One list row: its name, then Pills | Commas. */
-const ListStyleRow: React.FC<{
-  label: string;
-  value: ListStyle;
-  pills: string;
-  commas: string;
-  onChange: (value: ListStyle) => void;
-}> = ({ label, value, pills, commas, onChange }) => {
-  const labelId = useId();
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span id={labelId} className="w-32 shrink-0 font-mono text-xs text-ink-soft">
+    <div className="flex items-center justify-between gap-3">
+      <span id={labelId} className="font-mono text-xs text-ink-soft">
         {label}
       </span>
       <SegmentedControl
-        size="sm"
-        className="gap-1"
+        variant="steps"
         aria-labelledby={labelId}
-        value={value}
-        onChange={onChange}
-        items={[
-          { value: 'pills', label: pills },
-          { value: 'comma', label: commas },
-        ]}
+        value={String(value)}
+        onChange={(level) => onChange(Number(level) as SpacingLevel)}
+        items={SPACING_LEVELS.map((level) => ({ value: String(level), label: String(level) }))}
       />
     </div>
   );
 };
+
+/** One labelled choice of a few short options, on a key row: a font, a list style. */
+function ChoiceRow<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  items: SegmentedItem<T>[];
+}) {
+  const labelId = useId();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <span id={labelId} className="font-mono text-xs text-ink-soft">
+        {label}
+      </span>
+      <SegmentedControl
+        variant="row"
+        size="sm"
+        aria-labelledby={labelId}
+        value={value}
+        onChange={onChange}
+        items={items}
+      />
+    </div>
+  );
+}
 
 export default FormattingControls;

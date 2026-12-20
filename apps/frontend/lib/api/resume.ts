@@ -2,6 +2,7 @@ import type {
   ATSScore,
   ImprovedResult,
   InterviewPrepData,
+  ResumeFieldDiff,
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import { DEFAULT_TEMPLATE_SETTINGS, type TemplateSettings } from '@/lib/types/template-settings';
@@ -83,7 +84,9 @@ export interface PageFitSettings {
   listLanguages: string;
   listCertifications: string;
   listAwards: string;
+  photoSide: string;
   lang?: string;
+  contentLang?: string;
 }
 
 /** Summary of harness-steered bullet selection returned by improve/preview. */
@@ -117,7 +120,11 @@ function listStyleQuery(settings: TemplateSettings) {
 }
 
 /** Maps builder template settings onto the PDF/page-fit parameter names. */
-export function toPageFitSettings(settings: TemplateSettings, locale?: string): PageFitSettings {
+export function toPageFitSettings(
+  settings: TemplateSettings,
+  locale?: string,
+  contentLanguage?: string
+): PageFitSettings {
   return {
     template: settings.template,
     pageSize: settings.pageSize,
@@ -137,7 +144,9 @@ export function toPageFitSettings(settings: TemplateSettings, locale?: string): 
     accentColor: settings.accentColor,
     linkStyle: settings.linkStyle ?? DEFAULT_TEMPLATE_SETTINGS.linkStyle,
     ...listStyleQuery(settings),
+    photoSide: settings.photoSide ?? DEFAULT_TEMPLATE_SETTINGS.photoSide,
     ...(locale ? { lang: locale } : {}),
+    ...(contentLanguage ? { contentLang: contentLanguage } : {}),
   };
 }
 
@@ -192,6 +201,8 @@ interface ImproveResumeConfirmRequest {
   forced_keywords?: string[];
   /** Confirmed keywords to add to the master resume's skills. */
   master_skills_to_add?: string[];
+  /** Changes from the preview's diff the user undid; they keep the master's text. */
+  rejected_changes?: ResumeFieldDiff[];
 }
 
 function normalizeResumeId(resumeId: string): string {
@@ -376,17 +387,22 @@ export async function updateResume(
 export function getResumePdfUrl(
   resumeId: string,
   settings?: TemplateSettings,
-  locale?: Locale
+  locale?: Locale,
+  contentLanguage?: Locale
 ): string {
   const normalizedId = normalizeResumeId(resumeId);
   // The same settings, in the same names, as page fitting sends: one mapping.
   const params = new URLSearchParams(
     settings
-      ? Object.entries(toPageFitSettings(settings, locale)).map(([name, value]) => [
-          name,
-          String(value),
-        ])
-      : [['template', 'swiss-single'], ['pageSize', 'A4'], ...(locale ? [['lang', locale]] : [])]
+      ? Object.entries(toPageFitSettings(settings, locale, contentLanguage)).map(
+          ([name, value]) => [name, String(value)]
+        )
+      : [
+          ['template', 'swiss-single'],
+          ['pageSize', 'A4'],
+          ...(locale ? [['lang', locale]] : []),
+          ...(contentLanguage ? [['contentLang', contentLanguage]] : []),
+        ]
   );
 
   return `${API_BASE}/resumes/${encodeURIComponent(normalizedId)}/pdf?${params.toString()}`;
@@ -395,9 +411,10 @@ export function getResumePdfUrl(
 export async function downloadResumePdf(
   resumeId: string,
   settings?: TemplateSettings,
-  locale?: Locale
+  locale?: Locale,
+  contentLanguage?: Locale
 ): Promise<Blob> {
-  const url = getResumePdfUrl(resumeId, settings, locale);
+  const url = getResumePdfUrl(resumeId, settings, locale, contentLanguage);
   const res = await apiFetch(url);
   if (!res.ok) throw await apiError(res, `Failed to download resume (status ${res.status}).`);
   return await res.blob();

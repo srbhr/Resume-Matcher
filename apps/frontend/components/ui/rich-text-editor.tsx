@@ -85,9 +85,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       attributes: {
         class: cn(
           'outline-none prose prose-sm max-w-none',
-          'prose-strong:font-bold prose-em:italic prose-a:text-primary prose-a:underline'
+          'prose-strong:font-bold prose-em:italic prose-a:text-primary-text prose-a:underline'
         ),
         style: `min-height: calc(${minHeight} - 24px)`,
+        dir: 'auto',
       },
       handleKeyDown: (view, event) => {
         // Allow Enter key to work (stopPropagation per coding standards)
@@ -171,7 +172,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           'w-full px-3 py-2 text-sm text-ink',
           '[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[36px]',
           '[&_.ProseMirror_p]:m-0',
-          '[&_.ProseMirror_a]:text-primary [&_.ProseMirror_a]:underline'
+          '[&_.ProseMirror_a]:text-primary-text [&_.ProseMirror_a]:underline'
         )}
         style={{ minHeight }}
       >

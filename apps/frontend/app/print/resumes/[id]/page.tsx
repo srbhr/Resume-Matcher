@@ -10,9 +10,11 @@ import {
   DEFAULT_TEMPLATE_SETTINGS,
   LINK_STYLES,
   LIST_STYLES,
+  PHOTO_SIDES,
   type LinkStyle,
   type ListRow,
   type ListStyle,
+  type PhotoSide,
 } from '@/lib/types/template-settings';
 import { API_BASE } from '@/lib/api/client';
 import { translate } from '@/lib/i18n/server';
@@ -44,7 +46,9 @@ type PageProps = {
     listLanguages?: string;
     listCertifications?: string;
     listAwards?: string;
+    photoSide?: string;
     lang?: string;
+    contentLang?: string;
     draft?: string;
   }>;
 };
@@ -84,6 +88,13 @@ function parseLinkStyle(value: string | undefined): LinkStyle {
   return LINK_STYLES.includes(value as LinkStyle)
     ? (value as LinkStyle)
     : DEFAULT_TEMPLATE_SETTINGS.linkStyle;
+}
+
+/** Parse the photo's side; anything unknown prints on the default side. */
+function parsePhotoSide(value: string | undefined): PhotoSide {
+  return PHOTO_SIDES.includes(value as PhotoSide)
+    ? (value as PhotoSide)
+    : DEFAULT_TEMPLATE_SETTINGS.photoSide;
 }
 
 /** Parse one list row's style: pills or commas. */
@@ -243,6 +254,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
     );
   }
   const locale = resolveLocale(resolvedSearchParams?.lang);
+  const contentLocale = resolveLocale(resolvedSearchParams?.contentLang ?? locale);
   const t = (key: string, params?: Record<string, string | number>) =>
     translate(locale, key, params);
   const localizedResumeData = withLocalizedDefaultSections(resumeData, t);
@@ -326,6 +338,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
       certifications: parseListStyle(resolvedSearchParams?.listCertifications, 'certifications'),
       awards: parseListStyle(resolvedSearchParams?.listAwards, 'awards'),
     },
+    photoSide: parsePhotoSide(resolvedSearchParams?.photoSide),
   };
 
   // Note: Margins are applied by Playwright's PDF renderer (not here)
@@ -340,7 +353,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
   return (
     // `lang` also drives Chromium's own font fallback during PDF render, which
     // matters for the CJK faces (L-08).
-    <div className="resume-print bg-white" lang={locale}>
+    <div className="resume-print bg-white" lang={contentLocale}>
       {/* "Name · 2 / 3" on pages 2+; the CSS string is fully escaped. */}
       <style
         dangerouslySetInnerHTML={{
@@ -352,7 +365,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
         photo={await photoRequest}
         template={settings.template}
         settings={printSettings}
-        locale={locale}
+        locale={contentLocale}
         additionalSectionLabels={additionalSectionLabels}
         sectionHeadings={sectionHeadings}
         fallbackLabels={fallbackLabels}
