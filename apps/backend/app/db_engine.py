@@ -30,19 +30,26 @@ __all__ = [
 PG_LOCK_NAMESPACE = 0x524D
 
 
-# How long a new connection waits for another one to release the write lock
-# before it can switch the file to WAL. Matches busy_timeout.
+# How long a new connection waits to switch the file to WAL. Matches busy_timeout.
 _WAL_SWITCH_TIMEOUT_SECONDS = 5.0
+_SQLITE_LOCK_ERRORS = (
+    "database is locked",
+    "database table is locked",
+    "database schema is locked",
+)
 
 
 def _enable_wal(cursor: Any) -> None:
-    """Switch the file to WAL, waiting out a connection that holds the write lock.
+    """Switch the file to WAL, waiting out transient lock and I/O errors.
 
     Changing the journal mode needs an exclusive lock, and when another connection
     holds the write lock SQLite answers "database is locked" at once instead of using
     ``busy_timeout`` (it would risk a deadlock). Only a new file can hit this: once
     it is in WAL, the pragma takes no lock. Two processes starting together on a new
     database do hit it, because one migrates inside ``BEGIN IMMEDIATE``.
+
+    On Windows, SQLite can briefly report "disk I/O error" after another
+    process using the database exits.
     """
     deadline = time.monotonic() + _WAL_SWITCH_TIMEOUT_SECONDS
     delay = 0.01
@@ -51,9 +58,19 @@ def _enable_wal(cursor: Any) -> None:
             cursor.execute("PRAGMA journal_mode=WAL")
             return
         except sqlite3.OperationalError as error:
-            if "locked" not in str(error) or time.monotonic() >= deadline:
+            message = str(error).lower()
+            # SQLite may append the locked table or schema name after a colon.
+            if (
+                message != "disk i/o error"
+                and message.partition(": ")[0] not in _SQLITE_LOCK_ERRORS
+            ):
                 raise
-            time.sleep(delay)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(delay, remaining))
+            if time.monotonic() >= deadline:
+                raise
             delay = min(delay * 2, 0.2)
 
 
