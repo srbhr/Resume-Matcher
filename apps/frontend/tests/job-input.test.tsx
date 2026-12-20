@@ -102,3 +102,8 @@ describe('JobInput', () => {
     expect(screen.queryByText('jobInput.pasteFailed')).toBeNull();
   });
 });
+
+it('counts trimmed characters above the minimum too', () => {
+  render(<Field initial={'  ' + 'a'.repeat(50) + ' '} />);
+  expect(screen.getByText(/^tailor\.charactersCount/)).toHaveTextContent('{"count":"50"}');
+});

@@ -26,6 +26,7 @@ describe('SectionRail', () => {
   it('numbers the sections and lights a lamp only for those on the page', () => {
     render(<SectionRail sections={sections} onJump={() => {}} />);
     const rail = screen.getByRole('navigation', { name: 'builder.sectionRail' });
+    expect(rail).toHaveClass('sticky', 'top-0');
     const cells = within(rail).getAllByRole('button');
     expect(cells.map((cell) => cell.textContent?.slice(0, 2))).toEqual(['01', '02', '03']);
     expect(cells[0].querySelector('.led')).toHaveAttribute('data-on');

@@ -7,6 +7,31 @@
 @import 'tailwindcss';
 @import './hardware.css';
 
+/* The Arabic subset of Noto Sans Arabic (Fontsource 5.3.0, OFL in app/fonts).
+   Static weights avoid Type 3 PDF glyphs. Restrict the face to Arabic so Latin
+   text always uses the same Helvetica/Arial metrics, even in the Arabic UI. */
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/noto-sans-arabic-400.woff') format('woff');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+10E60-10E7F,
+    U+10EC0-10EFF, U+1EE00-1EEFF;
+}
+
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../fonts/noto-sans-arabic-700.woff') format('woff');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+10E60-10E7F,
+    U+10EC0-10EFF, U+1EE00-1EEFF;
+}
+
 /* ui-sdk's tokens in Swiss terms. Unlayered, so they beat web.css's own
    values; also on ::backdrop for browsers whose backdrop inherits nothing.
    Selection is ink, action is blue (the Swiss rule), corners are square, and
@@ -29,6 +54,7 @@
   --ui-shadow: 4px 4px 0px 0px var(--sw-shade);
   --ui-radius: 0;
   --ui-font-size: 0.875rem;
+  --font-noto-sans-arabic: 'Noto Sans Arabic';
   --ui-font-sans: var(--font-noto-sans-arabic), Helvetica, Arial, sans-serif;
 }
 
@@ -181,7 +207,7 @@
   --shadow-sw-nested: 4px 4px 0px 0px rgb(21 38 65 / 0.12);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
-  --font-sans: var(--font-noto-sans-arabic), Helvetica, Arial, sans-serif;
+  --font-sans: var(--ui-font-sans);
   --font-mono: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
 
   /* Motion (spec §7): one curve; the 100ms press tier is the default transition. */

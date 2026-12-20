@@ -114,9 +114,11 @@ function OptionKeys<T extends string>({
 }
 
 export default function TailorPage() {
-  const { t, locale } = useTranslations();
+  const { t, locale, contentLanguage } = useTranslations();
   const { begin, isCurrent, invalidate } = useOperationOwner('tailor');
-  const confirmedResponses = useRef(new WeakMap<ImprovedResult, ImprovedResult>());
+  const confirmedResponses = useRef(
+    new WeakMap<ImprovedResult, { response: ImprovedResult; rejected: ResumeFieldDiff[] }>()
+  );
   const countedResumes = useRef(new Set<string>());
   const confirmationBusy = useRef(false);
   const [jobDescription, setJobDescription] = useState('');
@@ -322,7 +324,15 @@ export default function TailorPage() {
     token: number,
     rejected: ResumeFieldDiff[] = []
   ) => {
-    let confirmed = confirmedResponses.current.get(result);
+    const saved = confirmedResponses.current.get(result);
+    if (
+      saved &&
+      (saved.rejected.length !== rejected.length ||
+        saved.rejected.some((change, index) => change !== rejected[index]))
+    ) {
+      throw new ApiError('Preview was saved with different changes.', 409);
+    }
+    let confirmed = saved?.response;
     if (!confirmed) {
       const expiresAt = Date.parse(result.data.preview_expires_at ?? '');
       if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
@@ -330,7 +340,7 @@ export default function TailorPage() {
       }
       confirmed = await confirmImproveResume(buildConfirmPayload(result, rejected));
       // Acknowledgement is durable even if a later client effect fails.
-      confirmedResponses.current.set(result, confirmed);
+      confirmedResponses.current.set(result, { response: confirmed, rejected });
     }
     if (!isCurrent(token)) return;
     const newResumeId = confirmed?.data?.resume_id;
@@ -384,7 +394,10 @@ export default function TailorPage() {
   const masterTemplate = (resumeId: string) =>
     masters.find((m) => m.resume_id === resumeId)?.template_settings ?? DEFAULT_TEMPLATE_SETTINGS;
   const lengthOptions = (resumeId: string) =>
-    buildPreviewLengthOptions(tailorLength, toPageFitSettings(masterTemplate(resumeId), locale));
+    buildPreviewLengthOptions(
+      tailorLength,
+      toPageFitSettings(masterTemplate(resumeId), locale, contentLanguage)
+    );
 
   const runGenerate = async (resumeId: string, description: string, token: number) => {
     setAtsResult(null);

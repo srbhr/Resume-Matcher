@@ -402,3 +402,17 @@ it('says in the dialog when the undone changes cannot be undone one at a time', 
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Confirm preview' })).toBeEnabled();
 });
+
+it('does not reuse an acknowledged save for changed choices after navigation fails', async () => {
+  api.push.mockImplementationOnce(() => {
+    throw new Error('Navigation unavailable');
+  });
+  render(<TailorPage />);
+  await act(async () => {});
+  await generate();
+  await act(async () => screen.getByRole('button', { name: 'Confirm preview' }).click());
+  await act(async () => screen.getByRole('button', { name: 'Confirm without summary' }).click());
+  expect(api.push).toHaveBeenCalledTimes(1);
+  expect(api.confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('tailor.errors.previewUnavailable')).toBeInTheDocument();
+});

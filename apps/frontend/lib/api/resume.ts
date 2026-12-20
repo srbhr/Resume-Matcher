@@ -86,6 +86,7 @@ export interface PageFitSettings {
   listAwards: string;
   photoSide: string;
   lang?: string;
+  contentLang?: string;
 }
 
 /** Summary of harness-steered bullet selection returned by improve/preview. */
@@ -119,7 +120,11 @@ function listStyleQuery(settings: TemplateSettings) {
 }
 
 /** Maps builder template settings onto the PDF/page-fit parameter names. */
-export function toPageFitSettings(settings: TemplateSettings, locale?: string): PageFitSettings {
+export function toPageFitSettings(
+  settings: TemplateSettings,
+  locale?: string,
+  contentLanguage?: string
+): PageFitSettings {
   return {
     template: settings.template,
     pageSize: settings.pageSize,
@@ -141,6 +146,7 @@ export function toPageFitSettings(settings: TemplateSettings, locale?: string): 
     ...listStyleQuery(settings),
     photoSide: settings.photoSide ?? DEFAULT_TEMPLATE_SETTINGS.photoSide,
     ...(locale ? { lang: locale } : {}),
+    ...(contentLanguage ? { contentLang: contentLanguage } : {}),
   };
 }
 
@@ -381,17 +387,22 @@ export async function updateResume(
 export function getResumePdfUrl(
   resumeId: string,
   settings?: TemplateSettings,
-  locale?: Locale
+  locale?: Locale,
+  contentLanguage?: Locale
 ): string {
   const normalizedId = normalizeResumeId(resumeId);
   // The same settings, in the same names, as page fitting sends: one mapping.
   const params = new URLSearchParams(
     settings
-      ? Object.entries(toPageFitSettings(settings, locale)).map(([name, value]) => [
-          name,
-          String(value),
-        ])
-      : [['template', 'swiss-single'], ['pageSize', 'A4'], ...(locale ? [['lang', locale]] : [])]
+      ? Object.entries(toPageFitSettings(settings, locale, contentLanguage)).map(
+          ([name, value]) => [name, String(value)]
+        )
+      : [
+          ['template', 'swiss-single'],
+          ['pageSize', 'A4'],
+          ...(locale ? [['lang', locale]] : []),
+          ...(contentLanguage ? [['contentLang', contentLanguage]] : []),
+        ]
   );
 
   return `${API_BASE}/resumes/${encodeURIComponent(normalizedId)}/pdf?${params.toString()}`;
@@ -400,9 +411,10 @@ export function getResumePdfUrl(
 export async function downloadResumePdf(
   resumeId: string,
   settings?: TemplateSettings,
-  locale?: Locale
+  locale?: Locale,
+  contentLanguage?: Locale
 ): Promise<Blob> {
-  const url = getResumePdfUrl(resumeId, settings, locale);
+  const url = getResumePdfUrl(resumeId, settings, locale, contentLanguage);
   const res = await apiFetch(url);
   if (!res.ok) throw await apiError(res, `Failed to download resume (status ${res.status}).`);
   return await res.blob();

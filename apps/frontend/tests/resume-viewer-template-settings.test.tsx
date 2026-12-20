@@ -16,7 +16,7 @@ vi.mock('@/lib/context/status-cache', () => ({
   useStatusCache: () => ({ decrementResumes: vi.fn(), setHasMasterResume: vi.fn() }),
 }));
 vi.mock('@/lib/context/language-context', () => ({
-  useLanguage: () => ({ uiLanguage: 'es' }),
+  useLanguage: () => ({ uiLanguage: 'es', contentLanguage: 'ar' }),
 }));
 vi.mock('@/components/enrichment/enrichment-modal', () => ({ EnrichmentModal: () => null }));
 // The print-only copy (browser printing).
@@ -80,7 +80,7 @@ describe('resume viewer template settings', () => {
     expect(printProps.last).toMatchObject({ template: 'vivid-single', settings: saved });
 
     await act(async () => download.click());
-    expect(downloadResumePdf).toHaveBeenCalledWith('resume-123', saved, 'es');
+    expect(downloadResumePdf).toHaveBeenCalledWith('resume-123', saved, 'es', 'ar');
   });
 
   it('shows and downloads a never-formatted resume in the default template', async () => {
@@ -94,7 +94,12 @@ describe('resume viewer template settings', () => {
     expect(previewProps.last?.settings).toEqual(DEFAULT_TEMPLATE_SETTINGS);
 
     await act(async () => download.click());
-    expect(downloadResumePdf).toHaveBeenCalledWith('resume-123', DEFAULT_TEMPLATE_SETTINGS, 'es');
+    expect(downloadResumePdf).toHaveBeenCalledWith(
+      'resume-123',
+      DEFAULT_TEMPLATE_SETTINGS,
+      'es',
+      'ar'
+    );
   });
 
   it('opens the fallback PDF link with the same settings', async () => {
@@ -104,6 +109,6 @@ describe('resume viewer template settings', () => {
 
     const download = await screen.findByRole('button', { name: 'resumeViewer.downloadResume' });
     await act(async () => download.click());
-    expect(getResumePdfUrl).toHaveBeenCalledWith('resume-123', saved, 'es');
+    expect(getResumePdfUrl).toHaveBeenCalledWith('resume-123', saved, 'es', 'ar');
   });
 });

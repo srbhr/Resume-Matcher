@@ -103,7 +103,8 @@ export function SegmentedControl<T extends string>({
         onKeyDown={(event) => onKeyDown(event, index)}
         data-lit={variant === 'steps' && index <= valueIndex ? '' : undefined}
         className={cn(
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          'focus-visible:outline-2 focus-visible:outline-primary',
+          variant !== 'row' && 'focus-visible:outline-offset-2',
           'disabled:cursor-not-allowed',
           variant === 'steps'
             ? 'step shrink-0'

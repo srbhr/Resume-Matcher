@@ -151,7 +151,6 @@ export function DiffPreviewModal({
     setExpandedSections(newExpanded);
   };
 
-  const selectionLine = selectionSummary ? formatSelectionSummary(selectionSummary, t) : null;
   const highlighted = placements?.filter((p) => p.paths.length > 0).map((p) => p.keyword) ?? [];
 
   const items = detailedChanges.map((change, index) => ({
@@ -160,6 +159,9 @@ export function DiffPreviewModal({
     id: `${unitKeys[index]}/${index}`,
   }));
   const rejected = items.filter((item) => undone.has(item.unit)).map((item) => item.change);
+  const selectionLine = selectionSummary
+    ? formatSelectionSummary(selectionSummary, t, rejected.length > 0)
+    : null;
   const keptCount = detailedChanges.length - rejected.length;
   const counts = keptSummary(diffSummary, rejected);
   const keptOf = (list: typeof items) => list.filter((item) => !undone.has(item.unit)).length;

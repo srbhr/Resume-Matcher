@@ -177,3 +177,30 @@ describe('DiffPreviewModal: undo one change', () => {
     expect(onConfirm).toHaveBeenCalledWith([skill]);
   });
 });
+
+it('marks the fit unverified only while the saved selection differs', () => {
+  render(
+    <DiffPreviewModal
+      isOpen
+      onClose={vi.fn()}
+      onReject={vi.fn()}
+      onConfirm={vi.fn()}
+      diffSummary={diffSummary}
+      detailedChanges={[summary, skill]}
+      selectionSummary={{
+        max_per_entry: 3,
+        bullets_before: 9,
+        bullets_after: 6,
+        trimmed_for_fit: 0,
+        scoring: 'llm',
+        page_fit: 'fits',
+        final_pages: 1,
+      }}
+    />
+  );
+  fireEvent.click(undoIn('Go'));
+  expect(screen.getByText(/tailor.pageFit.notRechecked/)).toBeInTheDocument();
+  expect(screen.queryByText(/tailor.pageFit.fits/)).toBeNull();
+  fireEvent.click(undoIn('Go'));
+  expect(screen.getByText(/tailor.pageFit.fits/)).toBeInTheDocument();
+});

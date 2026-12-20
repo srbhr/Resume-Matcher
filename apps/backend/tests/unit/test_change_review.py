@@ -333,3 +333,56 @@ def test_undoing_one_project_bullet_keeps_the_others() -> None:
         "A double-entry ledger in Rust with audit trails"
     ]
     assert _keys(_changes(result)) == _keys(changes) - _keys([added])
+
+
+def _with_rows(rows: str) -> dict[str, Any]:
+    return _resume(workExperience=[{**ACME, "description": list(rows)}])
+
+
+def test_undo_targets_the_selected_duplicate() -> None:
+    baseline, improved = _with_rows("ABA"), _with_rows("XBX")
+    first, last = calculate_resume_diff(baseline, improved)[1]
+    for change, expected in [(first, "ABX"), (last, "XBA")]:
+        result = keep_changes(baseline, improved, [change])
+        assert result["workExperience"][0]["description"] == list(expected)
+    with pytest.raises(ChangeUndoError):
+        keep_changes(baseline, improved, [last, last])
+
+
+def test_reorder_never_discards_a_bullet() -> None:
+    from itertools import combinations, permutations
+
+    baseline = _with_rows("ABCD")
+    for order in permutations("ABCD"):
+        improved = _with_rows("".join(order))
+        changes = calculate_resume_diff(baseline, improved)[1]
+        for count in range(len(changes) + 1):
+            for selected in combinations(changes, count):
+                try:
+                    result = keep_changes(baseline, improved, selected)
+                except ChangeUndoError:
+                    assert 0 < count < len(changes)
+                    continue
+                assert sorted(result["workExperience"][0]["description"]) == list(
+                    "ABCD"
+                )
+
+
+def test_unrelated_addition_and_removal_can_be_undone_separately() -> None:
+    baseline, improved = _with_rows("ABC"), _with_rows("ACD")
+    removed, added = calculate_resume_diff(baseline, improved)[1]
+    restored = keep_changes(baseline, improved, [removed])
+    assert restored["workExperience"][0]["description"] == list("ABCD")
+    # Confirmation must still preserve at least the source's row count.
+    with pytest.raises(ChangeUndoError, match="kept changes"):
+        keep_changes(baseline, improved, [added])
+    extended = _with_rows("ACDE")
+    result = keep_changes(baseline, extended, [added])
+    assert result["workExperience"][0]["description"] == list("ACE")
+
+
+def test_legacy_multiline_project_description_matches_its_normalized_rows() -> None:
+    baseline = copy.deepcopy(BASELINE)
+    baseline["personalProjects"][0]["description"] = "First\nSecond"
+    improved = ResumeData.model_validate(baseline).model_dump()
+    assert calculate_resume_diff(baseline, improved)[1] == []

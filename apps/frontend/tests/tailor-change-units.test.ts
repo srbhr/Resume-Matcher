@@ -209,3 +209,18 @@ describe('keptSummary', () => {
     });
   });
 });
+
+it('links opposite substitutions but keeps independent removals and additions separate', () => {
+  const bullet = {
+    field_path: 'workExperience[0].description',
+    field_type: 'description',
+  } as const;
+  const [first, last, removed, added] = changeUnitKeys([
+    change({ ...bullet, original_value: 'A', new_value: 'D' }),
+    change({ ...bullet, original_value: 'D', new_value: 'A' }),
+    change({ ...bullet, change_type: 'removed', original_value: 'E', new_value: undefined }),
+    change({ ...bullet, change_type: 'added', original_value: undefined, new_value: 'F' }),
+  ]);
+  expect(first).toBe(last);
+  expect(new Set([first, removed, added]).size).toBe(3);
+});

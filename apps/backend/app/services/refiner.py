@@ -14,7 +14,7 @@ import re
 from typing import Any
 
 from app.ai_budget import AIOperationDeadlineExceeded
-from app.ai_limits import PromptSizeError
+from app.ai_limits import PromptSizeError, validate_prompt_size
 from app.llm import complete_json
 from app.prompts.refinement import (
     AI_PHRASE_BLACKLIST,
@@ -633,17 +633,26 @@ async def inject_keywords(
     Returns:
         Updated resume data with keywords injected
 
-    The job description goes into the prompt whole: callers already hold it to
-    MAX_JOB_CHARACTERS, and complete_json rejects an oversized prompt.
+    Keep the entire posting. Skip this optional pass if the combined prompt
+    cannot fit, even though each input fits its own limit.
     LLM-011: Sanitizes the job description, as the improve steps do.
     LLM-014: Validates result structure before returning.
     """
     prompt = KEYWORD_INJECTION_PROMPT.format(
-        keywords_to_inject=json.dumps(keywords_to_inject),
-        current_resume=json.dumps(tailored),
-        master_resume=json.dumps(master),
+        keywords_to_inject=json.dumps(keywords_to_inject, ensure_ascii=False),
+        current_resume=json.dumps(tailored, ensure_ascii=False),
+        master_resume=json.dumps(master, ensure_ascii=False),
         job_description=_sanitize_user_input(job_description),
     )
+    system_prompt = (
+        "You are a resume editor. Inject keywords naturally without adding "
+        "fabricated content. Return only valid JSON matching the input schema."
+    )
+    try:
+        validate_prompt_size(prompt + system_prompt)
+    except PromptSizeError:
+        logger.warning("Skipping keyword injection: combined prompt exceeds limit")
+        return tailored
 
     def validate_writer_result(result: dict[str, Any]) -> dict[str, Any]:
         if not _validate_resume_structure(result):
@@ -656,10 +665,7 @@ async def inject_keywords(
     try:
         result = await complete_json(
             prompt=prompt,
-            system_prompt=(
-                "You are a resume editor. Inject keywords naturally without adding "
-                "fabricated content. Return only valid JSON matching the input schema."
-            ),
+            system_prompt=system_prompt,
             max_tokens=8192,
             response_validator=validate_writer_result,
             operation="keyword_injection",

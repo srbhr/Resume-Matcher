@@ -22,7 +22,7 @@ The shared job: take an existing resume and a job description, and produce a tai
 
 ## Positioning
 
-- Runs on the user's own machine, with the user's choice of model: hosted providers or a local server such as Ollama *(from the code: LiteLLM, eight providers)*.
+- Runs on the user's own machine, with a hosted model or a local server such as Ollama.
 - A coding agent can do the AI work instead, with no API key, through the `resume-matcher` command, skill and MCP server *(from the code: AGENTS.md)*.
 - In the tailor review, the user decides what the AI changes: each change can be kept or undone before saving *(from the code, 2026-12-14)*.
 
@@ -34,7 +34,7 @@ The shared job: take an existing resume and a job description, and produce a tai
 ## Capabilities and Constraints
 
 - **Stack:** Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript; FastAPI backend with SQLite.
-- **Languages:** eight interface languages: `en`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `zh` and `ar`. Arabic reads right to left; the resume and its PDF stay left to right. The language the AI writes in is a separate setting. Text length varies (es, fr and pt-BR run longest), so layouts must fit longer translations.
+- **Languages:** eight interface languages: `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh` and `ar`. Arabic reads right to left; the resume and its PDF stay left to right. The language the AI writes in is a separate setting. Text length varies (Spanish, French and Brazilian Portuguese run longest), so layouts must fit longer translations.
 - **PDF:** the resume preview must render exactly like the printed PDF (headless Chromium renders the `/print` pages).
 - **Performance:** first-load JS under 250 KB gzip per route. Every route meets it; `/builder` is the closest at 249.6 KB (2026-12-14).
 - **Personal data:** resumes, jobs and keys are stored on the user's machine by default (SQLite in `apps/backend/data/`, gitignored; keys encrypted at rest; PostgreSQL is optional through `DATABASE_URL`). Resume and job text goes to whichever model provider the user configures.

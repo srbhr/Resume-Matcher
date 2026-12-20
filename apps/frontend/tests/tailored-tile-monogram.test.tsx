@@ -37,6 +37,7 @@ describe('tailored tile monogram', () => {
   });
 
   it('takes initials from any script, not only Latin', () => {
+    expect(monogramOf('ßeta Office Manager')).toBe('SOM');
     expect(monogramOf('Développeur Éxpert')).toBe('DÉ');
     expect(monogramOf('Инженер по данным')).toBe('ИПД');
     expect(monogramOf('高级软件工程师')).toBe('高');

@@ -20,8 +20,7 @@ export function SectionRail({
   return (
     <nav
       aria-label={t('builder.sectionRail')}
-      // Sticks at the pane's edge, over its padding, so nothing scrolls past above it.
-      className="sticky -top-3 z-20 border border-ink bg-white md:-top-4"
+      className="sticky top-0 z-20 border border-ink bg-white"
     >
       <ol className="flex overflow-x-auto">
         {sections.map((section, index) => (

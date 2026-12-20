@@ -14,6 +14,7 @@ const NAMES: BrandIconName[] = [
   'ollama',
   'linkedin',
   'github',
+  'discord',
 ];
 
 // Anything that would carry a colour or a paint server instead of currentColor.

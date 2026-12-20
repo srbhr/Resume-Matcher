@@ -44,7 +44,8 @@ const BASE = cn(
 const VARIANTS: Record<ButtonVariant, string> = {
   default: 'key key-primary',
   destructive: 'key key-destructive',
-  'outline-destructive': 'key border-destructive text-destructive',
+  'outline-destructive':
+    'key border-destructive text-destructive disabled:border-key-edge disabled:text-ink-soft aria-disabled:border-key-edge aria-disabled:text-ink-soft',
   success: 'key key-success',
   warning: 'key key-warning',
   outline: 'key',

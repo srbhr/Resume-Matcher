@@ -3,7 +3,8 @@ import type { BulletSelectionSummary } from '@/lib/api/resume';
 /** One line: how many bullets were kept, and whether the result fits the page limit. */
 export function formatSelectionSummary(
   summary: BulletSelectionSummary,
-  t: (key: string, params?: Record<string, string | number>) => string
+  t: (key: string, params?: Record<string, string | number>) => string,
+  selectionChanged = false
 ): string {
   const kept =
     summary.max_per_entry == null
@@ -19,7 +20,7 @@ export function formatSelectionSummary(
   if (summary.page_fit === 'skipped') return kept;
   const fitBeforeRewrite = summary.page_fit === 'fits' || summary.page_fit === 'trimmed';
   // Without the final re-render, the page fit of the rewritten result is unverified.
-  if (fitBeforeRewrite && summary.final_check === 'skipped') {
+  if (selectionChanged || (fitBeforeRewrite && summary.final_check === 'skipped')) {
     return `${kept} · ${t('tailor.pageFit.notRechecked')}`;
   }
   // A draft that fit before rewriting can still spill over; the final check reports it.

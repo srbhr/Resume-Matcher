@@ -1,6 +1,5 @@
 """Regression tests for config path ownership and atomic persistence."""
 
-import io
 import json
 import os
 import stat
@@ -203,22 +202,20 @@ def test_config_with_non_ascii_values_loads_under_a_windows_code_page(
 
     # Apply the Windows code page on every platform, so this test fails
     # wherever the explicit UTF-8 read is removed.
-    real_open = io.open
+    # Patch before pathlib resolves an omitted encoding to "locale" or "utf-8".
+    read_text = Path.read_text
 
-    def cp1252_default_open(
-        file: Any,
-        mode: str = "r",
-        buffering: int = -1,
-        encoding: str | None = None,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Any:
-        if encoding is None and "b" not in mode:
+    def read_with_windows_default(
+        path: Path, encoding: str | None = None, *args: Any, **kwargs: Any
+    ) -> str:
+        if path == config_path and encoding in (None, "locale"):
             encoding = "cp1252"
-        return real_open(file, mode, buffering, encoding, *args, **kwargs)
+        return read_text(path, encoding, *args, **kwargs)
 
-    monkeypatch.setattr(io, "open", cp1252_default_open)
+    monkeypatch.setattr(Path, "read_text", read_with_windows_default)
 
+    with pytest.raises(UnicodeDecodeError):
+        config_path.read_text()
     invalidate_config_cache()
 
     assert load_config_file()["note"] == note

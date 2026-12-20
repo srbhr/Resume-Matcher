@@ -481,7 +481,7 @@ async def test_undoing_every_placement_of_a_forced_keyword_drops_the_keyword(
 
 
 async def test_a_change_the_preview_lacks_is_refused_and_the_preview_still_saves(
-    isolated_db: Any, sample_resume: dict[str, Any]
+    isolated_db: Any, sample_resume: dict[str, Any], caplog: pytest.LogCaptureFixture
 ) -> None:
     resume_id, data = await _forced_preview(sample_resume)
     invented = {**_change(data, "description"), "new_value": "Something else"}
@@ -491,6 +491,7 @@ async def test_a_change_the_preview_lacks_is_refused_and_the_preview_still_saves
     assert refused.status_code == 422
     assert refused.json()["detail"]["code"] == "changes_not_undoable"
     assert "Something else" not in refused.text
+    assert "Something else" not in caplog.text
     kept = await _confirm(resume_id, data, [])
     assert kept.status_code == 200, kept.text
 
@@ -509,3 +510,42 @@ async def test_an_undo_keeps_a_forced_keyword_the_preview_never_placed(
         confirm.json()["data"]["resume_id"]
     )
     assert improvement["forced_keywords"] == ["Kubernetes", "Terraform"]
+
+
+@pytest.mark.parametrize("undo_first", [False, True])
+async def test_confirm_replay_must_match_the_saved_selection(
+    isolated_db: Any, sample_resume: dict[str, Any], undo_first: bool
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+    changes = data["detailed_changes"]
+    selected = changes if undo_first else []
+    saved = await _confirm(resume_id, data, selected)
+    assert saved.status_code == 200
+    replay = await _confirm(resume_id, data, list(reversed(selected)))
+    assert replay.status_code == 200
+    assert replay.json() == saved.json()
+    changed = await _confirm(resume_id, data, [] if undo_first else changes)
+    assert changed.status_code == 409
+
+
+@pytest.mark.parametrize("undo_first", [False, True])
+async def test_previously_saved_preview_without_selection_metadata(
+    isolated_db: Any, sample_resume: dict[str, Any], undo_first: bool
+) -> None:
+    resume_id, data = await _forced_preview(sample_resume)
+    saved = await _confirm(
+        resume_id, data, data["detailed_changes"] if undo_first else []
+    )
+    assert saved.status_code == 200
+
+    # Older confirmations stored the saved response without an Undo fingerprint.
+    claim_preview = isolated_db.claim_preview
+
+    async def legacy_claim(**kwargs: Any) -> Any:
+        claim = await claim_preview(**kwargs)
+        claim.response.pop("_undo_fingerprint", None)
+        return claim
+
+    with patch.object(isolated_db, "claim_preview", legacy_claim):
+        replay = await _confirm(resume_id, data, [])
+    assert replay.status_code == (409 if undo_first else 200)

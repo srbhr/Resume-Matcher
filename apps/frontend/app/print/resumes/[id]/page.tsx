@@ -48,6 +48,7 @@ type PageProps = {
     listAwards?: string;
     photoSide?: string;
     lang?: string;
+    contentLang?: string;
     draft?: string;
   }>;
 };
@@ -253,6 +254,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
     );
   }
   const locale = resolveLocale(resolvedSearchParams?.lang);
+  const contentLocale = resolveLocale(resolvedSearchParams?.contentLang ?? locale);
   const t = (key: string, params?: Record<string, string | number>) =>
     translate(locale, key, params);
   const localizedResumeData = withLocalizedDefaultSections(resumeData, t);
@@ -351,7 +353,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
   return (
     // `lang` also drives Chromium's own font fallback during PDF render, which
     // matters for the CJK faces (L-08).
-    <div className="resume-print bg-white" lang={locale}>
+    <div className="resume-print bg-white" lang={contentLocale}>
       {/* "Name · 2 / 3" on pages 2+; the CSS string is fully escaped. */}
       <style
         dangerouslySetInnerHTML={{
@@ -363,7 +365,7 @@ export default async function PrintResumePage({ params, searchParams }: PageProp
         photo={await photoRequest}
         template={settings.template}
         settings={printSettings}
-        locale={locale}
+        locale={contentLocale}
         additionalSectionLabels={additionalSectionLabels}
         sectionHeadings={sectionHeadings}
         fallbackLabels={fallbackLabels}

@@ -85,7 +85,7 @@ export const DraggableListItem: React.FC<DraggableListItemProps> = ({
         </div>
       </Hint>
 
-      {/* List Item Content - add left padding to make room for drag handle */}
+      {/* List Item Content - add inline-start padding to make room for drag handle */}
       <div className="ps-4">{children}</div>
     </div>
   );

@@ -142,14 +142,13 @@ export function PaginatedPreview({
   // Get content area dimensions for the hidden measurement container
   const contentArea = getContentAreaPx(settings.pageSize, settings.margins);
 
-  // The count leads the page-count string in every locale: the readout draws the number,
-  // and the words after it are its unit.
   const pageWords = t(
     pages.length === 1 ? 'preview.pageCountSingular' : 'preview.pageCountPlural',
     {
       count: COUNT_SLOT,
     }
   );
+  const [prefix, suffix] = pageWords.split(COUNT_SLOT);
   const pageCount = isCalculating ? (
     <span
       className={cn(
@@ -161,11 +160,7 @@ export function PaginatedPreview({
       {t('preview.calculating')}
     </span>
   ) : (
-    <Readout
-      value={pages.length}
-      digits={1}
-      unit={(pageWords.split(COUNT_SLOT)[1] ?? pageWords).trim()}
-    />
+    <Readout value={pages.length} digits={1} label={prefix.trim()} unit={suffix?.trim()} />
   );
 
   const isPanel = variant === 'panel';

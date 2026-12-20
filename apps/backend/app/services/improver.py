@@ -4,6 +4,7 @@ import copy
 import json
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -1612,9 +1613,10 @@ def description_rows(entry: Any) -> list[str]:
     """An entry's description rows, stripped, as the diff compares them."""
     if not isinstance(entry, dict):
         return []
-    return _normalize_string_list(
-        entry.get("description", []), "workExperience.description"
-    )
+    description = entry.get("description", [])
+    if isinstance(description, str):
+        return Project.model_validate({"description": description}).description
+    return _normalize_string_list(description, "workExperience.description")
 
 
 ListChange = tuple[
@@ -1660,6 +1662,16 @@ def walk_list_changes(
                     yield "removed", original_value, None
 
 
+def indexed_list_changes(
+    original_items: list[str], improved_items: list[str]
+) -> Iterator[tuple[ListChange, int]]:
+    """Distinguish identical edits in the same alignment for preview and Undo."""
+    seen: Counter[ListChange] = Counter()
+    for change in walk_list_changes(original_items, improved_items):
+        yield change, seen[change]
+        seen[change] += 1
+
+
 def _append_list_changes(
     changes: list[ResumeFieldDiff],
     field_path: str,
@@ -1668,7 +1680,7 @@ def _append_list_changes(
     improved_items: list[str],
     confidences: DiffConfidence,
 ) -> None:
-    for change_type, original_value, new_value in walk_list_changes(
+    for (change_type, original_value, new_value), occurrence in indexed_list_changes(
         original_items, improved_items
     ):
         if change_type is None:
@@ -1680,6 +1692,7 @@ def _append_list_changes(
                 change_type=change_type,
                 original_value=original_value,
                 new_value=new_value,
+                occurrence=occurrence,
                 confidence=getattr(confidences, change_type),
             )
         )

@@ -20,6 +20,7 @@ vi.mock('@/lib/i18n', () => ({
     t: (key: string, params?: Record<string, string | number>) =>
       params ? `${key}:${Object.values(params).join('|')}` : key,
     locale: 'en',
+    contentLanguage: 'ar',
   }),
 }));
 vi.mock('@/lib/context/status-cache', () => ({
@@ -316,7 +317,7 @@ describe('dashboard tile quick actions', () => {
     );
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith('builder.alerts.downloadSuccess'));
     // With the tile's own saved settings.
-    expect(api.download).toHaveBeenCalledWith('T-one', settings, 'en');
+    expect(api.download).toHaveBeenCalledWith('T-one', settings, 'en', 'ar');
     expect(api.saveFile).toHaveBeenCalledWith(expect.any(Blob), 'T-one.pdf');
   });
 

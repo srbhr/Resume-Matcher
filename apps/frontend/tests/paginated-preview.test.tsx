@@ -5,7 +5,8 @@ import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 import { PAGE_DIMENSIONS, mmToPx } from '@/lib/constants/page-dimensions';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 
-vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: (key: string) => key }) }));
+const translate = vi.hoisted(() => vi.fn((key: string, _params?: { count: string }) => key));
+vi.mock('@/lib/i18n', () => ({ useTranslations: () => ({ t: translate }) }));
 vi.mock('@/lib/context/language-context', () => ({
   useLanguage: () => ({ contentLanguage: 'en' }),
 }));
@@ -39,6 +40,16 @@ describe('PaginatedPreview', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     pagination.pages = ONE_PAGE;
+    translate.mockReset();
+  });
+
+  it('keeps the Arabic prefix before the page count', () => {
+    pagination.pages = TWO_PAGES;
+    translate.mockImplementation((key, params) =>
+      key === 'preview.pageCountPlural' ? 'عدد الصفحات: ' + params?.count : key
+    );
+    render(<PaginatedPreview resumeData={{} as ResumeData} settings={DEFAULT_TEMPLATE_SETTINGS} />);
+    expect(readouts()).toContain('عدد الصفحات:2');
   });
 
   it('keeps the off-screen measurement copy out of the tab order and the a11y tree', () => {
@@ -195,9 +206,14 @@ describe('PaginatedPreview', () => {
       expect(rule).toHaveAttribute('aria-hidden', 'true');
       expect(rule).toHaveClass('hidden', 'md:block', 'print:hidden');
     }
-    // The rules mark page 1's top-left corner, so its trim marks there go; page 2 keeps all four.
+    // The rulers replace the first pair only when they are visible at md and up.
     const sheets = container.querySelectorAll('.bg-white.border-ink');
-    expect(sheets[0].querySelectorAll(':scope > span.size-0')).toHaveLength(3);
+    const firstPageMarks = sheets[0].querySelectorAll(':scope > span.size-0');
+    expect(firstPageMarks).toHaveLength(4);
+    expect(firstPageMarks[0]).toHaveClass('md:hidden');
+    expect(
+      [...firstPageMarks].filter((mark) => !mark.classList.contains('md:hidden'))
+    ).toHaveLength(3);
     expect(sheets[1].querySelectorAll(':scope > span.size-0')).toHaveLength(4);
     // Pale grey, so the eye stays on the sheet; no grid or hatch behind the pages.
     expect(top.querySelector('path')).toHaveClass('stroke-shade');

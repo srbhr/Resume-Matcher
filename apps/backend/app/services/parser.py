@@ -528,12 +528,32 @@ def _validate_extracted_text(text: str) -> None:
             )
 
 
-# Standard Arabic month names and present markers, so Arabic resumes get the same
-# month-inclusive date handling as English ones.
-_AR_MONTHS = (
-    r"يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر"
-)
+_AR_MONTH_NAMES = {
+    "Jan": ("يناير", "كانون الثاني"),
+    "Feb": ("فبراير", "شباط"),
+    "Mar": ("مارس", "آذار", "اذار"),
+    "Apr": ("أبريل", "ابريل", "نيسان"),
+    "May": ("مايو", "أيار", "ايار"),
+    "Jun": ("يونيو", "حزيران"),
+    "Jul": ("يوليو", "تموز"),
+    "Aug": ("أغسطس", "اغسطس", "آب", "اب"),
+    "Sep": ("سبتمبر", "أيلول", "ايلول"),
+    "Oct": ("أكتوبر", "اكتوبر", "تشرين الأول", "تشرين الاول"),
+    "Nov": ("نوفمبر", "تشرين الثاني"),
+    "Dec": ("ديسمبر", "كانون الأول", "كانون الاول"),
+}
+_AR_TO_EN = {name: month for month, names in _AR_MONTH_NAMES.items() for name in names}
+_AR_MONTHS = r"\b(?:" + "|".join(_AR_TO_EN) + ")"
 _AR_PRESENT = r"الحالي|الحاضر|حتى الآن"
+_AR_DATE_TOKEN = re.compile(_AR_MONTHS + "|" + _AR_PRESENT)
+_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _canonical_date(value: str) -> str:
+    return _AR_DATE_TOKEN.sub(
+        lambda match: _AR_TO_EN.get(match[0], "Present"), value
+    ).translate(_AR_DIGITS)
+
 
 # Matches date ranges like "Jan 2020 - Dec 2023", "May 2021 - Present",
 # "January 2020 - Current", and single dates like "Jun 2023".
@@ -575,7 +595,7 @@ def restore_dates_from_markdown(
     """
 
     def date_key(value: str) -> str:
-        years = re.findall(r"\d{4}", value)
+        years = re.findall(r"\d{4}", value.translate(_AR_DIGITS))
         if not years:
             return ""
         suffix = (
@@ -601,7 +621,9 @@ def restore_dates_from_markdown(
             )
             key = date_key(full_date)
             if key:
-                occurrences.append((key, full_date, line_context, line_index))
+                occurrences.append(
+                    (key, _canonical_date(full_date), line_context, line_index)
+                )
     if not occurrences:
         return parsed_data
 

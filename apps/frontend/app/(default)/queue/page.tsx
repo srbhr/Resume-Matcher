@@ -48,6 +48,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageFrame } from '@/components/ui/page-frame';
+import { ghostDigits } from '@/components/ui/readout';
 import { Led } from '@/components/ui/led';
 import { STATUS_FILL, StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
 import { LlmSetupAlert } from '@/components/common/llm-setup-alert';
@@ -81,7 +82,7 @@ const failureTextKey = (code: string | null) =>
 const masterLabel = (m: ResumeListItem) => m.title || m.filename || m.resume_id;
 
 export default function QueuePage() {
-  const { t, locale } = useTranslations();
+  const { t, locale, contentLanguage } = useTranslations();
   const { status: systemStatus, isLoading: statusLoading, incrementJobs } = useStatusCache();
   const isLlmConfigured = !statusLoading && systemStatus?.llm_configured;
   // Agent mode: the user's coding agent tailors; the button shows a prompt for it.
@@ -278,7 +279,10 @@ export default function QueuePage() {
         details.company || undefined,
         details.jobReqId || undefined,
         selectedPromptId,
-        buildPreviewLengthOptions(tailorLength, toPageFitSettings(templateSettings, locale))
+        buildPreviewLengthOptions(
+          tailorLength,
+          toPageFitSettings(templateSettings, locale, contentLanguage)
+        )
       );
       queueRequest.current++;
       setQueueItems((prev) => [newItem, ...prev.filter((i) => i.item_id !== newItem.item_id)]);
@@ -426,10 +430,7 @@ export default function QueuePage() {
               </dt>
               <dd
                 className="readout-value text-end font-mono text-5xl leading-none"
-                data-ghost={
-                  '8'.repeat(Math.max(0, COUNTER_DIGITS - String(counts[status]).length)) ||
-                  undefined
-                }
+                data-ghost={ghostDigits(counts[status], COUNTER_DIGITS)}
               >
                 {counts[status]}
               </dd>

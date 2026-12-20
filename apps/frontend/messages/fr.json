@@ -896,7 +896,7 @@
       "awardChanges": "Modifications des récompenses",
       "rejectButton": "Rejeter et régénérer",
       "confirmButton": "Confirmer et enregistrer",
-      "saveKept": "Enregistrer {count} conservés",
+      "saveKept": "Enregistrer les modifications retenues ({count})",
       "undo": "Annuler",
       "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
       "heavyTag": "Réécriture complète"

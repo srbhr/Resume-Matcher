@@ -79,3 +79,12 @@ describe('EmptyState field', () => {
     expect(arrow[1]).toHaveAttribute('d', 'M23 17.5l4.5 3-4.5 3z');
   });
 });
+
+it.each([6, 6.5])('centres both strokes for an arm of %s', (arm) => {
+  const { container } = render(<Crosses arm={arm} />);
+  const start = 16.5 - arm / 2;
+  expect(container.querySelector('path')).toHaveAttribute(
+    'd',
+    'M' + start + ' 16.5h' + arm + 'M16.5 ' + start + 'v' + arm
+  );
+});

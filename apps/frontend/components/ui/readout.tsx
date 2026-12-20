@@ -1,5 +1,9 @@
 import { cn } from '@/lib/utils';
 
+export function ghostDigits(value: number | string, digits: number) {
+  return '8'.repeat(Math.max(0, digits - String(value).length)) || undefined;
+}
+
 /**
  * A display window for a number the app measures (zoom, pages, jobs): lit digits
  * on the dark display, with unlit 8s faintly filling the leading positions up to
@@ -21,11 +25,10 @@ export function Readout({
   className?: string;
 }) {
   const lit = String(value);
-  const ghost = '8'.repeat(Math.max(0, digits - lit.length));
   return (
     <span className={cn('readout', className)}>
       {label && <span className="readout-label">{label}</span>}
-      <span className="readout-value" data-ghost={ghost || undefined}>
+      <span className="readout-value" data-ghost={ghostDigits(lit, digits)}>
         {lit}
       </span>
       {unit && <span className="readout-label">{unit}</span>}

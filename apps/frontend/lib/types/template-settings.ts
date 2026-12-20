@@ -213,9 +213,8 @@ const CJK_FONT_STACKS: Record<string, string[]> = {
 
 const DEFAULT_CJK_STACK = CJK_FONT_STACKS.zh;
 
-// Arabic is served by the bundled Noto Sans Arabic face (subset-scoped, so it only
-// supplies Arabic code points). It sits right after the primary family, ahead of
-// the system generic families, so Windows/macOS system Arabic faces never win.
+// Prefer the bundled Arabic face over system fallbacks for Arabic content.
+// The primary family comes first so it still draws Latin text.
 const isArabicLocale = (locale?: string): boolean =>
   (locale ?? '').toLowerCase().split('-')[0] === 'ar';
 

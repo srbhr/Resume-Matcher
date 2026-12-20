@@ -66,7 +66,7 @@ from app.schemas import (
     normalize_resume_data,
 )
 from app.schemas.writing import ApplyKeywordsRequest
-from app.services.change_review import keep_changes
+from app.services.change_review import keep_changes, undo_fingerprint
 from app.services.cover_letter import (
     generate_cover_letter,
     generate_outreach_message,
@@ -1037,8 +1037,18 @@ async def improve_resume_confirm_endpoint(
             payload_hash=hash_improved_data(improved_data),
             lease_seconds=int(operation_timeout_seconds()) + 15,
         )
+        selection = undo_fingerprint(request.rejected_changes)
         if claim.response is not None:
             data = ImproveResumeData.model_validate(claim.response)
+            # Older saves can prove a keep-all retry only if the saved text matches.
+            legacy_mismatch = (
+                "_undo_fingerprint" not in claim.response
+                and data.resume_preview.model_dump() != improved_data
+            )
+            if legacy_mismatch or claim.response.get("_undo_fingerprint") != selection:
+                raise PreviewConflictError(
+                    "Preview was saved with different changes. Please retry preview."
+                )
             # complete_preview stores the confirmed response with the saved resume's id.
             assert data.resume_id is not None
             await auto_create_tracker_application(
@@ -1088,7 +1098,9 @@ async def improve_resume_confirm_endpoint(
                     original, improved_data, allow_appended_rows=True
                 )
             except ValueError as e:
-                logger.warning("Undoing preview changes refused: %s", e)
+                logger.warning(
+                    "changes_not_undoable count=%d", len(request.rejected_changes)
+                )
                 # A code, so the review dialog can say this in the user's language.
                 raise HTTPException(
                     status_code=422,
@@ -1190,7 +1202,10 @@ async def improve_resume_confirm_endpoint(
                 "title": title,
                 "template_settings": copy.deepcopy(resume.get("template_settings")),
             },
-            response_data=response.model_dump(mode="json"),
+            response_data={
+                **response.model_dump(mode="json"),
+                "_undo_fingerprint": selection,
+            },
             improvements=claim.improvements or [],
             ats_score=ats_record,
             forced_keywords=forced_keywords,
@@ -1398,6 +1413,7 @@ async def download_resume_pdf(
     - listSkills/listLanguages/listCertifications/listAwards: pills or comma, per row
     - photoSide: left or right, the side of the header a photo CV's photo sits on
     - lang: locale used for print page translations
+    - contentLang: locale used for resume text and font selection (defaults to lang)
     """
     resume = await db.get_resume(resume_id)
     if not resume:

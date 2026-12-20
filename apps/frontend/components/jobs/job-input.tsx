@@ -172,7 +172,7 @@ export function JobInput({
             count:
               length < MIN_JOB_DESCRIPTION_LENGTH
                 ? `${format(length)} / ${format(MIN_JOB_DESCRIPTION_LENGTH)}`
-                : format(value.length),
+                : format(length),
           })}
         </p>
       </div>

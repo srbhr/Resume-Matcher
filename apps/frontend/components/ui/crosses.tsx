@@ -22,8 +22,8 @@ export function Crosses({
   arm?: number;
 }) {
   const id = useId();
-  const c = Math.round(pitch / 2);
-  const reach = Math.floor(arm / 2);
+  const c = Math.round(pitch / 2) + 0.5;
+  const reach = arm / 2;
   return (
     <svg
       aria-hidden="true"
@@ -32,7 +32,7 @@ export function Crosses({
       <defs>
         <pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse">
           <path
-            d={`M${c - reach} ${c + 0.5}h${arm}M${c + 0.5} ${c - reach}v${arm}`}
+            d={`M${c - reach} ${c}h${arm}M${c} ${c - reach}v${arm}`}
             fill="none"
             stroke="currentColor"
             strokeWidth="1"

@@ -89,3 +89,13 @@ describe('JDComparisonView', () => {
     expect(screen.getByText('关键词匹配率')).toBeInTheDocument();
   });
 });
+
+it('bounds the decorative field without truncating the word-overlap counts', () => {
+  const posting = Array.from({ length: 950 }, (_, i) => 'keyword' + i).join(' ');
+  render(<JDComparisonView jobDescription={posting} resumeData={resume} jobKeywords={null} />);
+  expect(
+    screen.getByText('builder.jdMatch.stats.keywordsExtracted{"count":950}')
+  ).toBeInTheDocument();
+  expect(Number(field().svg.getAttribute('height'))).toBeLessThanOrEqual(48);
+  expect(field().unlit).toBeLessThanOrEqual(76);
+});

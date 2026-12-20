@@ -49,7 +49,12 @@ async def test_print_url_carries_exactly_the_requested_settings(
     ) as client:
         response = await client.get(
             f"/api/v1/resumes/{resume_id}/pdf",
-            params={"template": "modern-deedy", "compactMode": "true", "lang": "pt-BR"},
+            params={
+                "template": "modern-deedy",
+                "compactMode": "true",
+                "lang": "pt-BR",
+                "contentLang": "ar",
+            },
         )
 
     assert response.status_code == 200
@@ -59,6 +64,7 @@ async def test_print_url_carries_exactly_the_requested_settings(
     assert query["template"] == ["modern-deedy"]
     assert query["compactMode"] == ["true"]
     assert query["lang"] == ["pt-BR"]
+    assert query["contentLang"] == ["ar"]
     assert all(len(values) == 1 for values in query.values())
 
 
@@ -71,6 +77,7 @@ async def test_print_url_carries_exactly_the_requested_settings(
         {"linkStyle": "button"},
         {"listSkills": "bullets"},
         {"lang": "english"},
+        {"contentLang": "ar&lang=ja"},
         {"fontSize": "0"},
     ],
 )

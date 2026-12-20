@@ -896,7 +896,7 @@
       "awardChanges": "Cambios en premios",
       "rejectButton": "Rechazar y regenerar",
       "confirmButton": "Confirmar y guardar",
-      "saveKept": "Guardar {count} conservados",
+      "saveKept": "Guardar cambios conservados ({count})",
       "undo": "Deshacer",
       "undoRefused": "Estos cambios no se pueden deshacer uno por uno. Consérvalos o rechaza esta vista previa.",
       "heavyTag": "Reescritura profunda"

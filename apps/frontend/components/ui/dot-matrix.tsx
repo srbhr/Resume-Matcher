@@ -57,7 +57,7 @@ export function DotMatrix({
       width={Math.round(width)}
       height={Math.round(height)}
       viewBox={`0 0 ${width.toFixed(1)} ${height.toFixed(1)}`}
-      className={cn('shrink-0', className)}
+      className={cn('h-auto max-w-full', className)}
     >
       {dots.map((d) => (
         <circle

@@ -893,6 +893,7 @@ class PrintSettings(BaseModel):
     listAwards: Literal["pills", "comma"] = "pills"
     photoSide: Literal["left", "right"] = "right"
     lang: str | None = Field(default=None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
+    contentLang: str | None = Field(default=None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
 
     def to_query(self) -> dict[str, str]:
         query: dict[str, str] = {}
@@ -971,6 +972,11 @@ class ResumeFieldDiff(BaseModel):
 
     field_path: str  # Example: "workExperience[0].description[2]"
     field_type: DiffFieldType
+    occurrence: int = Field(
+        default=0,
+        ge=0,
+        description="Zero-based occurrence of this identical row edit within the field",
+    )
     change_type: Literal["added", "removed", "modified"]
     original_value: str | None = None
     new_value: str | None = None

@@ -75,5 +75,5 @@ export function Hint({ label, children }: HintProps) {
   }, [Loaded]);
 
   if (Loaded) return <Loaded label={label}>{children}</Loaded>;
-  return React.cloneElement(children, { title: label, ref });
+  return React.cloneElement(children, { title: children.props.disabled ? undefined : label, ref });
 }

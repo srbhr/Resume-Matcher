@@ -896,7 +896,7 @@
       "awardChanges": "Award Changes",
       "rejectButton": "Reject & Regenerate",
       "confirmButton": "Confirm & Save",
-      "saveKept": "Save {count} kept",
+      "saveKept": "Save changes ({count} kept)",
       "undo": "Undo",
       "undoRefused": "These changes can't be undone one at a time. Keep them, or reject this preview.",
       "heavyTag": "Heavy rewrite"

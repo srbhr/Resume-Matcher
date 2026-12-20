@@ -33,6 +33,7 @@ const BAND_BLOCK = {
 
 const FIELD_COLUMNS = 19;
 const FIELD_PITCH = 12;
+const MAX_MARKS = FIELD_COLUMNS * 4;
 const SPOKE = 4.2;
 // Three strokes through the centre, at 90°, 30° and -30°: a six-point mark.
 const SPOKES = [Math.PI / 2, Math.PI / 6, -Math.PI / 6].map((a) => [
@@ -41,20 +42,22 @@ const SPOKES = [Math.PI / 2, Math.PI / 6, -Math.PI / 6].map((a) => [
 ]);
 
 /**
- * One mark per keyword, in rows of 19: the matched ones first, as ink asterisks, the
- * rest as grey dots. Decorative: the counts above it say the same in words.
+ * For long postings show the proportion matched in four rows. The text above
+ * always gives exact counts, even when there are hundreds of candidate words.
  */
 function KeywordField({ total, matched }: { total: number; matched: number }) {
   if (total === 0) return null;
+  const marks = Math.min(total, MAX_MARKS);
+  const lit = Math.round((marks * matched) / total);
   const centre = (i: number) => [
     (i % FIELD_COLUMNS) * FIELD_PITCH + FIELD_PITCH / 2,
     Math.floor(i / FIELD_COLUMNS) * FIELD_PITCH + FIELD_PITCH / 2,
   ];
   let spokes = '';
   const dots: [number, number][] = [];
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < marks; i++) {
     const [x, y] = centre(i);
-    if (i < matched) {
+    if (i < lit) {
       for (const [dx, dy] of SPOKES) {
         spokes += `M${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}L${(x - dx).toFixed(1)} ${(y - dy).toFixed(1)}`;
       }
@@ -65,8 +68,9 @@ function KeywordField({ total, matched }: { total: number; matched: number }) {
   return (
     <svg
       aria-hidden="true"
-      width={Math.min(total, FIELD_COLUMNS) * FIELD_PITCH}
-      height={Math.ceil(total / FIELD_COLUMNS) * FIELD_PITCH}
+      className="max-w-full"
+      width={Math.min(marks, FIELD_COLUMNS) * FIELD_PITCH}
+      height={Math.ceil(marks / FIELD_COLUMNS) * FIELD_PITCH}
     >
       <path d={spokes} strokeWidth="1.5" className="stroke-ink" />
       {dots.map(([x, y]) => (
@@ -109,11 +113,11 @@ export function JDComparisonView({
     : t('builder.jdMatch.stats.wordOverlapLabel');
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Stats: every keyword as a mark, lit once the resume has it; then the score on a
+    <div className="@container flex h-full min-w-0 flex-col">
+      {/* Stats: matched keywords and the score on a
           block in its band's colour. */}
-      <div className="grid shrink-0 border-b border-ink bg-white sm:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 px-4 py-3">
+      <div className="grid max-h-1/2 shrink-0 overflow-y-auto border-b border-ink bg-white @2xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-3 px-4 py-3">
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-wider tabular-nums">
             <span className="text-steel">
               {jobKeywords
@@ -128,12 +132,12 @@ export function JDComparisonView({
         </div>
         <div
           className={cn(
-            'flex min-h-28 items-center justify-between gap-4 border-t border-ink px-6 py-4 sm:border-t-0 sm:border-s',
+            'flex min-h-28 min-w-0 flex-wrap items-center justify-between gap-4 border-t border-ink px-6 py-4 @2xl:border-t-0 @2xl:border-s',
             BAND_BLOCK[band]
           )}
         >
           {/* The label ends in a colon in every language; on the block it stands alone. */}
-          <span className="font-mono text-xs font-bold uppercase tracking-wider">
+          <span className="min-w-0 font-mono text-xs font-bold uppercase tracking-wider wrap-anywhere">
             {label.replace(/\s*[:：]\s*$/, '')}
           </span>
           <DotMatrix value={`${stats.matchPercentage.toFixed(1)}%`} dot={5.2} gap={2.2} />

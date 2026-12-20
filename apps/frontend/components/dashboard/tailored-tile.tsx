@@ -56,7 +56,7 @@ function monogram(title: string): string {
     .split(/\s+/)
     .map((word) => word.match(/^\p{L}/u)?.[0])
     .filter((letter): letter is string => letter !== undefined)
-    .map((letter) => letter.toUpperCase());
+    .map((letter) => Array.from(letter.toUpperCase())[0] ?? letter);
   return initials.slice(0, initials.slice(0, 3).some((c) => WIDE.test(c)) ? 2 : 3).join('');
 }
 

@@ -84,7 +84,7 @@ def _run_id() -> str:
     ``Bundle.ensure()`` accepts an existing directory, so the second run then
     writes into the first run's bundle and shares its seeded database.
     """
-    return f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:6]}"
+    return f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex}"
 
 
 def _jds() -> list[tuple[str, str]]:

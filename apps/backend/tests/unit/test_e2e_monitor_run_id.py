@@ -30,6 +30,7 @@ def test_two_runs_started_in_the_same_second_get_different_ids(
     first = cli._run_id()
     second = cli._run_id()
 
+    assert len(first.split("-")[-1]) == 32
     assert first != second
     assert first.startswith("20260601-120000")
     assert second.startswith("20260601-120000")

@@ -35,6 +35,14 @@ describe('getResumePdfUrl', () => {
     });
   });
 
+  it('uses separate content and label languages for export and fitting', () => {
+    const languages = { lang: 'en', contentLang: 'ar' };
+    expect(query(getResumePdfUrl('r1', DEFAULT_TEMPLATE_SETTINGS, 'en', 'ar'))).toMatchObject(
+      languages
+    );
+    expect(toPageFitSettings(DEFAULT_TEMPLATE_SETTINGS, 'en', 'ar')).toMatchObject(languages);
+  });
+
   it('asks for the default template and page size without settings', () => {
     expect(query(getResumePdfUrl('r1'))).toEqual({ template: 'swiss-single', pageSize: 'A4' });
     expect(query(getResumePdfUrl('r1', undefined, 'es'))).toEqual({

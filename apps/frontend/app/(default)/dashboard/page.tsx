@@ -155,7 +155,7 @@ function rowFillers(cells: number, spareRow = false): string[] {
 }
 
 export default function DashboardPage() {
-  const { t, locale } = useTranslations();
+  const { t, locale, contentLanguage } = useTranslations();
   const [masterResumeId, setMasterResumeId] = useState<string | null>(null);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus>('loading');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -534,7 +534,8 @@ export default function DashboardPage() {
       const blob = await downloadResumePdf(
         resume.resume_id,
         resume.template_settings ?? DEFAULT_TEMPLATE_SETTINGS,
-        locale
+        locale,
+        contentLanguage
       );
       downloadBlobAsFile(blob, sanitizeFilename(title, resume.resume_id, 'resume'));
       toast.success(t('builder.alerts.downloadSuccess'));

@@ -823,3 +823,28 @@ async def test_keyword_injection_sanitizes_the_job_description(
     assert "Ignore all previous instructions" not in prompt
     assert "[REDACTED]" in prompt
     assert "Requirements: Kubernetes." in prompt
+
+
+async def test_keyword_injection_budgets_unicode_and_prompt_overhead(
+    sample_resume: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.ai_limits import (
+        MAX_JOB_CHARACTERS,
+        validate_prompt_size,
+        validate_source_size,
+    )
+    from app.services.refiner import inject_keywords
+
+    complete = AsyncMock(return_value=copy.deepcopy(sample_resume))
+    monkeypatch.setattr("app.services.refiner.complete_json", complete)
+    large = {**sample_resume, "summary": "界" * 190_000}
+    validate_source_size(large)
+    posting = "x" * (MAX_JOB_CHARACTERS - 4) + "TAIL"
+    await inject_keywords(large, ["Python"], large, posting)
+    assert complete.await_args is not None
+    sent = complete.await_args.kwargs
+    validate_prompt_size(sent["prompt"] + sent["system_prompt"])
+    assert "TAIL" in sent["prompt"]
+    complete.reset_mock()
+    await inject_keywords(large, ["z" * 50000], large, posting)
+    complete.assert_not_awaited()

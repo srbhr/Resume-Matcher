@@ -1,6 +1,8 @@
 """Render the README banners in banners.html to transparent WebP images in assets/.
 
-Run from the repository root (needs ImageMagick 7, `magick`, built with WebP):
+Install ImageMagick 7 with WebP support. From the repository root, install
+Playwright's Chromium once, then run the renderer.
+    uv run --project apps/backend python -m playwright install chromium
     uv run --project apps/backend python assets/readme-src/render.py
 
 Each <section class="asset" id="name"> becomes assets/<name>.webp at 2x, with a

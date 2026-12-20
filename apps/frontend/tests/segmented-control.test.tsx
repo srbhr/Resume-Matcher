@@ -87,6 +87,10 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radiogroup', { name: 'Pages' })).toHaveClass('key-row');
     expect(screen.getByRole('radio', { name: '2 pages' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: '1 page' })).not.toHaveClass('key');
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio).not.toHaveClass('focus-visible:outline-offset-2');
+    }
+    expect(HARDWARE).toMatch(/\.key-row > :focus-visible\s*\{\s*outline-offset: -4px/);
   });
 
   it('lights every step up to the selected level, and names each step by its label', () => {

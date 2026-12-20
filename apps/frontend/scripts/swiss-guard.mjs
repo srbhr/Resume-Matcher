@@ -82,7 +82,7 @@ export const LINE_RULES = [
   },
   {
     id: 'physical-side',
-    re: /(?<![\w-])-?(?:m[lr]|p[lr]|left|right)-(?:\d|px|auto|full|\[)[\w.\[\]/%-]*|(?<![\w-])(?:text-(?:left|right)|border-[lr](?:-\d+)?)(?![\w-])/g,
+    re: /(?<![\w-])-?(?:m[lr]|p[lr]|left|right)-(?:\d[\w./%-]*|px|auto|full|\[[^\]\s]+\]|\([^\s)]+\))|(?<![\w-])(?:text-(?:left|right)|border-[lr](?:-(?:\d+|\[[^\]\s]+\]|\([^\s)]+\)))?)(?![\w-])/g,
     // These picture the resume sheet, which prints left to right in every language.
     skip: (file) =>
       file === 'components/builder/template-selector.tsx' ||

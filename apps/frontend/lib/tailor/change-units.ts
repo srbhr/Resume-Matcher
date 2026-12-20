@@ -26,26 +26,25 @@ export function canUndo(change: ResumeFieldDiff): boolean {
   }
 }
 
-const isRowMove = (change: ResumeFieldDiff): boolean =>
-  change.field_path.endsWith('.description') && change.change_type !== 'modified';
-
-/**
- * One key per change, naming what Undo toggles together. A bullet list that both
- * gained and lost rows had rows reordered: its added and removed rows share one key,
- * because undoing part of a move would print a bullet twice or drop it (the server
- * refuses that too). Keys come from content, so a choice survives a refreshed list.
- */
+// A move can appear as an addition and a removal, or as linked rewrites.
+// Only group rows when text leaves and reappears in the same list.
 export function changeUnitKeys(changes: ResumeFieldDiff[]): string[] {
-  const moveKinds = new Map<string, Set<string>>();
-  for (const change of changes.filter(isRowMove)) {
-    const kinds = moveKinds.get(change.field_path) ?? new Set<string>();
-    kinds.add(change.change_type);
-    moveKinds.set(change.field_path, kinds);
+  const before = new Set<string>();
+  const after = new Set<string>();
+  const row = (path: string, text: string) => JSON.stringify([path, text]);
+  for (const { field_path, original_value, new_value } of changes) {
+    if (!field_path.endsWith('.description')) continue;
+    if (original_value) before.add(row(field_path, original_value));
+    if (new_value) after.add(row(field_path, new_value));
   }
   const seen = new Map<string, number>();
   return changes.map((change) => {
-    if (isRowMove(change) && moveKinds.get(change.field_path)?.size === 2) {
-      return `moved:${change.field_path}`;
+    const { field_path, original_value, new_value } = change;
+    if (
+      (original_value && after.has(row(field_path, original_value))) ||
+      (new_value && before.has(row(field_path, new_value)))
+    ) {
+      return 'moved:' + field_path;
     }
     const content = JSON.stringify([
       change.field_path,
@@ -54,7 +53,7 @@ export function changeUnitKeys(changes: ResumeFieldDiff[]): string[] {
       change.original_value ?? null,
       change.new_value ?? null,
     ]);
-    const occurrence = seen.get(content) ?? 0;
+    const occurrence = change.occurrence ?? seen.get(content) ?? 0;
     seen.set(content, occurrence + 1);
     return `${content}#${occurrence}`;
   });

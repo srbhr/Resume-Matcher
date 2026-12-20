@@ -97,3 +97,16 @@ describe('resume font stacks', () => {
     }
   });
 });
+
+it('uses static Arabic files without replacing Latin glyphs in the interface', () => {
+  const css = read('app/(default)/css/globals.css');
+  const arabic = css.match(/@font-face\s*\{[^}]*Noto Sans Arabic[^}]*\}/g) ?? [];
+  expect(arabic).toHaveLength(2);
+  for (const weight of [400, 700]) {
+    const face = arabic.find((rule) => rule.includes('font-weight: ' + weight));
+    expect(face).toMatch(/unicode-range:\s*U\+0600-06FF/);
+    const filename = 'noto-sans-arabic-' + weight + '.woff';
+    expect(face).toContain(filename);
+    expect(woffTables(join(process.cwd(), 'app/fonts', filename))).not.toContain('fvar');
+  }
+});

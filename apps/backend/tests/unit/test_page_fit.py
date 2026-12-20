@@ -179,3 +179,9 @@ async def test_measure_wraps_render_failures(monkeypatch: pytest.MonkeyPatch) ->
     )
     with pytest.raises(PageMeasureError):
         await measure_page_count({"summary": "x"}, PageFitSettings())
+
+
+def test_print_settings_keep_content_language_separate_from_labels() -> None:
+    fit = PageFitSettings.model_validate({"lang": "en", "contentLang": "ar"})
+    assert fit.to_query()["lang"] == "en"
+    assert fit.to_query()["contentLang"] == "ar"

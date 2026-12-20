@@ -14,7 +14,7 @@ import { applyParams, getNestedValue } from './utils';
  * <button>{t('common.save')}</button>
  */
 export function useTranslations() {
-  const { uiLanguage } = useLanguage();
+  const { uiLanguage, contentLanguage } = useLanguage();
   const messages = useLocaleMessages(uiLanguage);
 
   /**
@@ -29,7 +29,7 @@ export function useTranslations() {
     [messages]
   );
 
-  return { t, messages, locale: uiLanguage };
+  return { t, messages, locale: uiLanguage, contentLanguage };
 }
 
 export type { Messages };

@@ -7,7 +7,8 @@ that diff, never by its place in the list, and goes back to the baseline's text.
 """
 
 import copy
-import logging
+import hashlib
+import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Sequence
@@ -17,13 +18,11 @@ from app.schemas.models import SKILL_ROW_BREAK, ResumeData, ResumeFieldDiff
 from app.services.improver import (
     calculate_resume_diff,
     description_rows,
-    walk_list_changes,
+    indexed_list_changes,
 )
 from app.services.resume_preservation import finalize_ai_resume, same_entry
 
-logger = logging.getLogger(__name__)
-
-ChangeKey = tuple[str, str, str, str | None, str | None]
+ChangeKey = tuple[str, str, str, str | None, str | None, int]
 
 _ENTRY_PATH = re.compile(
     r"^(workExperience|education|personalProjects)\[(\d+)\](\.description)?$"
@@ -41,7 +40,16 @@ def _key(change: ResumeFieldDiff) -> ChangeKey:
         change.change_type,
         change.original_value,
         change.new_value,
+        change.occurrence,
     )
+
+
+def undo_fingerprint(undone: Sequence[ResumeFieldDiff]) -> str | None:
+    """Bind replays to the same multiset without storing rejected resume text."""
+    if not undone:
+        return None
+    keys = sorted(json.dumps(_key(change)) for change in undone)
+    return hashlib.sha256("\n".join(keys).encode()).hexdigest()
 
 
 def keep_changes(
@@ -61,7 +69,7 @@ def keep_changes(
     )
     wanted = Counter(_key(change) for change in undone)
     if wanted - shown:
-        raise ChangeUndoError(f"changes not in this preview: {list(wanted - shown)}")
+        raise ChangeUndoError("changes not in this preview")
     _check_moves_are_whole(shown, wanted)
 
     result = copy.deepcopy(improved)
@@ -74,33 +82,35 @@ def keep_changes(
     final = ResumeData.model_validate(
         finalize_ai_resume(baseline, result, allow_appended_rows=True)
     ).model_dump()
+    # A fresh diff renumbers identical changes once one occurrence is undone.
+    kept = Counter(key[:-1] for key in (shown - wanted).elements())
     after = Counter(
-        _key(change) for change in calculate_resume_diff(baseline, final)[1]
+        _key(change)[:-1] for change in calculate_resume_diff(baseline, final)[1]
     )
-    if after != shown - wanted:
-        raise ChangeUndoError(
-            f"result shows {list((after - (shown - wanted)).elements())} "
-            f"and lacks {list(((shown - wanted) - after).elements())}"
-        )
+    if after != kept:
+        raise ChangeUndoError("result does not match the kept changes")
     return final
 
 
 def _check_moves_are_whole(
     shown: Counter[ChangeKey], wanted: Counter[ChangeKey]
 ) -> None:
-    """A bullet list that both gains and loses rows reordered them: the added and
-    removed rows of that list are one change. Undoing only the removal would print
-    a moved bullet twice; undoing only the addition would drop it."""
-    moves: dict[str, Counter[ChangeKey]] = defaultdict(Counter)
-    for key, count in shown.items():
-        if key[0].endswith(".description") and key[2] in {"added", "removed"}:
-            moves[key[0]][key] = count
-    for path, rows in moves.items():
-        if {key[2] for key in rows} != {"added", "removed"}:
+    """Any text leaving and reappearing in a list links both edits, including swaps."""
+    by_text: dict[tuple[str, str], set[bool]] = defaultdict(set)
+    originals: set[tuple[str, str]] = set()
+    replacements: set[tuple[str, str]] = set()
+    for key in shown:
+        path, _, _, old, new, _ = key
+        if not path.endswith(".description"):
             continue
-        chosen = Counter({key: wanted[key] for key in rows if wanted[key]})
-        if chosen and chosen != rows:
-            raise ChangeUndoError(f"only part of the reordered rows of {path}")
+        if old is not None:
+            originals.add((path, old))
+            by_text[path, old].add(key in wanted)
+        if new is not None:
+            replacements.add((path, new))
+            by_text[path, new].add(key in wanted)
+    if any(len(by_text[text]) > 1 for text in originals & replacements):
+        raise ChangeUndoError("only part of a reordered row was selected")
 
 
 def _undo_path(
@@ -156,12 +166,12 @@ def _undo_rows(
     # Every change here shares the path and field type; match on the rest.
     remaining = Counter(key[2:] for key in changes.elements())
     rows: list[str] = []
-    for change_type, original, new in walk_list_changes(
+    for (change_type, original, new), occurrence in indexed_list_changes(
         description_rows(baseline_entry), description_rows(entry)
     ):
         row = new
         if change_type is not None:
-            key = (change_type, original, new)
+            key = (change_type, original, new, occurrence)
             if remaining[key] > 0:
                 remaining[key] -= 1
                 row = original

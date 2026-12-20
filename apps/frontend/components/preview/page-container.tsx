@@ -102,11 +102,15 @@ export function PageContainer({
         }}
       >
         {/* Trim marks: where the paper ends. Kept 1px and 12px at every zoom. */}
-        {(rulers ? TRIM_MARKS.slice(1) : TRIM_MARKS).map((mark) => (
+        {TRIM_MARKS.map((mark, index) => (
           <span
             key={mark.anchor}
             aria-hidden="true"
-            className={cn('pointer-events-none absolute size-0', mark.anchor)}
+            className={cn(
+              'pointer-events-none absolute size-0',
+              mark.anchor,
+              rulers && index === 0 && 'md:hidden'
+            )}
             style={{ transform: `scale(${1 / scale})` }}
           >
             <span className={cn('absolute h-px w-3 bg-ink', mark.horizontal)} />

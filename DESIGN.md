@@ -307,7 +307,7 @@ Motion is feedback, never decoration:
   - 600ms for a score counting to its new value
 - **Curve and spring:** one curve (`ease-out-expo`) and one critically damped spring.
 - **Rules:**
-  - Animate only `transform` and `opacity`.
+  - Use only `transform` and `opacity` for route transitions and for elements entering or leaving the page. A key press can also change the shadow, background and text colour over 100ms.
   - No `transition-all`, no layout animation and no bounce.
   - Honour reduced motion.
 - **The one decorative loop:** the chosen option glimmers. A latched key, or a key row's chosen option, has a soft band of light sweep across its face every 4s (`ease-in-out`, not the house curve), set in `hardware.css`. Reduced motion stops it.

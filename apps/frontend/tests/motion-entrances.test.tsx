@@ -150,16 +150,15 @@ describe('popups', () => {
     expect(menu.className).not.toMatch(/scale/);
   });
 
-  it('opens and closes a collapsible panel over its measured height', () => {
+  it('fades a collapsible panel without animating layout', () => {
     const panel = rule(uiSdkCss, "[data-slot='collapsible-panel']");
-    expect(panel).toMatch(/height:\s*var\(--collapsible-panel-height\);/);
+    expect(panel).not.toMatch(/\bheight\s*:/);
     // Clipped 4px out, so a control at the edge keeps its 2px outline 2px off.
     expect(panel).toMatch(/overflow:\s*clip;/);
     expect(panel).toMatch(/overflow-clip-margin:\s*4px;/);
-    expect(panel).toMatch(/height 200ms var\(--ease-out-expo\)/);
-    expect(panel).toMatch(/opacity 200ms var\(--ease-out-expo\)/);
+    expect(panel).toMatch(/transition:\s*opacity 200ms var\(--ease-out-expo\);/);
     expect(uiSdkCss).toMatch(
-      /&:is\(\[data-starting-style\], \[data-ending-style\]\)\s*\{\s*height:\s*0;\s*opacity:\s*0;/
+      /&:is\(\[data-starting-style\], \[data-ending-style\]\)\s*\{\s*opacity:\s*0;\s*\}/
     );
   });
 });

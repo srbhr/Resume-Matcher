@@ -95,7 +95,16 @@ describe('Button', () => {
 
   it('offers an outline-destructive variant', () => {
     expect(buttonClass({ variant: 'outline-destructive' })).toContain('text-destructive');
-    expect(buttonClass({ variant: 'outline-destructive' })).toContain('border-destructive');
+    const classes = buttonClass({ variant: 'outline-destructive' }).split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'border-destructive',
+        'disabled:border-key-edge',
+        'disabled:text-ink-soft',
+        'aria-disabled:border-key-edge',
+        'aria-disabled:text-ink-soft',
+      ])
+    );
   });
 
   it('casts every key one soft grey edge down and to the right, like the house shadows', () => {
