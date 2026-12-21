@@ -300,3 +300,15 @@ def test_restore_turkish_dates(raw: str, expected: str) -> None:
     assert (
         restore_dates_from_markdown(data, raw)["workExperience"][0]["years"] == expected
     )
+
+
+def test_restore_canonicalizes_already_localized_turkish_years() -> None:
+    from app.services.parser import restore_dates_from_markdown
+
+    data = {"workExperience": [{"years": "Oca 2020 - Günümüz"}]}
+    assert (
+        restore_dates_from_markdown(data, "Oca 2020 - Günümüz")["workExperience"][0][
+            "years"
+        ]
+        == "Jan 2020 - Present"
+    )

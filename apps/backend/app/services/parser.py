@@ -598,9 +598,10 @@ _MD_DATE_RE = re.compile(
 _MONTH_RE = re.compile(
     r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?|" + _LOCALIZED_MONTHS + r")",
+    r"|Dec(?:ember)?)\b",
     re.IGNORECASE,
 )
+_LOCALIZED_MONTH_RE = re.compile(_LOCALIZED_MONTHS, re.IGNORECASE)
 
 
 def _extract_markdown_dates(markdown: str) -> list[str]:
@@ -675,6 +676,10 @@ def restore_dates_from_markdown(
             return
         years = entry.get("years", "")
         if not isinstance(years, str) or not years or _MONTH_RE.search(years):
+            return
+        if _LOCALIZED_MONTH_RE.search(years):
+            entry["years"] = _canonical_date(years)
+            patched += 1
             return
         key = date_key(years)
         candidates = [

@@ -729,6 +729,9 @@ def test_turkish_compound_headings_match_but_prose_does_not() -> None:
     # Turkish compound headings match; a prose line that merely starts with the word does not.
     headings = "Deneyim\nEğitim\nBeceriler ve Sertifikalar"
     assert find_sections(headings, "tr") == ["experience", "education", "skills"]
+    # Uppercase Turkish dotted İ headings also normalize cleanly.
+    uppercase = "İŞ DENEYİMİ\nEĞİTİM\nBECERİLER"
+    assert find_sections(uppercase, "tr") == ["experience", "education", "skills"]
     prose = "Deneyim\nEğitim\nBeceriler geliştirme süreçlerinde aktif rol aldı"
     assert "skills" not in find_sections(prose, "tr")
 

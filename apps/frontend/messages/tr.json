@@ -407,7 +407,7 @@
         "title": "Başlık",
         "organization": "Kurum",
         "location": "Konum",
-        "years": "Oca 2020 - Günümüz",
+        "years": "Jan 2020 - Present",
         "description": "Katkınızı açıklayın..."
       },
       "noEntries": "// {label} KAYDI YOK",
@@ -429,7 +429,7 @@
           "jobTitle": "Kıdemli Yazılım Geliştirici",
           "company": "Teknoloji A.Ş.",
           "location": "Uzaktan / Şehir",
-          "years": "Oca 2020 - Günümüz",
+          "years": "Jan 2020 - Present",
           "description": "Başarınızı açıklayın..."
         }
       },
@@ -445,7 +445,7 @@
         "placeholders": {
           "institution": "Üniversite Adı",
           "degree": "Bilgisayar Mühendisliği Lisans",
-          "years": "Eyl 2016 - Haz 2020",
+          "years": "Aug 2016 - May 2020",
           "description": "Ek ayrıntılar..."
         }
       },
@@ -1482,7 +1482,7 @@
       "education": "Eğitim",
       "projects": "Projeler",
       "skills": "Beceriler",
-      "inferredSkill": "çıkarım"
+      "inferredSkill": "çıkarılmış"
     },
     "errors": {
       "turnFailed": "Sihirbaz bu yanıtı kaydedemedi. Tekrar deneyin.",

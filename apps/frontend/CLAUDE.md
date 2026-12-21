@@ -68,7 +68,7 @@ lib/
   constants/page-dimensions.ts
 hooks/               # use-file-upload, use-regenerate-wizard, use-enrichment-wizard
 i18n/config.ts       # locale list + names (NOTE: distinct from lib/i18n)
-messages/            # ar/en/es/fr/ja/ko/pt-BR/zh JSON (see i18n)
+messages/            # ar/en/es/fr/ja/ko/pt-BR/tr/zh JSON (see i18n)
 tests/               # vitest (see Testing)
 ```
 
