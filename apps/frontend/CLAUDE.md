@@ -104,7 +104,7 @@ Two distinct settings, configured independently in Settings:
 - **UI language** — interface text, client-only (`uiLanguage`, localStorage).
 - **Content language** — language the LLM writes resumes/cover letters in (`contentLanguage`, persisted to backend).
 
-**Supported locales (source of truth = `i18n/config.ts`):** `en`, `es`, `zh`, `ja`, `pt`, `fr`, `ko`, `ar` — eight (the `pt` file is `messages/pt-BR.json`, imported as `pt`). An Arabic interface reads right to left: `LanguageProvider` sets `<html dir>` from `directionOf(locale)` (`i18n/config.ts`). The `docs/agent/features/i18n.md` table may lag behind; trust the code.
+**Supported locales (source of truth = `i18n/config.ts`):** `en`, `es`, `zh`, `ja`, `pt`, `fr`, `ko`, `ar`, `tr` — nine (the `pt` file is `messages/pt-BR.json`, imported as `pt`). An Arabic interface reads right to left: `LanguageProvider` sets `<html dir>` from `directionOf(locale)` (`i18n/config.ts`). The `docs/agent/features/i18n.md` table may lag behind; trust the code.
 
 Engine (no external i18n lib, plain JSON):
 - `i18n/config.ts` — `locales`, `defaultLocale='en'`, `localeNames`.
@@ -117,13 +117,13 @@ Engine (no external i18n lib, plain JSON):
 `lib/i18n/messages.ts`:
 ```ts
 export type Messages = typeof en;                       // shape derived from en.json
-const allMessages: Record<Locale, Messages> = { en, es, zh, ja, pt, fr, ko };
+const allMessages: Record<Locale, Messages> = { en, es, zh, ja, pt, fr, ko, ar, tr };
 ```
-Because every locale is typed as `Messages` (= the exact shape of `en.json`), **every locale JSON must structurally match `en.json` exactly.** Add a key to `en.json` and the production `tsc` / `next build` FAILS until that same key path exists in `ar`, `es`, `fr`, `ja`, `ko`, `pt-BR`, and `zh`. (A real build break was caused by exactly this.)
+Because every locale is typed as `Messages` (= the exact shape of `en.json`), **every locale JSON must structurally match `en.json` exactly.** Add a key to `en.json` and the production `tsc` / `next build` FAILS until that same key path exists in `ar`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `tr`, and `zh`. (A real build break was caused by exactly this.)
 
-**When editing translations:** any key you add/remove/rename in `en.json` MUST be mirrored in all 8 files (`ar`, `en`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `zh`) with identical structure (`scripts/check_locale_parity.py` and `tests/i18n-locale-parity.test.ts` enforce it). `npm run dev` may tolerate drift; the build will not.
+**When editing translations:** any key you add/remove/rename in `en.json` MUST be mirrored in all 9 files (`ar`, `en`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `tr`, `zh`) with identical structure (`scripts/check_locale_parity.py` and `tests/i18n-locale-parity.test.ts` enforce it). `npm run dev` may tolerate drift; the build will not.
 
-The tracker ships a `tracker.*` key tree (`columns`, `modal`, `manualAdd`, `bulk`, `errors`, `scroll`) plus `nav.applicationTracker`, present in all 8 locale files — subject to the same parity rule.
+The tracker ships a `tracker.*` key tree (`columns`, `modal`, `manualAdd`, `bulk`, `errors`, `scroll`) plus `nav.applicationTracker`, present in all 9 locale files — subject to the same parity rule.
 
 See [i18n.md](../../docs/agent/features/i18n.md), [i18n-preparation.md](../../docs/agent/features/i18n-preparation.md).
 
@@ -206,7 +206,7 @@ Backend must run separately on :8000 (see root CLAUDE.md). Frontend proxies `/ap
 
 1. All UI MUST follow Swiss International Style (links above). `rounded-none`, 1px ink borders, hard shadows by role, semantic tokens, shared primitives, and a clean `npm run guard -- <path>` on what you touched.
 2. Run `npm run lint` before committing frontend changes, and format only the files you changed with `npx oxfmt <files>`. Never run `npm run format` for a change: bare `oxfmt` rewrites every supported file (JSON and Markdown too, which `lint` doesn't even check), so files you never touched end up in your diff.
-3. Any `en.json` key change MUST be mirrored across all 8 locale files (see i18n) or the build breaks.
+3. Any `en.json` key change MUST be mirrored across all 9 locale files (see i18n) or the build breaks.
 4. **Textarea Enter-key pattern** — confirmed in code (e.g. `app/(default)/tailor/page.tsx`): when a textarea sits inside a dialog/form that submits on Enter, stop propagation:
    ```tsx
    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
