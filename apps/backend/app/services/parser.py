@@ -545,13 +545,38 @@ _AR_MONTH_NAMES = {
 _AR_TO_EN = {name: month for month, names in _AR_MONTH_NAMES.items() for name in names}
 _AR_MONTHS = r"\b(?:" + "|".join(_AR_TO_EN) + ")"
 _AR_PRESENT = r"الحالي|الحاضر|حتى الآن"
-_AR_DATE_TOKEN = re.compile(_AR_MONTHS + "|" + _AR_PRESENT)
+_TR_MONTH_NAMES = {
+    "Jan": ("ocak", "oca"),
+    "Feb": ("şubat", "subat", "şub", "sub"),
+    "Mar": ("mart",),
+    "Apr": ("nisan", "nis"),
+    "May": ("mayıs", "mayis"),
+    "Jun": ("haziran", "haz"),
+    "Jul": ("temmuz", "tem"),
+    "Aug": ("ağustos", "agustos", "ağu", "agu"),
+    "Sep": ("eylül", "eylul", "eyl"),
+    "Oct": ("ekim", "eki"),
+    "Nov": ("kasım", "kasim", "kas"),
+    "Dec": ("aralık", "aralik", "ara"),
+}
+_TR_TO_EN = {name: month for month, names in _TR_MONTH_NAMES.items() for name in names}
+_TR_MONTHS = r"\b(?:" + "|".join(_TR_TO_EN) + r")\b"
+_TR_PRESENT = r"\b(?:günümüz|gunumuz|halen|devam ediyor|devam edİyor|şimdi|simdi|güncel|guncel)\b"
+_LOCALIZED_TO_EN = {**_AR_TO_EN, **_TR_TO_EN}
+_LOCALIZED_MONTHS = _AR_MONTHS + "|" + _TR_MONTHS
+_LOCALIZED_PRESENT = _AR_PRESENT + "|" + _TR_PRESENT
+_LOCALIZED_DATE_TOKEN = re.compile(
+    _LOCALIZED_MONTHS + "|" + _LOCALIZED_PRESENT, re.IGNORECASE
+)
 _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
 def _canonical_date(value: str) -> str:
-    return _AR_DATE_TOKEN.sub(
-        lambda match: _AR_TO_EN.get(match[0], "Present"), value
+    return _LOCALIZED_DATE_TOKEN.sub(
+        lambda match: _LOCALIZED_TO_EN.get(
+            match[0].casefold().replace("i\u0307", "i"), "Present"
+        ),
+        value,
     ).translate(_AR_DIGITS)
 
 
@@ -560,20 +585,20 @@ def _canonical_date(value: str) -> str:
 _MD_DATE_RE = re.compile(
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
+    r"|Dec(?:ember)?|" + _LOCALIZED_MONTHS + r")"
     r"\.?\s+\d{4})"
     r"(?:\s*[-–—]\s*"
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
+    r"|Dec(?:ember)?|" + _LOCALIZED_MONTHS + r")"
     r"\.?\s+\d{4}"
-    r"|Present|Current|Now|Ongoing|" + _AR_PRESENT + r"))?",
+    r"|Present|Current|Now|Ongoing|" + _LOCALIZED_PRESENT + r"))?",
     re.IGNORECASE,
 )
 _MONTH_RE = re.compile(
     r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
     r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
-    r"|Dec(?:ember)?|" + _AR_MONTHS + r")",
+    r"|Dec(?:ember)?|" + _LOCALIZED_MONTHS + r")",
     re.IGNORECASE,
 )
 
@@ -601,7 +626,7 @@ def restore_dates_from_markdown(
         suffix = (
             "current"
             if re.search(
-                r"\b(?:present|current|now|ongoing)\b|" + _AR_PRESENT,
+                r"\b(?:present|current|now|ongoing)\b|" + _LOCALIZED_PRESENT,
                 value,
                 re.IGNORECASE,
             )

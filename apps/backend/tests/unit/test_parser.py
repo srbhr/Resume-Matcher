@@ -274,3 +274,29 @@ def test_restore_arabic_dates(raw: str, expected: str) -> None:
     assert (
         restore_dates_from_markdown(data, raw)["workExperience"][0]["years"] == expected
     )
+
+
+def test_turkish_month_ranges_are_matched_as_dates() -> None:
+    from app.services.parser import _MD_DATE_RE
+
+    assert _MD_DATE_RE.findall("Ocak 2020 - Günümüz") == ["Ocak 2020 - Günümüz"]
+    assert _MD_DATE_RE.findall("Mart 2021 - Aralık 2023") == ["Mart 2021 - Aralık 2023"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("Nisan 2020 - Ağustos 2021", "Apr 2020 - Aug 2021"),
+        ("Ekim 2020 - Günümüz", "Oct 2020 - Present"),
+        ("Oca 2020 - Eyl 2021", "Jan 2020 - Sep 2021"),
+        ("Subat 2020 - Devam Ediyor", "Feb 2020 - Present"),
+    ],
+)
+def test_restore_turkish_dates(raw: str, expected: str) -> None:
+    from app.services.parser import restore_dates_from_markdown
+
+    years = "2020 - Present" if "Present" in expected else "2020 - 2021"
+    data = {"workExperience": [{"years": years}]}
+    assert (
+        restore_dates_from_markdown(data, raw)["workExperience"][0]["years"] == expected
+    )

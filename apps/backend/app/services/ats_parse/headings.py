@@ -124,6 +124,39 @@ HEADINGS: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "projects": ("المشاريع", "مشاريع", "المشروعات"),
     },
+    "tr": {
+        "summary": (
+            "özet",
+            "profil",
+            "profesyonel özet",
+            "hakkımda",
+            "kariyer hedefi",
+        ),
+        "experience": (
+            "deneyim",
+            "iş deneyimi",
+            "profesyonel deneyim",
+            "çalışma geçmişi",
+            "mesleki deneyim",
+        ),
+        "education": (
+            "eğitim",
+            "eğitim bilgileri",
+            "akademik geçmiş",
+            "öğrenim",
+        ),
+        "skills": (
+            "beceriler",
+            "beceriler ve ödüller",
+            "beceriler ve sertifikalar",
+            "beceriler ve araçlar",
+            "beceriler ve diller",
+            "teknik beceriler",
+            "yetkinlikler",
+            "yetenekler",
+        ),
+        "projects": ("projeler", "kişisel projeler"),
+    },
 }
 
 REQUIRED_SECTIONS = ("experience", "education", "skills")

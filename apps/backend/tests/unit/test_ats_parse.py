@@ -725,6 +725,14 @@ def test_arabic_compound_headings_match_but_prose_does_not() -> None:
     assert "skills" not in find_sections(prose, "ar")
 
 
+def test_turkish_compound_headings_match_but_prose_does_not() -> None:
+    # Turkish compound headings match; a prose line that merely starts with the word does not.
+    headings = "Deneyim\nEğitim\nBeceriler ve Sertifikalar"
+    assert find_sections(headings, "tr") == ["experience", "education", "skills"]
+    prose = "Deneyim\nEğitim\nBeceriler geliştirme süreçlerinde aktif rol aldı"
+    assert "skills" not in find_sections(prose, "tr")
+
+
 @pytest.mark.parametrize("skills_key", ["skills", "skillsOnly"])
 def test_frontend_section_labels_read_as_headings(skills_key: str) -> None:
     # "Skills & Awards", "Habilidades y Premios", "技能与荣誉" and the like.
