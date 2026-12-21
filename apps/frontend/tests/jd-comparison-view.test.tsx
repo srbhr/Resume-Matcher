@@ -49,6 +49,7 @@ describe('JDComparisonView', () => {
     // One mark per keyword: two lit, one not; the counts above say it in words.
     expect(field()).toMatchObject({ lit: 2, unlit: 1 });
     expect(field().svg).toHaveAttribute('aria-hidden', 'true');
+    expect(field().svg).toHaveAttribute('viewBox', '0 0 36 12');
     const marks = [...document.querySelectorAll('mark')].map((m) => m.textContent);
     expect(marks).toEqual(['machine learning', 'Python']);
   });
@@ -96,6 +97,9 @@ it('bounds the decorative field without truncating the word-overlap counts', () 
   expect(
     screen.getByText('builder.jdMatch.stats.keywordsExtracted{"count":950}')
   ).toBeInTheDocument();
-  expect(Number(field().svg.getAttribute('height'))).toBeLessThanOrEqual(48);
+  expect(field().svg).toHaveAttribute('viewBox', '0 0 228 48');
+  expect(field().svg).toHaveClass('h-auto', 'max-w-full');
+  expect(field().svg).toHaveAttribute('width', '228');
+  expect(field().svg).toHaveAttribute('height', '48');
   expect(field().unlit).toBeLessThanOrEqual(76);
 });

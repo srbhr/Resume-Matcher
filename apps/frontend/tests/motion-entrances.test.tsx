@@ -150,15 +150,15 @@ describe('popups', () => {
     expect(menu.className).not.toMatch(/scale/);
   });
 
-  it('fades a collapsible panel without animating layout', () => {
+  it('collapses the panel immediately and transitions only opacity', () => {
     const panel = rule(uiSdkCss, "[data-slot='collapsible-panel']");
-    expect(panel).not.toMatch(/\bheight\s*:/);
+    expect(panel).toMatch(/height:\s*var\(--collapsible-panel-height\);/);
     // Clipped 4px out, so a control at the edge keeps its 2px outline 2px off.
     expect(panel).toMatch(/overflow:\s*clip;/);
     expect(panel).toMatch(/overflow-clip-margin:\s*4px;/);
     expect(panel).toMatch(/transition:\s*opacity 200ms var\(--ease-out-expo\);/);
-    expect(uiSdkCss).toMatch(
-      /&:is\(\[data-starting-style\], \[data-ending-style\]\)\s*\{\s*opacity:\s*0;\s*\}/
-    );
+    const collapsed = rule(uiSdkCss, '&:is([data-starting-style], [data-ending-style])');
+    expect(collapsed).toMatch(/height:\s*0;/);
+    expect(collapsed).toMatch(/opacity:\s*0;/);
   });
 });
