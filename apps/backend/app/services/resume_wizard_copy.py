@@ -137,6 +137,23 @@ _COPY: dict[str, dict[str, str]] = {
         "warning_education": "قسم التعليم فارغ، تخطَّه فقط إذا كان ذلك مقصودًا.",
         "warning_skills": "قسم المهارات فارغ، أضف الأدوات أو التقنيات التي استخدمتها.",
     },
+    "tr": {
+        "intro": "Merhaba, ana özgeçmişinizi oluşturmanıza yardımcı olacağım. Adınız nedir ve ne tür bir pozisyon hedefliyorsunuz?",
+        "contact": "Özgeçmişinize eklemek istediğiniz e-posta, telefon veya bağlantılar (LinkedIn, GitHub veya web sitesi) nelerdir?",
+        "summary": "Kendinizi profesyonel olarak bir iki cümleyle nasıl tanımlarsınız?",
+        "workExperience": "Bir deneyiminizden bahsedin: pozisyon, şirket, tarihler, neler yaptığınız ve ölçülebilir sonuçlar.",
+        "internships": "Bir stajınızdan bahsedin: pozisyon, kurum, tarihler, neler üzerinde çalıştığınız ve bunun yarattığı etki.",
+        "education": "Eğitiminizden bahsedin: okul, bölüm, tarihler ve varsa onur dereceleri veya öne çıkan dersler.",
+        "personalProjects": "Bir projenizden bahsedin: ne geliştirdiğiniz, neden önemli olduğu, kullandığınız teknolojiler ve sonuçlar.",
+        "skills": "Özgeçmişinizde hangi araçlara, teknolojilere veya becerilere yer vermek istersiniz?",
+        "review": "Ana özgeçmişinizi oluşturmadan önce eklediklerinizi birlikte gözden geçirelim.",
+        "next": "Sırada ne eklemek istersiniz?",
+        "warning_name": "Adınızı ekleyin; özgeçmiş oluşturmak için gereklidir.",
+        "warning_contact": "En az bir iletişim bilgisi ekleyin (e-posta, telefon veya bağlantı).",
+        "warning_experience": "En az bir iş deneyimi, staj veya proje ekleyin.",
+        "warning_education": "Eğitim bölümü boş; yalnızca bilinçli olarak boş bırakıyorsanız atlayın.",
+        "warning_skills": "Beceriler bölümü boş; kullandığınız araçları veya teknolojileri ekleyin.",
+    },
 }
 
 

@@ -10,6 +10,7 @@ LANGUAGE_NAMES = {
     "fr": "French",
     "ko": "Korean",
     "ar": "Arabic",
+    "tr": "Turkish",
 }
 
 

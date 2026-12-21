@@ -20,6 +20,7 @@ export const MESSAGE_LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Messag
   fr: () => import('@/messages/fr.json').then((module) => module.default),
   ko: () => import('@/messages/ko.json').then((module) => module.default),
   ar: () => import('@/messages/ar.json').then((module) => module.default),
+  tr: () => import('@/messages/tr.json').then((module) => module.default),
 };
 
 const loaded = new Map<Locale, Messages>([['en', en]]);

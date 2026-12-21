@@ -1,0 +1,1787 @@
+{
+  "common": {
+    "save": "Kaydet",
+    "saving": "Kaydediliyor...",
+    "saved": "Kaydedildi",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "download": "İndir",
+    "loading": "Yükleniyor...",
+    "uploading": "Yükleniyor...",
+    "checking": "Kontrol ediliyor...",
+    "processing": "İşleniyor...",
+    "generating": "Oluşturuluyor...",
+    "error": "Hata",
+    "success": "Başarılı",
+    "confirm": "Onayla",
+    "back": "Geri",
+    "retry": "Tekrar dene",
+    "next": "İleri",
+    "continue": "Devam et",
+    "finish": "Bitir",
+    "optional": "İsteğe bağlı",
+    "close": "Kapat",
+    "notifications": "Bildirimler",
+    "dismissNotification": "Bildirimi kapat",
+    "ok": "Tamam",
+    "search": "Ara",
+    "filter": "Filtrele",
+    "reset": "Sıfırla",
+    "apply": "Uygula",
+    "selectOption": "Bir seçenek seçin...",
+    "unknown": "Bilinmiyor",
+    "keysCleared": "API anahtarları başarıyla temizlendi",
+    "databaseReset": "Veritabanı başarıyla sıfırlandı",
+    "popupBlocked": "Açılır pencere engellendi. Lütfen açılır pencerelere izin verin veya bu bağlantıyı manuel açın: {url}",
+    "resumeDeleted": "Bu özgeçmiş silindi. Başka bir özgeçmiş yükleyin veya seçin.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "partLoadFailed": "Sayfanın bu bölümü yüklenemedi. Tekrar denemek için sayfayı yenileyin."
+  },
+  "home": {
+    "brandLine1": "Resume",
+    "brandLine2": "Matcher",
+    "docs": "Belgeler",
+    "launchApp": "Uygulamayı Başlat"
+  },
+  "community": {
+    "follow": "@srbhr hesabını takip et",
+    "star": "Yıldızla",
+    "starOnGithub": "GitHub'da Yıldızla",
+    "sponsor": "Sponsor Ol",
+    "discord": "Discord",
+    "joinDiscord": "Discord'a Katıl",
+    "contributors": "Katkıda Bulunanlar",
+    "settingsPrompt": "Resume Matcher işinize yarıyor mu?",
+    "sponsorProject": "Projeye sponsor ol",
+    "joinTheDiscord": "Discord sunucusuna katıl",
+    "aboutTitle": "Hakkında"
+  },
+  "nav": {
+    "dashboard": "Kontrol Paneli",
+    "builder": "Özgeçmiş Oluşturucu",
+    "tailor": "Özgeçmiş Uyarla",
+    "settings": "Ayarlar",
+    "backToDashboard": "Kontrol Paneline Dön",
+    "goToSettings": "Ayarlara Git",
+    "applicationTracker": "Başvuru Takibi",
+    "queue": "Uyarlama Kuyruğu",
+    "primary": "Gezinme"
+  },
+  "dashboard": {
+    "title": "Kontrol Paneli",
+    "subtitle": "Özgeçmişlerinizi ve iş başvurularınızı yönetin",
+    "myResumes": "Özgeçmişlerim",
+    "noResumes": "Henüz özgeçmiş yok",
+    "noResumesDescription": "Başlamak için ilk özgeçmişinizi yükleyin",
+    "uploadResume": "Özgeçmiş Yükle",
+    "createNew": "Yeni Oluştur",
+    "lastModified": "Son düzenleme",
+    "actions": "İşlemler",
+    "preview": "Önizleme",
+    "viewResume": "Özgeçmişi Görüntüle",
+    "editResume": "Özgeçmişi Düzenle",
+    "deleteResume": "Özgeçmişi Sil",
+    "downloadPdf": "PDF İndir",
+    "tailorResume": "Özgeçmiş uyarla",
+    "modulesHeading": "Özgeçmiş modülleri",
+    "masterResume": "Ana Özgeçmiş",
+    "tailoredResume": "Uyarlanmış Özgeçmiş",
+    "initializeMasterResume": "Ana Özgeçmişi Başlat",
+    "initializeSequence": "Kurulumu Başlat",
+    "refreshStatus": "Durumu yenile",
+    "retryProcessing": "İşlemeyi Tekrar Dene",
+    "retryingProcessing": "Tekrar deneniyor...",
+    "deleteAndReupload": "Sil ve Yeniden Yükle",
+    "processingFailedHint": "Bu dosya okunamadı. Tekrar deneyin veya başka bir dosya yükleyin.",
+    "retrySuccess": "İşleme başarılı oldu!",
+    "retryFailed": "Tekrar deneme başarısız oldu. Başka bir dosya yüklemeyi deneyin.",
+    "edited": "Düzenlendi: {date}",
+    "groups": {
+      "masters": "Ana Özgeçmişler · {count} / {max}",
+      "tailored": "Uyarlanmış · {count}"
+    },
+    "noTailored": "Henüz uyarlanmış özgeçmiş yok.",
+    "filter": {
+      "all": "Tüm ana özgeçmişler",
+      "label": "Ana özgeçmişe göre filtrele"
+    },
+    "sort": {
+      "label": "Uyarlanmış özgeçmişleri sırala",
+      "recent": "En yeni",
+      "name": "A'dan Z'ye"
+    },
+    "tileActions": {
+      "open": "{title} dosyasını aç",
+      "edit": "{title} dosyasını düzenle",
+      "download": "{title} dosyasını PDF olarak indir",
+      "more": "{title} için diğer işlemler"
+    },
+    "statusLine": "DURUM: {status}",
+    "status": {
+      "checking": "Kontrol ediliyor...",
+      "processing": "İşleniyor...",
+      "ready": "Hazır",
+      "failed": "İşleme başarısız",
+      "pending": "Beklemede"
+    },
+    "llmNotConfiguredTitle": "[ LLM YAPILANDIRILMADI ]",
+    "llmNotConfiguredMessage": "> API anahtarları eksik. Ayarlardan yapılandırılana kadar özgeçmiş uyarlama devre dışıdır.",
+    "setupRequiredTitle": "[ KURULUM GEREKLİ ]",
+    "setupRequiredMessage": "> Özgeçmiş uyarlamayı etkinleştirmek için Ayarlar'dan API anahtarınızı yapılandırın.",
+    "uploadDialog": {
+      "success": "Özgeçmiş başarıyla yüklendi.",
+      "successMaster": "Özgeçmiş yüklendi ve ana özgeçmiş olarak ayarlandı.",
+      "successMasterTrack": "Özgeçmiş yeni bir ana profil olarak yüklendi.",
+      "successMissingId": "Yükleme başarılı oldu ancak özgeçmiş kimliği döndürülmedi.",
+      "parsingFailed": "Özgeçmiş yüklendi ancak yapay zeka ayrıştırması başarısız oldu. Yine de manuel olarak uyarlayabilirsiniz.",
+      "failed": "Yükleme başarısız oldu.",
+      "dropzoneTitle": "Tıklayın veya Dosyayı Sürükleyin",
+      "dropzoneSubtitle": "PDF, DOCX (Maks. 4 MB)",
+      "tryDifferentFile": "Başka Dosya Dene",
+      "parsingFailedKeepOpen": "Yapay zeka ayrıştırması başarısız oldu. Başka bir dosya deneyin veya bu pencereyi kapatın.",
+      "fileTooLarge": "{name} dosyası 4 MB sınırını aşıyor. Daha küçük bir PDF veya DOCX dosyası yükleyin.",
+      "legacyDoc": "{name} eski biçimli bir Word dosyası (.doc). Dosyayı Word'de açıp DOCX veya PDF olarak kaydedin ve onu yükleyin.",
+      "wrongFileType": "{name} bir PDF veya DOCX dosyası değil. Özgeçmişinizi PDF veya DOCX olarak kaydedip yükleyin."
+    },
+    "errors": {
+      "loadFailed": "Özgeçmişler yüklenemedi. Lütfen tekrar deneyin.",
+      "deleteFailed": "Özgeçmiş silinemedi. Mevcut özgeçmişiniz hala kullanılabilir durumda."
+    },
+    "defaultBadge": "Varsayılan",
+    "masterTrack": "Ana Profil",
+    "setDefault": "Varsayılan yap",
+    "duplicate": "Çoğalt",
+    "addMasterTrack": "Ana profil ekle",
+    "masterLimitReached": "En fazla {max} ana özgeçmiş"
+  },
+  "builder": {
+    "panels": {
+      "nothingYet": "Henüz bir içerik oluşturulmadı",
+      "preview": "Önizleme"
+    },
+    "title": "Özgeçmiş Oluşturucu",
+    "copySuffix": "(Kopya)",
+    "previewMode": "Önizleme Modu",
+    "unsavedDraft": "Kaydedilmemiş Taslak",
+    "autoSave": {
+      "saving": "Eşitleniyor...",
+      "saved": "Tüm değişiklikler kaydedildi",
+      "localDraft": "Taslak yerel olarak kaydedildi",
+      "saveNow": "Şimdi kaydet",
+      "retrySave": "Kaydetmeyi tekrar dene",
+      "localDraftUnavailable": "Yerel taslak kullanılamıyor"
+    },
+    "agentUpdate": {
+      "applied": "Kodlama ajanınız tarafından güncellendi",
+      "conflictTitle": "Kodlama ajanınız bu özgeçmişi değiştirdi",
+      "conflictBody": "Aynı bölümde kaydedilmemiş düzenlemeleriniz olduğu için otomatik kaydetme duraklatıldı. Kaydedilmemiş değişikliklerinizi silip ajanın sürümünü kullanabilir veya kendi düzenlemelerinizi koruyup ajanın değişikliklerinin üzerine kaydedebilirsiniz.",
+      "useAgent": "Ajanın sürümünü kullan",
+      "keepMine": "Kendi düzenlemelerimi koru",
+      "chooseFirst": "Kodlama ajanınız bu özgeçmişi değiştirdi. Üstteki bildirimden ajanın sürümünü seçin veya kendi düzenlemelerinizi koruyun, ardından tekrar deneyin."
+    },
+    "draftRecovery": {
+      "title": "Yerel Taslak Geri Yüklensin mi?",
+      "description": "Yerel tarayıcı taslağı sunucudaki kayıtlı kopyadan farklı. Düzenlemeye devam etmek için taslağı geri yükleyin veya sunucu kopyasını kullanıp yerel taslağı silin.",
+      "newDescription": "Bu tarayıcıda kaydedilmemiş bir özgeçmiş taslağı var. Düzenlemeye devam etmek için geri yükleyin veya silip sıfırdan başlayın.",
+      "restoreDraft": "Taslağı Geri Yükle",
+      "useServer": "Sunucu Kopyasını Kullan"
+    },
+    "leaveWithLocalDraft": {
+      "title": "Eşitlemeden Çıkılsın mı?",
+      "description": "Son düzenlemeleriniz henüz sunucuyla eşitlenemedi. Yerel tarayıcı taslağı hala saklanıyor ancak başka bir tarayıcıdan veya cihazdan erişilemeyebilir.",
+      "leave": "Sayfadan Ayrıl",
+      "stay": "Düzenlemeye Devam Et"
+    },
+    "personalInfo": "Kişisel Bilgiler",
+    "summary": "Özet",
+    "experience": "Deneyim",
+    "education": "Eğitim",
+    "skills": "Beceriler",
+    "projects": "Projeler",
+    "certifications": "Sertifikalar",
+    "languages": "Diller",
+    "awards": "Ödüller",
+    "addSection": "Bölüm Ekle",
+    "removeSection": "Bölümü Kaldır",
+    "saveChanges": "Değişiklikleri Kaydet",
+    "discardChanges": "Değişiklikleri İptal Et",
+    "placeholders": {
+      "summary": "Profesyonel geçmişinizi kısaca özetleyin..."
+    },
+    "contentStats": {
+      "wordsChars": "{wordCount} kelime / {charCount} karakter"
+    },
+    "additionalForm": {
+      "instructions": "Öğeleri ayrı satırlara yazın (her öğe için Enter tuşuna basın).",
+      "technicalSkillsHint": "Becerileri tek satırda gruplayabilirsiniz, örneğin \"Veri: SQL, Python\". Yalnızca --- içeren bir satır yeni satır başlatır.",
+      "placeholders": {
+        "technicalSkills": "React\nTypeScript\nNode.js",
+        "languages": "Türkçe\nİngilizce",
+        "certifications": "AWS Solution Architect\nGoogle Analytics",
+        "awards": "Ayın Çalışanı\nHackathon Birincisi"
+      }
+    },
+    "customSections": {
+      "dialogTitle": "Özel Bölüm Ekle",
+      "dialogDescription": "Özgeçmişiniz için özel ad ve tür belirleyerek yeni bir bölüm oluşturun.",
+      "sectionNameLabel": "Bölüm Adı",
+      "sectionNamePlaceholder": "Örn. Yayınlar, Gönüllü Çalışmalar, Sertifikalar",
+      "sectionTypeLabel": "Bölüm Türü",
+      "addCustomSectionButton": "Özel Bölüm Ekle",
+      "sectionTypes": {
+        "textBlockLabel": "Metin Bloğu",
+        "textBlockDescription": "Tek bir metin alanı (Özet gibi)",
+        "itemListLabel": "Öğe Listesi",
+        "itemListDescription": "Ayrıntılı birden çok kayıt (Deneyim gibi)",
+        "stringListLabel": "Beceri Listesi",
+        "stringListDescription": "Basit öğe listesi (Beceriler gibi)"
+      },
+      "contentLabel": "İçerik",
+      "contentPlaceholder": "{name} için içerik girin...",
+      "defaultTextPlaceholder": "Metin içeriği girin...",
+      "entryLabel": "Kayıt",
+      "addEntryLabel": "Kayıt Ekle",
+      "itemsLabel": "Öğeler",
+      "itemsPlaceholder": "Öğeleri her satıra bir tane olacak şekilde girin",
+      "unknownSectionType": "Bilinmeyen bölüm türü: {type}",
+      "unknownDefaultSection": "Bilinmeyen varsayılan bölüm: {section}"
+    },
+    "sectionRail": "Bölümler",
+    "sectionHeader": {
+      "renameSection": "Bölümü yeniden adlandır",
+      "customTag": "Özel",
+      "hiddenFromPdfTag": "PDF'te gizli",
+      "hideSection": "Bölümü gizle",
+      "showSection": "Bölümü göster",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "deleteSection": "Bölümü sil",
+      "duplicateSection": "Bölümü çoğalt",
+      "dragSection": "Bölümü yeniden sıralamak için sürükleyin",
+      "deleteTitle": "Bölümü Sil",
+      "deleteDescription": "\"{name}\" bölümünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+    },
+    "previewTabs": {
+      "resume": "ÖZGEÇMİŞ",
+      "coverLetter": "ÖN YAZI",
+      "outreach": "İLETİŞİM MESAJI",
+      "jdMatch": "İLAN UYUMU",
+      "interviewPrep": "MÜLAKAT HAZIRLIĞI",
+      "atsCheck": "ATS KONTROLÜ",
+      "writing": "Yazım"
+    },
+    "pageSize": {
+      "usLetter": "US Letter"
+    },
+    "generatePrompt": {
+      "notAvailableTitle": "{title} Kullanılamıyor",
+      "notAvailableDescription": "{title} oluşturmak için önce özgeçmişinizi bir iş ilanına göre uyarlayın.",
+      "goToDashboard": "Kontrol Paneline Git",
+      "generateTitle": "{title} Oluştur",
+      "coverLetterDescription": "Özgeçmişinize ve iş ilanına göre uyarlanmış bir ön yazı oluşturun.",
+      "outreachDescription": "Özgeçmişinize ve iş ilanına göre LinkedIn veya e-posta için kısa bir iletişim mesajı oluşturun.",
+      "generateButton": "{title} Oluştur",
+      "coverLetterFooter": "İpucu: En iyi sonuç için önce özgeçmişi uyarlayın.",
+      "outreachFooter": "İpucu: Mesajı kısa ve kişisel tutun.",
+      "interviewPrepDescription": "Uyarlanmış özgeçmişinize ve iş ilanına göre pozisyona özel mülakat hazırlığı oluşturun.",
+      "interviewPrepFooter": "İpucu: Özgeçmişinize dayanan gerçekçi yanıtlar hazırlamak için bunu uyarlamadan sonra kullanın."
+    },
+    "regenerateDialog": {
+      "title": "{title} Yeniden Oluşturulsun mu?",
+      "description": "Bu işlem mevcut {title} içeriğini yeni oluşturulanla değiştirir. Yaptığınız düzenlemeler kaybolur."
+    },
+    "regenerate": {
+      "buttonLabel": "Yapay Zeka ile Yeniden Oluştur",
+      "selectDialog": {
+        "title": "Yeniden Oluşturulacak Öğeleri Seçin",
+        "subtitle": "Özgeçmişinizin geliştirmek istediğiniz bölümlerini seçin",
+        "experience": "İş Deneyimi",
+        "projects": "Projeler",
+        "skills": "Teknik Beceriler",
+        "noItemsSelected": "Lütfen en az bir öğe seçin",
+        "noItemsAvailable": "Yeniden oluşturulacak öğe yok. Önce deneyim, proje veya beceri ekleyin.",
+        "itemCount": {
+          "one": "{count} öğe",
+          "other": "{count} öğe"
+        },
+        "continueButton": "Devam Et"
+      },
+      "instructionDialog": {
+        "title": "Neyi Geliştirmek İstersiniz?",
+        "subtitle": "Yapay zekaya yön göstermek için net geri bildirim yazın",
+        "defaultInstruction": "İçeriği daha güçlü eylem fiilleriyle ve mümkün olan yerlerde ölçülebilir sonuçlarla geliştir.",
+        "selectedItems": "Seçili Öğeler",
+        "placeholder": "Örnek: Daha fazla ölçülebilir veri ekle, liderlik becerilerini öne çıkar, daha güçlü fiiller kullan...",
+        "hint": "Memnun olmadığınız noktaları açıkça belirtin",
+        "backButton": "Geri",
+        "generateButton": "Oluştur"
+      },
+      "diffPreview": {
+        "title": "Değişiklikleri Önizle",
+        "subtitle": "Uygulamadan önce yeniden oluşturulan içeriği inceleyin",
+        "expandItem": "{item} öğesini genişlet",
+        "collapseItem": "{item} öğesini daralt",
+        "partialFailures": "Bazı öğeler yeniden oluşturulamadı ({count}). Başarılı olanları yine de inceleyip uygulayabilirsiniz.",
+        "changesCount": "{count} öğe değiştirildi",
+        "rejectButton": "Reddet ve Yeniden Oluştur",
+        "acceptButton": "Değişiklikleri Kabul Et",
+        "originalLabel": "Orijinal",
+        "newLabel": "Yeni",
+        "noContent": "İçerik yok",
+        "applying": "Uygulanıyor...",
+        "loading": "Geliştirilmiş içerik oluşturuluyor...",
+        "retryRefresh": "Yenilemeyi tekrar dene",
+        "refreshing": "Yenileniyor..."
+      },
+      "errors": {
+        "generationFailed": "İçerik oluşturulamadı. Lütfen tekrar deneyin.",
+        "applyFailed": "Değişiklikler uygulanamadı. Lütfen tekrar deneyin.",
+        "resumeChanged": "Yeniden oluşturmadan bu yana özgeçmiş içeriği değişti. Lütfen tekrar oluşturup yeniden deneyin.",
+        "noChangesToApply": "Uygulanacak değişiklik yok.",
+        "networkError": "Ağ hatası. Lütfen bağlantınızı kontrol edin.",
+        "refreshFailed": "Değişiklikler kaydedildi ancak özgeçmiş yenilenemedi. Yenilemeyi tekrar deneyin."
+      }
+    },
+    "jdMatch": {
+      "yourResume": "Özgeçmişiniz",
+      "matchingKeywordsHighlighted": "(eşleşen anahtar kelimeler vurgulandı)",
+      "jobDescriptionTitle": "İş İlanı",
+      "at": "şirketinde",
+      "atSeparator": " - ",
+      "roleSeparator": "-",
+      "aboutTitle": "İlan Uyumu Hakkında",
+      "aboutDescription": "Bu görünüm özgeçmişinizin iş ilanıyla ne kadar örtüştüğünü gösterir. İlandaki anahtar kelimeler özgeçmişinizde sarı renkle vurgulanır; böylece hangi beceri ve terimlerin halihazırda yer aldığını kolayca görebilirsiniz.",
+      "highlightedKeywordsTitle": "Vurgulanan Anahtar Kelimeler",
+      "highlightedKeywordsDescriptionTemplate": "__COLOR__ renkle vurgulanan kelimeler hem iş ilanında hem de özgeçmişinizde yer alır. Daha yüksek eşleşme oranı, ilan gereksinimleriyle daha güçlü uyum anlamına gelir.",
+      "highlightedKeywordsDescriptionPrefix": "Şu renkle vurgulanan kelimeler:",
+      "highlightColor": "sarı",
+      "highlightedKeywordsDescriptionSuffix": "hem iş ilanında hem de özgeçmişinizde yer alır. Daha yüksek eşleşme oranı, ilan gereksinimleriyle daha güçlü uyum anlamına gelir.",
+      "tipsTitle": "İpuçları",
+      "tips": {
+        "items": {
+          "addMissingKeywords": "Eksik anahtar kelimeleri eklemek için Özgeçmiş sekmesini kullanın",
+          "focusTechnicalSkills": "İlanda geçen teknik becerilere ve araçlara odaklanın",
+          "matchActionVerbs": "İş ilanındaki sorumluluk ve eylem ifadeleriyle uyum yakalayın"
+        }
+      },
+      "stats": {
+        "keywordsExtracted": "{count} anahtar kelime çıkarıldı",
+        "jobKeywords": "{count} ilan anahtar kelimesi",
+        "matchesFound": "{count} eşleşme bulundu",
+        "keywordMatchLabel": "Anahtar kelime eşleşmesi:",
+        "wordOverlapLabel": "Kelime örtüşmesi:"
+      },
+      "atsScore": {
+        "description": "Kayıtlı özgeçmişi bu iş ilanına göre puanlar. ATS KONTROLÜ sekmesi ise PDF'in nasıl ayrıştırıldığını test eder.",
+        "loading": "ATS puanı yükleniyor...",
+        "notCalculated": "Bu özgeçmiş için henüz ATS puanı hesaplanmadı.",
+        "noKeywords": "Bu iş ilanında kayıtlı anahtar kelime yok, bu yüzden puanlama yapılamıyor. Bir yapay zeka sağlayıcısı ayarlayıp özgeçmişi yeniden uyarlayın veya kodlama ajanınızdan bu ilan için set_job_keywords komutunu çalıştırmasını isteyin.",
+        "loadFailed": "Kayıtlı ATS puanı yüklenemedi. Yeniden hesapla seçeneğini deneyin veya sayfayı yenileyin.",
+        "lastCalculated": "Son hesaplama: {date}",
+        "recalculate": "Yeniden hesapla",
+        "recalculating": "Hesaplanıyor...",
+        "saveFirst": "Önce değişikliklerinizi kaydedin, ardından yeniden hesaplayın.",
+        "recalculateFailed": "ATS puanı hesaplanamadı. Bu özgeçmiş puanlar kaydedilmeye başlamadan önce uyarlandıysa Özgeçmiş Uyarla sayfasından yeniden uyarlayın."
+      },
+      "forcedColor": "Mavi",
+      "forcedLegend": "kendi eklediğiniz anahtar kelimeleri işaretler. Mülakatta bunlardan bahsetmeye hazır olun."
+    },
+    "genericItemForm": {
+      "itemLabel": "Öğe",
+      "addItemLabel": "{label} Ekle",
+      "fields": {
+        "title": "Başlık",
+        "organization": "Kurum",
+        "location": "Konum",
+        "years": "Tarih",
+        "descriptionPoints": "Açıklama Maddeleri"
+      },
+      "actions": {
+        "addPoint": "Madde Ekle",
+        "togglePointStyle": "Madde işaretini değiştir",
+        "reorderPoint": "Maddeyi sıralamak için sürükleyin"
+      },
+      "placeholders": {
+        "title": "Başlık",
+        "organization": "Kurum",
+        "location": "Konum",
+        "years": "Jan 2020 - Present",
+        "description": "Katkınızı açıklayın..."
+      },
+      "noEntries": "// {label} KAYDI YOK",
+      "addFirstItem": "İlk {label} Kaydını Ekle"
+    },
+    "forms": {
+      "experience": {
+        "addJob": "İş Ekle",
+        "addFirstJob": "İlk İşi Ekle",
+        "condense": {
+          "label": "Sıkıştır (önceki rol)",
+          "description": "Önceki deneyim altında tek satır olarak gösterilir. Maddeler gizlenir."
+        },
+        "fields": {
+          "jobTitle": "Pozisyon",
+          "company": "Şirket"
+        },
+        "placeholders": {
+          "jobTitle": "Kıdemli Yazılım Geliştirici",
+          "company": "Teknoloji A.Ş.",
+          "location": "Uzaktan / Şehir",
+          "years": "Jan 2020 - Present",
+          "description": "Başarınızı açıklayın..."
+        }
+      },
+      "education": {
+        "addSchool": "Okul Ekle",
+        "addFirstSchool": "İlk Okulu Ekle",
+        "fields": {
+          "institution": "Kurum",
+          "degree": "Derece / Bölüm",
+          "description": "Açıklama",
+          "descriptionOptional": "Açıklama (İsteğe bağlı)"
+        },
+        "placeholders": {
+          "institution": "Üniversite Adı",
+          "degree": "Bilgisayar Mühendisliği Lisans",
+          "years": "Aug 2016 - May 2020",
+          "description": "Ek ayrıntılar..."
+        }
+      },
+      "projects": {
+        "addProject": "Proje Ekle",
+        "addFirstProject": "İlk Projeyi Ekle",
+        "fields": {
+          "projectName": "Proje Adı",
+          "role": "Rol",
+          "website": "Web Sitesi"
+        },
+        "placeholders": {
+          "projectName": "Resume Matcher",
+          "role": "Geliştirici",
+          "years": "Mar 2023",
+          "github": "github.com/kullanici/proje",
+          "website": "https://proje-demo.com",
+          "description": "Proje ayrıntısı..."
+        }
+      }
+    },
+    "formatting": {
+      "panelTitle": "Şablon ve Biçimlendirme",
+      "template": "Şablon",
+      "templates": {
+        "swissSingle": {
+          "name": "Tek Sütun",
+          "description": "Maksimum içerik yoğunluğu sunan geleneksel tam genişlik düzeni"
+        },
+        "swissTwoColumn": {
+          "name": "İki Sütun",
+          "description": "Deneyim odaklı ana sütun ve beceriler için yan sütun"
+        },
+        "modern": {
+          "name": "Modern",
+          "description": "Özelleştirilebilir tema renkleriyle renkli vurgular"
+        },
+        "modernTwoColumn": {
+          "name": "Modern İki Sütun",
+          "description": "Modern renkli vurgular ve temalarla iki sütunlu düzen"
+        },
+        "latex": {
+          "name": "LaTeX",
+          "description": "Çizgili bölüm başlıklarıyla klasik serif akademik düzen"
+        },
+        "clean": {
+          "name": "Sade",
+          "description": "Büyük ve yalın bölüm başlıklarıyla minimalist sans-serif düzen"
+        },
+        "vivid": {
+          "name": "Canlı",
+          "description": "Vurgu renkli başlıklar ve ok madde işaretleriyle iki sütunlu düzen"
+        },
+        "vividSingle": {
+          "name": "Canlı Tek Sütun",
+          "description": "Vurgu renkli başlıklar ve ok madde işaretleriyle tek sütunlu düzen"
+        },
+        "modernDeedy": {
+          "name": "Modern Deedy",
+          "description": "Lato yazı tipi ve açık gri büyük harfli başlıklarla yoğun tek sayfa düzeni"
+        },
+        "deedy": {
+          "name": "Deedy",
+          "description": "İnce çizgili ad başlığı, dar sol sütun ve açık gri başlıklarla iki sütunlu düzen"
+        }
+      },
+      "accentColor": "Vurgu Rengi",
+      "accentColors": {
+        "blue": "Mavi",
+        "green": "Yeşil",
+        "orange": "Turuncu",
+        "red": "Kırmızı"
+      },
+      "pageSize": "Sayfa Boyutu",
+      "margins": "Kenar Boşlukları (mm)",
+      "margin": {
+        "top": "Üst",
+        "bottom": "Alt",
+        "left": "Sol",
+        "right": "Sağ",
+        "all": "Tüm kenarlar"
+      },
+      "spacing": "Aralıklar",
+      "spacingSection": "Bölümler arası",
+      "spacingItems": "Kayıtlar arası",
+      "spacingLines": "Satır yüksekliği",
+      "fontSize": "Yazı Tipi Boyutu",
+      "baseFontSize": "Temel boyut",
+      "headerScale": "Başlık boyutu",
+      "headerFontFamily": "Başlık yazı tipi",
+      "bodyFontFamily": "Gövde yazı tipi",
+      "fontNames": {
+        "serif": "Serif",
+        "sans": "Sans",
+        "mono": "Mono"
+      },
+      "options": "Seçenekler",
+      "compactMode": "Kompakt Mod",
+      "contactIcons": "İletişim Simgeleri",
+      "effectiveOutput": "Geçerli Çıktı",
+      "effectiveSectionGap": "Bölüm Aralığı",
+      "effectiveItemGap": "Öğe Aralığı",
+      "effectiveLineHeight": "Satır Yüksekliği",
+      "effectiveBaseFont": "Temel Yazı Tipi",
+      "effectiveHeaderScale": "Başlık Ölçeği",
+      "effectiveHeaderFont": "Başlık Yazı Tipi",
+      "effectiveBodyFont": "Gövde Yazı Tipi",
+      "compactHint": "Kompakt mod aralıkları ve satır yüksekliğini daraltır. Kenar boşlukları ve temel yazı tipi boyutu aynen korunur.",
+      "resetDefaults": "Varsayılanlara Sıfırla",
+      "tight": "Dar",
+      "loose": "Geniş",
+      "resetMargins": "Kenar boşluklarını sıfırla",
+      "marginsLinked": "Tüm kenarlarda aynı",
+      "photo": "Fotoğraf",
+      "photoSides": {
+        "left": "Sol",
+        "right": "Sağ"
+      },
+      "links": "Proje bağlantıları",
+      "linksHint": "Projeler bölümünde GitHub ve web sitesi bağlantılarının nasıl yazdırılacağı.",
+      "linkStyles": {
+        "chip": "Düğme",
+        "url": "Tam bağlantı",
+        "text": "Bağlantılı metin"
+      },
+      "lists": "Listeler",
+      "listStyles": {
+        "pills": "Etiketler",
+        "comma": "Virgüllü"
+      }
+    },
+    "personalInfoForm": {
+      "placeholders": {
+        "name": "Ahmet Yılmaz",
+        "title": "Yazılım Mühendisi",
+        "email": "ahmet@ornek.com",
+        "phone": "+90 555 000 00 00",
+        "location": "Şehir, Ülke",
+        "website": "portfolyo.com",
+        "linkedin": "linkedin.com/in/ahmet",
+        "github": "github.com/ahmet"
+      }
+    },
+    "leftPanel": {
+      "contentView": "İçerik",
+      "designView": "Tasarım",
+      "editorPanel": "Düzenleyici Paneli",
+      "coverLetterEditor": "Ön Yazı Düzenleyici",
+      "outreachEditor": "İletişim Mesajı Düzenleyici",
+      "jdMatchAnalysis": "İlan Uyumu Analizi",
+      "interviewPrep": "Mülakat Hazırlığı",
+      "atsCheck": "ATS Ayrıştırma Kontrolü",
+      "writing": "Yazım"
+    },
+    "alerts": {
+      "saveNotAvailable": "Kaydetme yalnızca mevcut bir özgeçmiş düzenlenirken kullanılabilir.",
+      "saveFailed": "Özgeçmiş kaydedilemedi. Lütfen tekrar deneyin.",
+      "autoSaveFailed": "Eşitlenemedi. Taslak yerel olarak güvende.",
+      "formattingSaveFailed": "Biçimlendirme kaydedilemedi. Tekrar denemek için ayarı yeniden değiştirin.",
+      "loadFailed": "Bu özgeçmiş sunucudan yüklenemedi. Tekrar denemek için sayfayı yenileyin; kayıtlı kopyanızın üzerine yazılmaması için düzenleme devre dışı bırakıldı.",
+      "coverLetterSaveSuccess": "Ön yazı kaydedildi",
+      "outreachSaveSuccess": "İletişim mesajı kaydedildi",
+      "downloadSuccess": "Özgeçmiş indirildi",
+      "reloadFailed": "Değişiklikler uygulandı ancak özgeçmiş yeniden yüklenemedi. Lütfen sayfayı yenileyin.",
+      "downloadNotAvailable": "İndirme yalnızca kayıtlı özgeçmişler için kullanılabilir.",
+      "downloadFailed": "Özgeçmiş indirilemedi. Lütfen tekrar deneyin.",
+      "coverLetterSaveFailed": "Ön yazı kaydedilemedi. Lütfen tekrar deneyin.",
+      "coverLetterDownloadRequiresResume": "Ön yazıyı indirmek için önce özgeçmişi kaydedin.",
+      "coverLetterMissing": "Ön yazı bulunamadı. Ayarlar'dan ön yazı oluşturmayı etkinleştirip bir özgeçmiş uyarlayın.",
+      "coverLetterDownloadFailed": "Ön yazı indirilemedi: {error}",
+      "outreachSaveFailed": "İletişim mesajı kaydedilemedi. Lütfen tekrar deneyin.",
+      "coverLetterGenerateFailed": "Ön yazı oluşturulamadı: {error}",
+      "outreachGenerateFailed": "İletişim mesajı oluşturulamadı: {error}",
+      "interviewPrepGenerateFailed": "Mülakat hazırlığı oluşturulamadı: {error}"
+    },
+    "leaveWithoutDraft": {
+      "title": "Kaydedilmemiş Değişikliklerle Çıkılsın mı?",
+      "description": "Son düzenlemeleriniz sunucuyla eşitlenemedi ve bu tarayıcıya kaydedilemedi. Şimdi çıkarsanız bu düzenlemeler kaybolabilir.",
+      "leave": "Yine de Çık",
+      "stay": "Düzenlemeye Devam Et"
+    },
+    "atsCheck": {
+      "aboutTitle": "Bu kontrol neye bakar",
+      "aboutDescription": "Özgeçmişinizi mevcut şablon ve ayarlarla oluşturup düz bir ATS metin çıkarıcının okuduğu gibi geri okuruz. Yapay zeka kullanılmaz.",
+      "roundTripTitle": "Gidiş-dönüş kontrolü",
+      "roundTripDescription": "Çıkarılan metni özgeçmiş verilerinizle karşılaştırır. Belirli bir ATS'nin doğruluğunu değil, bu çıktının ne kadar eksiksiz okunduğunu ölçer.",
+      "tipsTitle": "İpuçları",
+      "tips": {
+        "items": {
+          "singleColumn": "Tek sütunlu şablonlar doğru okuma sırasını korur.",
+          "standardHeadings": "Deneyim, Eğitim ve Beceriler gibi standart bölüm başlıkları kullanın.",
+          "contactInBody": "İletişim bilgilerinizi ana metin içinde tutun."
+        }
+      },
+      "templateLabel": "Şablon: {template}",
+      "runButton": "KONTROLÜ BAŞLAT",
+      "rerunButton": "TEKRAR ÇALIŞTIR",
+      "running": "KONTROL EDİLİYOR...",
+      "emptyState": "Bir ATS'nin bu özgeçmişi mevcut şablonla nasıl okuduğunu görmek için kontrolü çalıştırın.",
+      "saveFirst": "Kontrol çalıştırmak için önce özgeçmişi kaydedin.",
+      "unsavedNotice": "Kaydedilmemiş düzenlemeler dahil edilmez. Kontrol son kaydedilen sürümü kullanır.",
+      "error": "Kontrol başarısız oldu. Arka uç ve ön yüzün çalıştığından emin olup tekrar deneyin.",
+      "parseability": "Ayrıştırılabilirlik",
+      "content": "İçerik",
+      "extractability": {
+        "full": "Metin çıkarımı: tam",
+        "partial": "Metin çıkarımı: kısmi",
+        "none": "Metin çıkarımı: yok"
+      },
+      "status": {
+        "pass": "GEÇTİ",
+        "warn": "UYARI",
+        "fail": "BAŞARISIZ"
+      },
+      "checksTitle": "Kontroller",
+      "contentRecall": "İçerik aktarımı",
+      "orderFidelity": "Okuma sırası",
+      "allFieldsFound": "Tüm alanlar çıkarılan metinde bulundu.",
+      "fieldsTruncated": "Bu özgeçmişte kontrol sınırından fazla alan olduğu için yalnızca ilk alanlar denetlendi. Sınırın dışındaki alanlar burada gösterilmez.",
+      "fieldStatus": {
+        "found": "Bulundu",
+        "garbled": "Bozuk",
+        "missing": "Eksik",
+        "hidden": "Gizli"
+      },
+      "previewTitle": "Çıkarılan metin",
+      "sectionKinds": {
+        "experience": "Deneyim",
+        "education": "Eğitim",
+        "skills": "Beceriler"
+      },
+      "checks": {
+        "text_layer": {
+          "title": "Seçilebilir metin",
+          "pass": "{characters} karakter metin çıkarıldı.",
+          "fail": "Seçilebilir metin yok. Dosya taranmış veya yalnızca görsel gibi görünüyor; ATS hiçbir şey okuyamaz."
+        },
+        "garbled_glyphs": {
+          "title": "Karakter kodlaması",
+          "pass": "Okunamayan karakter yok.",
+          "warn": "{count} karakter çözümlenemedi.",
+          "fail": "{count} karakter çözümlenemedi, bu yüzden metin ATS'ye bozuk görünür."
+        },
+        "text_coverage": {
+          "title": "Metin / görsel oranı",
+          "pass": "Her sayfada gerçek metin var.",
+          "warn": "{pages} numaralı sayfalar çoğunlukla görsel içeriyor.",
+          "fail": "Her sayfa çoğunlukla görsel içeriyor."
+        },
+        "multi_column": {
+          "title": "Tek okuma sırası",
+          "pass": "Metin tek sütun halinde okunuyor.",
+          "fail": "{pages} numaralı sayfada iki sütun algılandı. Birçok ATS okuyucusu sütunları birbirine karıştırır.",
+          "templateHint": "Bu şablon tasarımı gereği iki sütunludur. ATS ağırlıklı başvurular için tek sütunlu bir şablon seçin."
+        },
+        "tables": {
+          "title": "Tablolar",
+          "pass": "Tablo yok.",
+          "warn": "{count} tablo bulundu. Bazı ATS okuyucuları tablo hücrelerini düzleştirir veya atlar."
+        },
+        "text_boxes": {
+          "title": "Metin kutuları",
+          "pass": "Metin kutusu yok.",
+          "warn": "Metin kutuları bulundu. Bazı ATS okuyucuları bunları atlar.",
+          "fail": "Birçok ATS okuyucusunun atladığı metin kutularında {characters} karakter bulunuyor."
+        },
+        "header_footer_content": {
+          "title": "Üst bilgi ve alt bilgiler",
+          "pass": "Sayfa üst veya alt bilgilerinde kritik içerik yok.",
+          "warn": "Bazı ATS okuyucularının yok saydığı üst veya alt bilgilerde içerik bulundu.",
+          "fail": "İletişim bilgileriniz yalnızca birçok ATS okuyucusunun yok saydığı üst bilgi veya alt bilgide yer alıyor."
+        },
+        "images": {
+          "title": "Görseller",
+          "pass": "Görsel yok.",
+          "warn": "{count} görsel bulundu. Görsellerin içindeki metin ATS tarafından görülemez."
+        },
+        "page_count": {
+          "title": "Uzunluk",
+          "pass": "{pages} sayfa.",
+          "warn": "{pages} sayfa. İki sayfa veya daha kısa olacak şekilde kısaltmayı düşünün."
+        },
+        "contact_info": {
+          "title": "İletişim bilgileri",
+          "pass": "E-posta ve telefon üst bölüme yakın yerde bulundu.",
+          "warn": "İletişim bilgileri eksik veya metnin ilerleyen kısımlarında yer alıyor.",
+          "fail": "Çıkarılan metinde e-posta adresi bulunamadı."
+        },
+        "section_headings": {
+          "title": "Bölüm başlıkları",
+          "pass": "Standart başlıklar bulundu: {found}.",
+          "warn": "Eksik standart başlık: {missing}.",
+          "fail": "Eksik standart başlıklar: {missing}. Deneyim, Eğitim ve Beceriler gibi adlar kullanın."
+        },
+        "dates": {
+          "title": "Tarihler",
+          "pass": "Tarihlerde {years} yıl bilgisi bulundu.",
+          "warn": "Tanınabilir tarih bulunamadı."
+        }
+      }
+    },
+    "writing": {
+      "aboutTitle": "Yazım puanı",
+      "aboutDescription": "Sabit kurallar her maddeyi ve özeti kontrol eder: uzun tireler, zayıf başlangıçlar, birinci tekil şahıs ifadeleri, basmakalıp sözler, uzun satırlar ve eksik sayısal veriler. Yazımı geliştir seçeneği hiçbir gerçeği eklemeden veya çıkarmadan zayıf satırları yeniden yazar.",
+      "improve": "Yazımı geliştir",
+      "improving": "Geliştiriliyor",
+      "needsProvider": "Yazımı geliştir özelliğini kullanmak için Ayarlar'dan bir yapay zeka sağlayıcısı yapılandırın.",
+      "error": "Yazım geliştirilemedi. Lütfen tekrar deneyin.",
+      "changedMeanwhile": "Yeniden yazım sürerken özgeçmiş değişti. Yazımı geliştir işlemini tekrar çalıştırın.",
+      "reviewTitle": "Önerilen değişiklikler",
+      "noChanges": "Değiştirilecek bir şey yok: tüm satırlar kurallara uyuyor veya yeniden yazım bir gerçeği değiştirecekti.",
+      "applyNote": "Uygulanan değişiklikler düzenleyiciye aktarılır ve diğer düzenlemeler gibi kaydedilir.",
+      "discard": "Vazgeç",
+      "applyChanges": "Değişiklikleri uygula",
+      "checkError": "Yazım puanı hesaplanamadı."
+    },
+    "resizePanels": "Düzenleyici ve önizleme boyutunu ayarla",
+    "dragEntry": "Sıralamak için sürükleyin",
+    "entry": {
+      "untitled": "Başlıksız kayıt",
+      "collapse": "{item} öğesini daralt",
+      "expand": "{item} öğesini genişlet"
+    }
+  },
+  "enrichment": {
+    "title": "Özgeçmiş Zenginleştirme",
+    "loading": {
+      "analyzingTitle": "Özgeçmişiniz inceleniyor...",
+      "analyzingDescription": "Daha fazla ayrıntı eklenebilecek alanlar belirleniyor",
+      "generatingTitle": "Geliştirilmiş açıklamalar hazırlanıyor...",
+      "generatingDescription": "Yanıtlarınız özgeçmişinizi güçlendirmek için kullanılıyor",
+      "applyingTitle": "Geliştirmeler uygulanıyor...",
+      "applyingDescription": "Ana özgeçmişiniz güncelleniyor"
+    },
+    "questionProgress": "Soru {current} / {total}",
+    "itemType": {
+      "experience": "Deneyim",
+      "project": "Proje"
+    },
+    "shortcutHint": "Yeni satır için Shift+Enter, devam etmek için Cmd/Ctrl+Enter tuşlarına basın",
+    "preview": {
+      "title": "Yeni İçeriği İncele",
+      "description": "Özgeçmişinize eklenecek yeni maddeleri gözden geçirin",
+      "applyButton": "Özgeçmişe Ekle",
+      "keepingLabel": "Korunan",
+      "addingLabel": "Eklenen",
+      "existingCount": "({count} mevcut)",
+      "newCount": "({count} yeni)",
+      "noExistingDescription": "Mevcut açıklama yok",
+      "partialFailure": "Bazı öğeler zenginleştirilemedi",
+      "partialFailureDescription": "Listelenen öğeler değişmeden kalacak. Başarılı geliştirmeleri uygulayabilir ve diğer öğeleri daha sonra tekrar deneyebilirsiniz."
+    },
+    "complete": {
+      "title": "Özgeçmiş Zenginleştirildi!",
+      "updatedCountSingular": "{count} öğe başarıyla güncellendi",
+      "updatedCountPlural": "{count} öğe başarıyla güncellendi",
+      "updatedFallback": "Özgeçmişiniz geliştirilmiş açıklamalarla güncellendi",
+      "doneButton": "Tamam",
+      "refreshFailedTitle": "Kaydedildi, yenileme gerekiyor",
+      "refreshFailed": "Geliştirmeleriniz kaydedildi ancak bu görünüm yenilenemedi. En güncel özgeçmişi görmek için tekrar deneyin.",
+      "retryRefresh": "Yenilemeyi tekrar dene",
+      "refreshing": "Özgeçmiş yenileniyor..."
+    },
+    "noImprovements": {
+      "title": "Özgeçmişiniz gayet güçlü görünüyor!",
+      "defaultDescription": "Geliştirilmesi gereken bir öğe bulunamadı. Deneyim ve proje açıklamalarınız zaten yeterince ayrıntılı."
+    },
+    "error": {
+      "title": "Bir sorun oluştu",
+      "unexpected": "Beklenmeyen bir hata oluştu",
+      "answerRequired": "Geliştirme oluşturmadan önce en az bir soruyu yanıtlayın."
+    }
+  },
+  "tailor": {
+    "title": "Özgeçmiş Uyarla",
+    "heroTitle": "Uyarla",
+    "selectResume": "Özgeçmiş Seç",
+    "pasteJobDescription": "İş ilanı",
+    "pasteJobDescriptionBelow": "İş İlanını Aşağıya Yapıştırın",
+    "jobDescriptionPlaceholder": "İş ilanını buraya yapıştırın...",
+    "promptLabel": "Uyarlama yoğunluğu",
+    "promptDescription": "Özgeçmişinizin iş ilanına ne ölçüde uyarlanacağını seçin.",
+    "promptOptions": {
+      "nudge": {
+        "label": "Hafif dokunuş",
+        "description": "Mevcut deneyimi daha iyi hizalamak için en az düzeyde düzenleme."
+      },
+      "keywords": {
+        "label": "Anahtar kelime güçlendirme",
+        "description": "Rol veya kapsamı değiştirmeden ilgili anahtar kelimeleri doğal biçimde ekler."
+      },
+      "full": {
+        "label": "Tam uyarlama",
+        "description": "İş ilanına göre kapsamlı uyarlama."
+      },
+      "heavy": {
+        "label": "Kapsamlı yeniden yazım",
+        "description": "Her maddeyi ve özeti yeniden yazar. Büyük değişiklikler hatalı bilgi üretme riskini artırır, bu yüzden her satırı kontrol edin."
+      }
+    },
+    "length": {
+      "pageLimitLabel": "Sayfa sınırı",
+      "pageLimitDescription": "Mümkün olduğunda sığması için en az ilgili maddeleri kırpar. Sınır yok seçeneği sayfa sığdırmayı kapatır.",
+      "pageLimitOptions": {
+        "1": "1 sayfa",
+        "2": "2 sayfa",
+        "3": "3 sayfa",
+        "none": "Sınır yok"
+      },
+      "bulletsLabel": "Rol başına madde",
+      "bulletsDescription": "Her iş veya proje için tutulan en ilgili madde sayısı.",
+      "bulletOptions": {
+        "3": "En fazla 3",
+        "5": "En fazla 5",
+        "all": "Tümü"
+      }
+    },
+    "analyzeJob": "İlanı Analiz Et",
+    "generateTailored": "Uyarlanmış Özgeçmiş Oluştur",
+    "setupRequiredTitle": "[ KURULUM GEREKLİ ]",
+    "noApiKeyMessage": "> API anahtarı yapılandırılmamış. Özgeçmiş uyarlama için bir LLM sağlayıcısı gerekir.",
+    "configureApiKey": "API Anahtarını Yapılandır",
+    "configureApiKeyFirst": "Önce API Anahtarını Yapılandırın",
+    "charactersCount": "{count} karakter",
+    "matchScore": "Uyum Puanı",
+    "suggestions": "Öneriler",
+    "keywords": "Eklenecek Anahtar Kelimeler",
+    "footerTagline": "YAPAY ZEKA DESTEKLİ OPTİMİZASYON MOTORU",
+    "diffModal": {
+      "title": "Yapay Zeka Uyarlama Sonuçlarını İnceleyin",
+      "subtitle": "Yanlış bilgi eklenmediğinden emin olmak için değişiklikleri dikkatle inceleyin",
+      "summary": "Değişiklik Özeti",
+      "skillsAdded": "Eklenen Beceriler",
+      "skillsRemoved": "Kaldırılan Beceriler",
+      "descriptionsModified": "Değiştirilen Açıklamalar",
+      "certificationsAdded": "Eklenen Sertifikalar",
+      "highRiskChanges": "Yüksek Riskli Değişiklikler",
+      "warningTitle": "{count} yüksek riskli ekleme algılandı",
+      "warningMessage": "Lütfen bu eklemelerin orijinal özgeçmişinizde bulunduğunu veya açıklamalarınızda yer aldığını doğrulayın",
+      "summaryChanges": "Özet Değişiklikleri",
+      "skillChanges": "Beceri Değişiklikleri",
+      "descriptionChanges": "Deneyim Açıklaması Değişiklikleri",
+      "experienceChanges": "Deneyim Kaydı Değişiklikleri",
+      "educationChanges": "Eğitim Değişiklikleri",
+      "projectChanges": "Proje Değişiklikleri",
+      "certificationChanges": "Sertifika Değişiklikleri",
+      "languageChanges": "Dil Değişiklikleri",
+      "awardChanges": "Ödül Değişiklikleri",
+      "rejectButton": "Reddet ve Yeniden Oluştur",
+      "confirmButton": "Onayla ve Kaydet",
+      "saveKept": "Değişiklikleri kaydet ({count} korundu)",
+      "undo": "Geri al",
+      "undoRefused": "Bu değişiklikler tek tek geri alınamaz. Hepsini koruyabilir veya bu önizlemeyi reddedebilirsiniz.",
+      "heavyTag": "Kapsamlı yeniden yazım"
+    },
+    "atsScore": {
+      "title": "ATS Puanı Dağılımı",
+      "keywordMatch": "Anahtar Kelime Eşleşmesi",
+      "skillsCoverage": "Beceri Kapsamı",
+      "titleMatch": "Pozisyon Uyumu",
+      "sectionCompleteness": "Bölüm Tamlığı",
+      "dateConsistency": "Tarih Tutarlılığı",
+      "missingKeywords": "Eksik Anahtar Kelimeler",
+      "injectableKeywords": "Güvenle Eklenebilir (ana özgeçmişinizde var)",
+      "recommendations": "Öneriler",
+      "twoColumnWarning": "İki sütunlu düzen: birçok ATS ayrıştırıcısı sütunları yanlış sırayla okur. Başvurmadan önce Oluşturucu'da tek sütunlu bir şablona geçin.",
+      "was": "önceki: {score}"
+    },
+    "regenerateDialog": {
+      "title": "Uyarlanmış özgeçmiş yeniden oluşturulsun mu?",
+      "description": "Bu işlem mevcut önizlemeyi siler ve yeni bir yapay zeka uyarlama sonucu ister.",
+      "confirmLabel": "Yeniden Oluştur"
+    },
+    "missingDiffDialog": {
+      "title": "Değişiklikler hesaplanamadı",
+      "description": "Bu özgeçmiş için fark hesaplanamadı. Bu durum yapılandırılmış verisi olmayan eski özgeçmişlerde görülebilir. Uyarlanmış özgeçmişi kaydetmeye devam edebilir veya daha sonra incelemek için iptal edebilirsiniz.",
+      "confirmLabel": "Fark olmadan devam et"
+    },
+    "errors": {
+      "jobDescriptionTooShort": "İş ilanı çok kısa. Daha fazla ayrıntı ekleyip tekrar deneyin.",
+      "apiKeyError": "API anahtarınız çalışmıyor. Ayarlar'dan kontrol edin.",
+      "rateLimit": "İstek sınırına ulaşıldı. Yaklaşık bir dakika bekleyip tekrar deneyin.",
+      "timeout": "Özgeçmiş önizlemesi {minutes} dakika sonra zaman aşımına uğradı. Daha kısa bir iş ilanı veya daha basit bir istemle tekrar deneyin.",
+      "failedToGenerate": "Özgeçmiş oluşturulamadı. Ayarlar'dan API anahtarınızı kontrol edip tekrar deneyin.",
+      "failedToPreview": "Özgeçmiş önizlenemedi. Ayarlar'dan API anahtarınızı kontrol edip tekrar deneyin.",
+      "failedToConfirm": "Değişiklikler uygulanamadı. Lütfen tekrar deneyin.",
+      "previewUnavailable": "Bu önizlemenin süresi doldu veya kaynak özgeçmiş değişti. Kaydetmeden önce yeni bir önizleme oluşturun."
+    },
+    "selectResumeDescription": "Maddeler bu ana özgeçmişten alınır.",
+    "tailoringLabel": "Ana özgeçmiş",
+    "jobDescriptionHint": "Sorumluluklar ve gereksinimler dahil iş ilanının tamamını yapıştırın (en az 50 karakter).",
+    "selectionSummary": "{total} maddeden {kept} tanesi korundu (iş veya proje başına en fazla {max})",
+    "selectionSummaryAll": "{total} maddeden {kept} tanesi korundu",
+    "pageFit": {
+      "fits": "Sayfa sınırına sığıyor",
+      "trimmed": "Sayfa sınırına sığdırmak için {count} madde daha kırpıldı",
+      "over": "Sayfa sınırını aşıyor; seçili tüm maddeler korundu",
+      "unavailable": "Sayfa sığdırma kullanılamıyor",
+      "finalOver": "Yeniden yazımdan sonra sayfa sınırını aşabilir",
+      "notRechecked": "Yeniden yazımdan sonra sayfa sığdırma tekrar kontrol edilmedi"
+    },
+    "heavyWarning": "Kapsamlı yeniden yazım daha büyük değişiklikler yapar; yapmadığınız bir şeyi ifade etme olasılığı daha yüksektir. Kaydetmeden önce her satırı kontrol edin.",
+    "progress": {
+      "title": "Özgeçmişiniz hazırlanıyor",
+      "elapsed": "{seconds} sn",
+      "slow": "İşlem sürüyor. Bazı modeller bir iki dakika sürebilir; bu liste kendiliğinden güncellenir.",
+      "steps": {
+        "keywords": "İlan okunuyor",
+        "select": "En güçlü maddeler seçiliyor",
+        "plan": "Öne çıkarılacak beceriler planlanıyor",
+        "tailor": "Özgeçmiş uyarlanıyor",
+        "refine": "Anahtar kelimeler yerleştirilip bilgiler doğrulanıyor",
+        "critique": "Yazım denetleniyor",
+        "rewrite": "Zayıf satırlar yeniden yazılıyor",
+        "verify": "Doğrulanıp inceleme hazırlanıyor"
+      },
+      "state": {
+        "done": "tamamlandı",
+        "current": "sürüyor",
+        "pending": "bekliyor"
+      }
+    },
+    "writingScore": {
+      "title": "Yazım",
+      "scoreNote": "Sabit kurallarla puanlanır; bu nedenle sayı her yapay zeka sağlayıcısında aynıdır.",
+      "beforeAfter": "önceki: {before}",
+      "rewritten": "{count} satır yeniden yazıldı",
+      "rejected": "Bir gerçeği değiştirdiği için {count} yeniden yazım iptal edildi",
+      "noFindings": "Yazım sorunu bulunmadı.",
+      "findingsTitle": "İncelenecek satırlar",
+      "notesTitle": "Değerlendirme notları",
+      "severity": {
+        "hard": "Düzelt",
+        "soft": "Gözden geçir"
+      },
+      "rules": {
+        "em_dash": "Uzun tire",
+        "weak_opener": "Zayıf başlangıç",
+        "no_outcome": "Sonuç eksik",
+        "first_person": "Birinci şahıs",
+        "ai_phrase": "Basmakalıp ifade",
+        "repeated_opener": "Tekrarlanan başlangıç",
+        "long_bullet": "Uzun satır",
+        "no_metric": "Sayısal veri yok"
+      }
+    },
+    "forceKeywords": {
+      "title": "Eksik anahtar kelimeleri ekle",
+      "description": "Bu özgeçmişe işlenecek ilan anahtar kelimelerini seçin. Her biri becerilerinize ve uygun olduğu en fazla iki satıra eklenir.",
+      "supported": "Ana özgeçmişinizde bulunanlar",
+      "unsupported": "Ana özgeçmişinizde bulunmayanlar",
+      "apply": "Uygula",
+      "haveThis": "Buna sahibim",
+      "attestNote": "\"Buna sahibim\" seçeneğini yalnızca gerçekten sahip olduğunuz beceriler için işaretleyin. Mülakatta bunlarla ilgili sorulara hazır olun.",
+      "addToMaster": "Onayladığım becerileri ana özgeçmişime de ekle",
+      "applyButton": "{count} anahtar kelimeyi uygula",
+      "applying": "Anahtar kelimeler uygulanıyor",
+      "placementsTitle": "Anahtar kelimelerinizin eklendiği yerler",
+      "where": {
+        "summary": "Özet",
+        "skills": "Beceriler",
+        "bullet": "{entry}, satır {line}"
+      },
+      "nowhere": "Yerleştirilemedi",
+      "error": "Anahtar kelimeler uygulanamadı. Lütfen tekrar deneyin.",
+      "scoreChange": "ATS puanı {before} → {after}",
+      "limitReached": "Tek bir özgeçmişe en fazla {max} anahtar kelime ekleyebilirsiniz."
+    },
+    "optionsTitle": "Uyarlama seçenekleri",
+    "queued": "Uyarlama kuyruğuna eklendi.",
+    "addToQueue": "Kuyruğa ekle",
+    "changeOptions": "Değiştir",
+    "blocked": {
+      "noJob": "Önce bir iş ilanı yapıştırın",
+      "noMaster": "Ana özgeçmişiniz yükleniyor"
+    }
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "aiProvider": "Yapay Zeka Sağlayıcısı",
+    "aiProviderDescription": "Özgeçmiş analizi için tercih ettiğiniz yapay zeka sağlayıcısını seçin",
+    "apiKey": "API Anahtarı",
+    "apiKeyPlaceholder": "API anahtarınızı girin",
+    "saveApiKey": "API Anahtarını Kaydet",
+    "contentLanguage": "İçerik Dili",
+    "contentLanguageDescription": "Oluşturulan içeriklerin dili (özgeçmişler, ön yazılar)",
+    "contentLanguageSaveFailed": "İçerik dili kaydedilemedi. Lütfen tekrar deneyin.",
+    "uiLanguage": "Arayüz Dili",
+    "uiLanguageDescription": "Kullanıcı arayüzü dili",
+    "languageTitle": "Dil",
+    "theme": "Tema",
+    "themeDescription": "Tercih ettiğiniz renk temasını seçin",
+    "lightMode": "Açık",
+    "darkMode": "Koyu",
+    "systemMode": "Sistem",
+    "dangerZone": "Tehlikeli bölge",
+    "clearApiKeys": "API anahtarlarını temizle",
+    "clearApiKeysDescription": "Yapılandırmada kayıtlı tüm API anahtarlarını siler. Bu işlem geri alınamaz.",
+    "resetDatabase": "Veritabanını sıfırla",
+    "resetDatabaseDescription": "Özgeçmişler, iş ilanları ve oluşturulan tüm içerikler dahil TÜM verileri siler. Bu işlem geri alınamaz.",
+    "llmConfigurationTitle": "LLM yapılandırması",
+    "providerLabel": "Sağlayıcı",
+    "statusCards": {
+      "llm": "LLM",
+      "database": "Veritabanı",
+      "resumes": "Özgeçmişler",
+      "jobs": "İlanlar",
+      "improvements": "Uyarlamalar",
+      "masterResume": "Ana Özgeçmiş"
+    },
+    "statusValues": {
+      "healthy": "Sağlıklı",
+      "offline": "Çevrimdışı",
+      "connected": "Bağlı",
+      "configured": "Yapılandırıldı",
+      "notSet": "Ayarlanmadı"
+    },
+    "apiKeyMenu": {
+      "buttonLabel": "LLM API",
+      "title": "OpenAI API Anahtarı",
+      "description": "Barındırılan OpenAI modellerini etkinleştirmek için anahtarınızı girin.",
+      "savedMessage": "API anahtarı kaydedildi.",
+      "loadError": "API anahtarı yüklenemedi",
+      "updateError": "API anahtarı güncellenemedi"
+    },
+    "setupRequired": {
+      "title": "[ KURULUM GEREKLİ ]",
+      "description": "> API anahtarı yapılandırılmadı. Özgeçmiş uyarlamayı etkinleştirmek için aşağıdan LLM sağlayıcınızın API anahtarını ekleyin."
+    },
+    "systemStatus": {
+      "title": "Sistem durumu",
+      "refresh": "Yenile",
+      "unableToConnect": "Sunucuya ulaşılamıyor",
+      "expectedAt": "Beklenen adres: {apiUrl}",
+      "lastFetched": {
+        "never": "Hiç",
+        "justNow": "Az önce",
+        "minutesAgo": "{minutes} dk önce",
+        "hoursAgo": "{hours} sa önce"
+      },
+      "updated": "Güncellendi",
+      "refreshFailed": "Yenileme başarısız"
+    },
+    "llmConfiguration": {
+      "claudeCliNote": "Bu bilgisayarda kurulu ve oturum açılmış Claude Code CLI aracını çalıştırır; burada API anahtarına gerek yoktur. Claude Code, istemlerinizi yine hesabınız üzerinden Anthropic'e gönderir.",
+      "claudeCliDefaultModel": "Claude Code varsayılanı",
+      "claudeCliModelHint": "Her takma ad kendi ailesindeki en yeni modeli çalıştırır. Hangilerini kullanabileceğiniz Claude planınıza bağlıdır.",
+      "claudeCliShortName": "Claude planı",
+      "claudeCliWarningTitle": "Sorumluluk size aittir",
+      "claudeCliWarning": "Anthropic, üçüncü taraf uygulamaların Claude Free, Pro veya Max planları üzerinden istek yönlendirmesine izin vermez ve bu seçenek bu kapsamda değerlendirilebilir. Anthropic bunu bildirimde bulunmadan uygulayabilir; kesintisiz erişim için bir Anthropic API anahtarı kullanın. Resume Matcher, Claude kimlik bilgilerinizi asla görmez veya saklamaz: `claude auth login` ile kendinizin oturum açtığı Claude Code CLI aracını çalıştırır. İstekler Claude planınızın kullanım sınırlarından düşülür ve Anthropic bunları kullanım kredilerinden de karşılayabilir.",
+      "communityBuilt": "Topluluk tarafından geliştirilen özellik.",
+      "agentShortName": "Kodlama ajanı",
+      "agentNoteTitle": "API anahtarı gerekmez",
+      "agentNote": "Yapay zeka işini kodlama ajanınız yürütür: özgeçmişinizi ve iş ilanlarını okur, uyarlanmış sürümleri yazar ve resume-matcher komutuyla buraya kaydeder. Uygulama kendi başına yapay zeka çağrısı yapmaz; yapay zeka düğmeleri ajanınıza yapıştıracağınız istemi verir.",
+      "agentGuideLink": "Ajan kurulum rehberi",
+      "chatgptShortName": "ChatGPT planı",
+      "chatgptWarningTitle": "Önizleme",
+      "chatgptWarning": "Bu seçenek, OpenAI'nin açık kaynak uygulamalar için resmi Sign in with ChatGPT özelliğini kullanır; önizleme aşamasındadır ve değişebilir. ChatGPT Plus ve Pro ile çalışır. İstekler bilgisayarınızdan doğrudan OpenAI API'sine gider ve oturum belirteçleri bu bilgisayarda şifreli olarak saklanır. Kullanım, ChatGPT planınızın sınırlarından düşülür: Plus'ta beş saatlik sınır planınızı kullanan diğer uygulamalarla paylaşılır; Pro'da beş saatlik sınır yoktur. Kesintisiz erişim için OpenAI API anahtarı kullanın.",
+      "modelLabel": "Model",
+      "defaultModel": "VARSAYILAN: {model}",
+      "apiKeyLabel": "API Anahtarı",
+      "apiKeyOptionalForOllama": "(Ollama için isteğe bağlı)",
+      "apiKeyOptional": "(İsteğe bağlı)",
+      "apiKeyPlaceholder": "sk-...",
+      "apiKeyNotRequiredPlaceholder": "Yerel modeller için gerekmez",
+      "apiKeyOptionalPlaceholder": "Sunucunuz kimlik doğrulama istemiyorsa boş bırakın",
+      "leaveBlankToKeepExistingKey": "MEVCUT ANAHTARI KORUMAK İÇİN BOŞ BIRAKIN",
+      "baseUrlLabel": "Temel URL (isteğe bağlı)",
+      "baseUrlPlaceholder": "Örn. https://api.openai.com/v1",
+      "baseUrlDescription": "Bir proxy veya toplayıcı uç nokta kullanmak için API temel URL'sini geçersiz kılın. Sağlayıcı varsayılanı için boş bırakın.",
+      "azureBaseUrlLabel": "Azure AI Foundry uç noktası",
+      "azureBaseUrlDescription": "Foundry uç noktasını yapıştırın. GPT dağıtımları servis kökünü veya /openai/v1/responses adresini; Azure AI Inference modelleri /models uç noktasını kullanabilir.",
+      "ollamaServerUrl": "Ollama Sunucu URL'si",
+      "ollamaServerUrlPlaceholder": "http://localhost:11434",
+      "reasoningEffortLabel": "Akıl yürütme düzeyi",
+      "reasoningEffortAuto": "Otomatik",
+      "reasoningEffortAutoDesc": "reasoning_effort gönderilmez; en yüksek uyumluluk için varsayılan",
+      "reasoningEffortMinimal": "En az",
+      "reasoningEffortLow": "Düşük",
+      "reasoningEffortMedium": "Orta",
+      "reasoningEffortHigh": "Yüksek",
+      "reasoningEffortDescription": "Yalnızca akıl yürütme destekli modelleri etkiler (gpt-5 ailesi, Claude 3.7+, DeepSeek R1, OpenAI o1/o3). Desteklemeyen sağlayıcılar bu değeri otomatik yok sayar.",
+      "testConnection": "Bağlantıyı Test Et",
+      "errorPrefix": "HATA: {error}",
+      "connectionSuccessful": "BAĞLANTI BAŞARILI",
+      "connectionFailed": "BAĞLANTI BAŞARISIZ",
+      "connectionDetails": "Sağlayıcı: {provider} | Model: {model}",
+      "testPromptLabel": "TEST İSTEMİ",
+      "modelOutputLabel": "MODEL ÇIKTISI",
+      "reasoningContentLabel": "MODEL DÜŞÜNME SÜRECİ",
+      "errorDetailLabel": "HATA AYRINTISI",
+      "healthErrors": {
+        "api_key_missing": "API anahtarı yapılandırılmadı. Lütfen Ayarlar'dan bir anahtar ekleyin.",
+        "health_check_failed": "Sağlık kontrolü başarısız oldu.",
+        "duplicate_v1_path": "Sağlık kontrolü başarısız oldu. Temel URL yinelenen bir /v1 yolu içeriyor olabilir.",
+        "not_found_404": "Sağlık kontrolü başarısız oldu. 404 Not Found - Temel URL'nin sağlayıcıyla eşleştiğini kontrol edin.",
+        "html_response": "Sağlık kontrolü başarısız oldu. Temel URL HTML döndürdü; bu bir konsol adresi veya desteklenmeyen bir ağ geçidi yolu olabilir.",
+        "claude_cli_not_found": "Claude Code CLI bulunamadı. Claude Code'u kurun ve `claude auth login` komutunu çalıştırın.",
+        "chatgpt_not_connected": "ChatGPT ile oturum açılmadı. Ayarlar'dan ChatGPT planı seçeneğini seçip ChatGPT ile devam edin.",
+        "chatgpt_usage_limit": "Bu uygulama için ChatGPT planınızın kullanım sınırına ulaşıldı. ChatGPT ayarlarında Kullanım bölümünden kontrol edin.",
+        "chatgpt_not_eligible": "Bu hesapta ChatGPT planı kullanımı desteklenmiyor. ChatGPT Plus veya Pro gerekir; aksi halde OpenAI API anahtarı kullanın.",
+        "api_key_required_for_endpoint": "Bu API anahtarı farklı bir uç nokta için kaydedilmiş. Bu Temel URL ile test etmek için anahtarı tekrar girin.",
+        "loopback_in_container": "Model sunucusuna ulaşılamıyor. Docker içinde localhost kapsayıcının kendisidir: Temel URL olarak http://host.docker.internal:11434 (veya sunucunuzun portunu) ayarlayın."
+      },
+      "healthWarnings": {
+        "empty_content": "LLM, sağlık kontrolü için boş içerik döndürdü."
+      },
+      "providerGroups": {
+        "apiKey": "API anahtarı",
+        "local": "Yerel",
+        "subscription": "Abonelik",
+        "agent": "Kodlama ajanı"
+      },
+      "advanced": "Gelişmiş",
+      "unsavedChanges": "Kaydedilmemiş değişiklikler"
+    },
+    "chatgpt": {
+      "continue": "ChatGPT ile devam et",
+      "checking": "Kontrol ediliyor",
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil",
+      "disconnect": "Bağlantıyı kes",
+      "manageUsage": "Kullanımı yönet",
+      "disconnected": "ChatGPT bağlantısı kesildi.",
+      "revocationUnconfirmed": "Bu bilgisayarda oturum kapatıldı ancak OpenAI oturumun sonlandığını onaylamadı. Resume Matcher bağlantısını ChatGPT ayarlarından da kaldırabilirsiniz.",
+      "returnConnected": "ChatGPT planınıza bağlanıldı. Bir model seçin ve kaydedin.",
+      "returnCancelled": "ChatGPT oturum açma işlemi iptal edildi.",
+      "returnError": "ChatGPT oturum açma işlemi tamamlanamadı. Tekrar deneyin.",
+      "planDeclined": "ChatGPT planı kullanımına izin verilmedi. ChatGPT ile tekrar devam edip izin verin veya OpenAI API anahtarı kullanın.",
+      "sameMachineOnly": "Resume Matcher'ın çalıştığı bilgisayardaki bir tarayıcıdan oturum açın.",
+      "signInFailed": "ChatGPT oturum açma işlemi başlatılamadı. Tekrar deneyin.",
+      "disconnectFailed": "ChatGPT bağlantısı kesilemedi. Tekrar deneyin.",
+      "statusFailed": "ChatGPT bağlantısı kontrol edilemedi.",
+      "modelsFailed": "ChatGPT modelleriniz yüklenemedi. Bunun yerine bir model adı girin.",
+      "modelHint": "Oturum açtıktan sonra modeller ChatGPT hesabınızdan gelir.",
+      "connectToSave": "Bu sağlayıcıyı kaydetmek için ChatGPT ile oturum açın."
+    },
+    "subscriptionRisk": {
+      "claudeCli": {
+        "title": "Claude planınızı burada kullanmak istiyor musunuz?",
+        "risk": "Anthropic, üçüncü taraf uygulamaların Claude Free, Pro veya Max planları üzerinden istek yönlendirmesine izin vermez. Resume Matcher kendi Claude Code CLI aracınızı çalıştırır ve kimlik bilgilerinizi görmez, ancak Anthropic bunu yine de üçüncü taraf kullanımı olarak değerlendirebilir ve hesabınız hakkında bildirimde bulunmadan işlem yapabilir.",
+        "usage": "İstekler Claude planınızın kullanım sınırlarından düşülür. Bu seçenek topluluk tarafından geliştirilmiştir; Anthropic Claude Code'u veya politikasını değiştirirse çalışmayı durdurabilir."
+      },
+      "chatgpt": {
+        "title": "ChatGPT planınızı burada kullanmak istiyor musunuz?",
+        "risk": "Bu seçenek, OpenAI'nin açık kaynak uygulamalar için Sign in with ChatGPT özelliğini kullanır. Önizleme aşamasındadır; OpenAI bunu değiştirebilir veya sonlandırabilir. ChatGPT Plus ve Pro ile çalışır.",
+        "usage": "İstekler, planınızı kullanan diğer uygulamalarla paylaştığınız ChatGPT planı kullanım sınırlarından düşülür. Bu seçenek topluluk tarafından geliştirilmiştir."
+      },
+      "mcpTitle": "Önerilen: işi kodlama ajanınız yapsın",
+      "mcpBody": "Zaten Claude Code, Codex, Cursor veya Copilot kullanıyor musunuz? Bunun yerine Kodlama ajanı seçeneğini kullanın. Ajanınız yapay zeka işini kendi uygulamasında yapar; Resume Matcher sonucu kaydeder, kontrol eder ve oluşturur. API anahtarı gerekmez.",
+      "mcpLink": "Ajan kurulum rehberi",
+      "alternative": "Kesintisiz erişim mi istiyorsunuz? Geri dönüp bir API anahtarı veya Ollama gibi yerel bir model kullanın.",
+      "back": "Hayır, geri dön",
+      "accept": "Evet, riski kabul ediyorum"
+    },
+    "contentGeneration": {
+      "title": "İçerik oluşturma",
+      "description": "Özgeçmiş uyarlama sırasında ek içerik oluşturmayı etkinleştirin. Etkinleştirildiğinde bu belgeler uyarlanmış özgeçmişinizle birlikte otomatik olarak oluşturulur.",
+      "coverLetter": {
+        "label": "Ön Yazı",
+        "description": "Özgeçmişinizle birlikte uyarlanmış bir ön yazı oluşturun"
+      },
+      "outreachMessage": {
+        "label": "İletişim Mesajı",
+        "description": "LinkedIn veya e-posta için kısa bir tanışma mesajı oluşturun"
+      },
+      "customPromptLabel": "Özel istem (isteğe bağlı)",
+      "customPromptHelp": "Şu yer tutucuları (her biri süslü parantez içinde) içermelidir: job_description, resume_data, output_language. Varsayılan istemi kullanmak için boş bırakın.",
+      "customPromptResetButton": "Varsayılana sıfırla",
+      "customPromptErrorMissing": "Eksik zorunlu yer tutucular: {missing}",
+      "interviewPrep": {
+        "label": "Mülakat Hazırlığı",
+        "description": "Kaydedilen uyarlanmış özgeçmişlerle birlikte otomatik olarak mülakat hazırlığı oluşturun"
+      }
+    },
+    "promptSettings": {
+      "title": "Varsayılan uyarlama yoğunluğu",
+      "description": "Uyarlamanın varsayılan olarak ne kadar yeniden yazım yapacağı. Her iş ilanı için değiştirebilirsiniz.",
+      "defaultLabel": "Varsayılan uyarlama istemi"
+    },
+    "footer": {
+      "status": {
+        "checking": "Kontrol ediliyor...",
+        "ready": "DURUM: HAZIR",
+        "setupRequired": "DURUM: KURULUM GEREKLİ",
+        "offline": "DURUM: ÇEVRİMDIŞI"
+      }
+    },
+    "errors": {
+      "unableToConnectBackend": "Sunucuya ulaşılamıyor. Çalıştığından emin olun.",
+      "apiKeyRequired": "Seçili sağlayıcı için API anahtarı gereklidir.",
+      "baseUrlRequired": "{provider} için bir Temel URL gereklidir.",
+      "unknownProvider": "Arka uçtan bilinmeyen sağlayıcı döndü: {provider}",
+      "unableToSaveConfiguration": "Yapılandırma kaydedilemedi",
+      "failedToClearApiKeys": "API anahtarları temizlenemedi. Lütfen tekrar deneyin.",
+      "failedToResetDatabase": "Veritabanı sıfırlanamadı. Lütfen tekrar deneyin.",
+      "apiKeyRequiredForEndpoint": "Bu Temel URL veya sağlayıcıyla kullanmak için API anahtarını tekrar girin."
+    },
+    "apiKeys": {
+      "savedTitle": "Kayıtlı API Anahtarları",
+      "deleteAria": "{provider} anahtarını sil",
+      "deleteConfirmTitle": "API anahtarı silinsin mi?",
+      "deleteConfirmDescription": "Kayıtlı {provider} API anahtarı kaldırılsın mı? Daha sonra tekrar ekleyebilirsiniz."
+    },
+    "sectionsNav": "Ayarlar bölümleri",
+    "yourData": "Verileriniz",
+    "notes": {
+      "llm": "Anahtarlar uygulamanın veritabanında sağlayıcı başına bir tane olacak şekilde şifreli olarak saklanır; sağlayıcı değiştirdiğinizde diğerleri korunur. Abonelik sağlayıcıları anahtar yerine Claude veya ChatGPT planınızı kullanır.",
+      "content": "Anahtarlar, uyarlanmış bir özgeçmiş kaydedildiğinde nelerin otomatik yazılacağını belirler. Kapalı olan içerikler yine de oluşturucudan üretilebilir.",
+      "language": "Arayüz dili bu uygulamanın metinlerini değiştirir. İçerik dili ise yapay zekanın özgeçmişleri, ön yazıları ve mesajları yazdığı dildir."
+    },
+    "yourDataUnavailable": "Sayılar kullanılamıyor: veritabanı yanıt vermedi."
+  },
+  "resumeViewer": {
+    "resumeNotFound": "Özgeçmiş bulunamadı",
+    "loading": "Özgeçmiş yükleniyor...",
+    "useTailorFeature": "Uyarlama Özelliğini Kullan",
+    "retryProcessing": "İşlemeyi Tekrar Dene",
+    "deleteAndStartOver": "Sil ve Yeniden Başla",
+    "returnToDashboard": "Kontrol Paneline Dön",
+    "enhanceResume": "Özgeçmişi Zenginleştir",
+    "downloadResume": "Özgeçmişi İndir",
+    "deletedTitle": "Özgeçmiş Silindi",
+    "deletedDescriptionMaster": "Ana özgeçmişiniz sistemden kalıcı olarak silindi.",
+    "deletedDescriptionRegular": "Özgeçmiş sistemden kalıcı olarak silindi.",
+    "deleteFailedTitle": "Silme Başarısız",
+    "errors": {
+      "processingFailed": "Özgeçmişiniz okunamadı. İşlemeyi tekrar deneyin veya silip başka bir dosya yükleyin.",
+      "stillProcessing": "Özgeçmişiniz hala işleniyor. Birkaç saniye bekleyip sayfayı yenileyin.",
+      "notProcessedYet": "Özgeçmiş henüz işlenmedi. Yapılandırılmış bir özgeçmiş oluşturmak için Uyarla özelliğini kullanın.",
+      "noDataAvailable": "Özgeçmiş verisi bulunamadı.",
+      "failedToLoad": "Özgeçmiş verisi yüklenemedi.",
+      "failedToDelete": "Özgeçmiş silinemedi. Lütfen tekrar deneyin.",
+      "failedToDownload": "Özgeçmiş indirilemedi. Lütfen tekrar deneyin.",
+      "failedToRename": "Özgeçmiş yeniden adlandırılamadı. Lütfen tekrar deneyin."
+    },
+    "titlePlaceholder": "Özgeçmiş başlığı girin...",
+    "downloadFailedTitle": "İndirme Başarısız",
+    "renameFailedTitle": "Yeniden Adlandırma Başarısız",
+    "renameTitle": "Başlığı düzenle",
+    "defaultBadge": "Varsayılan ana özgeçmiş",
+    "setDefault": "Varsayılan ana özgeçmiş yap",
+    "setDefaultSuccess": "Bu ana özgeçmiş artık uyarlama için varsayılan olarak kullanılacak.",
+    "setDefaultError": "Bu özgeçmiş varsayılan ana özgeçmiş yapılamadı. Lütfen tekrar deneyin.",
+    "duplicate": "Çoğalt",
+    "duplicateError": "Bu özgeçmiş çoğaltılamadı. Lütfen tekrar deneyin."
+  },
+  "preview": {
+    "margins": "Kenar Boşlukları",
+    "calculating": "Hesaplanıyor...",
+    "pageBreak": "Sayfa Sonu",
+    "pageCountSingular": "{count} sayfa",
+    "pageCountPlural": "{count} sayfa",
+    "pageOfTotal": "Sayfa {page} / {total}",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır"
+  },
+  "resume": {
+    "personalInfo": {
+      "name": "Ad Soyad",
+      "title": "Pozisyon",
+      "email": "E-posta",
+      "phone": "Telefon",
+      "location": "Konum",
+      "website": "Web Sitesi",
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "photo": {
+        "label": "Fotoğraf",
+        "hint": "Fotoğraflı özgeçmişler için: Almanya, Avusturya, İsviçre ve Japonya'da beklenir; Birleşik Krallık ve ABD'de genelde kullanılmaz. 35 × 45 mm vesikalık oranında kırpılır.",
+        "add": "Fotoğraf ekle",
+        "change": "Fotoğrafı değiştir",
+        "remove": "Fotoğrafı kaldır",
+        "uploading": "Yükleniyor...",
+        "previewAlt": "Özgeçmiş fotoğrafınız",
+        "errors": {
+          "tooLarge": "Bu fotoğraf 5 MB sınırını aşıyor. Daha küçük bir fotoğraf seçin.",
+          "tooManyPixels": "Bu fotoğrafın çözünürlüğü çok yüksek (40 megapiksel üzeri). Daha küçük bir fotoğraf seçin.",
+          "unsupported": "JPEG, PNG veya WebP biçiminde bir fotoğraf kullanın.",
+          "failed": "Fotoğraf kaydedilemedi. Lütfen tekrar deneyin."
+        },
+        "crop": {
+          "title": "Fotoğrafınızı kırpın",
+          "hint": "Yüzünüzü çerçeveye yerleştirmek için fotoğrafı sürükleyin ve sığdırmak için yakınlaştırın.",
+          "zoom": "Yakınlaştırma",
+          "rotate": "Çeyrek tur döndür",
+          "apply": "Fotoğrafı kullan",
+          "cancel": "İptal",
+          "failed": "Bu fotoğraf kırpılamadı. Başka bir fotoğraf deneyin veya iptal edin."
+        }
+      }
+    },
+    "sections": {
+      "personalInfo": "Kişisel Bilgiler",
+      "summary": "Özet",
+      "experience": "Deneyim",
+      "earlierExperience": "Önceki deneyim",
+      "education": "Eğitim",
+      "projects": "Projeler",
+      "skills": "Beceriler ve Ödüller",
+      "skillsOnly": "Beceriler",
+      "certifications": "Eğitim ve Sertifikalar",
+      "languages": "Diller",
+      "awards": "Ödüller",
+      "links": "Bağlantılar"
+    },
+    "defaults": {
+      "name": "Adınız Soyadınız"
+    },
+    "additional": {
+      "technicalSkills": "Teknik Beceriler"
+    },
+    "additionalLabels": {
+      "technicalSkills": "Teknik Beceriler:",
+      "languages": "Diller:",
+      "certifications": "Sertifikalar:",
+      "awards": "Ödüller:"
+    }
+  },
+  "coverLetter": {
+    "title": "Ön Yazı",
+    "generate": "Ön Yazı Oluştur",
+    "regenerate": "Yeniden Oluştur",
+    "copyToClipboard": "Panoya Kopyala",
+    "copied": "Kopyalandı!",
+    "editor": {
+      "placeholder": "Ön yazı oluşturma etkinken özgeçmişinizi uyarladığınızda ön yazınız burada görünecektir...",
+      "tip": "İPUCU: Varsayılan ön yazı tek sayfaya sığar, genellikle 200-300 kelimedir. Kişiselleştirmek için dilediğiniz gibi düzenleyin."
+    },
+    "preview": {
+      "defaultName": "Adınız Soyadınız",
+      "emptyTitle": "Henüz ön yazı içeriği yok.",
+      "emptyDescription": "Ayarlar'dan ön yazı oluşturmayı etkinleştirin, ardından bir özgeçmiş uyarlayın."
+    },
+    "print": {
+      "emptyContent": "Ön yazı içeriği bulunmuyor."
+    }
+  },
+  "outreach": {
+    "title": "İletişim Mesajı",
+    "generate": "İletişim Mesajı Oluştur",
+    "regenerate": "Yeniden Oluştur",
+    "copy": "Kopyala",
+    "copyToClipboard": "Panoya Kopyala",
+    "copied": "Kopyalandı!",
+    "editor": {
+      "placeholder": "İletişim mesajı oluşturma etkinken özgeçmişinizi uyarladığınızda mesajınız burada görünecektir...",
+      "tip": "İPUCU: İletişim mesajlarını kısa tutun (100-150 kelime). Kopyalayıp LinkedIn veya e-postaya yapıştırın."
+    },
+    "preview": {
+      "channels": {
+        "linkedin": "LinkedIn",
+        "email": "E-posta"
+      },
+      "howToUseTitle": "Nasıl kullanılır:",
+      "steps": {
+        "step1": "1. Yukarıdaki düğmeyle mesajı kopyalayın",
+        "step2": "2. LinkedIn'i veya e-posta uygulamanızı açın",
+        "step3": "3. Yapıştırın ve gerektiği gibi kişiselleştirin",
+        "step4": "4. İşe alım uzmanlarına veya yöneticilere gönderin"
+      },
+      "emptyTitle": "Henüz iletişim mesajı yok.",
+      "emptyDescription": "Ayarlar'dan iletişim mesajı oluşturmayı etkinleştirin, ardından bir özgeçmiş uyarlayın."
+    }
+  },
+  "errors": {
+    "generic": "Bir sorun oluştu. Lütfen tekrar deneyin.",
+    "networkError": "Ağ hatası. Lütfen bağlantınızı kontrol edin.",
+    "unauthorized": "Devam etmek için lütfen oturum açın.",
+    "notFound": "İstenen kaynak bulunamadı.",
+    "validationError": "Bazı alanları kontrol etmeniz gerekiyor. Vurgulanan alanları gözden geçirip tekrar deneyin.",
+    "boundary": {
+      "title": "Bir Sorun Oluştu",
+      "description": "Beklenmeyen bir hata oluştu. Sayfayı yenilemeyi deneyin; sorun devam ederse bize bildirin.",
+      "tryAgain": "Tekrar Dene",
+      "reloadPage": "Sayfayı Yenile"
+    }
+  },
+  "a11y": {
+    "removeItem": "Öğeyi kaldır",
+    "duplicateItem": "Öğeyi çoğalt",
+    "removeDescription": "Bu satırı kaldır",
+    "removeFile": "Dosyayı kaldır"
+  },
+  "confirmations": {
+    "deleteResume": "Bu özgeçmiş silinsin mi?",
+    "deleteResumeDescription": "Özgeçmiş kalıcı olarak kaldırılacaktır.",
+    "deleteMasterResumeTitle": "Ana Özgeçmişi Sil",
+    "deleteMasterResumeDescription": "Ana özgeçmişiniz kalıcı olarak kaldırılacaktır.",
+    "deleteResumeFromSystemDescription": "Özgeçmiş kalıcı olarak kaldırılacaktır.",
+    "deleteResumeConfirmLabel": "Özgeçmişi Sil",
+    "keepResumeCancelLabel": "Özgeçmişi Koru",
+    "discardChanges": "Kaydedilmemiş değişiklikler silinsin mi?",
+    "discardChangesDescription": "Kaydedilmemiş tüm çalışmalarınız kaybolacaktır.",
+    "clearApiKeys": "Tüm API Anahtarları Temizlensin mi?",
+    "clearApiKeysDescription": "Yapay zeka özelliklerini tekrar kullanmadan önce anahtarları yeniden girmeniz gerekecektir.",
+    "resetDatabase": "Her şey sıfırlanıp baştan başlansın mı?",
+    "resetDatabaseDescription": "Bu işlem tüm özgeçmişleri, iş ilanlarını ve oluşturulan belgeleri kalıcı olarak siler."
+  },
+  "resumeWizard": {
+    "title": "Özgeçmiş Sihirbazı",
+    "answerLabel": "Yanıtınız",
+    "keepAddingPrompt": "Ne eklemek veya değiştirmek istersiniz?",
+    "readyHint": "Güçlü bir özgeçmiş için yeterli bilginiz var; hazır olduğunuzda inceleyip tamamlayabilirsiniz.",
+    "sections": {
+      "intro": "Başlangıç",
+      "contact": "İletişim bilgileri",
+      "summary": "Profesyonel özet",
+      "workExperience": "İş deneyimi",
+      "internships": "Stajlar",
+      "education": "Eğitim",
+      "personalProjects": "Projeler",
+      "skills": "Beceriler",
+      "review": "İnceleme"
+    },
+    "actions": {
+      "continue": "Devam et",
+      "skip": "Atla",
+      "back": "Geri",
+      "review": "İncele ve bitir",
+      "create": "Ana özgeçmiş oluştur",
+      "keepAdding": "Eklemeye devam et",
+      "backToDashboard": "Kontrol Paneline Dön",
+      "openCreated": "Oluşturulan Özgeçmişi Aç",
+      "retryDraftBackup": "Yerel yedeği tekrar dene",
+      "stay": "Burada kal",
+      "leaveWithoutSaving": "Kaydetmeden çık"
+    },
+    "preview": {
+      "label": "Canlı Taslak",
+      "empty": "Siz yanıtladıkça özgeçmişiniz burada görünür.",
+      "unnamed": "İsimsiz Özgeçmiş",
+      "experience": "Deneyim",
+      "education": "Eğitim",
+      "projects": "Projeler",
+      "skills": "Beceriler",
+      "inferredSkill": "çıkarılmış"
+    },
+    "errors": {
+      "turnFailed": "Sihirbaz bu yanıtı kaydedemedi. Tekrar deneyin.",
+      "finalizeFailed": "Sihirbaz ana özgeçmişinizi oluşturamadı. Tekrar deneyin.",
+      "createdNavigationFailed": "Ana özgeçmişiniz oluşturuldu ancak bu sayfa otomatik olarak açamadı. Devam etmek için aşağıdaki düğmeyi kullanın."
+    },
+    "draftStorageUnavailable": {
+      "title": "Yerel taslak kullanılamıyor",
+      "description": "Son sihirbaz ilerlemeniz yalnızca bu sekmede duruyor. Çıkmadan veya sayfayı yenilemeden önce yerel yedeklemeyi tekrar deneyin."
+    },
+    "leaveWithoutDraft": {
+      "title": "Yerel yedek olmadan çıkılsın mı?",
+      "description": "Yerel yedekleme tamamlanmadan çıkarsanız veya sayfayı yenilerseniz son sihirbaz ilerlemeniz kaybolacaktır."
+    },
+    "entry": {
+      "kicker": "Ana Özgeçmiş Kurulumu",
+      "title": "Başlangıç noktanızı seçin",
+      "description": "Ana özgeçmişinizi mevcut bir belgeden oluşturun veya yapay zeka rehberliğinde adım adım hazırlayın.",
+      "upload": {
+        "kicker": "Mevcut Dosya",
+        "title": "Özgeçmiş yükle",
+        "description": "Bir PDF veya DOCX dosyasıyla başlayın; Resume Matcher bunu ana profilinize ayrıştırsın.",
+        "action": "Özgeçmiş Yükle"
+      },
+      "wizard": {
+        "kicker": "Yapay Zeka Rehberli",
+        "title": "Yapay zeka sihirbazıyla oluştur",
+        "description": "Odaklı soruları yanıtlayın; sihirbaz güçlü bir ilk ana özgeçmiş taslağı hazırlasın.",
+        "action": "Sihirbazı Başlat"
+      }
+    },
+    "created": {
+      "title": "Ana Özgeçmiş Oluşturuldu",
+      "description": "Ana özgeçmişiniz oluşturuldu. Düzenlemeye devam etmek için açın."
+    }
+  },
+  "tracker": {
+    "manage": "Yönet",
+    "manageDialog": {
+      "title": "Sütunları Yönet",
+      "description": "Panoda hangi aşamaların görüneceğini seçin.",
+      "visible": "Görünür",
+      "hidden": "Gizli",
+      "lastVisibleHint": "En az bir aşama görünür kalmalıdır.",
+      "close": "Tamam"
+    },
+    "scroll": {
+      "rail": "Aşamalar"
+    },
+    "title": "Başvuru Takibi",
+    "addApplication": "Başvuru Ekle",
+    "columns": {
+      "saved": "Kaydedildi",
+      "applied": "Başvuruldu",
+      "no_response": "Yanıt Yok",
+      "response": "Yanıt Geldi",
+      "interview": "Mülakat",
+      "accepted": "Kabul Edildi",
+      "rejected": "Reddedildi",
+      "empty": "Bir başvuruyu buraya bırakın",
+      "add": "Ekle",
+      "addTo": "{stage} aşamasına ekle"
+    },
+    "empty": {
+      "title": "Henüz başvuru yok",
+      "description": "Takibe başlamak için bir özgeçmişi ilana uyarlayın veya manuel olarak başvuru ekleyin."
+    },
+    "card": {
+      "companyUnknown": "Bilinmeyen şirket",
+      "roleUnknown": "Başlıksız pozisyon",
+      "selectAria": "Başvuruyu seç",
+      "dragAria": "Sıralamak için sürükleyin",
+      "appliedAgo": "Başvuru: {when}",
+      "viewResume": "Özgeçmişi görüntüle"
+    },
+    "modal": {
+      "jobDescription": "İş İlanı",
+      "noJobDescription": "Kayıtlı iş ilanı yok.",
+      "notes": "Notlar",
+      "notesPlaceholder": "Bu başvuru hakkında notlar ekleyin...",
+      "saveNotes": "Notları kaydet",
+      "resumeUnavailable": "Başvuruda kullanılan özgeçmiş artık mevcut değil.",
+      "loadFailed": "Bu başvuru yüklenemedi.",
+      "editResume": "Özgeçmişi düzenle"
+    },
+    "followUp": {
+      "due": "Takip et",
+      "title": "Takip",
+      "description": "Başvurudan bu yana geçen gün: {days}",
+      "agentHint": "Ajan modunda, takip e-postasını yazması için kodlama ajanınızdan yardım isteyin.",
+      "draft": "Takip e-postası taslağı oluştur",
+      "drafting": "Taslak hazırlanıyor...",
+      "failed": "Takip e-postası taslağı oluşturulamadı.",
+      "draftLabel": "Takip e-postası",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı!",
+      "moveToNoResponse": "Yanıt Yok aşamasına taşı",
+      "moving": "Taşınıyor..."
+    },
+    "bulk": {
+      "selected": "{count} seçili",
+      "moveTo": "Şuraya taşı...",
+      "clear": "Temizle",
+      "deleteConfirmTitle": "Başvurular silinsin mi?",
+      "deleteConfirmDescription": "Seçili {count} başvuru silinsin mi? Bu işlem geri alınamaz."
+    },
+    "manualAdd": {
+      "title": "Başvuru Ekle",
+      "description": "İş ilanını yapıştırarak bir başvuruyu takip edin.",
+      "resume": "Özgeçmiş",
+      "untitledResume": "Başlıksız özgeçmiş",
+      "jobDescription": "İş İlanı",
+      "jobDescriptionPlaceholder": "İş ilanını buraya yapıştırın...",
+      "company": "Şirket",
+      "role": "Pozisyon",
+      "optional": "İsteğe bağlı",
+      "status": "Durum",
+      "submit": "Ekle",
+      "validation": "Bir özgeçmiş seçin ve iş ilanını yapıştırın.",
+      "failed": "Başvuru oluşturulamadı."
+    },
+    "errors": {
+      "loadFailed": "Başvurular yüklenemedi.",
+      "moveFailed": "Başvuru taşınamadı.",
+      "deleteFailed": "Başvuru silinemedi."
+    }
+  },
+  "interviewPrep": {
+    "title": "Mülakat Hazırlığı",
+    "regenerate": "Yeniden Oluştur",
+    "regenerateDescription": "Bu işlem mülakat hazırlığını yeni sorularla değiştirir. Çalıştığınız işaretler ve notlarınız sıfırlanır.",
+    "unavailableTitle": "Mülakat Hazırlığı Kullanılamıyor",
+    "loadingContextDescription": "Oluşturmadan önce bu uyarlanmış özgeçmişin iş ilanı bağlamı kontrol ediliyor.",
+    "missingContextDescription": "Bu uyarlanmış özgeçmişte mülakat hazırlığı oluşturmak için gereken kayıtlı iş ilanı bağlamı yok. Bu akışı kullanmak için özgeçmişi bir iş ilanıyla yeniden uyarlayın.",
+    "saveRequiredDescription": "Mülakat hazırlığı oluşturmadan önce bu uyarlanmış özgeçmişi kaydedin.",
+    "focusArea": "Odak alanı",
+    "suggestedAnswerPoints": "Önerilen yanıt noktaları",
+    "whyItMatters": "Neden önemli",
+    "preparationSuggestion": "Hazırlık önerisi",
+    "sections": {
+      "resumeQuestions": "Özgeçmiş Tabanlı Sorular",
+      "projectFollowUps": "Proje Takip Soruları"
+    },
+    "brief": {
+      "preparingFor": "Hazırlanılan pozisyon",
+      "lookingFor": "Aranan nitelikler",
+      "fullDescription": "Tam iş ilanı",
+      "strong": "Güçlü olduğunuz yönler",
+      "prepare": "Hazırlanmanız gereken alanlar",
+      "points": "Vurgulanacak noktalar",
+      "pending": "Güçlü yönlerinizi, hazırlanmanız gereken alanları ve vurgulayacağınız noktaları görmek için mülakat hazırlığını oluşturun."
+    },
+    "practice": {
+      "title": "Alıştırma",
+      "progress": "{total} sorudan {done} tanesi çalışıldı",
+      "localNote": "Çalışıldı işaretleri ve notlar yalnızca bu tarayıcıda saklanır.",
+      "practised": "Çalışıldı",
+      "showPoints": "Yanıt noktalarını göster",
+      "hidePoints": "Yanıt noktalarını gizle",
+      "notes": "Notlar",
+      "notesLabel": "Bu soru için notlarınız",
+      "saveFailed": "Bu tarayıcı işaretlerinizi ve notlarınızı kaydetmiyor, bu yüzden sayfadan ayrıldığınızda kaybolacaktır."
+    }
+  },
+  "queue": {
+    "title": "Uyarlama Kuyruğu",
+    "form": {
+      "title": "İlan ekle",
+      "masterDescription": "Kuyruktaki her ilan bu ana özgeçmişten uyarlanır.",
+      "noMaster": "Önce kontrol panelinden bir ana özgeçmiş yükleyin.",
+      "jobDescriptionLabel": "İş ilanı",
+      "jobDescriptionHint": "Pozisyon, şirket ve ilan kimliği yapay zeka çağrısı yapılmadan metinden algılanır. Hatalıysa düzenleyin.",
+      "detectedTitle": "Algılanan bilgiler",
+      "roleLabel": "Pozisyon",
+      "rolePlaceholder": "Örn. Frontend Mühendisi",
+      "companyLabel": "Şirket",
+      "companyPlaceholder": "Örn. Stripe",
+      "jobReqIdLabel": "İlan Kimliği",
+      "cooldownLabel": "Bekleme süresi (saniye)",
+      "cooldownHint": "Sağlayıcınızın istek sınırına takılma riskini azaltmak için her ilandan sonra bekler.",
+      "submit": "Kuyruğa ekle",
+      "adding": "Ekleniyor...",
+      "added": "Kuyruğa eklendi. Sonraki iş ilanını yapıştırın."
+    },
+    "monitor": {
+      "title": "Kuyruk",
+      "refresh": "Yenile",
+      "clearCompleted": "Tamamlananları temizle",
+      "clearAll": "Tümünü temizle",
+      "emptyTitle": "Kuyrukta ilan yok",
+      "emptyDescription": "Henüz ilan yok. Sol tarafa bir iş ilanı yapıştırın. İlanlar arka planda sırayla uyarlanır ve bu sayfadan ayrılabilirsiniz.",
+      "untitled": "Başlıksız pozisyon",
+      "jobId": "Kimlik {id}",
+      "viewResume": "Özgeçmişi görüntüle",
+      "remove": "Kuyruktan kaldır",
+      "updated": "Güncellendi: {when}",
+      "cooldown": "Bekleme {seconds} sn"
+    },
+    "status": {
+      "pending": "Sırada",
+      "processing": "Uyarlanıyor",
+      "completed": "Tamamlandı",
+      "failed": "Başarısız"
+    },
+    "errors": {
+      "addFailed": "İlan eklenemedi. Lütfen tekrar deneyin.",
+      "item": {
+        "not_found": "Ana özgeçmiş veya iş ilanı silinmiş.",
+        "too_large": "İş ilanı veya özgeçmiş uyarlamak için çok uzun.",
+        "timeout": "Uyarlama zaman aşımına uğradı. Tekrar çalıştırmak için yeniden deneyin.",
+        "failed": "Uyarlama başarısız oldu. Ayarlar'dan yapay zeka sağlayıcınızı kontrol edip tekrar deneyin."
+      },
+      "loadFailed": "Kuyruk yüklenemedi.",
+      "deleteFailed": "İlan kaldırılamadı. Lütfen tekrar deneyin.",
+      "deleteInProgress": "Bu ilan şu anda uyarlanıyor. Tamamlandıktan sonra kaldırabilirsiniz.",
+      "retryFailed": "İlan yeniden denenemedi. Lütfen tekrar deneyin.",
+      "clearFailed": "Kuyruk temizlenemedi. Lütfen tekrar deneyin.",
+      "resumesLoadFailed": "Ana özgeçmişleriniz yüklenemedi. Tekrar denemek için sayfayı yenileyin."
+    }
+  },
+  "agentPrompt": {
+    "instructions": "Bu istemi Resume Matcher klasöründe çalışan kodlama ajanınıza (Claude Code, Codex, Cursor veya Copilot) yapıştırın. Ajan yapay zeka işini yürütür ve sonucu buraya kaydeder.",
+    "refresh": "Ajanınız çalışmasını kaydettikçe bu sayfa kendiliğinden güncellenir.",
+    "copy": "İstemi kopyala",
+    "copied": "Kopyalandı",
+    "modeTitle": "Ajan modu açık",
+    "tailorPageMessage": "Ajan modunda özgeçmişleri kodlama ajanınız uyarlar. İş ilanını aşağıya yapıştırın, ardından ajanınız için istemi kopyalayın.",
+    "queuePageMessage": "Ajan modunda toplu işlemleri kodlama ajanınız yürütür. Her iş ilanını jobs/ klasörüne .md veya .txt dosyası olarak kaydedin, ardından ajanınızdan oradaki her ilan için özgeçmişinizi uyarlamasını isteyin.",
+    "getPrompt": "Ajanınız için istemi alın",
+    "createMaster": {
+      "title": "Ana özgeçmişinizi oluşturun",
+      "prompt": "Resume Matcher kullanarak şu dosyadan ana özgeçmişimi oluştur: <özgeçmiş PDF veya DOCX dosyanızın yolu>. Özgeçmiş dosyam yoksa bana sorular sor ve birlikte oluştur."
+    },
+    "tailor": {
+      "title": "Özgeçmişinizi uyarlayın",
+      "prompt": "Resume Matcher kullanarak ana özgeçmişimi şu ilana göre uyarla:\n\n<iş ilanını buraya yapıştırın>",
+      "promptWithJob": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişi şu ilana göre uyarla:\n\n{job}",
+      "note": "Birden fazla ilanınız mı var? Her ilanı jobs/ klasörüne .md veya .txt dosyası olarak kaydedin ve ajanınızdan oradaki her ilan için özgeçmişinizi uyarlamasını isteyin. Her biri kontrol panelinde görünür."
+    },
+    "enhance": {
+      "title": "Özgeçmişinizi zenginleştirin",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişteki maddeleri geliştir. Eksik bıraktığım sonuçlar, sayılar ve araçlar hakkında bana sorular sor, ardından yanıtlarımla özgeçmişi güncelle. Söylemediğim hiçbir şeyi ekleme."
+    },
+    "regenerate": {
+      "title": "Ajanınızla yeniden yazın",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişteki <hangi deneyim, proje veya beceriler> bölümünü yeniden yaz: <neyin geliştirileceği>. Tüm gerçekleri doğru tut ve kaydetmeden önce değişiklikleri bana göster."
+    },
+    "coverLetter": {
+      "title": "Ön yazı yazın",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişin uyarlandığı iş ilanı için bir ön yazı yaz ve bu özgeçmişe kaydet."
+    },
+    "outreach": {
+      "title": "İletişim mesajı yazın",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişin uyarlandığı iş ilanının işe alım yöneticisine kısa bir iletişim mesajı yaz ve bu özgeçmişe kaydet."
+    },
+    "interviewPrep": {
+      "title": "Mülakata hazırlanın",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişi ve uyarlandığı iş ilanını oku, ardından mülakata hazırlanmama yardım et: olası sorular, anlatacağım deneyimler ve onlara soracağım sorular.",
+      "note": "Ajanınız kendi sohbetinde yanıt verir. Ajan modunda mülakat hazırlığı özgeçmişe kaydedilmez."
+    },
+    "improveWriting": {
+      "title": "Yazımı geliştirin",
+      "prompt": "Resume Matcher kullanarak {resumeId} numaralı özgeçmişin yazımını geliştir: iki yazım turu çalıştır (her satırı kurallara göre değerlendir, tüm gerçekleri koruyarak zayıf satırları yeniden yaz, doğrula), ardından kaydet."
+    }
+  },
+  "jobInput": {
+    "role": "Pozisyon",
+    "rolePlaceholder": "Örn. Frontend Mühendisi",
+    "company": "Şirket",
+    "companyPlaceholder": "Örn. Stripe",
+    "jobId": "İlan Kimliği",
+    "emptyTitle": "İş ilanını yapıştırın",
+    "paste": "Panodan yapıştır",
+    "pasteFailed": "Pano okunamadı. Cmd+V veya Ctrl+V ile yapıştırın.",
+    "pasteEmpty": "Panoda yapıştırılacak metin yok."
+  },
+  "processingErrors": {
+    "model_output": "Yapay zeka modelinin yanıtı kullanılabilir bir özgeçmiş değildi. Küçük yerel modeller bunu sıkça başaramaz: tekrar deneyin veya Ayarlar'dan daha büyük bir model seçin.",
+    "model_unreachable": "Yapay zeka modeline ulaşılamadı. Çalıştığından emin olun, Ayarlar'da Bağlantıyı Test Et seçeneğini kullanın ve tekrar deneyin.",
+    "model_auth": "Yapay zeka sağlayıcısı API anahtarını reddetti. Ayarlar'dan anahtarı kontrol edip tekrar deneyin.",
+    "model_timeout": "Yapay zeka modelinin yanıt vermesi çok uzun sürdü. Tekrar deneyin veya Ayarlar'dan daha hızlı bir model seçin.",
+    "model_rate_limited": "Yapay zeka sağlayıcısının istek sınırına ulaşıldı. Bir dakika bekleyip tekrar deneyin.",
+    "model_rejected": "Yapay zeka modelinin sunucusu isteği reddetti. Ayarlar'daki modelin o sunucu tarafından sunulduğunu kontrol edip tekrar deneyin. Neden sunucunun kendi günlüğünde yer alır.",
+    "model_setup": "Yapay zeka modeli bunun için yapılandırılmamış. Ayarlar'dan modeli ve anahtarını kontrol edip tekrar deneyin."
+  },
+  "richText": {
+    "bold": "Kalın",
+    "italic": "İtalik",
+    "underline": "Altı çizili",
+    "link": "Bağlantı",
+    "linkDialog": {
+      "addTitle": "Bağlantı ekle",
+      "editTitle": "Bağlantıyı düzenle",
+      "textLabel": "Görünen metin",
+      "textPlaceholder": "Bağlantı metni",
+      "urlLabel": "URL",
+      "remove": "Bağlantıyı kaldır",
+      "add": "Bağlantı ekle",
+      "update": "Bağlantıyı güncelle"
+    }
+  }
+}
