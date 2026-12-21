@@ -10,7 +10,15 @@
 
 免费开源简历生成器：根据每一份职位描述（JD）定制你的简历。自托管的 AI 工具，支持 Claude、ChatGPT、DeepSeek、Kimi、GLM、Gemma 等本地或云端 LLM。
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
+![Resume Matcher Demo](assets/resume-matcher-v2.gif)
+
+<details>
+<summary>观看视频（MP4，60 fps）</summary>
+<br>
+
+[下载 MP4](assets/resume-matcher-v2.mp4)
+
+</details>
 
 </div>
 

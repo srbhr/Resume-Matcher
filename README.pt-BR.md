@@ -10,7 +10,15 @@
 
 Gerador de currículos (CV) gratuito e de código aberto que adapta o seu currículo a cada descrição de vaga. Uma camada de IA auto-hospedada para Claude, ChatGPT, DeepSeek, Kimi, GLM, Gemma e outros LLMs, locais ou remotos.
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
+![Resume Matcher Demo](assets/resume-matcher-v2.gif)
+
+<details>
+<summary>Assistir ao vídeo (MP4, 60 fps)</summary>
+<br>
+
+[Baixar o MP4](assets/resume-matcher-v2.mp4)
+
+</details>
 
 </div>
 
