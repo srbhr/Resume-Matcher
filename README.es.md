@@ -12,7 +12,15 @@ Constructor de currículums gratuito y de código abierto que adapta tu currícu
 
 Esperamos convertir esto en **el VS Code para crear currículums**.
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
+![Resume Matcher Demo](assets/resume-matcher-v2.gif)
+
+<details>
+<summary>Ver el video (MP4, 60 fps)</summary>
+<br>
+
+[Descargar el MP4](assets/resume-matcher-v2.mp4)
+
+</details>
 
 </div>
 

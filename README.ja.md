@@ -10,7 +10,15 @@
 
 無料のオープンソース履歴書ビルダー。求人票ごとに履歴書（レジュメ）を最適化します。Claude、ChatGPT、DeepSeek、Kimi、GLM、Gemma などのローカル／リモート LLM に対応した、セルフホスト型の AI ツールです。
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
+![Resume Matcher Demo](assets/resume-matcher-v2.gif)
+
+<details>
+<summary>動画を見る（MP4、60 fps）</summary>
+<br>
+
+[MP4 をダウンロード](assets/resume-matcher-v2.mp4)
+
+</details>
 
 </div>
 

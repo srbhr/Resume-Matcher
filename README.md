@@ -10,7 +10,15 @@
 
 Free, open-source resume builder that tailors your resume (CV) to each job description. A self-hosted AI harness for Claude, ChatGPT, DeepSeek, Kimi, GLM, Gemma and other LLMs, local or remote.
 
-![Resume Matcher Demo](assets/Resume_Matcher_Demo_2.webp)
+![Resume Matcher Demo](assets/resume-matcher-v2.gif)
+
+<details>
+<summary>Watch the video (MP4, 60 fps)</summary>
+<br>
+
+[Download the MP4](assets/resume-matcher-v2.mp4)
+
+</details>
 
 </div>
 
