@@ -31,6 +31,7 @@ from app.prompts.writing import (
 from app.schemas.models import ImproveDiffResult, ResumeChange
 from app.schemas.writing import CriticNote, WritingFinding, WritingReport
 from app.services.improver import _resolve_path, _sanitize_user_input, apply_diffs
+from app.services.progress import Progress, enter, note
 from app.services.writing_quality import (
     check_writing,
     fact_violations,
@@ -183,7 +184,7 @@ async def run_writing_loop(
     rewrite: bool = True,
     heavy: bool = False,
     known_terms: list[str] | None = None,
-    progress: dict[str, str] | None = None,
+    progress: Progress | None = None,
     raise_errors: bool = False,
 ) -> WritingLoopResult:
     """Critique ``data`` and rewrite the lines with hard findings once.
@@ -195,8 +196,7 @@ async def run_writing_loop(
     current = copy.deepcopy(data)
     findings = check_writing(current, language)
     critic: dict[str, dict[str, Any]] = {}
-    if progress is not None:
-        progress["stage"] = "critique_writing"
+    enter(progress, "critique_writing")
     try:
         critic = await critique_writing(current, language)
     except (AIOperationDeadlineExceeded, PromptSizeError):
@@ -218,11 +218,11 @@ async def run_writing_loop(
         if problems and path in texts:
             targets.append((path, texts[path], problems))
 
+    note(progress, "weak_lines", count=len(targets))
     rewritten: list[str] = []
     rejected = 0
     if rewrite and targets:
-        if progress is not None:
-            progress["stage"] = "rewrite_writing"
+        enter(progress, "rewrite_writing")
         terms = _known_terms(current, known_terms or [])
         target_paths = {path for path, _, _ in targets}
         try:
@@ -266,6 +266,7 @@ async def run_writing_loop(
             current, applied, refused = apply_diffs(current, accepted)
             rewritten = [change.path for change in applied]
             rejected += len(refused)
+        note(progress, "lines_rewritten", count=len(rewritten))
 
     final_findings = check_writing(current, language)
     notes = [

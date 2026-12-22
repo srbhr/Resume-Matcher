@@ -80,6 +80,7 @@ from app.services.page_fit import page_limit
 from app.services.parser import (
     restore_dates_from_markdown,
 )
+from app.services.progress import Progress, enter, note
 from app.services.refiner import (
     analyze_keyword_gaps,
     calculate_keyword_match,
@@ -387,6 +388,12 @@ def calculate_diff_from_resume(
         return None, None, "calculation_error"
 
 
+def _extra_failed_warning(label: str) -> str:
+    return (
+        f"{label.upper()}_FAILED: {label.replace('_', ' ').title()} generation failed"
+    )
+
+
 async def generate_auxiliary_messages(
     improved_data: dict[str, Any],
     job_content: str,
@@ -395,8 +402,12 @@ async def generate_auxiliary_messages(
     enable_outreach: bool,
     enable_interview_prep: bool,
     forced_keywords: list[str] | None = None,
+    progress: Progress | None = None,
 ) -> tuple[str | None, str | None, str | None, InterviewPrepData | None, list[str]]:
     """Generate cover letter, outreach, interview prep, and resume title.
+
+    They run side by side; ``progress`` gets a row for each, running, then done
+    or failed.
 
     Returns (cover_letter, outreach_message, title, interview_prep, warnings).
     """
@@ -435,12 +446,24 @@ async def generate_auxiliary_messages(
         task_labels.append("interview_prep")
 
     async def bounded_generation(
-        generation: Awaitable[str | InterviewPrepData],
+        label: str, generation: Awaitable[str | InterviewPrepData]
     ) -> str | InterviewPrepData:
-        return await asyncio.wait_for(generation, timeout=generation_timeout)
+        state = "failed"
+        try:
+            result = await asyncio.wait_for(generation, timeout=generation_timeout)
+            if not isinstance(result, str) or result.strip():
+                state = "done"
+            return result
+        finally:
+            note(progress, label, state=state)
 
+    for label in task_labels:
+        note(progress, label, state="running")
     results = await asyncio.gather(
-        *(bounded_generation(task) for task in generation_tasks),
+        *(
+            bounded_generation(label, task)
+            for label, task in zip(task_labels, generation_tasks)
+        ),
         return_exceptions=True,
     )
     for label, result in zip(task_labels, results):
@@ -453,7 +476,7 @@ async def generate_auxiliary_messages(
                 result,
                 exc_info=result,
             )
-            warnings.append(f"{label.replace('_', ' ').title()} generation failed")
+            warnings.append(_extra_failed_warning(label))
         elif isinstance(result, BaseException):  # cancelled or interrupted
             raise result
         elif label == "interview_prep":
@@ -461,7 +484,7 @@ async def generate_auxiliary_messages(
                 interview_prep = result
         elif not isinstance(result, str) or not result.strip():
             logger.warning("%s generation returned empty output", label)
-            warnings.append(f"{label.replace('_', ' ').title()} generation failed")
+            warnings.append(_extra_failed_warning(label))
         elif label == "title":
             title = result.strip()
         elif label == "cover_letter":
@@ -481,14 +504,13 @@ async def _select_source_bullets(
     max_bullets_per_entry: int | None,
     page_fit: PageFitSettings | None,
     max_pages: int,
-    progress: dict[str, str] | None = None,
+    progress: Progress | None = None,
 ) -> SelectionOutcome | None:
     """Condense the source to the chosen bullets, or None when no limit was asked for."""
     if not source_data or (max_bullets_per_entry is None and page_fit is None):
         return None
-    if progress is not None:
-        progress["stage"] = "select_bullets"
-    return await run_bullet_selection(
+    enter(progress, "select_bullets")
+    selection = await run_bullet_selection(
         source_data=source_data,
         job_description=job["content"],
         job_keywords=job_keywords,
@@ -497,6 +519,31 @@ async def _select_source_bullets(
         max_pages=max_pages,
         # The tailored copy gets the source's photo, so measure with it.
         photo_resume_id=resume_id,
+    )
+    if selection is not None:
+        note(
+            progress,
+            "bullets_kept",
+            count=selection.summary.bullets_after,
+            total=selection.summary.bullets_before,
+        )
+    return selection
+
+
+def _keyword_count(job_keywords: dict[str, Any]) -> int:
+    """How many different skills and keywords the job names."""
+    lists = (
+        job_keywords.get(key)
+        for key in ("required_skills", "preferred_skills", "keywords")
+    )
+    return len(
+        {
+            word.strip().casefold()
+            for words in lists
+            if isinstance(words, list)
+            for word in words
+            if isinstance(word, str) and word.strip()
+        }
     )
 
 
@@ -529,7 +576,7 @@ async def _recheck_page_fit(
     resume_id: str,
     page_fit: PageFitSettings | None,
     max_pages: int,
-    progress: dict[str, str] | None = None,
+    progress: Progress | None = None,
 ) -> None:
     """Measure the rewritten result when the source fit; records it on the summary.
 
@@ -542,14 +589,14 @@ async def _recheck_page_fit(
         or bullet_selection.page_fit not in ("fits", "trimmed")
     ):
         return
-    if progress is not None:
-        progress["stage"] = "final_page_check"
+    enter(progress, "final_page_check")
     final_pages = await final_page_check(
         improved_data, page_fit, photo_resume_id=resume_id
     )
     bullet_selection.final_check = "skipped" if final_pages is None else "ok"
     if final_pages is not None:
         bullet_selection.final_pages = final_pages
+        note(progress, "pages", count=final_pages)
         limit = page_limit(page_fit, max_pages)
         if limit is not None and final_pages > limit:
             warnings.append(PAGE_FIT_FINAL_OVER_WARNING)
@@ -562,12 +609,10 @@ async def improve_preview_flow(
     job: dict[str, Any],
     language: str,
     prompt_id: str,
-    progress: dict[str, str] | None = None,
+    progress: Progress | None = None,
 ) -> ImproveResumeResponse:
     """Inner flow for improve/preview, extracted so it can be wrapped in wait_for."""
-    if progress is None:
-        progress = {}
-    progress["stage"] = "load_job_keywords"
+    enter(progress, "load_job_keywords")
     job_keywords = job.get("job_keywords")
     job_keywords_hash = job.get("job_keywords_hash")
     content_hash = hash_job_content(job["content"])
@@ -579,7 +624,8 @@ async def improve_preview_flow(
             job_keywords,
             user_details=job.get("user_details") or (),
         )
-    progress["stage"] = "load_original_resume"
+    note(progress, "keywords_found", count=_keyword_count(job_keywords))
+    enter(progress, "load_original_resume")
     original_resume_data = get_original_resume_data(resume)
     # Judged on the whole resume, before any bullet is left out for length.
     unsupported_skills = jd_skills_missing_from_resume(
@@ -615,7 +661,7 @@ async def improve_preview_flow(
     if original_resume_data:
         skill_targets: list[dict[str, Any]] = []
         try:
-            progress["stage"] = "plan_skill_targets"
+            enter(progress, "plan_skill_targets")
             raw_skill_plan = await generate_skill_target_plan(
                 original_resume_data=original_resume_data,
                 job_description=job["content"],
@@ -633,6 +679,7 @@ async def improve_preview_flow(
                 skill_targets = [
                     target for target in accepted_targets if isinstance(target, dict)
                 ]
+                note(progress, "skills_planned", count=len(skill_targets))
             rejected_targets = verified_skill_plan.get("rejected", [])
             if isinstance(rejected_targets, list) and rejected_targets:
                 response_warnings.append(
@@ -644,7 +691,7 @@ async def improve_preview_flow(
             logger.warning("Skill target planning failed, continuing without it: %s", e)
             response_warnings.append("Skill target planning failed")
 
-        progress["stage"] = "generate_resume_diffs"
+        enter(progress, "generate_resume_diffs")
         diff_result = await generate_resume_diffs(
             original_resume=source_content,
             job_description=job["content"],
@@ -656,7 +703,7 @@ async def improve_preview_flow(
             fixed_row_sections=fixed_row_sections,
         )
 
-        progress["stage"] = "apply_resume_diffs"
+        enter(progress, "apply_resume_diffs")
         improved_data, applied_changes, rejected_changes = apply_diffs(
             original=original_resume_data,
             changes=diff_result.changes,
@@ -689,6 +736,7 @@ async def improve_preview_flow(
                 f"{len(unexpected_rejections)} change(s) rejected during verification"
             )
 
+        note(progress, "lines_changed", count=len(applied_changes))
         logger.info(
             "Diff-based improve: %d applied, %d rejected, %d warnings",
             len(applied_changes),
@@ -697,7 +745,7 @@ async def improve_preview_flow(
         )
     else:
         # Fallback to full-output mode when no structured data available
-        progress["stage"] = "generate_resume"
+        enter(progress, "generate_resume")
         improved_data = await improve_resume(
             original_resume=resume["content"],
             job_description=job["content"],
@@ -707,7 +755,7 @@ async def improve_preview_flow(
             original_resume_data=original_resume_data,
         )
 
-    progress["stage"] = "preserve_source_fields"
+    enter(progress, "preserve_source_fields")
     improved_data = _preserve_source_fields(
         resume, original_resume_data, improved_data, response_warnings
     )
@@ -736,7 +784,7 @@ async def improve_preview_flow(
         if master_data:
             initial_match = calculate_keyword_match(improved_data, job_keywords)
             refinement_attempted = True
-            progress["stage"] = "refine_resume"
+            enter(progress, "refine_resume")
             refinement_result = await refine_resume(
                 initial_tailored=improved_data,
                 master_resume=master_data,
@@ -748,6 +796,11 @@ async def improve_preview_flow(
             improved_data = refinement_result.refined_data
             refinement_stats = refinement_result.to_stats(initial_match)
             refinement_successful = True
+            note(
+                progress,
+                "keywords_added",
+                count=len(refinement_result.keywords_applied),
+            )
             logger.info(
                 "Refinement completed: %d passes, %d AI phrases removed",
                 refinement_result.passes_completed,
@@ -803,7 +856,7 @@ async def improve_preview_flow(
         progress=progress,
     )
 
-    progress["stage"] = "register_preview"
+    enter(progress, "register_preview")
     improved_text = json.dumps(improved_data, indent=2)
     preview_hash = hash_improved_data(improved_data)
     improvements = generate_improvements(job_keywords)
@@ -822,7 +875,7 @@ async def improve_preview_flow(
         improvements=improvements,
         source_data=original_resume_data if bullet_selection is not None else None,
     )
-    progress["stage"] = "calculate_diff"
+    enter(progress, "calculate_diff")
     diff_summary, detailed_changes, diff_error = calculate_diff_from_resume(
         resume,
         improved_data,
@@ -832,7 +885,7 @@ async def improve_preview_flow(
         response_warnings.append(DIFF_UNAVAILABLE_WARNING)
 
     request_id = str(uuid4())
-    progress["stage"] = "serialize_preview"
+    enter(progress, "serialize_preview")
     return ImproveResumeResponse(
         request_id=request_id,
         data=ImproveResumeData(
@@ -930,7 +983,7 @@ async def _run_tailor_writing_loop(
     improved_data: dict[str, Any],
     language: str,
     prompt_id: str,
-    progress: dict[str, str] | None = None,
+    progress: Progress | None = None,
 ) -> tuple[dict[str, Any], WritingReport | None]:
     """Critique the tailored resume; rewrite hard findings unless Light nudge.
 
@@ -960,6 +1013,7 @@ async def execute_tailoring_pipeline(
     max_bullets_per_entry: int | None = None,
     page_fit: PageFitSettings | None = None,
     max_pages: int = 1,
+    progress: Progress | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]], str, dict[str, Any]]:
     """Core tailoring pipeline for a single resume and job description.
 
@@ -986,7 +1040,9 @@ async def execute_tailoring_pipeline(
 
     # Extract keywords from job description; the cache lets the ATS score be
     # recalculated from the builder later.
+    enter(progress, "load_job_keywords")
     job_keywords = await extract_job_keywords(job["content"])
+    note(progress, "keywords_found", count=_keyword_count(job_keywords))
     # The refreshed job carries the extracted company/role for the tracker card.
     job = (
         await _cache_job_keywords(
@@ -1017,6 +1073,7 @@ async def execute_tailoring_pipeline(
         max_bullets_per_entry=max_bullets_per_entry,
         page_fit=page_fit,
         max_pages=max_pages,
+        progress=progress,
     )
     if selection is not None:
         # As in the preview: the condensed source replaces the full master for
@@ -1030,6 +1087,7 @@ async def execute_tailoring_pipeline(
 
     # Diff-based improvement: generate targeted changes, apply with verification
     if original_resume_data:
+        enter(progress, "generate_resume_diffs")
         diff_result = await generate_resume_diffs(
             original_resume=source_content,
             job_description=job["content"],
@@ -1071,6 +1129,7 @@ async def execute_tailoring_pipeline(
                 f"{len(unexpected_rejections)} change(s) rejected during verification"
             )
 
+        note(progress, "lines_changed", count=len(applied_changes))
         logger.info(
             "Diff-based improve: %d applied, %d rejected, %d warnings",
             len(applied_changes),
@@ -1079,6 +1138,7 @@ async def execute_tailoring_pipeline(
         )
     else:
         # Fallback to full-output mode when no structured data available
+        enter(progress, "generate_resume")
         improved_data = await improve_resume(
             original_resume=resume["content"],
             job_description=job["content"],
@@ -1115,6 +1175,7 @@ async def execute_tailoring_pipeline(
         if master_data:
             initial_match = calculate_keyword_match(improved_data, job_keywords)
             refinement_attempted = True
+            enter(progress, "refine_resume")
             refinement_result = await refine_resume(
                 initial_tailored=improved_data,
                 master_resume=master_data,
@@ -1126,6 +1187,11 @@ async def execute_tailoring_pipeline(
             improved_data = refinement_result.refined_data
             refinement_stats = refinement_result.to_stats(initial_match)
             refinement_successful = True
+            note(
+                progress,
+                "keywords_added",
+                count=len(refinement_result.keywords_applied),
+            )
             logger.info(
                 "Refinement completed: %d passes, %d AI phrases removed",
                 refinement_result.passes_completed,
@@ -1139,7 +1205,7 @@ async def execute_tailoring_pipeline(
             response_warnings.append(REFINEMENT_FAILED_WARNING)
 
     improved_data, _writing = await _run_tailor_writing_loop(
-        improved_data, language, effective_prompt_id
+        improved_data, language, effective_prompt_id, progress
     )
 
     if original_resume_data:
@@ -1179,6 +1245,7 @@ async def execute_tailoring_pipeline(
         resume_id=resume_id,
         page_fit=page_fit,
         max_pages=max_pages,
+        progress=progress,
     )
     if bullet_selection is not None:
         # The queue row shows this too; the one-step endpoint has only the log.
@@ -1204,6 +1271,7 @@ async def execute_tailoring_pipeline(
 
     improvements = generate_improvements(job_keywords)
 
+    enter(progress, "write_extras")
     (
         cover_letter,
         outreach_message,
@@ -1217,8 +1285,10 @@ async def execute_tailoring_pipeline(
         enable_cover_letter,
         enable_outreach,
         enable_interview_prep,
+        progress=progress,
     )
     response_warnings.extend(aux_warnings)
+    enter(progress, "save_resume")
 
     # Stored as the builder's last ATS score, as at preview confirmation.
     ats_record: dict[str, Any] | None = None

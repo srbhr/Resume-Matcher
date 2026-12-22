@@ -267,6 +267,23 @@ async def test_a_typed_role_and_company_reach_the_job(
     assert "role" not in job
 
 
+async def test_a_heading_queued_as_the_company_does_not_stick(
+    isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
+) -> None:
+    """Older versions queued "About the role" as the company "the role"."""
+    await isolated_db.create_queue_item(
+        "q1", "r1", "Backend Engineer\nAbout the role\n...", company="the role"
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert "company" not in job
+
+
 async def test_deleted_and_finished_items_are_never_claimed(
     isolated_db: Database,
     stub_pipeline: Callable[[Pipeline], None],

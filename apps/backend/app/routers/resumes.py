@@ -4,12 +4,21 @@ import asyncio
 import copy
 import json
 import logging
+from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import Response, StreamingResponse
 from pydantic import ValidationError
 
@@ -65,6 +74,7 @@ from app.schemas import (
     UpdateTitleRequest,
     normalize_resume_data,
 )
+from app.schemas.models import PROGRESS_ID_PATTERN
 from app.schemas.writing import ApplyKeywordsRequest
 from app.services.change_review import keep_changes, undo_fingerprint
 from app.services.cover_letter import (
@@ -88,7 +98,12 @@ from app.services.parser import (
     parse_resume_to_json,
 )
 from app.services.processing_errors import classify_parse_failure
-from app.services.progress import progress_events, tracked_progress
+from app.services.progress import (
+    Progress,
+    enter,
+    progress_events,
+    tracked_progress,
+)
 from app.services.refiner import (
     _extract_all_text,
     analyze_keyword_gaps,
@@ -436,14 +451,27 @@ async def _claim_processing(
         raise
 
 
+async def _upload_progress(
+    progress_id: Annotated[
+        str | None, Query(max_length=64, pattern=PROGRESS_ID_PATTERN)
+    ] = None,
+) -> AsyncIterator[Progress]:
+    """The upload's progress record, followed by the id the client chose."""
+    with tracked_progress(progress_id, "read_file") as progress:
+        yield progress
+
+
 @router.post("/upload", response_model=ResumeUploadResponse)
 async def upload_resume(
-    request: Request, file: UploadFile = File(...)
+    request: Request,
+    progress: Annotated[Progress, Depends(_upload_progress)],
+    file: UploadFile = File(...),
 ) -> ResumeUploadResponse:
     """Upload and process a resume file (PDF/DOCX).
 
     Converts the file to Markdown and stores it in the database.
     Optionally parses to structured JSON if LLM is configured.
+    ``progress_id`` lets the client follow both steps, as for a tailoring.
     """
     _validate_upload_type(file)
 
@@ -548,6 +576,7 @@ async def upload_resume(
 
     try:
         # Try to parse to structured JSON (optional, may fail if LLM not configured)
+        enter(progress, "parse_sections")
         try:
             processed_data = await parse_resume_to_json(markdown_content)
         except (DatabaseBusyError, AIOperationDeadlineExceeded, PromptSizeError):
@@ -802,7 +831,7 @@ async def _run_preview_with_progress(
     job: dict[str, Any],
     language: str,
     prompt_id: str,
-    progress: dict[str, str],
+    progress: Progress,
     detail: str,
 ) -> ImproveResumeResponse:
     try:
@@ -1012,6 +1041,17 @@ async def apply_keywords_endpoint(
     )
 
 
+async def _write_extras(
+    progress_id: str | None, *args: Any, **kwargs: Any
+) -> tuple[str | None, str | None, str | None, InterviewPrepData | None, list[str]]:
+    """The title and the enabled extras, within the operation's remaining time."""
+    with tracked_progress(progress_id, "write_extras") as progress:
+        return await asyncio.wait_for(
+            generate_auxiliary_messages(*args, **kwargs, progress=progress),
+            timeout=remaining_timeout(),
+        )
+
+
 @router.post("/improve/confirm", response_model=ImproveResumeResponse)
 async def improve_resume_confirm_endpoint(
     request: ImproveResumeConfirmRequest,
@@ -1140,17 +1180,15 @@ async def improve_resume_confirm_endpoint(
             title,
             interview_prep,
             aux_warnings,
-        ) = await asyncio.wait_for(
-            generate_auxiliary_messages(
-                improved_data,
-                job["content"],
-                language,
-                feature_config.get("enable_cover_letter", False),
-                feature_config.get("enable_outreach_message", False),
-                feature_config.get("enable_interview_prep", False),
-                forced_keywords=forced_keywords,
-            ),
-            timeout=remaining_timeout(),
+        ) = await _write_extras(
+            request.progress_id,
+            improved_data,
+            job["content"],
+            language,
+            feature_config.get("enable_cover_letter", False),
+            feature_config.get("enable_outreach_message", False),
+            feature_config.get("enable_interview_prep", False),
+            forced_keywords=forced_keywords,
         )
         response_warnings.extend(aux_warnings)
         improved_text = json.dumps(improved_data, indent=2)

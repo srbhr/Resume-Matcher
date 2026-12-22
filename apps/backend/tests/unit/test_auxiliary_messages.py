@@ -63,7 +63,10 @@ async def test_empty_or_failed_generations_become_warnings() -> None:
     )
 
     assert (cover_letter, outreach, title, prep) == (None, "Hi there", None, PREP)
-    assert warnings == ["Title generation failed", "Cover Letter generation failed"]
+    assert warnings == [
+        "TITLE_FAILED: Title generation failed",
+        "COVER_LETTER_FAILED: Cover Letter generation failed",
+    ]
 
 
 async def test_failed_interview_prep_leaves_the_others() -> None:
@@ -77,7 +80,7 @@ async def test_failed_interview_prep_leaves_the_others() -> None:
         "Backend Engineer",
         None,
     )
-    assert warnings == ["Interview Prep generation failed"]
+    assert warnings == ["INTERVIEW_PREP_FAILED: Interview Prep generation failed"]
 
 
 async def test_an_oversized_prompt_fails_the_whole_call() -> None:

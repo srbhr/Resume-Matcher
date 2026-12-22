@@ -856,7 +856,9 @@ async def test_optional_title_timeout_can_still_commit_required_resume(
         "/api/v1/resumes/improve/confirm", json=payload
     )
     assert response.status_code == 200, response.text
-    assert "Title generation failed" in response.json()["data"]["warnings"]
+    assert response.json()["data"]["warnings"] == [
+        "TITLE_FAILED: Title generation failed"
+    ]
     assert len(await isolated_db.list_resumes()) == 2
     replay = await confirmation_client.post(
         "/api/v1/resumes/improve/confirm", json=payload

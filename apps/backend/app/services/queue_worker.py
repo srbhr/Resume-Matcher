@@ -15,6 +15,7 @@ from app.database import DatabaseBusyError, db, set_reset_guard
 from app.schemas.models import PageFitSettings
 from app.services.job_details import user_job_details
 from app.services.processing_errors import classify_parse_failure
+from app.services.progress import Progress, tracked_progress
 
 logger = logging.getLogger(__name__)
 
@@ -169,13 +170,15 @@ def _typed_job_details(item: dict[str, Any]) -> dict[str, Any]:
     """The item's role and company that the user typed, keyed for ``user_job_details``.
 
     The row also holds what ``extract_job_details`` read off the posting. That is
-    a guess, so it is left out and the extraction during tailoring decides.
+    a guess, so it is left out and the extraction during tailoring decides. So is
+    a heading ("the role") that older versions queued as the company.
     """
     guessed = extract_job_details(item.get("job_description") or "")
     typed = {
         key: value
         for key in ("role", "company")
         if (value := item.get(key) or "") != guessed[key]
+        and (key == "role" or _names_a_company(value))
     }
     return user_job_details(**typed)
 
@@ -275,7 +278,9 @@ class QueueManager:
         """Tailor one claimed item and record the outcome on its row."""
         item_id = item["item_id"]
         try:
-            tailored_resume, bullet_selection = await self._tailor(item)
+            # Followed by its item id: GET /resumes/improve/progress/{item_id}.
+            with tracked_progress(item_id, "load_job_keywords") as progress:
+                tailored_resume, bullet_selection = await self._tailor(item, progress)
         except asyncio.CancelledError:
             # Shutdown: hand the item back so the next start resumes it.
             await self._requeue(item_id)
@@ -352,7 +357,7 @@ class QueueManager:
                 await asyncio.sleep(_FINAL_WRITE_BACKOFF_SECONDS * attempt)
 
     async def _tailor(
-        self, item: dict[str, Any]
+        self, item: dict[str, Any], progress: Progress
     ) -> tuple[dict[str, Any], dict[str, Any] | None]:
         """The tailored resume, and what the length options did to it."""
         from app.services import tailoring
@@ -384,6 +389,7 @@ class QueueManager:
                     else None
                 ),
                 max_pages=item.get("max_pages") or 1,
+                progress=progress,
             )
         selection = extra.get("bullet_selection")
         return tailored_resume, selection.model_dump() if selection else None

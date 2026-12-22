@@ -904,6 +904,10 @@ class PrintSettings(BaseModel):
         return query
 
 
+#: A client-chosen id for GET /resumes/improve/progress/{id}.
+PROGRESS_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+
+
 class PageFitSettings(PrintSettings):
     """Print settings used to measure page count, and how to read the count."""
 
@@ -925,7 +929,7 @@ class ImproveResumeRequest(BaseModel):
     max_pages: int = Field(default=1, ge=1, le=5)
     # Client-chosen id for GET /resumes/improve/progress/{id} (live stages).
     progress_id: str | None = Field(
-        default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+        default=None, max_length=64, pattern=PROGRESS_ID_PATTERN
     )
 
 
@@ -1125,6 +1129,10 @@ class ImproveResumeConfirmRequest(BaseModel):
     # back to the baseline and the rest is saved (services/change_review.py).
     rejected_changes: list[ResumeFieldDiff] = Field(
         default_factory=list, max_length=500
+    )
+    # Client-chosen id to follow the extras (letter, outreach) as they are written.
+    progress_id: str | None = Field(
+        default=None, max_length=64, pattern=PROGRESS_ID_PATTERN
     )
 
     @model_validator(mode="after")

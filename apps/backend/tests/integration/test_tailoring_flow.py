@@ -11,6 +11,7 @@ import json
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -203,6 +204,141 @@ async def test_queue_worker_tailors_through_the_same_pipeline(
     stored = await isolated_db.get_resume(item["tailored_resume_id"])
     assert stored["parent_id"] == master_id
     assert stored["processed_data"]["summary"] == new_summary
+
+
+async def followed(http: AsyncClient, progress_id: str) -> dict[str, Any]:
+    """The last update a client following ``progress_id`` gets."""
+    stream = (await http.get(f"/api/v1/resumes/improve/progress/{progress_id}")).text
+    updates = [line for line in stream.splitlines() if line.startswith('data: {"')]
+    return json.loads(updates[-1].removeprefix("data: "))
+
+
+def counts(update: dict[str, Any]) -> dict[str, int]:
+    return {row["key"]: row["count"] for row in update["details"] if "count" in row}
+
+
+async def test_the_preview_reports_what_each_step_found(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tailoring_llm(source, monkeypatch)
+    master_id, job_id = await seed(isolated_db, source)
+
+    async with client() as http:
+        response = await http.post(
+            "/api/v1/resumes/improve/preview",
+            json={"resume_id": master_id, "job_id": job_id, "progress_id": "run-1"},
+        )
+        assert response.status_code == 200, response.text
+        update = await followed(http, "run-1")
+
+    assert update["stage"] == "serialize_preview"
+    found = counts(update)
+    # Python, FastAPI, Docker and AWS in the job; one line changed by the diff.
+    assert found["keywords_found"] == 4
+    assert found["lines_changed"] == 1
+
+
+async def test_saving_reports_each_extra_as_it_finishes(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tailoring_llm(source, monkeypatch)
+    master_id, job_id = await seed(isolated_db, source)
+    monkeypatch.setattr(
+        "app.routers.resumes._load_config",
+        lambda: {"enable_cover_letter": True, "enable_outreach_message": True},
+    )
+    for name, result in {
+        "generate_resume_title": AsyncMock(return_value="Engineer @ TechCorp"),
+        "generate_cover_letter": AsyncMock(return_value="Dear team"),
+        "generate_outreach_message": AsyncMock(side_effect=ValueError("cut off")),
+    }.items():
+        monkeypatch.setattr(f"app.services.tailoring.{name}", result)
+
+    async with client() as http:
+        preview = (
+            await http.post(
+                "/api/v1/resumes/improve/preview",
+                json={"resume_id": master_id, "job_id": job_id},
+            )
+        ).json()["data"]
+        confirm = await http.post(
+            "/api/v1/resumes/improve/confirm",
+            json={
+                "resume_id": master_id,
+                "job_id": job_id,
+                "preview_id": preview["preview_id"],
+                "improved_data": preview["resume_preview"],
+                "improvements": preview["improvements"],
+                "progress_id": "save-1",
+            },
+        )
+        assert confirm.status_code == 200, confirm.text
+        update = await followed(http, "save-1")
+
+    assert update["details"] == [
+        {"key": "title", "state": "done"},
+        {"key": "cover_letter", "state": "done"},
+        {"key": "outreach", "state": "failed"},
+    ]
+    assert (
+        "OUTREACH_FAILED: Outreach generation failed"
+        in confirm.json()["data"]["warnings"]
+    )
+
+
+async def test_a_queued_job_can_be_followed_by_its_item_id(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.queue_worker import QueueManager
+
+    tailoring_llm(source, monkeypatch)
+    master_id, _ = await seed(isolated_db, source)
+    await isolated_db.create_queue_item(
+        "q-live", master_id, JOB_DESCRIPTION, rate_limit_seconds=0
+    )
+
+    await QueueManager().drain()
+
+    async with client() as http:
+        update = await followed(http, "q-live")
+    assert update["stage"] == "save_resume"
+    assert counts(update)["keywords_found"] == 4
+
+
+async def test_an_upload_reports_reading_and_sorting(
+    isolated_db: Any, source: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+
+    async def parse(_text: str) -> dict[str, Any]:
+        from app.services import progress
+
+        seen.append(progress._REGISTRY["up-1"]["stage"])
+        return source
+
+    async def read(_content: bytes, _name: str) -> str:
+        from app.services import progress
+
+        seen.append(progress._REGISTRY["up-1"]["stage"])
+        return "# Jane Doe"
+
+    monkeypatch.setattr("app.routers.resumes.parse_document", read)
+    monkeypatch.setattr("app.routers.resumes.parse_resume_to_json", parse)
+    async with client() as http:
+        response = await http.post(
+            "/api/v1/resumes/upload?progress_id=up-1",
+            files={"file": ("cv.pdf", b"%PDF-1.4 synthetic", "application/pdf")},
+        )
+        assert response.status_code == 200, response.text
+        update = await followed(http, "up-1")
+        refused = await http.post(
+            "/api/v1/resumes/upload?progress_id=../etc",
+            files={"file": ("cv.pdf", b"%PDF-1.4 synthetic", "application/pdf")},
+        )
+
+    assert seen == ["read_file", "parse_sections"]
+    assert update["stage"] == "parse_sections"
+    assert refused.status_code == 422
 
 
 async def tailor_via_preview(db: Any, source: dict[str, Any]) -> dict[str, Any]:
