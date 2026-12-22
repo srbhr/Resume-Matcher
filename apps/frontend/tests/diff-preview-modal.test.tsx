@@ -188,6 +188,27 @@ describe('DiffPreviewModal', () => {
     expect(toggle).toHaveTextContent('0/1');
   });
 
+  it('reports each undone change, and opens with the ones undone before', () => {
+    const onUndoneChange = vi.fn();
+    const view = renderChanges({ onUndoneChange });
+    fireEvent.click(within(screen.getByText('new summary').closest('li')!).getByRole('button'));
+    const [undone] = onUndoneChange.mock.lastCall!;
+    expect(undone).toHaveLength(1);
+    view.unmount();
+
+    // A review the user comes back to: the same change is still undone, a stale key is dropped.
+    renderChanges({ initialUndone: [...undone, 'no longer a change'] });
+    expect(meter()).toEqual([
+      ['check', '1'],
+      ['ahead', '1'],
+    ]);
+    fireEvent.click(within(screen.getByText('new summary').closest('li')!).getByRole('button'));
+    expect(meter()).toEqual([
+      ['check', '1'],
+      ['done', '1'],
+    ]);
+  });
+
   it('names the job a changed line belongs to', () => {
     renderChanges({
       resume: { workExperience: [{ company: 'Acme' }, { company: 'Globex' }] } as never,

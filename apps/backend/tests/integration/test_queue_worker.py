@@ -267,6 +267,66 @@ async def test_a_typed_role_and_company_reach_the_job(
     assert "role" not in job
 
 
+@pytest.mark.parametrize(
+    ("role", "company", "given"),
+    [
+        # Typed exactly as the app would read it: still the user's.
+        ("Backend Engineer", "Acme", ["company", "role"]),
+        # A company named like a section heading.
+        ("Backend Engineer", "Work", ["company"]),
+        ("Backend Engineer", "The Company", ["company"]),
+    ],
+)
+async def test_what_the_request_gave_reaches_the_job_whatever_it_says(
+    isolated_db: Database,
+    stub_pipeline: Callable[[Pipeline], None],
+    role: str,
+    company: str,
+    given: list[str],
+) -> None:
+    await isolated_db.create_queue_item(
+        "q1",
+        "r1",
+        "Backend Engineer @ Acme\nWe build things.",
+        role=role,
+        company=company,
+        user_details=given,
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert job["user_details"] == given
+    assert {key: job[key] for key in given} == {
+        key: {"role": role, "company": company}[key] for key in given
+    }
+
+
+async def test_details_the_app_read_itself_stay_open_to_correction(
+    isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
+) -> None:
+    await isolated_db.create_queue_item(
+        "q1",
+        "r1",
+        "Backend Engineer @ Acme\nWe build things.",
+        role="Backend Engineer",
+        company="Acme Bank",
+        user_details=[],
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert "user_details" not in job
+    assert "role" not in job and "company" not in job
+
+
 async def test_a_heading_queued_as_the_company_does_not_stick(
     isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
 ) -> None:

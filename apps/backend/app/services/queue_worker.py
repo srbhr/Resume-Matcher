@@ -171,9 +171,16 @@ def _typed_job_details(item: dict[str, Any]) -> dict[str, Any]:
     """The item's role and company that the user typed, keyed for ``user_job_details``.
 
     The row also holds what ``extract_job_details`` read off the posting. That is
-    a guess, so it is left out and the extraction during tailoring decides. So is
-    a heading ("the role") that older versions queued as the company.
+    a guess, so it is left out and the extraction during tailoring decides. A row
+    records which of the two the request gave; one queued before that was recorded
+    is compared with a fresh reading instead, and a heading ("the role") that older
+    versions queued as the company is left out.
     """
+    given = item.get("user_details")
+    if given is not None:
+        return user_job_details(
+            **{key: item.get(key) or "" for key in ("role", "company") if key in given}
+        )
     guessed = extract_job_details(item.get("job_description") or "")
     typed = {
         key: value

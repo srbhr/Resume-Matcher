@@ -37,7 +37,7 @@ import { useTranslations } from '@/lib/i18n';
 import { formatDate, formatTimeAgo } from '@/lib/format-date';
 import { processingErrorKey } from '@/lib/processing-errors';
 import { formatSelectionSummary } from '@/lib/tailor/selection-summary';
-import { useJobDetails } from '@/hooks/use-job-details';
+import { TYPED_FIELDS, useJobDetails } from '@/hooks/use-job-details';
 import { JobInput, MIN_JOB_DESCRIPTION_LENGTH } from '@/components/jobs/job-input';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -283,7 +283,8 @@ export default function QueuePage() {
         buildPreviewLengthOptions(
           tailorLength,
           toPageFitSettings(templateSettings, locale, contentLanguage)
-        )
+        ),
+        TYPED_FIELDS.filter(jobDetails.isEdited)
       );
       queueRequest.current++;
       setQueueItems((prev) => [newItem, ...prev.filter((i) => i.item_id !== newItem.item_id)]);
@@ -768,7 +769,9 @@ function QueueRow({
           <p className="text-sm text-destructive">{t(failureTextKey(item.error))}</p>
         )}
         {outcome && <p className="text-sm text-ink-soft">{outcome}</p>}
-        {item.status === 'processing' && <QueueProgress itemId={item.item_id} />}
+        {item.status === 'processing' && (
+          <QueueProgress itemId={item.item_id} selectsBullets={item.selects_bullets} />
+        )}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-3 sm:row-start-1 sm:justify-end">
         <StatusIndicator tone={STATUS_TONE[item.status]}>

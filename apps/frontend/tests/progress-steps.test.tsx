@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProgressSteps, WorkingRow } from '@/components/progress/progress-steps';
-import { TAILOR_STEPS, WRITING_STEPS } from '@/components/progress/steps';
+import { ExtrasProgress, ProgressSteps, WorkingRow } from '@/components/progress/progress-steps';
+import { queueSteps, TAILOR_STEPS, WRITING_STEPS } from '@/components/progress/steps';
 import type { Progress } from '@/lib/api/progress';
 
 vi.mock('@/lib/i18n', () => ({
@@ -108,4 +108,34 @@ it('WorkingRow shows one request with the time so far', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Writing the letter');
   act(() => vi.advanceTimersByTime(3_000));
   expect(screen.getByText('0:03')).toBeInTheDocument();
+});
+
+describe('ExtrasProgress', () => {
+  const written = [
+    { key: 'title', state: 'done' },
+    { key: 'cover_letter', state: 'done' },
+  ] as Progress['details'];
+
+  it('says the resume is being saved once the extras are written', () => {
+    render(<ExtrasProgress progress={progress('save_resume', { details: written })} />);
+    expect(steps().map((li) => [li.dataset.state, li.textContent])).toEqual([
+      ['done', 'progress.details.title (progress.state.done)'],
+      ['done', 'progress.details.cover_letter (progress.state.done)'],
+      ['current', 'progress.now.save_resume'],
+    ]);
+  });
+
+  it('has no saving line while the extras are still being written', () => {
+    render(<ExtrasProgress progress={progress('write_extras', { details: written })} />);
+    expect(screen.queryByText('progress.now.save_resume')).toBeNull();
+  });
+});
+
+describe('a queued job’s steps', () => {
+  const ids = (selectsBullets: boolean) => queueSteps(selectsBullets).map((step) => step.id);
+
+  it('has no bullet step unless the job has length options', () => {
+    expect(ids(false)).toEqual(['read', 'write', 'check', 'extras']);
+    expect(ids(true)).toEqual(['read', 'choose', 'write', 'check', 'extras']);
+  });
 });

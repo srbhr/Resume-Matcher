@@ -5,6 +5,7 @@ import copy
 import json
 import logging
 from collections.abc import AsyncIterator
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
@@ -1042,14 +1043,13 @@ async def apply_keywords_endpoint(
 
 
 async def _write_extras(
-    progress_id: str | None, *args: Any, **kwargs: Any
+    progress: Progress, *args: Any, **kwargs: Any
 ) -> tuple[str | None, str | None, str | None, InterviewPrepData | None, list[str]]:
     """The title and the enabled extras, within the operation's remaining time."""
-    with tracked_progress(progress_id, "write_extras") as progress:
-        return await asyncio.wait_for(
-            generate_auxiliary_messages(*args, **kwargs, progress=progress),
-            timeout=remaining_timeout(),
-        )
+    return await asyncio.wait_for(
+        generate_auxiliary_messages(*args, **kwargs, progress=progress),
+        timeout=remaining_timeout(),
+    )
 
 
 @router.post("/improve/confirm", response_model=ImproveResumeResponse)
@@ -1068,6 +1068,8 @@ async def improve_resume_confirm_endpoint(
     stage = "claim_preview"
     detail = "Failed to confirm resume. Please try again."
     claim: PreviewClaim | None = None
+    # The followed progress ends with the request, after the save, not with the extras.
+    following = ExitStack()
     try:
         improved_data = request.improved_data.model_dump()
         claim = await db.claim_preview(
@@ -1174,6 +1176,9 @@ async def improve_resume_confirm_endpoint(
         # The durable claim lasts longer than the bounded external work. Other
         # workers return a retryable conflict instead of duplicating generation.
         stage = "generate_auxiliary_messages"
+        progress = following.enter_context(
+            tracked_progress(request.progress_id, "write_extras")
+        )
         (
             cover_letter,
             outreach_message,
@@ -1181,7 +1186,7 @@ async def improve_resume_confirm_endpoint(
             interview_prep,
             aux_warnings,
         ) = await _write_extras(
-            request.progress_id,
+            progress,
             improved_data,
             job["content"],
             language,
@@ -1224,6 +1229,7 @@ async def improve_resume_confirm_endpoint(
             except Exception:
                 logger.warning("ATS score at confirmation failed", exc_info=True)
         stage = "commit_confirmation"
+        enter(progress, "save_resume")
         result = await db.complete_preview(
             claim=claim,
             resume_fields={
@@ -1289,6 +1295,7 @@ async def improve_resume_confirm_endpoint(
     except Exception as e:
         _raise_improve_error("confirm", stage, e, detail)
     finally:
+        following.close()
         if claim is not None and claim.token is not None:
             try:
                 await asyncio.shield(db.release_preview_claim(claim))

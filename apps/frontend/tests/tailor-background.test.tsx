@@ -63,14 +63,20 @@ vi.mock('@/components/tailor/diff-preview-modal', () => ({
     onClose,
     saving,
     keywordPanel,
+    initialUndone,
+    onUndoneChange,
   }: {
     onConfirm: (r: unknown[]) => void;
     onClose: () => void;
     saving?: Progress | null;
     keywordPanel?: React.ReactNode;
+    initialUndone?: readonly string[];
+    onUndoneChange?: (undone: string[]) => void;
   }) => (
     <div role="dialog" aria-label="review">
       {keywordPanel}
+      <p>undone: {initialUndone?.join(' ') || 'none'}</p>
+      <button onClick={() => onUndoneChange?.(['summary line'])}>Undo summary</button>
       <button onClick={() => onConfirm([])}>Accept</button>
       <button onClick={onClose}>Close</button>
       <output>{saving?.details.map((d) => `${d.key}:${d.state}`).join(' ')}</output>
@@ -202,6 +208,17 @@ describe('a tailoring run and leaving the page', () => {
       forced_keywords: ['Kafka'],
       master_skills_to_add: ['Kafka'],
     });
+  });
+
+  it('opens the review with the changes undone before leaving still undone', async () => {
+    const view = await start();
+    await act(async () => finish(preview));
+    expect(screen.getByText('undone: none')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo summary' }));
+    view.unmount();
+
+    await openPage();
+    expect(screen.getByText('undone: summary line')).toBeInTheDocument();
   });
 
   it('shows the same run on coming back before it ends, however the page was left', async () => {

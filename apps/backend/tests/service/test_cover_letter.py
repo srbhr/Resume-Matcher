@@ -42,7 +42,8 @@ async def test_a_signed_letter_is_left_alone() -> None:
 
 
 @pytest.mark.parametrize(
-    "ending", ["Sincerely,\nSAM RIVERA", "Kind regards,\nSam  Rivera", "Best,\nSam"]
+    "ending",
+    ["Sincerely,\nSAM RIVERA", "Kind regards,\nSam  Rivera", "Best, Sam Rivera"],
 )
 async def test_the_name_is_recognised_as_people_sign_it(ending: str) -> None:
     letter = f"Dear team,\n\nI build APIs.\n\n{ending}"
@@ -60,6 +61,22 @@ async def test_the_name_in_the_letters_text_is_not_a_signature() -> None:
     body = "Dear team,\n\nI am Sam Rivera and I build APIs that stay up all night."
 
     assert (await _letter(body))[0] == f"{body}\n\nSam Rivera"
+
+
+@pytest.mark.parametrize(
+    ("ending", "signed"),
+    [
+        ("Best,\nSam", "Best,\nSam Rivera"),
+        ("Best, Sam", "Best, Sam Rivera"),
+        ("Regards,\nRivera", "Regards,\nSam Rivera"),
+    ],
+)
+async def test_a_partial_signature_becomes_the_full_name(
+    ending: str, signed: str
+) -> None:
+    letter = "Dear team,\n\nI build APIs.\n\n"
+
+    assert (await _letter(letter + ending))[0] == letter + signed
 
 
 @pytest.mark.parametrize(

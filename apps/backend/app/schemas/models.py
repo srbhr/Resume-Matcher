@@ -1418,6 +1418,9 @@ class JobQueueAddRequest(BaseModel):
     job_description: str
     role: str | None = None
     company: str | None = None
+    # Which of role and company the user typed; the others were read off the
+    # posting. None from a client that does not say: the worker works it out.
+    user_details: list[Literal["role", "company"]] | None = None
     job_req_id: str | None = None
     # Cooldown after this item; bounded so one request cannot stall the worker.
     rate_limit_seconds: float = Field(
@@ -1448,6 +1451,8 @@ class JobQueueItemResponse(BaseModel):
     rate_limit_seconds: float
     # What the length options did to a finished job; None when it had none.
     bullet_selection: BulletSelectionSummary | None = None
+    # The job has length options, so tailoring chooses bullets before it writes.
+    selects_bullets: bool = False
     created_at: str
     updated_at: str
 

@@ -18,7 +18,7 @@ import type {
 } from '@/components/common/resume_previewer_context';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import { JobInput, MIN_JOB_DESCRIPTION_LENGTH } from '@/components/jobs/job-input';
-import { useJobDetails } from '@/hooks/use-job-details';
+import { TYPED_FIELDS, useJobDetails } from '@/hooks/use-job-details';
 import { toast } from '@/components/ui/toast';
 import {
   addJobToQueue,
@@ -37,6 +37,7 @@ import { followProgress, newProgressId, type Progress } from '@/lib/api/progress
 import {
   clearRun,
   keepResult,
+  keepUndone,
   leaveRun,
   startRun,
   useTailorRun,
@@ -700,7 +701,8 @@ export default function TailorPage() {
         details.company || undefined,
         details.jobReqId || undefined,
         selectedPromptId,
-        lengthOptions(job.resumeId)
+        lengthOptions(job.resumeId),
+        TYPED_FIELDS.filter(jobDetails.isEdited)
       );
       incrementJobs();
       setJobDescription('');
@@ -1043,6 +1045,8 @@ export default function TailorPage() {
           warnings={pendingResult?.data?.warnings}
           heavyMode={selectedPromptId === 'heavy'}
           actionsDisabled={keywordBusy}
+          initialUndone={run?.undone}
+          onUndoneChange={keepUndone}
           placements={pendingResult?.data?.keyword_placements}
           scoreChange={
             atsPrevious != null && atsResult

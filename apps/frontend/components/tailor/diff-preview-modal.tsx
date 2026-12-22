@@ -87,6 +87,10 @@ interface DiffPreviewModalProps {
   scoreChange?: { before: number; after: number } | null;
   /** Another action (applying keywords) is running: saving or rejecting must wait. */
   actionsDisabled?: boolean;
+  /** Changes already undone when the review opens (a review the user came back to). */
+  initialUndone?: readonly string[];
+  /** Told the undone changes, by unit key, each time one is undone or kept again. */
+  onUndoneChange?: (undone: string[]) => void;
 }
 
 export function DiffPreviewModal({
@@ -107,6 +111,8 @@ export function DiffPreviewModal({
   resume,
   scoreChange,
   actionsDisabled = false,
+  initialUndone,
+  onUndoneChange,
 }: DiffPreviewModalProps) {
   const { t } = useTranslations();
   // Focus starts on the content itself: on the first Undo, a small screen would open
@@ -119,7 +125,9 @@ export function DiffPreviewModal({
   // Changes the user undid, by unit key. A refreshed list (keywords applied) keeps
   // the choices whose changes are still in it.
   const unitKeys = useMemo(() => changeUnitKeys(detailedChanges ?? []), [detailedChanges]);
-  const [undone, setUndone] = useState<ReadonlySet<string>>(() => new Set());
+  const [undone, setUndone] = useState<ReadonlySet<string>>(
+    () => new Set(initialUndone?.filter((key) => unitKeys.includes(key)))
+  );
   const [undoneFor, setUndoneFor] = useState(detailedChanges);
   if (undoneFor !== detailedChanges) {
     setUndoneFor(detailedChanges);
@@ -195,12 +203,12 @@ export function DiffPreviewModal({
   const keptCount = detailedChanges.length - rejected.length;
   const counts = keptSummary(diffSummary, rejected);
   const keptOf = (list: typeof items) => list.filter((item) => !undone.has(item.unit)).length;
-  const toggleUndo = (unit: string) =>
-    setUndone((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(unit)) next.add(unit);
-      return next;
-    });
+  const toggleUndo = (unit: string) => {
+    const next = new Set(undone);
+    if (!next.delete(unit)) next.add(unit);
+    setUndone(next);
+    onUndoneChange?.([...next]);
+  };
   const renderChanges = (list: typeof items, withKind = false) => (
     <ul className="divide-y divide-hairline">
       {list.map((item) => (

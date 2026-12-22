@@ -345,3 +345,31 @@ async def test_revision_6_adds_the_queue_outcome_and_keeps_finished_jobs(
     assert item is not None
     assert (item["status"], item["bullet_selection"]) == ("completed", None)
     await db.close()
+
+
+async def test_revision_7_adds_the_queue_user_details_and_keeps_waiting_jobs(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "v6.db"
+    db = Database(db_path=path)
+    await db.create_queue_item("q1", "r1", "A job queued before the upgrade")
+    await db.close()
+    engine = make_sync_engine(path)
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE queue_items DROP COLUMN user_details")
+            conn.exec_driver_sql("UPDATE schema_version SET version = 6")
+
+        assert migrate(engine) == SCHEMA_VERSION
+        with engine.connect() as conn:
+            columns = {c["name"] for c in inspect(conn).get_columns("queue_items")}
+    finally:
+        engine.dispose()
+    assert "user_details" in columns
+
+    db = Database(db_path=path)
+    item = await db.get_queue_item("q1")
+    assert item is not None
+    # Unknown for a job queued earlier: the worker works it out as before.
+    assert (item["status"], item["user_details"]) == ("pending", None)
+    await db.close()

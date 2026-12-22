@@ -27,6 +27,8 @@ export interface TailorRun {
   result?: ImprovedResult;
   /** What the review has chosen so far and the save must send. */
   review?: KeptReview;
+  /** The changes undone in the review so far, by unit key. */
+  undone?: string[];
   error?: unknown;
 }
 
@@ -60,6 +62,11 @@ export function keepResult(result: ImprovedResult, review: KeptReview) {
   if (run?.status !== 'ready') return;
   run.result = result;
   run.review = review;
+}
+
+/** A change was undone or kept again: coming back shows the review as it was left. */
+export function keepUndone(undone: string[]) {
+  if (run?.status === 'ready') run.undone = undone;
 }
 
 /**

@@ -679,6 +679,8 @@ export interface QueueItem {
   error: string | null;
   /** How the bullets were chosen and whether the result fits; null without length options. */
   bullet_selection?: BulletSelectionSummary | null;
+  /** The job has length options, so tailoring chooses bullets before it writes. */
+  selects_bullets?: boolean;
   rate_limit_seconds: number;
   created_at: string;
   updated_at: string;
@@ -699,7 +701,9 @@ export async function addJobToQueue(
   company?: string,
   jobReqId?: string,
   promptId?: string,
-  length?: TailorLengthOptions
+  length?: TailorLengthOptions,
+  /** Which of role and company the user typed; the others were detected. */
+  typed?: ('role' | 'company')[]
 ): Promise<QueueItem> {
   const res = await apiPost('/jobs/queue', {
     resume_id: resumeId,
@@ -709,6 +713,7 @@ export async function addJobToQueue(
     company: company || undefined,
     job_req_id: jobReqId || undefined,
     prompt_id: promptId || undefined,
+    user_details: typed,
     ...lengthFields(length),
   });
   if (!res.ok) throw await apiError(res, `Failed to queue job (status ${res.status}).`);

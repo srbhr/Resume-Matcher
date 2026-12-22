@@ -91,6 +91,8 @@ def _format_queue_item(item: dict) -> JobQueueItemResponse:
         error=item.get("error"),
         rate_limit_seconds=float(item.get("rate_limit_seconds", 5.0)),
         bullet_selection=item.get("bullet_selection"),
+        selects_bullets=item.get("max_bullets_per_entry") is not None
+        or item.get("page_fit") is not None,
         created_at=item.get("created_at", ""),
         updated_at=item.get("updated_at", ""),
     )
@@ -125,8 +127,12 @@ async def add_to_queue(request: JobQueueAddRequest) -> JobQueueItemResponse:
 
     # Extract metadata if not provided
     extracted = extract_job_details(request.job_description)
-    role = (request.role or "").strip() or extracted.get("role", "")
-    company = (request.company or "").strip() or extracted.get("company", "")
+    given = {
+        "role": (request.role or "").strip(),
+        "company": (request.company or "").strip(),
+    }
+    role = given["role"] or extracted.get("role", "")
+    company = given["company"] or extracted.get("company", "")
     job_req_id = (request.job_req_id or "").strip() or extracted.get("job_req_id", "")
 
     item_id = str(uuid4())
@@ -143,6 +149,10 @@ async def add_to_queue(request: JobQueueAddRequest) -> JobQueueItemResponse:
         max_bullets_per_entry=request.max_bullets_per_entry,
         page_fit=request.page_fit.model_dump() if request.page_fit else None,
         max_pages=request.max_pages if request.page_fit else None,
+        # Only what the user typed is theirs; the rest is the app's reading.
+        user_details=None
+        if request.user_details is None
+        else sorted(key for key in set(request.user_details) if given[key]),
     )
 
     queue_manager.notify()

@@ -254,6 +254,18 @@ async def test_saving_reports_each_extra_as_it_finishes(
     }.items():
         monkeypatch.setattr(f"app.services.tailoring.{name}", result)
 
+    from app.services import progress
+
+    saving: list[tuple[str, bool]] = []
+    complete_preview = isolated_db.complete_preview
+
+    async def followed_save(**kwargs: Any) -> dict[str, Any]:
+        entry = progress._REGISTRY["save-1"]
+        saving.append((entry["stage"], bool(entry.get("done"))))
+        return await complete_preview(**kwargs)
+
+    monkeypatch.setattr(isolated_db, "complete_preview", followed_save)
+
     async with client() as http:
         preview = (
             await http.post(
@@ -275,6 +287,9 @@ async def test_saving_reports_each_extra_as_it_finishes(
         assert confirm.status_code == 200, confirm.text
         update = await followed(http, "save-1")
 
+    # The save itself was followed too: the stream was still open while it ran.
+    assert saving == [("save_resume", False)]
+    assert update["stage"] == "save_resume"
     assert update["details"] == [
         {"key": "title", "state": "done"},
         {"key": "cover_letter", "state": "done"},

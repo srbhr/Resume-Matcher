@@ -43,14 +43,28 @@ def _signed(letter: str, resume_data: dict[str, Any]) -> str:
     name = " ".join(((resume_data.get("personalInfo") or {}).get("name") or "").split())
     if not name or not letter:
         return letter
-    # A signature is a short line at the end that closes on the name ("Sam",
-    # "Best, Sam Rivera"). The name inside a sentence, or inside another word
-    # ("Tim" in "time"), is not one.
+    # A signature is a short line at the end that closes on the name ("Best,
+    # Sam Rivera"). The name inside a sentence, or inside another word ("Tim" in
+    # "time"), is not one.
     name_words = set(_WORD_RE.findall(name.casefold()))
-    for line in letter.splitlines()[-4:]:
-        words = _WORD_RE.findall(line.casefold())
-        if words and len(line) <= len(name) + 20 and words[-1] in name_words:
-            return letter
+    lines = letter.splitlines()
+    for index in range(max(0, len(lines) - 4), len(lines)):
+        line = lines[index]
+        words = list(_WORD_RE.finditer(line))
+        if not words or len(line) > len(name) + 20:
+            continue
+        # The words of the name the line closes on.
+        start = len(words)
+        while start > 0 and words[start - 1].group().casefold() in name_words:
+            start -= 1
+        closing = {word.group().casefold() for word in words[start:]}
+        if not closing:
+            continue
+        if closing != name_words:
+            # Signed with part of the name ("Best,\nSam"): the full name takes its place.
+            lines[index] = line[: words[start].start()] + name
+            return "\n".join(lines)
+        return letter
     # "Sincerely," takes the name on the next line; anything else, a line of its own.
     return letter + ("\n" if letter.endswith(",") else "\n\n") + name
 

@@ -222,8 +222,28 @@ describe('tailor page: a portrait card on the cross field', () => {
       'Acme',
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
+  });
+
+  it('says which details the user typed when it queues the job', async () => {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.company' })).toHaveValue('Acme')
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'jobInput.company' }), {
+      target: { value: 'Work' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    const sent = api.addToQueue.mock.calls[0];
+    expect([sent[3], sent[4], sent[8]]).toEqual(['Platform Engineer', 'Work', ['company']]);
   });
 
   it('never queues the previous job’s details while detection catches up with new text', async () => {
@@ -248,7 +268,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
   });
 
@@ -310,7 +331,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
     expect(field).toHaveValue('');
   });

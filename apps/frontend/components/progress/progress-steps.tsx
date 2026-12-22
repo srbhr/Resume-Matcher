@@ -8,7 +8,7 @@ import { X } from '@/components/ui/icons/x';
 import { followProgress, type Progress, type ProgressDetail } from '@/lib/api/progress';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { QUEUE_STEPS, UPLOAD_STEPS, type ProgressStep, type StepMotion } from './steps';
+import { queueSteps, UPLOAD_STEPS, type ProgressStep, type StepMotion } from './steps';
 
 type StepState = 'done' | 'current' | 'ahead' | 'failed';
 
@@ -248,9 +248,15 @@ export function UploadProgress({ id }: { id: string }) {
 }
 
 /** A queued job's steps in one line, followed by its item id. */
-export function QueueProgress({ itemId }: { itemId: string }) {
+export function QueueProgress({
+  itemId,
+  selectsBullets = false,
+}: {
+  itemId: string;
+  selectsBullets?: boolean;
+}) {
   const { t } = useTranslations();
-  const steps = QUEUE_STEPS;
+  const steps = queueSteps(selectsBullets);
   const current = currentStep(steps, useFollowedProgress(itemId));
   return (
     <div className="max-w-xs space-y-1 pt-1">
@@ -296,6 +302,12 @@ export function ExtrasProgress({ progress }: { progress: Progress | null }) {
             </li>
           );
         })}
+        {progress?.stage === 'save_resume' && (
+          <li data-state="current" className="flex items-center gap-3">
+            <StepMark state="current" icon={Check} motion="look" />
+            <span className="text-sm text-ink">{t('progress.now.save_resume')}</span>
+          </li>
+        )}
       </ul>
     </section>
   );

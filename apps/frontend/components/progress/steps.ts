@@ -66,9 +66,13 @@ export const TAILOR_STEPS: ProgressStep[] = [
   },
 ];
 
-/** A queued job runs unattended, so it writes the letter and the other extras itself. */
-export const QUEUE_STEPS: ProgressStep[] = [
-  ...TAILOR_STEPS,
+/**
+ * A queued job's steps (`execute_tailoring_pipeline`). It runs unattended, so it writes
+ * the letter and the other extras itself. It plans no skills, and chooses bullets only
+ * when the job has length options: without them that step is left out, not shown as done.
+ */
+export const queueSteps = (selectsBullets: boolean): ProgressStep[] => [
+  ...TAILOR_STEPS.filter((step) => selectsBullets || step.id !== 'choose'),
   {
     id: 'extras',
     icon: EnvelopeSimple,

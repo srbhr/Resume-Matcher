@@ -335,6 +335,9 @@ class Database:
             "job_description": row.job_description,
             "role": row.role,
             "company": row.company,
+            "user_details": None
+            if row.user_details is None
+            else list(row.user_details),
             "job_req_id": row.job_req_id,
             "status": row.status,
             "job_id": row.job_id,
@@ -1655,8 +1658,13 @@ class Database:
         max_bullets_per_entry: int | None = None,
         page_fit: dict[str, Any] | None = None,
         max_pages: int | None = None,
+        user_details: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Persist one pending tailoring request."""
+        """Persist one pending tailoring request.
+
+        ``user_details`` names which of ``role`` and ``company`` the user gave;
+        None when the caller cannot tell, and the worker then works it out.
+        """
         now = _now()
         row = QueueItem(
             item_id=item_id,
@@ -1664,6 +1672,7 @@ class Database:
             job_description=job_description,
             role=role,
             company=company,
+            user_details=None if user_details is None else list(user_details),
             job_req_id=job_req_id,
             status="pending",
             rate_limit_seconds=rate_limit_seconds,
