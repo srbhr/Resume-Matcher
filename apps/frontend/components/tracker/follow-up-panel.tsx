@@ -5,6 +5,7 @@ import { Copy } from '@/components/ui/icons/copy';
 import { EnvelopeSimple } from '@/components/ui/icons/envelope-simple';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { WorkingRow } from '@/components/progress/progress-steps';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -107,7 +108,9 @@ export function FollowUpPanel({ application, onMoved }: FollowUpPanelProps) {
           {t('tracker.followUp.draft')}
         </Button>
       )}
-      {draftFailed && <Alert tone="error">{t('tracker.followUp.failed')}</Alert>}
+      <FadePresence show={Boolean(draftFailed)}>
+        <Alert tone="error">{t('tracker.followUp.failed')}</Alert>
+      </FadePresence>
 
       {draft !== null && (
         <div className="space-y-1">
@@ -140,7 +143,9 @@ export function FollowUpPanel({ application, onMoved }: FollowUpPanelProps) {
               t('tracker.followUp.moveToNoResponse')
             )}
           </Button>
-          {moveFailed && <Alert tone="error">{t('tracker.errors.moveFailed')}</Alert>}
+          <FadePresence show={Boolean(moveFailed)}>
+            <Alert tone="error">{t('tracker.errors.moveFailed')}</Alert>
+          </FadePresence>
         </div>
       )}
     </section>

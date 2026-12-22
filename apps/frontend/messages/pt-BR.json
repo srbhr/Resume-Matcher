@@ -410,7 +410,7 @@
         "years": "Jan 2020 - Presente",
         "description": "Descreva sua contribuição..."
       },
-      "noEntries": "// NENHUMA ENTRADA DE {label}",
+      "noEntries": "NENHUMA ENTRADA DE {label}",
       "addFirstItem": "Adicionar Primeira {label}"
     },
     "forms": {

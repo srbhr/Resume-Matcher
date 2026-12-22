@@ -410,7 +410,7 @@
         "years": "2020年1月 - 至今",
         "description": "描述你的贡献..."
       },
-      "noEntries": "// 暂无{label}",
+      "noEntries": "暂无{label}",
       "addFirstItem": "添加第一条{label}"
     },
     "forms": {

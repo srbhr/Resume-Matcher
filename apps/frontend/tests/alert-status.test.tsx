@@ -16,17 +16,15 @@ describe('Alert', () => {
       </Alert>
     );
     const alert = screen.getByRole(role);
-    expect(alert).toHaveClass('border-2', border, bg, 'rounded-none');
-    expect(alert.className).not.toMatch(/shadow/);
+    expect(alert).toHaveClass('notice', border, bg, 'shadow-sw-nested');
+    // The icon only repeats the tone; the text says it.
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('labels warnings in the AA warning-text colour, not the fill', () => {
+  it('draws the warning icon in the AA warning-text colour, not the fill', () => {
     render(<Alert tone="warning" title="Setup required" />);
-    expect(screen.getByText('Setup required')).toHaveClass(
-      'text-warning-text',
-      'font-mono',
-      'uppercase'
-    );
+    expect(screen.getByRole('alert').querySelector('svg')).toHaveClass('text-warning-text');
+    expect(screen.getByText('Setup required')).toHaveClass('font-bold', 'text-ink');
   });
 });
 

@@ -316,7 +316,7 @@ describe('settings page (Swiss sweep)', () => {
       .getByText('settings.llmConfiguration.claudeCliWarning')
       .closest('[role="alert"]');
     expect(warning).not.toBeNull();
-    expect(warning).toHaveClass('border-2', 'border-warning', 'bg-warning-tint');
+    expect(warning).toHaveClass('border', 'border-warning', 'bg-warning-tint');
     expect(warning).toHaveTextContent('settings.llmConfiguration.claudeCliWarningTitle');
     expect(warning).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -344,7 +344,7 @@ describe('settings page (Swiss sweep)', () => {
     const note = screen
       .getByText('settings.llmConfiguration.chatgptWarning')
       .closest('[role="alert"]');
-    expect(note).toHaveClass('border-2', 'border-warning', 'bg-warning-tint');
+    expect(note).toHaveClass('border', 'border-warning', 'bg-warning-tint');
     expect(note).toHaveTextContent('settings.llmConfiguration.chatgptWarningTitle');
     expect(note).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -962,7 +962,7 @@ describe('settings page (accessibility)', () => {
     const alert = (await screen.findByText('settings.systemStatus.unableToConnect')).closest(
       '[role="alert"]'
     ) as HTMLElement;
-    expect(alert).toHaveClass('border-2', 'border-destructive', 'bg-destructive-tint');
+    expect(alert).toHaveClass('border', 'border-destructive', 'bg-destructive-tint');
     expect(alert).not.toHaveClass('border-dashed');
     expect(alert).toHaveTextContent('settings.systemStatus.expectedAt');
 

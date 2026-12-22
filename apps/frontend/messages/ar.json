@@ -410,7 +410,7 @@
         "years": "يناير 2020 - الحاضر",
         "description": "صِف مساهمتك..."
       },
-      "noEntries": "// لا توجد إدخالات {label}",
+      "noEntries": "لا توجد إدخالات {label}",
       "addFirstItem": "إضافة أول {label}"
     },
     "forms": {

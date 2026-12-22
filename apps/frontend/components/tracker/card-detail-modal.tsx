@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { FollowUpPanel } from '@/components/tracker/follow-up-panel';
@@ -136,7 +137,9 @@ export function CardDetailModal({
                   placeholder={t('tracker.modal.notesPlaceholder')}
                   rows={3}
                 />
-                {notesError && <Alert tone="error">{notesError}</Alert>}
+                <FadePresence show={Boolean(notesError)}>
+                  <Alert tone="error">{notesError}</Alert>
+                </FadePresence>
                 <div className="flex justify-end">
                   <Button
                     type="button"

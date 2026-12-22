@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dropdown } from '@/components/ui/dropdown';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { useTranslations } from '@/lib/i18n';
 import { fetchResumeList, type ResumeListItem } from '@/lib/api/resume';
@@ -171,11 +172,11 @@ export function ManualAddApplicationDialog({
             onChange={(value) => setStatus(value as ApplicationStatus)}
           />
 
-          {error && (
+          <FadePresence show={Boolean(error)}>
             <Alert id="manual-add-error" tone="error">
               {error}
             </Alert>
-          )}
+          </FadePresence>
         </DialogBody>
 
         <DialogFooter>

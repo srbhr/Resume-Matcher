@@ -410,7 +410,7 @@
         "years": "2020年1月 - 現在",
         "description": "あなたの貢献を説明..."
       },
-      "noEntries": "// {label} の項目はありません",
+      "noEntries": "{label} の項目はありません",
       "addFirstItem": "最初の{label}を追加"
     },
     "forms": {

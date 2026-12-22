@@ -381,7 +381,7 @@
         "years": "2020년 1월 - 현재",
         "description": "기여한 내용을 설명하세요..."
       },
-      "noEntries": "// {label} 항목 없음",
+      "noEntries": "{label} 항목 없음",
       "addFirstItem": "첫 {label} 추가"
     },
     "forms": {

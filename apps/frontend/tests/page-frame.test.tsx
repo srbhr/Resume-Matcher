@@ -85,6 +85,6 @@ describe('PageFrame + PageHeader', () => {
       'md:text-5xl'
     );
     expect(screen.getByText(/Configure your providers/)).toHaveClass('text-steel');
-    expect(screen.getByText(/Configure your providers/).textContent?.startsWith('// ')).toBe(true);
+    expect(screen.getByText(/Configure your providers/).textContent).not.toContain('//');
   });
 });

@@ -807,7 +807,6 @@ export default function DashboardPage() {
                       {t('dashboard.initializeMasterResume')}
                     </span>
                     <span className={cn('mt-2 block font-mono text-sm text-steel', TILE_WHITE)}>
-                      {'// '}
                       {t('dashboard.initializeSequence')}
                     </span>
                   </span>

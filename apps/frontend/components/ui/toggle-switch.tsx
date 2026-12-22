@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { tick } from '@/lib/haptics';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -8,8 +9,8 @@ import { cn } from '@/lib/utils';
  * Swiss toggle: the row's label (sentence case, with an optional description)
  * and a switch drawn as a slim, nearly flat pill with a plain knob (`.switch` in
  * hardware.css). It spells its state out in the track: OFF beside the knob, or
- * ON on a lime track once the knob has slid across. Clicking the label or the
- * switch flips it.
+ * ON on a lime track once the knob has snapped across. Clicking the label or the
+ * switch flips it, with a short vibration on phones that offer it.
  */
 
 export interface ToggleSwitchProps {
@@ -54,7 +55,10 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         role="switch"
         aria-checked={checked}
         disabled={disabled}
-        onClick={() => !disabled && onCheckedChange(!checked)}
+        onClick={() => {
+          tick();
+          onCheckedChange(!checked);
+        }}
         className="switch font-mono text-xs font-bold uppercase tracking-wider disabled:cursor-not-allowed"
       >
         <span aria-hidden="true">{checked ? t('common.on') : t('common.off')}</span>

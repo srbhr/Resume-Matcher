@@ -5,6 +5,7 @@ import { Check } from '@/components/ui/icons/check';
 import { Plus } from '@/components/ui/icons/plus';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Warning } from '@/components/ui/icons/warning';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ForcedKeywordInput } from '@/lib/api/resume';
@@ -197,7 +198,9 @@ export function KeywordForcingPanel({
         </p>
       )}
 
-      {error && <Alert tone="error">{error}</Alert>}
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{error}</Alert>
+      </FadePresence>
 
       <Button onClick={apply} disabled={busy || selected.size === 0}>
         {busy ? (

@@ -298,7 +298,7 @@ describe('saved uploads with failed HTTP responses', () => {
     const pending = await screen.findByRole('status');
     expect(pending).toHaveTextContent('dashboard.status.processing');
     // The pending message is the shared info Alert, not a hand-rolled bordered paragraph.
-    expect(pending.className).toMatch(/border-2/);
+    expect(pending).toHaveClass('notice');
     expect(pending.className).toMatch(/bg-info-tint/);
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'dashboard.deleteResume' })).toBeEnabled();

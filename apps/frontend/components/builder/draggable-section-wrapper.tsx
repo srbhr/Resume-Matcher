@@ -47,7 +47,7 @@ export const DraggableSectionWrapper: React.FC<DraggableSectionWrapperProps> = (
   return (
     // data-section-id: where a click on this section in the preview scrolls the editor.
     // scroll-mt: a jump lands the section below the sticky section rail.
-    <div ref={setNodeRef} style={style} className="relative scroll-mt-20" data-section-id={id}>
+    <div ref={setNodeRef} style={style} className="relative scroll-mt-12" data-section-id={id}>
       {/* Drag Handle */}
       {!disabled && (
         <Hint label={handleLabel}>

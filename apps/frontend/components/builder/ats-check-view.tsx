@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
@@ -106,7 +107,9 @@ export function AtsCheckView({
           {t('builder.atsCheck.unsavedNotice')}
         </Alert>
       )}
-      {error && <Alert tone="error">{t('builder.atsCheck.error')}</Alert>}
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{t('builder.atsCheck.error')}</Alert>
+      </FadePresence>
 
       {!report && !error && resumeId && (
         <p className="text-sm text-ink-soft">{t('builder.atsCheck.emptyState')}</p>

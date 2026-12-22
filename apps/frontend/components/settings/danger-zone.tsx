@@ -3,6 +3,7 @@
 import { Key } from '@/components/ui/icons/key';
 import { Trash } from '@/components/ui/icons/trash';
 import { Warning } from '@/components/ui/icons/warning';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';
@@ -32,11 +33,11 @@ export function DangerZone({
         </h2>
       </div>
 
-      {error && (
+      <FadePresence show={Boolean(error)}>
         <Alert tone="error" className="break-words">
           {error}
         </Alert>
-      )}
+      </FadePresence>
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Clear API Keys */}

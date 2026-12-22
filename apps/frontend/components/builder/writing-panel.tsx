@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PencilSimpleLine } from '@/components/ui/icons/pencil-simple-line';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ResumeData } from '@/components/dashboard/resume-component';
@@ -147,7 +148,9 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
         />
       )}
 
-      {error && <Alert tone="error">{error}</Alert>}
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{error}</Alert>
+      </FadePresence>
 
       {proposal && (
         <section

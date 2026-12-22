@@ -410,7 +410,7 @@
         "years": "Ene 2020 - Actualidad",
         "description": "Describe tu aportación..."
       },
-      "noEntries": "// SIN {label}",
+      "noEntries": "SIN {label}",
       "addFirstItem": "Agregar primer {label}"
     },
     "forms": {

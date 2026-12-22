@@ -1,5 +1,5 @@
 /* Hardware (v3, 2026-12-14): the parts that read as a device. Keys stand on an
-   under-edge cast down and to the right, like the house shadows, and press 2px
+   soft shadow cast down and to the right, like the house shadows, and press 2px
    into it; a latched key stays down in ink; the switch is a slim pill with a
    plain knob, lime when on.
    The composite shadows and gradients live here and only here: components put
@@ -20,8 +20,8 @@
     box-shadow:
       inset 0 1px 0 var(--key-glint),
       inset 0 -2px 0 rgb(21 38 65 / 0.05),
-      3px 3px 0 var(--sw-shade),
-      5px 6px 12px -6px rgb(21 38 65 / 0.2);
+      2px 3px 3px rgb(21 38 65 / 0.3),
+      4px 6px 12px -4px rgb(21 38 65 / 0.22);
     transition-property: transform, box-shadow, background-color, color;
     transition-duration: 100ms;
     transition-timing-function: var(--ease-out-expo);
@@ -79,33 +79,37 @@
     }
   }
 
+  /* Down at once, like a real key; only the way back up takes time. */
   .key:active,
   .key[data-pressed] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.3);
   }
 
   /* Latched: a selected option stays down, in ink. */
   .key[aria-checked='true']:not(.key-tile),
   .key[aria-pressed='true'] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     border-color: var(--sw-ink);
     background-image: none;
     background-color: var(--sw-ink);
     color: var(--sw-white);
     box-shadow:
       inset 0 2px 3px rgb(0 0 0 / 0.4),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.3);
   }
 
   /* A tile shows its selection in its own label, so it only goes down. */
   .key-tile[aria-checked='true'] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.3);
   }
 
   /* Can't be pressed yet: down and flat, not a faded colour. */
@@ -139,8 +143,8 @@
     background-image: linear-gradient(var(--sw-white), #eef5fb);
     color: var(--sw-ink);
     box-shadow:
-      3px 3px 0 var(--sw-shade),
-      5px 6px 12px -6px rgb(21 38 65 / 0.2);
+      2px 3px 3px rgb(21 38 65 / 0.3),
+      4px 6px 12px -4px rgb(21 38 65 / 0.22);
   }
   .key-row > * {
     flex: 1 1 0;
@@ -410,6 +414,28 @@
   }
   .scale-option[aria-checked='true'] .knob-dot {
     scale: 1.2;
+  }
+
+  /* ------------------------------------------------------------- notice */
+
+  /* An alert slides down into place as it appears. FadePresence moves the alerts that
+     also go away, so inside it this stays still. */
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  .notice {
+    animation: notice-in 200ms var(--ease-out-expo);
+  }
+  [data-notice-motion] > .notice {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notice {
+      animation: none;
+    }
   }
 
   /* --------------------------------------------------------------- chip */
@@ -692,8 +718,8 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      2px 2px 0 var(--sw-shade),
-      3px 4px 6px -3px rgb(21 38 65 / 0.2);
+      1px 2px 2px rgb(21 38 65 / 0.3),
+      3px 4px 6px -2px rgb(21 38 65 / 0.22);
   }
   .fader::-moz-range-thumb {
     width: 14px;
@@ -704,8 +730,8 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      2px 2px 0 var(--sw-shade),
-      3px 4px 6px -3px rgb(21 38 65 / 0.2);
+      1px 2px 2px rgb(21 38 65 / 0.3),
+      3px 4px 6px -2px rgb(21 38 65 / 0.22);
   }
   .fader:focus-visible {
     outline: 2px solid var(--sw-primary);
@@ -764,6 +790,11 @@
   .led[data-on] {
     border-color: var(--sw-ink);
     background-color: var(--sw-on-light);
+  }
+
+  /* In a row where one lamp is the bright one, the others burn dark green. */
+  .led-idle[data-on] {
+    background-color: var(--sw-success);
   }
 
   /* A display panel: the readout's dark window as a block, for a row of counters. */
@@ -871,8 +902,7 @@
     border: 1px solid var(--sw-key-edge);
     border-radius: 50%;
     background-color: var(--sw-white);
-    box-shadow: 1px 1px 0 rgb(21 38 65 / 0.2);
-    transition: transform 200ms var(--ease-out-expo);
+    box-shadow: 1px 1px 2px rgb(21 38 65 / 0.3);
   }
   .switch[aria-checked='true'] .switch-knob {
     transform: translateX(38px);

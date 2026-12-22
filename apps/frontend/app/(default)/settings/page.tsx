@@ -56,6 +56,7 @@ import { Button } from '@/components/ui/button';
 import { BackLink } from '@/components/ui/back-link';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -995,11 +996,11 @@ export default function SettingsPage() {
                   </Alert>
                 )}
 
-                {errorIn('page') && (
+                <FadePresence show={Boolean(errorIn('page'))}>
                   <Alert tone="error" className="break-words">
                     {errorIn('page')}
                   </Alert>
-                )}
+                </FadePresence>
 
                 {/* LLM Configuration */}
                 <SideTabsPanel value="llm">
@@ -1291,11 +1292,11 @@ export default function SettingsPage() {
                         when it appears (the form may be scrolled to its top). */}
                       <div ref={resultRef} className="scroll-mb-16 space-y-6 empty:hidden">
                         {/* Error Message */}
-                        {error && (
+                        <FadePresence show={Boolean(error)}>
                           <Alert tone="error" className="break-words">
-                            {t('settings.llmConfiguration.errorPrefix', { error })}
+                            {t('settings.llmConfiguration.errorPrefix', { error: error ?? '' })}
                           </Alert>
-                        )}
+                        </FadePresence>
 
                         {/* Health Check Result */}
                         {healthCheck && (
@@ -1448,11 +1449,11 @@ export default function SettingsPage() {
                       </h2>
                     </div>
 
-                    {errorIn('content') && (
+                    <FadePresence show={Boolean(errorIn('content'))}>
                       <Alert tone="error" className="break-words">
                         {errorIn('content')}
                       </Alert>
-                    )}
+                    </FadePresence>
 
                     <div className="space-y-2">
                       <p className="text-sm text-ink-soft mb-4">

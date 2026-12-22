@@ -44,7 +44,6 @@ function Title({ children, className }: Children & { className?: string }) {
 function Subtitle({ children }: Children) {
   return (
     <p className="mt-4 max-w-[60ch] font-mono text-sm font-bold uppercase tracking-wide text-steel">
-      {'// '}
       {children}
     </p>
   );

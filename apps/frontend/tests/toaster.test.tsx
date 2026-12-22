@@ -47,8 +47,8 @@ describe('Toaster', () => {
     expect(element).toHaveClass(
       'rounded-none',
       'border',
-      'border-ink',
-      'bg-white',
+      'border-success',
+      'bg-success-tint',
       'shadow-sw-default',
       'font-sans'
     );
@@ -57,11 +57,11 @@ describe('Toaster', () => {
   });
 
   it.each([
-    ['success', 'text-success'],
-    ['error', 'text-destructive'],
-    ['warning', 'text-warning-text'],
-    ['info', 'text-primary-text'],
-  ] as const)('colours the %s icon %s', async (type, colour) => {
+    ['success', 'text-success', 'border-success'],
+    ['error', 'text-destructive', 'border-destructive'],
+    ['warning', 'text-warning-text', 'border-warning'],
+    ['info', 'text-primary-text', 'border-primary'],
+  ] as const)('gives a %s toast its colours, as an Alert has', async (type, colour, border) => {
     render(<Toaster />);
     act(() => {
       toast[type](`A ${type} toast`);
@@ -70,8 +70,10 @@ describe('Toaster', () => {
     await screen.findByText(`A ${type} toast`);
     const element = toastElement(`A ${type} toast`);
     expect(element).toHaveAttribute('data-type', type);
-    expect(element.className).toContain(`[&_[data-icon]]:${colour}`);
-    expect(element.querySelector('[data-icon] svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(element).toHaveClass(border);
+    const icon = element.querySelector('[data-icon] svg');
+    expect(icon).toHaveClass(colour);
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('gives every button in a toast the Swiss control focus outline', async () => {
