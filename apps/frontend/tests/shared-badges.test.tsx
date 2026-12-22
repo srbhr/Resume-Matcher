@@ -15,7 +15,7 @@ describe('LlmSetupAlert', () => {
       />
     );
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveClass('border-warning', 'bg-warning-tint');
+    expect(alert).toHaveAttribute('data-tone', 'warning');
     expect(screen.getByText('dashboard.llmNotConfiguredTitle')).toBeInTheDocument();
     expect(screen.getByText('dashboard.llmNotConfiguredMessage')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'nav.settings' })).toHaveAttribute('href', '/settings');

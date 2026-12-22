@@ -299,7 +299,7 @@ describe('saved uploads with failed HTTP responses', () => {
     expect(pending).toHaveTextContent('dashboard.status.processing');
     // The pending message is the shared info Alert, not a hand-rolled bordered paragraph.
     expect(pending).toHaveClass('notice');
-    expect(pending.className).toMatch(/bg-info-tint/);
+    expect(pending).toHaveAttribute('data-tone', 'info');
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'dashboard.deleteResume' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'dashboard.retryProcessing' }));
@@ -433,7 +433,7 @@ it('announces the upload confirmation through one live region, not one nested in
   const region = (await screen.findByText('dashboard.uploadDialog.success')).closest(
     '[role="status"]'
   );
-  expect(region).toHaveClass('border-success');
+  expect(region).toHaveAttribute('data-tone', 'success');
   expect(region?.parentElement?.closest('[role="status"]')).toBeNull();
 });
 

@@ -37,3 +37,31 @@ describe('the motion of the progress steps (hardware.css)', () => {
     expect(pick.match(/%,\s*\n\s*\d+%\s*\{/g)).toHaveLength(3);
   });
 });
+
+describe('the colours of the progress steps (hardware.css)', () => {
+  const css = HARDWARE.replace(/\/\*[\s\S]*?\*\//g, '');
+  /** Every rule whose selector starts with `.step-`, as [selector, body]. */
+  const rules = [...css.matchAll(/^ {2}(\.step-[^{]+)\{([^}]*)\}/gm)].map(
+    ([, selector, body]) => [selector.trim(), body] as const
+  );
+
+  it('keeps lime for the step that is running: done is the normal green', () => {
+    const lime = rules.filter(([, body]) => /--sw-on(-light)?\b/.test(body));
+    expect(lime.length).toBeGreaterThanOrEqual(2);
+    for (const [selector] of lime) expect(selector).toContain("[data-state='current']");
+
+    const done = rules.filter(([selector]) => selector.includes("[data-state='done']"));
+    expect(done.length).toBeGreaterThanOrEqual(3);
+    for (const [selector, body] of done) expect(body, selector).toMatch(/var\(--sw-success\)/);
+  });
+
+  it('draws the line and the bar thin, with no ink outline', () => {
+    const line = rules.find(
+      ([selector]) => selector === ".step-item[data-state='done']:not(:last-child)::before"
+    )!;
+    expect(line[1]).toMatch(/border-inline-start:\s*2px solid/);
+    const bar = rules.filter(([selector]) => selector.startsWith('.step-block'));
+    for (const [selector, body] of bar) expect(body, selector).not.toMatch(/border(-color)?:/);
+    expect(bar[0][1]).toMatch(/height:\s*6px/);
+  });
+});

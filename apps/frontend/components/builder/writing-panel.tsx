@@ -168,7 +168,7 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
           ) : (
             <ul className="space-y-3">
               {proposal.changes.map((change) => (
-                <li key={change.path} className="border border-ink bg-info-tint p-3">
+                <li key={change.path} className="notice-card block">
                   <p className="font-mono text-xs uppercase tracking-wider text-ink-soft">
                     {where(change.path)}
                   </p>

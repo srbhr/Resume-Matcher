@@ -55,7 +55,7 @@ describe('DiffPreviewModal', () => {
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('tailor.missingDiffDialog.description');
-    expect(alert.className).toMatch(/border-warning/);
+    expect(alert).toHaveAttribute('data-tone', 'warning');
     // The confirm button already carries this text; no second copy as an icon line.
     expect(screen.getAllByText('tailor.missingDiffDialog.confirmLabel')).toHaveLength(1);
   });

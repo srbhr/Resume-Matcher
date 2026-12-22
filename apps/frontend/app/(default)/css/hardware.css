@@ -425,6 +425,55 @@
   .notice {
     animation: notice-in 200ms var(--ease-out-expo);
   }
+  /* The look of an alert and of a toast: a white card with soft corners in a hairline.
+     The tone is never a tint or a coloured border; a round mark carries it. */
+  .notice-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--sw-hairline);
+    border-radius: 8px;
+    background-color: var(--sw-white);
+  }
+  /* A tone's round mark, the shape of a progress step: blue for information, green for
+     done or added, orange for what needs a look, red for an error or something removed.
+     Full size in an alert and at the head of a review group, small beside one change,
+     a dot in a legend. Off is a change the user undid. */
+  .tone-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 50%;
+    background-color: var(--sw-primary);
+    color: var(--sw-white);
+  }
+  .tone-mark[data-size='sm'] {
+    width: 24px;
+    height: 24px;
+  }
+  .tone-mark[data-size='dot'] {
+    width: 10px;
+    height: 10px;
+  }
+  .tone-mark[data-tone='success'] {
+    background-color: var(--sw-success);
+  }
+  .tone-mark[data-tone='warning'] {
+    background-color: var(--sw-warning);
+    color: var(--sw-ink);
+  }
+  .tone-mark[data-tone='error'] {
+    background-color: var(--sw-destructive);
+  }
+  .tone-mark[data-tone='off'] {
+    border-color: var(--sw-key-edge);
+    background-color: var(--sw-white);
+    color: var(--sw-steel);
+  }
   [data-notice-motion] > .notice {
     animation: none;
   }
@@ -484,9 +533,10 @@
 
   /* --------------------------------------------------------- live steps */
 
-  /* Work the user waits for (components/progress). A step is a round mark on a line:
-     lime once done, ink while it runs, an outline ahead. The line fills behind it and is
-     dashed in front. Only the running mark moves, in the way of its job; it reports real
+  /* Work the user waits for (components/progress), and the review that follows it. A step
+     is a round mark on a thin line: green once done, ink while it runs, an outline ahead.
+     The line is solid green behind it and dashed in front. Lime is kept for what is live:
+     the running block and the running mark's light, never for what is merely done. Only the running mark moves, in the way of its job; it reports real
      work, so it is feedback, and reduced motion holds it still. */
   .step-item {
     position: relative;
@@ -501,17 +551,13 @@
   .step-item:not(:last-child)::before {
     content: '';
     position: absolute;
-    inset-inline-start: 14px;
-    top: 34px;
-    bottom: 2px;
+    inset-inline-start: 15px;
+    top: 36px;
+    bottom: 4px;
     border-inline-start: 2px dashed var(--sw-key-edge);
   }
   .step-item[data-state='done']:not(:last-child)::before {
-    inset-inline-start: 13px;
-    width: 6px;
-    border: 1px solid var(--sw-ink);
-    border-radius: 3px;
-    background-color: var(--sw-on);
+    border-inline-start: 2px solid var(--sw-success);
   }
   .step-mark {
     position: relative;
@@ -529,9 +575,9 @@
     transition-property: background-color, color, border-color;
   }
   .step-mark[data-state='done'] {
-    border-color: var(--sw-ink);
-    background-image: linear-gradient(var(--sw-on), var(--sw-on-light));
-    color: var(--sw-ink);
+    border-color: var(--sw-success);
+    background-color: var(--sw-success);
+    color: var(--sw-white);
   }
   .step-mark[data-state='current'] {
     border-color: var(--sw-ink);
@@ -666,24 +712,26 @@
     }
   }
 
-  /* The bar over the steps: one block each. */
+  /* The bar over the steps: one slim block each, with no outline. Green is done, lime is
+     running, orange wants a look, and an unlit block is the hairline grey. */
   .step-block {
     flex: 1 1 0;
-    height: 8px;
-    border: 1px solid var(--sw-key-edge);
-    border-radius: 2px;
-    background-color: var(--sw-paper);
+    min-width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--sw-hairline);
   }
   .step-block[data-state='done'] {
-    border-color: var(--sw-ink);
-    background-color: var(--sw-on);
+    background-color: var(--sw-success);
+  }
+  .step-block[data-state='check'] {
+    background-color: var(--sw-warning);
   }
   /* The running block breathes: a white face fades over the lime. Opacity, not the
      background colour, so the browser doesn't repaint it on every frame. */
   .step-block[data-state='current'] {
     position: relative;
     overflow: clip;
-    border-color: var(--sw-ink);
     background-color: var(--sw-on);
   }
   .step-block[data-state='current']::after {

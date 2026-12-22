@@ -158,7 +158,7 @@ describe('resume viewer layout', () => {
     const { container } = render(<ResumeViewerPage />);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveClass('border-warning', 'bg-warning-tint');
+    expect(alert).toHaveAttribute('data-tone', 'warning');
     expect(alert).toHaveTextContent('resumeViewer.errors.processingFailed');
     expect(container.firstChild as HTMLElement).toHaveClass('relative', 'isolate', 'bg-ground');
     expect(screen.getByRole('button', { name: 'resumeViewer.retryProcessing' })).toHaveClass(

@@ -66,7 +66,7 @@ describe('ErrorBoundary fallback', () => {
     );
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveClass('border-destructive', 'bg-destructive-tint');
+    expect(alert).toHaveAttribute('data-tone', 'error');
     expect(alert).toHaveTextContent('boom detail');
   });
 

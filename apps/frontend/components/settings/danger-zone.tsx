@@ -41,7 +41,7 @@ export function DangerZone({
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Clear API Keys */}
-        <div className="border border-destructive bg-destructive-tint p-6 space-y-4">
+        <div className="notice-card flex-col items-stretch gap-4 p-6 shadow-sw-nested">
           <div>
             <h3 className="font-serif text-lg font-bold text-ink text-balance mb-1">
               {t('settings.clearApiKeys')}
@@ -63,7 +63,7 @@ export function DangerZone({
         </div>
 
         {/* Reset Database */}
-        <div className="border border-destructive bg-destructive-tint p-6 space-y-4">
+        <div className="notice-card flex-col items-stretch gap-4 p-6 shadow-sw-nested">
           <div>
             <h3 className="font-serif text-lg font-bold text-ink text-balance mb-1">
               {t('settings.resetDatabase')}

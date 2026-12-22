@@ -27,30 +27,29 @@ export { toast };
 // still positions and animates the stack (and drops the animation under
 // prefers-reduced-motion); the focus ring it would add is overridden in globals.css.
 const CLASS_NAMES = {
-  toast: 'flex w-full items-start gap-3 rounded-none border p-4 font-sans shadow-sw-default',
-  content: 'flex min-w-0 flex-1 flex-col gap-1',
+  toast: 'notice-card w-full font-sans shadow-sw-default',
+  content: 'flex min-h-8 min-w-0 flex-1 flex-col justify-center gap-1',
   title: 'text-sm font-bold text-ink text-pretty',
   description: 'text-sm text-ink-soft text-pretty',
-  icon: 'mt-px flex shrink-0',
-  default: 'border-ink bg-white',
-  success: NOTICE.success.box,
-  error: NOTICE.error.box,
-  warning: NOTICE.warning.box,
-  info: NOTICE.info.box,
+  icon: 'flex shrink-0',
   // Both buttons come from the Button primitive, so they keep its focus outline, hit
   // area and key press. The close button is the Dialog's (ghost, icon-sm); the
   // negative margin keeps a one-line toast as tall as its text.
   closeButton: buttonClass({
     variant: 'ghost',
     size: 'icon-sm',
-    className: 'order-last -my-1.5 -me-2 shrink-0',
+    className: 'order-last -my-0.5 -me-2 shrink-0',
   }),
   actionButton: buttonClass({ size: 'sm', className: 'shrink-0 self-center' }),
 };
 
 const icon = (tone: NoticeTone) => {
-  const { icon: Icon, iconClass } = NOTICE[tone];
-  return <Icon size={20} aria-hidden="true" className={iconClass} />;
+  const Icon = NOTICE[tone];
+  return (
+    <span className="tone-mark" data-tone={tone}>
+      <Icon size={16} aria-hidden="true" />
+    </span>
+  );
 };
 const ICONS = {
   success: icon('success'),

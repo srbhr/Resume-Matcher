@@ -184,7 +184,7 @@ describe('settings page (Swiss sweep)', () => {
   it('flags missing setup with a warning Alert', async () => {
     await renderLoaded();
     const alert = screen.getByText('settings.setupRequired.title').closest('[role="alert"]');
-    expect(alert).toHaveClass('border-warning', 'bg-warning-tint');
+    expect(alert).toHaveAttribute('data-tone', 'warning');
     expectStatusSquare(screen.getByText('settings.setupRequired.title'), 'bg-warning');
   });
 
@@ -318,7 +318,7 @@ describe('settings page (Swiss sweep)', () => {
       .getByText('settings.llmConfiguration.claudeCliWarning')
       .closest('[role="alert"]');
     expect(warning).not.toBeNull();
-    expect(warning).toHaveClass('border', 'border-warning', 'bg-warning-tint');
+    expect(warning).toHaveAttribute('data-tone', 'warning');
     expect(warning).toHaveTextContent('settings.llmConfiguration.claudeCliWarningTitle');
     expect(warning).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -346,7 +346,7 @@ describe('settings page (Swiss sweep)', () => {
     const note = screen
       .getByText('settings.llmConfiguration.chatgptWarning')
       .closest('[role="alert"]');
-    expect(note).toHaveClass('border', 'border-warning', 'bg-warning-tint');
+    expect(note).toHaveAttribute('data-tone', 'warning');
     expect(note).toHaveTextContent('settings.llmConfiguration.chatgptWarningTitle');
     expect(note).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -854,7 +854,7 @@ describe('settings page (Swiss sweep)', () => {
     const label = await screen.findByText('settings.llmConfiguration.connectionSuccessful');
     // The result Alert is the one live region; the label inside it is not a second.
     const result = label.closest('[role="status"]') as HTMLElement;
-    expect(result).toHaveClass('border-success');
+    expect(result).toHaveAttribute('data-tone', 'success');
     expectStatusSquare(label, 'bg-success');
     for (const text of ['ping prompt', 'pong output', 'thinking trace']) {
       const block = within(result).getByText(text);
@@ -964,7 +964,7 @@ describe('settings page (accessibility)', () => {
     const alert = (await screen.findByText('settings.systemStatus.unableToConnect')).closest(
       '[role="alert"]'
     ) as HTMLElement;
-    expect(alert).toHaveClass('border', 'border-destructive', 'bg-destructive-tint');
+    expect(alert).toHaveAttribute('data-tone', 'error');
     expect(alert).not.toHaveClass('border-dashed');
     expect(alert).toHaveTextContent('settings.systemStatus.expectedAt');
 
