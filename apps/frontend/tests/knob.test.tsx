@@ -99,7 +99,7 @@ describe('Knob', () => {
     expect(vibrate).toHaveBeenCalledTimes(2);
   });
 
-  it('points at the chosen option’s dot, in its colour', () => {
+  it('points at the chosen option’s name, in its colour', () => {
     render(<Harness start="full" />);
     const pointer = document.querySelector<HTMLElement>('.knob-pointer')!;
     expect(pointer.dataset.level).toBe('3');
@@ -122,7 +122,8 @@ describe('Knob', () => {
       ['full', 'right', 'high'],
       ['heavy', 'right', 'low'],
     ]);
-    expect(document.querySelectorAll('.knob-dot')).toHaveLength(4);
+    // The names stand alone: no dot in front of them.
+    expect(document.querySelectorAll('.knob-dot')).toHaveLength(0);
   });
 
   it('does not turn while disabled', () => {

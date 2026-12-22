@@ -293,13 +293,14 @@
 
   /* --------------------------------------------------------------- knob */
 
-  /* A rotary switch, flat: one solid ink disc and one thin pointer line in the chosen
-     option's colour. No edge, shadow or gradient: the disc is the whole drawing. A small
-     dot stands just off its rim for each option, two a side, with the option's name
-     outside it. It turns the same way in every language, so the panel is always left to
-     right. A finger on the disc turns it instead of scrolling the page, and the pointer
-     follows the finger until it lets go, then springs to its option. --dot-x and --dot-y
-     are in disc radiuses from the centre (knob.tsx). */
+  /* A rotary switch: one solid ink disc and one thin pointer line out to its rim, in the
+     chosen option's colour. The disc has no edge or gradient; it stands off the page on a
+     soft pair of shadows, light above and to the left, dark below and to the right. The
+     options' names stand round it, two a side, where the pointer stops for each. It turns
+     the same way in every language, so the panel is always left to right. A finger on the
+     disc turns it instead of scrolling the page, and the pointer follows the finger until
+     it lets go, then springs to its option. --dot-x and --dot-y place a name, in disc
+     radiuses from the centre (knob.tsx). */
   .knob-panel {
     --radius: 40px;
     position: relative;
@@ -322,6 +323,9 @@
     margin: auto;
     border-radius: 50%;
     background-color: var(--sw-ink);
+    box-shadow:
+      -5px -5px 12px rgb(255 255 255 / 0.85),
+      6px 7px 14px rgb(21 38 65 / 0.38);
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -343,10 +347,10 @@
   .knob-pointer::before {
     content: '';
     position: absolute;
-    top: 6px;
+    top: 0;
     left: calc(50% - 1px);
     width: 2px;
-    height: 30%;
+    height: 38%;
     background-color: var(--level);
     transition: background-color 100ms var(--ease-out-expo);
   }
@@ -366,18 +370,16 @@
     --level: var(--sw-level-4);
   }
 
-  /* The names round the dial: plain text, the chosen one in ink and bold. The dot is the
-     end of the button that faces the disc, so its centre is what gets placed. */
+  /* The names round the disc: plain text, the chosen one in ink and bold. The end of a
+     name that faces the disc is what gets placed. */
   .scale-option {
-    --dot: 6px;
     position: absolute;
     top: calc(50% - var(--dot-y) * var(--radius));
-    left: calc(50% + var(--dot-x) * var(--radius) - var(--dot) / 2);
+    left: calc(50% + var(--dot-x) * var(--radius));
     display: flex;
     align-items: center;
-    gap: 10px;
     min-height: 32px;
-    max-width: calc(50% - var(--dot-x) * var(--radius) + var(--dot) / 2);
+    max-width: calc(50% - var(--dot-x) * var(--radius));
     translate: 0 -50%;
     color: var(--sw-ink-soft);
     font-size: 0.875rem;
@@ -385,16 +387,14 @@
     text-align: left;
   }
   .scale-option:nth-child(-n + 2) {
-    right: calc(50% - var(--dot-x) * var(--radius) - var(--dot) / 2);
+    right: calc(50% - var(--dot-x) * var(--radius));
     left: auto;
-    flex-direction: row-reverse;
-    max-width: calc(50% + var(--dot-x) * var(--radius) + var(--dot) / 2);
+    max-width: calc(50% + var(--dot-x) * var(--radius));
     text-align: right;
   }
   /* A phone leaves a long word less room than it needs (French "Personnalisation"). */
   @media (max-width: 639px) {
     .scale-option {
-      gap: 6px;
       font-size: 0.8125rem;
       hyphens: auto;
       overflow-wrap: anywhere;
@@ -409,14 +409,6 @@
       color: var(--sw-ink);
     }
   }
-  .knob-dot {
-    flex: none;
-    width: var(--dot);
-    height: var(--dot);
-    border-radius: 50%;
-    background-color: var(--level);
-  }
-
   /* ------------------------------------------------------------- notice */
 
   /* An alert slides down into place as it appears. FadePresence moves the alerts that

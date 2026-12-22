@@ -266,7 +266,7 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 ### Selection
 
 - **Segmented controls** (`SegmentedControl`) come as `fill` (separate keys), `row` (one key bar), `tile` (keycaps), `steps` (a level meter) and `scale` (names placed around a knob). A selected segment is latched in ink with white text.
-- **The knob** (`Knob`) sets the tailoring intensity and nothing else: one flat ink disc, with no edge, shadow or gradient, and one thin pointer line in the chosen level's colour. A small dot per level stands just off its rim, two a side, in green, yellow, orange and red (`--sw-level-1` to `-4`), with the level's name beside it. Each name is a radio of a `scale` segmented control. The pointer follows the finger while dragged and springs to its level on release.
+- **The knob** (`Knob`) sets the tailoring intensity and nothing else: one solid ink disc, with no edge or gradient, and one thin pointer line out to its rim in the chosen level's colour: green, yellow, orange or red (`--sw-level-1` to `-4`). The disc is the one neumorphic part: it stands off the page on a soft pair of shadows, light above and to the left, dark below and to the right. The levels' names stand round it, two a side, with no dots. Each name is a radio of a `scale` segmented control. The pointer follows the finger while dragged and springs to its level on release.
 - **Chips** (`.chip`) pick keywords: grey with a plus while off, lime with a tick once picked.
 - **Switches** (`ToggleSwitch`) are lime with ink text when on, and panel blue when off. The knob gives under the finger, then snaps across in 140ms, with a short vibration on phones that offer it.
 

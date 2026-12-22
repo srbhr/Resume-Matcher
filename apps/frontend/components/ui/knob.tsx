@@ -10,8 +10,8 @@ const ANGLES = [-120, -60, 60, 120];
 const START = ANGLES[0];
 const END = ANGLES[ANGLES.length - 1];
 
-/** How far out the dots are, in disc radiuses. */
-const DOT_REACH = 1.3;
+/** How far out the names start, in disc radiuses. */
+const DOT_REACH = 1.45;
 
 /**
  * Where a finger at x,y turns the pointer to, or null at the disc's dead centre. The dial
@@ -35,8 +35,7 @@ type KnobProps<T extends string> = Pick<
 
 /**
  * A rotary switch with four positions, mildest first (green to red): a flat disc with one
- * thin pointer, a small dot just off its rim for each option and the option's name beside
- * its dot. Drag the disc, press a name, or use the arrow keys; it only rests on an option.
+ * thin pointer out to its rim, and each option's name where the pointer stops for it. Drag the disc, press a name, or use the arrow keys; it only rests on an option.
  * The names are the radio group that keyboards and screen readers use, so the disc is
  * hidden from them.
  */
@@ -81,12 +80,6 @@ export function Knob<T extends string>({
               '--dot-x': (Math.sin(angle) * DOT_REACH).toFixed(3),
               '--dot-y': (Math.cos(angle) * DOT_REACH).toFixed(3),
             } as React.CSSProperties,
-            label: (
-              <>
-                <i aria-hidden="true" className="knob-dot" data-level={index + 1} />
-                {item.label}
-              </>
-            ),
           };
         })}
         value={value}
