@@ -71,6 +71,9 @@ describe('Toaster', () => {
     const element = toastElement(`A ${type} toast`);
     expect(element).toHaveAttribute('data-type', type);
     expect(element).toHaveClass(border);
+    // The plain toast's colours stay off it: the stylesheet's order would pick one.
+    expect(element).not.toHaveClass('border-ink');
+    expect(element).not.toHaveClass('bg-white');
     const icon = element.querySelector('[data-icon] svg');
     expect(icon).toHaveClass(colour);
     expect(icon).toHaveAttribute('aria-hidden', 'true');

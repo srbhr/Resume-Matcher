@@ -423,11 +423,12 @@ function ChangeSection({ title, count, kept, isExpanded, onToggle, children }: C
   );
 }
 
-/** The mark in front of a change, by what happened to it. */
+/** The mark in front of a change: that it needs checking, or else what happened to it. */
 const CHANGE_MARK: Record<
-  ResumeFieldDiff['change_type'],
+  ResumeFieldDiff['change_type'] | 'check',
   { icon: ComponentType<IconProps>; className: string }
 > = {
+  check: { icon: Warning, className: 'border-warning bg-warning-tint text-warning-text' },
   added: { icon: Plus, className: 'border-success bg-success-tint text-success' },
   removed: { icon: X, className: 'border-destructive bg-destructive-tint text-destructive' },
   modified: { icon: PencilSimple, className: 'border-primary bg-info-tint text-primary-text' },
@@ -457,7 +458,8 @@ function ChangeItem({
 }: ChangeItemProps) {
   const { t } = useTranslations();
   const textId = useId();
-  const { icon: Icon, className: markClass } = CHANGE_MARK[change.change_type];
+  const { icon: Icon, className: markClass } =
+    CHANGE_MARK[change.confidence === 'high' ? 'check' : change.change_type];
   const removed = change.change_type === 'removed';
 
   return (

@@ -78,6 +78,9 @@ describe('DiffPreviewModal', () => {
     renderChanges({ keywordPanel: <p>keywords slot</p> });
     expect(within(checkFirst()).getByText('Go')).toBeInTheDocument();
     expect(within(checkFirst()).queryByText('new summary')).toBeNull();
+    // Its mark says check, not the green of something you have.
+    const mark = within(checkFirst()).getByRole('listitem').querySelector('svg')!.parentElement;
+    expect(mark).toHaveClass('text-warning-text');
     // The change to check is not listed a second time under its own kind.
     expect(screen.getAllByText('Go')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /skillChanges/ })).toBeNull();
