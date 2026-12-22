@@ -191,10 +191,10 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Headers font | `font-serif` (Tailwind default stack) |
 | Body font | `font-sans` (Helvetica, Arial) |
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
-| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 2px alerts |
+| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 1px tone alerts |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
-| Shadows | Hard, by role, in blue-grey `shade`. Solid: `shadow-sw-sm` small controls, `-default` menus and popovers, `-lg` dialogs and `PageFrame`. Translucent ink: `shadow-sw-nested` for every card or box inside a frame or dialog |
-| Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer (`hardware.css`) |
+| Shadows | Soft and translucent, by role, never a solid block: `shadow-sw-sm` small controls, `-default` menus, popovers and toasts, `-lg` dialogs and `PageFrame`, `-nested` every card, box or alert inside a frame or dialog |
+| Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer and the dashboard Tailor button's chrome glint (`hardware.css`) |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 
 Full token set and rules: [Swiss design system pack](../docs/portable/swiss-design-system/README.md); frontend specifics in [`apps/frontend/CLAUDE.md`](../apps/frontend/CLAUDE.md).

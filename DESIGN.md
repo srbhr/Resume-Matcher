@@ -172,7 +172,7 @@ Lime `on` and `on-light` mean "on". They light a switch that is on (the track ru
 - `white` marks raised surfaces: cards, fields, dialogs and key faces. The page itself is never pure white.
 - `ink` is for headings and borders. `ink-soft` is body text. `steel` is secondary text and placeholders, and is never set on `panel`.
 - `paper`, `panel` and `panel-hover` are sub-panel tints and secondary fills.
-- `hairline` divides the parts of a key row or a card. `key-edge` draws LED rims and a disabled key's border. `shade` colours every hard shadow.
+- `hairline` divides the parts of a key row or a card. `key-edge` draws LED rims and a disabled key's border. `shade` draws the plus field, the ruler ticks and other quiet marks.
 
 Semantic colours carry meaning only:
 
@@ -224,22 +224,22 @@ Hierarchy comes from weight and size, not from colour or boxes. A section header
 
 ## Elevation & Depth
 
-Shadows are hard offsets in blue-grey `shade`, assigned by role:
+Shadows are soft and translucent: navy ink at 10 to 30%, cast down and to the right, with a small to medium blur (owner decision, 2026-12-21; they were solid offset blocks before). Each has a tight layer where the surface meets the page and a wider one that grows with its height. They are assigned by role:
 
-| Token | Offset | Use |
+| Token | Widest blur | Use |
 |---|---|---|
-| `shadow-sw-sm` | 2px | small controls |
-| `shadow-sw-default` | 4px | menus, listboxes, popovers, toasts |
-| `shadow-sw-lg` | 8px | dialogs and `PageFrame` |
-| `shadow-sw-xl` | 12px | the home hero frame only |
-| `shadow-sw-nested` | 4px, 12% ink | every card, panel or box inside a frame or dialog, the resume sheet included |
+| `shadow-sw-sm` | 5px | small controls |
+| `shadow-sw-default` | 16px | menus, listboxes, popovers, toasts |
+| `shadow-sw-lg` | 28px | dialogs and `PageFrame` |
+| `shadow-sw-xl` | 36px | the home hero frame only |
+| `shadow-sw-nested` | 8px | every card, panel or box inside a frame or dialog, the resume sheet included |
 
-Keys carry their own composite shadow, set in `hardware.css`: a 3px `shade` under-edge cast down and to the right, softened by a short blur. A key presses 2px into that edge, and a latched key stays down in ink.
+Keys carry their own composite shadow, set in `hardware.css`: a small, close shadow cast down and to the right. A key goes 2px down at once when pressed and comes back up over 100ms, and a latched key stays down in ink.
 
 ### Named Rules
 
-- **Never blurred, never spread.** The one soft edge in the system is a key's short under-blur.
-- **Nothing nested keeps a solid shadow,** and sibling boxes match.
+- **Never a solid block.** A shadow is always blurred and see-through, and never blurs past 36px.
+- **Nothing nested takes a floating shadow,** and sibling boxes match.
 - **Never** use `shadow-md` or `shadow-[…]`, and never put a `shadow-*`, `ring-*` or `rounded-*` utility on a key.
 
 ## Shapes
@@ -247,7 +247,7 @@ Keys carry their own composite shadow, set in `hardware.css`: a 3px `shade` unde
 - Frames, cards, menus, dialogs and alerts are square.
 - Keys, key rows, tiles and fields have 3px corners. That radius is set only in `hardware.css`, never with a `rounded-*` utility.
 - The switch is a 64×26 pill. LEDs are round. Readout windows and steps have 2px corners.
-- Borders are 1px ink on controls, fields, cards and dialogs, and 2px on alerts and emphasised cards.
+- Borders are 1px ink on controls, fields, cards, dialogs and alerts, and 2px on emphasised cards.
 
 ## Components
 
@@ -265,8 +265,10 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 
 ### Selection
 
-- **Segmented controls** (`SegmentedControl`) come as `fill` (separate keys), `row` (one key bar), `tile` (keycaps) and `steps` (a level meter). A selected segment is latched in ink with white text.
-- **Switches** (`ToggleSwitch`) are lime with ink text when on, and panel blue when off.
+- **Segmented controls** (`SegmentedControl`) come as `fill` (separate keys), `row` (one key bar), `tile` (keycaps), `steps` (a level meter) and `scale` (names placed around a knob). A selected segment is latched in ink with white text.
+- **The knob** (`Knob`) sets the tailoring intensity and nothing else: a flat ink disc with a pointer line, and a named dot per level around it in green, yellow, orange and red (`--sw-level-1` to `-4`). Each dot is a radio of a `scale` segmented control.
+- **Chips** (`.chip`) pick keywords: grey with a plus while off, lime with a tick once picked.
+- **Switches** (`ToggleSwitch`) are lime with ink text when on, and panel blue when off. The knob snaps across, with a short vibration on phones that offer it.
 
 ### Cards / Containers
 
@@ -288,7 +290,7 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 
 - **Toasts** (`toast.success(…)` from `apps/frontend/components/ui/toast.ts`) report outcomes the user doesn't act on.
 - **`ConfirmDialog`** handles choices and errors the user can retry.
-- **`Alert`** is for alerts, **`StatusIndicator`** for persistent status, and **`EmptyState`** for empty lists.
+- **`Alert`** is for alerts: the tone's icon beside the message, on its tint, in its 1px border. Toasts share the look (`NOTICE` in `components/ui/notice.ts`). Both slide and fade in and out, **`StatusIndicator`** for persistent status, and **`EmptyState`** for empty lists.
 
 ### Icons
 
@@ -310,7 +312,7 @@ Motion is feedback, never decoration:
   - Use only `transform` and `opacity` for route transitions and for elements entering or leaving the page. A key press can also change the shadow, background and text colour over 100ms.
   - No `transition-all`, no layout animation and no bounce.
   - Honour reduced motion.
-- **The one decorative loop:** the chosen option glimmers. A latched key, or a key row's chosen option, has a soft band of light sweep across its face every 4s (`ease-in-out`, not the house curve), set in `hardware.css`. Reduced motion stops it.
+- **The two decorative loops.** The dashboard's Tailor button has a single chrome glint cross it every 8s (`.key-chrome`), with no glow around it. And the chosen option glimmers: a latched key, or a key row's chosen option, has a soft band of light sweep across its face every 4s (`ease-in-out`, not the house curve), set in `hardware.css`. Reduced motion stops both.
 
 ## Do's and Don'ts
 
@@ -326,7 +328,8 @@ Motion is feedback, never decoration:
 
 - **Don't** use stripe bands, side-stripe accent borders, gradient text, glassmorphism or decorative blur.
 - **Don't** round frames, cards, menus or dialogs, or round anything with a `rounded-*` utility.
-- **Don't** use blurred or `shadow-[…]` shadows, or a solid shadow on a nested box.
+- **Don't** use solid or `shadow-[…]` shadows, or a floating shadow on a nested box.
+- **Don't** open a label with `// `.
 - **Don't** put a card inside a card (a box inside a frame or dialog takes `shadow-sw-nested` instead).
 - **Don't** use decorative icons, bare emoji, `✨` badges, hero metrics, card carousels or identical icon-headed cards.
 - **Don't** use `left`/`right` utilities, or mirror the resume or PDF.
