@@ -899,7 +899,7 @@
       "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
       "heavyTag": "Réécriture complète",
       "checkTitle": "À vérifier d’abord",
-      "checkMessage": "Votre CV principal ne mentionne pas ces éléments. Annulez tout ce qui n’est pas vrai.",
+      "checkMessage": "Votre CV principal ne mentionne pas ces éléments. Annulez ce qui n’est pas vrai, ou corrigez-le dans l’éditeur après l’enregistrement.",
       "toCheck": "À vérifier",
       "overLimit": "Ce CV fait {pages} pages, et votre limite est de {max}. Vous pouvez ajuster l’espacement, les marges et la taille de police dans Mise en forme.",
       "refinementFailed": "La dernière vérification des mots-clés n’a pas pu aboutir : certains mots-clés de l’offre peuvent manquer."
@@ -1772,7 +1772,7 @@
     "review": "Votre relecture",
     "needsYou": "À vous de jouer",
     "saving": "Enregistrement de votre CV",
-    "extrasFailed": "Votre CV est enregistré, mais ceci n’a pas pu être rédigé : {names}. Vous pouvez réessayer depuis l’éditeur.",
+    "extrasFailed": "Votre CV est enregistré, mais la rédaction a échoué pour : {names}. Vous pouvez réessayer depuis l’éditeur.",
     "state": {
       "done": "terminé",
       "current": "en cours",

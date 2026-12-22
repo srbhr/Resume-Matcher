@@ -899,7 +899,7 @@
       "undoRefused": "Essas alterações não podem ser desfeitas uma a uma. Mantenha-as ou rejeite esta prévia.",
       "heavyTag": "Reescrita completa",
       "checkTitle": "Confira isto primeiro",
-      "checkMessage": "Seu currículo principal não mostra isto. Desfaça o que não for verdade.",
+      "checkMessage": "Seu currículo principal não mostra isto. Desfaça o que não for verdade, ou corrija no editor depois de salvar.",
       "toCheck": "Para conferir",
       "overLimit": "Este currículo tem {pages} páginas, e seu limite é {max}. Você pode ajustar espaçamento, margens e tamanho da fonte em Design.",
       "refinementFailed": "A última verificação de palavras-chave não terminou, então algumas da vaga podem estar faltando."

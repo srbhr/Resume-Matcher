@@ -899,7 +899,7 @@
       "undoRefused": "Estos cambios no se pueden deshacer uno por uno. Consérvalos o rechaza esta vista previa.",
       "heavyTag": "Reescritura profunda",
       "checkTitle": "Revisa esto primero",
-      "checkMessage": "Tu currículum maestro no muestra esto. Deshaz lo que no sea cierto.",
+      "checkMessage": "Tu currículum maestro no muestra esto. Deshaz lo que no sea cierto, o corrígelo en el editor después de guardar.",
       "toCheck": "Por revisar",
       "overLimit": "Este currículum tiene {pages} páginas y tu límite es {max}. Puedes ajustar el espaciado, los márgenes y el tamaño de letra en Diseño.",
       "refinementFailed": "La última revisión de palabras clave no pudo terminar, así que pueden faltar algunas de la oferta."

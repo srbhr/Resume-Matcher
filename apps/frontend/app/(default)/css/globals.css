@@ -51,7 +51,8 @@
   --ui-ring: var(--sw-primary);
   --ui-ring-border: var(--sw-primary);
   --ui-overlay: var(--sw-overlay);
-  --ui-shadow: var(--shadow-sw-default);
+  /* The shadow tokens live on :root; a backdrop that doesn't inherit them draws none. */
+  --ui-shadow: var(--shadow-sw-default, none);
   --ui-radius: 0;
   --ui-font-size: 0.875rem;
   --font-noto-sans-arabic: 'Noto Sans Arabic';

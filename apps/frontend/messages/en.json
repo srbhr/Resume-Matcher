@@ -899,7 +899,7 @@
       "undoRefused": "These changes can't be undone one at a time. Keep them, or reject this preview.",
       "heavyTag": "Heavy rewrite",
       "checkTitle": "Check these first",
-      "checkMessage": "Your master resume does not show these. Undo anything that is not true.",
+      "checkMessage": "Your master resume does not show these. Undo what is not true, or fix it in the editor after saving.",
       "toCheck": "To check",
       "overLimit": "This resume has {pages} pages, and your limit is {max}. You can adjust spacing, margins and font size in Design.",
       "refinementFailed": "The last keyword check could not finish, so some job keywords may be missing."
