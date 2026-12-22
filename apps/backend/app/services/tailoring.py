@@ -125,26 +125,25 @@ async def auto_create_tracker_application(
 ) -> None:
     """Best-effort: drop an ``applied`` card on the tracker after a tailoring.
 
-    Company/role come from the cached job (zero extra LLM call). A role the
-    user gave or corrected wins over the resume title. Wrapped so a tracker
-    failure can never break the tailoring flow.
+    Company/role come from the cached job (zero extra LLM call). The resume
+    title ("Role @ Company") stands in for a job that names no role, without the
+    company the card already shows. Wrapped so a tracker failure can never break
+    the tailoring flow.
     """
     try:
-        if title is None:
-            saved_resume = await db.get_resume(tailored_resume_id)
-            title = (saved_resume or {}).get("title")
         job = job or {}
-        company = job.get("company")
-        user_role = (
-            job.get("role") if "role" in (job.get("user_details") or ()) else None
-        )
-        role = user_role or title or job.get("role")
+        role = job.get("role")
+        if not role:
+            if title is None:
+                saved_resume = await db.get_resume(tailored_resume_id)
+                title = (saved_resume or {}).get("title")
+            role = (title or "").rsplit(" @ ", 1)[0].strip() or None
         await db.create_application(
             job_id=job_id,
             resume_id=tailored_resume_id,
             master_resume_id=master_resume_id,
             status="applied",
-            company=company,
+            company=job.get("company"),
             role=role,
         )
     except Exception as e:  # noqa: BLE001 - tracker is non-critical

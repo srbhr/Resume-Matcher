@@ -2193,6 +2193,91 @@ def _budget_response(
     return response
 
 
+class TestCompleteCutAtTheBudget:
+    """complete() never hands back text the provider cut at max_tokens."""
+
+    @staticmethod
+    async def _complete(
+        config: LLMConfig, *responses: MagicMock, max_tokens: int = 4096
+    ) -> tuple[str, list[dict[str, Any]]]:
+        from app.llm import complete
+
+        router = MagicMock()
+        router.acompletion = AsyncMock(side_effect=list(responses))
+        with (
+            patch("app.llm.get_router", return_value=(router, config)),
+            patch("app.llm._supports_temperature", return_value=False),
+        ):
+            text = await complete(prompt="Letter", max_tokens=max_tokens)
+        return text, [call.kwargs for call in router.acompletion.call_args_list]
+
+    async def test_a_cut_answer_is_retried_with_more_room_and_less_thinking(
+        self,
+    ) -> None:
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+
+        text, calls = await self._complete(
+            config,
+            _budget_response("I also shipped a Fast", "length", 800),
+            _budget_response("Dear team, ... Sincerely, Ada", "stop", 90),
+        )
+
+        assert text == "Dear team, ... Sincerely, Ada"
+        first, second = calls
+        assert "reasoning_effort" not in first
+        assert second["reasoning_effort"] == "low"
+        assert second["max_tokens"] > first["max_tokens"]
+
+    async def test_an_answer_that_is_only_thinking_is_retried(self) -> None:
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+
+        text, _ = await self._complete(
+            config,
+            _budget_response(None, "length", 4096),
+            _budget_response("Hello", "stop", 0),
+        )
+
+        assert text == "Hello"
+
+    async def test_an_answer_cut_twice_fails_instead_of_being_returned(self) -> None:
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+
+        with pytest.raises(ValueError):
+            await self._complete(
+                config,
+                _budget_response("Half a", "length", 800),
+                _budget_response("Half a letter", "length", 800),
+            )
+
+    async def test_the_same_request_is_not_sent_twice(self) -> None:
+        """No more room to give and no thinking to cut: a retry changes nothing."""
+        config = LLMConfig(provider="openai_compatible", model="tiny", api_key="k")
+        router = MagicMock()
+        router.acompletion = AsyncMock(
+            return_value=_budget_response("Half a", "length", 0)
+        )
+        from app.llm import complete
+
+        with (
+            patch("app.llm.get_router", return_value=(router, config)),
+            patch("app.llm._supports_temperature", return_value=False),
+            pytest.raises(ValueError),
+        ):
+            await complete(prompt="Letter", max_tokens=4096)
+
+        assert router.acompletion.await_count == 1
+
+    async def test_a_finished_answer_is_asked_for_once(self) -> None:
+        config = LLMConfig(provider="anthropic", model="claude-sonnet-5", api_key="k")
+
+        text, calls = await self._complete(
+            config, _budget_response("Done.", "stop", 700)
+        )
+
+        assert text == "Done."
+        assert len(calls) == 1
+
+
 class TestOutputBudgetExhausted:
     """A response cut at max_tokens is retried with the cause named, and an
     Anthropic model whose thinking used the budget retries at low effort."""

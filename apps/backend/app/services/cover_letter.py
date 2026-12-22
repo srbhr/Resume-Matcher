@@ -35,6 +35,23 @@ def _resolve_feature_prompt(
     return custom, True
 
 
+def _signed(letter: str, resume_data: dict[str, Any]) -> str:
+    """The letter, with the candidate's name under it when the model left it off."""
+    name = " ".join(((resume_data.get("personalInfo") or {}).get("name") or "").split())
+    if not name or not letter:
+        return letter
+    # A signature is a short line at the end; the name in a sentence is not one.
+    ending = [
+        line.casefold()
+        for line in letter.splitlines()[-4:]
+        if len(line) <= len(name) + 20
+    ]
+    if any(word in line for word in name.casefold().split() for line in ending):
+        return letter
+    # "Sincerely," takes the name on the next line; anything else, a line of its own.
+    return letter + ("\n" if letter.endswith(",") else "\n\n") + name
+
+
 async def generate_cover_letter(
     resume_data: dict[str, Any],
     job_description: str,
@@ -75,6 +92,7 @@ async def generate_cover_letter(
             "Custom cover letter prompt failed to format (%s); falling back to default",
             e,
         )
+        is_custom = False
         prompt = COVER_LETTER_PROMPT.format(
             job_description=job_description,
             resume_data=json.dumps(resume_data),
@@ -84,10 +102,10 @@ async def generate_cover_letter(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a professional career coach and resume writer. Write compelling, personalized cover letters.",
-        max_tokens=2048,
     )
 
-    return result.strip()
+    # A custom prompt decides its own ending.
+    return result.strip() if is_custom else _signed(result.strip(), resume_data)
 
 
 async def generate_outreach_message(
@@ -134,7 +152,6 @@ async def generate_outreach_message(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a professional networking coach. Write genuine, engaging cold outreach messages.",
-        max_tokens=1024,
     )
 
     return result.strip()
@@ -169,7 +186,6 @@ async def generate_follow_up_email(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a career coach. Write brief, courteous follow-up emails for job applications.",
-        max_tokens=1024,
     )
     return result.strip()
 
@@ -198,7 +214,6 @@ async def generate_resume_title(
     result = await complete(
         prompt=prompt,
         system_prompt="You extract job titles and company names from job descriptions.",
-        max_tokens=500,
         temperature=0.3,
     )
 

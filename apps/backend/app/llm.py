@@ -899,9 +899,36 @@ def _thinking_used_the_budget(response: Any) -> bool:
 def _budget_exhausted_error(max_tokens: int, response: Any) -> ValueError:
     """Name the exhausted output budget as the cause of an unusable answer."""
     return ValueError(
-        f"Output token budget ({max_tokens}) exhausted before the JSON answer "
+        f"Output token budget ({max_tokens}) exhausted before the answer "
         f"completed (reasoning tokens: {_reasoning_tokens(response)})"
     )
+
+
+def _effort_after_thinking(
+    config: LLMConfig, reasoning_effort: str | None, max_tokens: int
+) -> str | None:
+    """The effort for a retry after thinking used up the output budget.
+
+    Claude models that think by default (Sonnet 5 and later) run adaptive
+    thinking at high effort when no effort is sent, and the thinking spends the
+    same max_tokens as the answer. A large resume diff can use the whole budget
+    thinking and return no text, so retrying unchanged fails the same way:
+    retry at low effort, which LiteLLM sends as output_config.effort on
+    adaptive-thinking models. Only lower the effort: an explicitly configured
+    minimal or low stays as set.
+
+    The same model behind OpenRouter, Foundry or a gateway fails the same way,
+    and so does any model that reasons unasked (gpt-oss on Ollama). There the
+    retry asks for low only when no effort went out at all: an effort the user
+    set for another provider is kept, and Ollama's "none" is not raised.
+    """
+    if config.provider == "anthropic":
+        lower = reasoning_effort not in ("minimal", "low")
+    else:
+        lower = not reasoning_effort and not _reasoning_effort_kwarg(
+            config, None, max_tokens
+        )
+    return "low" if lower else reasoning_effort
 
 
 def _to_code_block(content: str | None, language: str = "text") -> str:
@@ -1595,6 +1622,10 @@ async def check_llm_health(
         return result
 
 
+#: How much more room a text answer cut at its budget gets on its one retry.
+_CUT_RETRY_GROWTH = 4
+
+
 async def complete(
     prompt: str,
     system_prompt: str | None = None,
@@ -1604,7 +1635,10 @@ async def complete(
 ) -> str:
     """Make a completion request to the LLM.
 
-    Transport retries (429, 500, timeout) are handled by the Router.
+    Transport retries (429, 500, timeout) are handled by the Router. An answer
+    cut at ``max_tokens`` is asked for once more, with more room and, when
+    thinking used the budget, less of it. Cut again, it fails: half a letter
+    never reaches the caller.
     """
     validate_prompt_size(prompt + (system_prompt or ""))
     router, config = get_router(config)
@@ -1615,20 +1649,46 @@ async def complete(
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": prompt})
 
-    try:
+    async def ask(budget: int, reasoning_effort: str | None, thought: bool) -> Any:
         kwargs: dict[str, Any] = {
             "model": "primary",
             "messages": messages,
-            **_output_token_kwarg(config, max_tokens),
-            "timeout": _call_timeout(config, "completion", max_tokens),
+            **_output_token_kwarg(config, budget),
+            "timeout": _call_timeout(config, "completion", budget),
         }
         if _supports_temperature(
-            model_name, temperature, reasoning_effort=config.reasoning_effort
+            model_name, temperature, reasoning_effort=reasoning_effort
         ):
             kwargs["temperature"] = temperature
-        _apply_reasoning_effort(config, kwargs, config.reasoning_effort, max_tokens)
+        _apply_reasoning_effort(
+            config, kwargs, reasoning_effort, budget, thought_unasked=thought
+        )
+        return await _route_acompletion(config, router, **kwargs)
 
-        response = await _route_acompletion(config, router, **kwargs)
+    try:
+        budget = max_tokens
+        effort = config.reasoning_effort
+        response = await ask(budget, effort, False)
+        if _output_budget_exhausted(response):
+            thought = _thinking_used_the_budget(response)
+            await warm_model_limits(config)
+            more = max(
+                budget,
+                get_safe_max_tokens(
+                    model_name, budget * _CUT_RETRY_GROWTH, config=config
+                ),
+            )
+            if more == budget and not thought:
+                raise _budget_exhausted_error(budget, response)
+            logging.warning(
+                "%s; retrying with %d", _budget_exhausted_error(budget, response), more
+            )
+            budget = more
+            if thought:
+                effort = _effort_after_thinking(config, effort, budget)
+            response = await ask(budget, effort, thought)
+            if _output_budget_exhausted(response):
+                raise _budget_exhausted_error(budget, response)
 
         content = _extract_choice_text(response.choices[0])
         if not content:
@@ -2463,29 +2523,10 @@ async def _complete_json(
                 and reasoning_effort in ("low", "medium", "high")
             ):
                 reasoning_effort = "minimal"
-            # Claude models that think by default (Sonnet 5 and later) run
-            # adaptive thinking at high effort when no effort is sent, and the
-            # thinking spends the same max_tokens as the answer. A large resume
-            # diff can use the whole budget thinking and return no text, so
-            # retrying unchanged fails the same way. After thinking exhausted
-            # the budget, retry at low effort: LiteLLM sends it as
-            # output_config.effort on adaptive-thinking models. Only lower the
-            # effort: an explicitly configured minimal or low stays as set.
-            #
-            # The same model behind OpenRouter, Foundry or a gateway fails the
-            # same way, and so does any model that reasons unasked (gpt-oss on
-            # Ollama). There the retry asks for low only when no effort went
-            # out at all: an effort the user set for another provider is kept,
-            # and Ollama's "none" is not raised.
             if thinking_exhausted_budget:
-                if config.provider == "anthropic":
-                    lower = reasoning_effort not in ("minimal", "low")
-                else:
-                    lower = not reasoning_effort and not _reasoning_effort_kwarg(
-                        config, None, max_tokens
-                    )
-                if lower:
-                    reasoning_effort = "low"
+                reasoning_effort = _effort_after_thinking(
+                    config, reasoning_effort, max_tokens
+                )
             # HY3-Free on OpenCode Zen otherwise spends much of its output
             # allocation in ``reasoning_content`` and truncates large resume
             # JSON. LiteLLM filters unknown top-level parameters, so use its

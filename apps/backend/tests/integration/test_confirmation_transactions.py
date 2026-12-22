@@ -710,7 +710,8 @@ async def test_replay_repairs_tracker_card_after_lost_followup(
     assert len(cards) == 1
     saved = await isolated_db.get_resume(first.json()["data"]["resume_id"])
     assert saved is not None and saved["title"] == "Engineer @ Acme"
-    assert cards[0]["role"] == saved["title"]
+    # The job names no role, so the title's role part stands in for it.
+    assert cards[0]["role"] == "Engineer"
 
 
 async def test_tokenless_replay_prefers_confirmed_over_new_identical_preview(

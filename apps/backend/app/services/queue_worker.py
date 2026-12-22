@@ -13,6 +13,7 @@ from app.ai_budget import operation_budget, operation_timeout_seconds
 from app.ai_limits import PromptSizeError
 from app.database import DatabaseBusyError, db, set_reset_guard
 from app.schemas.models import PageFitSettings
+from app.services.job_details import user_job_details
 from app.services.processing_errors import classify_parse_failure
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,18 @@ def _split_role_at_company(line: str) -> tuple[str, str] | None:
             if _COMPANY_AFTER_AT_RE.fullmatch(company):
                 return " ".join(tokens[:i]), company
     return None
+
+
+# Words that head a section of a posting: "About the role", "About our team".
+_SECTION_WORDS = frozenset(
+    "a an and our the this us you your "
+    "candidate company job opportunity organisation organization position role team".split()
+)
+
+
+def _names_a_company(words: str) -> bool:
+    """Whether what follows "About" is a name, not a section of the posting."""
+    return not _SECTION_WORDS.issuperset(words.casefold().split())
 
 
 def extract_job_details(text: str) -> dict[str, str]:
@@ -114,7 +127,7 @@ def extract_job_details(text: str) -> dict[str, str]:
             m_about = re.search(
                 r"^about\s+([A-Z][A-Za-z0-9&.\s]{2,35})\b", line, re.IGNORECASE
             )
-            if m_about:
+            if m_about and _names_a_company(m_about.group(1)):
                 details["company"] = m_about.group(1).strip()
                 break
             m_hiring = re.search(
@@ -150,6 +163,21 @@ def failure_code(error: Exception) -> str:
     if code == "model_timeout":
         return "timeout"
     return "failed" if code == "unknown" else code
+
+
+def _typed_job_details(item: dict[str, Any]) -> dict[str, Any]:
+    """The item's role and company that the user typed, keyed for ``user_job_details``.
+
+    The row also holds what ``extract_job_details`` read off the posting. That is
+    a guess, so it is left out and the extraction during tailoring decides.
+    """
+    guessed = extract_job_details(item.get("job_description") or "")
+    typed = {
+        key: value
+        for key in ("role", "company")
+        if (value := item.get(key) or "") != guessed[key]
+    }
+    return user_job_details(**typed)
 
 
 class QueueManager:
@@ -276,7 +304,7 @@ class QueueManager:
         )
 
     @staticmethod
-    async def _create_linked_job(item_id: str) -> str:
+    async def _create_linked_job(item: dict[str, Any]) -> str:
         """The id of a new job for the item, already written on its row.
 
         One transaction, so a busy database leaves neither: no job without its
@@ -284,10 +312,12 @@ class QueueManager:
         does not name its job (a restart could not find the resume and would
         tailor again). Retried a few times; then the item fails.
         """
+        item_id = item["item_id"]
+        typed = _typed_job_details(item)
         attempt = 1
         while True:
             try:
-                job_id = await db.create_job_for_queue_item(item_id)
+                job_id = await db.create_job_for_queue_item(item_id, typed)
                 break
             except DatabaseBusyError:
                 if attempt == _FINAL_WRITE_ATTEMPTS:
@@ -340,7 +370,7 @@ class QueueManager:
                 # Tailored by an interrupted run, whose summary went with it.
                 return saved, None
         else:
-            job_id = await self._create_linked_job(item["item_id"])
+            job_id = await self._create_linked_job(item)
         # The same per-operation deadline AIOperationRoute gives POST /improve.
         async with operation_budget(operation_timeout_seconds()):
             tailored_resume, *_, extra = await tailoring.execute_tailoring_pipeline(

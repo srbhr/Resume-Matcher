@@ -1728,7 +1728,9 @@ class Database:
             await session.commit()
             return self._queue_item_to_dict(row)
 
-    async def create_job_for_queue_item(self, item_id: str) -> str | None:
+    async def create_job_for_queue_item(
+        self, item_id: str, metadata: dict[str, Any] | None = None
+    ) -> str | None:
         """Create the item's job and write its id on the row, in one transaction.
 
         Both or neither: a job that the row does not name would be created a
@@ -1743,7 +1745,7 @@ class Database:
                 content=row.job_description,
                 resume_id=row.resume_id,
                 created_at=_now(),
-                metadata_json={},
+                metadata_json=copy.deepcopy(metadata) if metadata else {},
             )
             session.add(job)
             row.job_id = job.job_id
