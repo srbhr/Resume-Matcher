@@ -1552,7 +1552,7 @@ export default function SettingsPage() {
                           value={defaultPromptId}
                           onChange={(value) => void handlePromptConfigChange(value)}
                         />
-                        <p className="text-xs text-steel">
+                        <p className="max-w-120 text-center text-xs text-steel">
                           {
                             localizedPromptOptions.find((option) => option.id === defaultPromptId)
                               ?.description

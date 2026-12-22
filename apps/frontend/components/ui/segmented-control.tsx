@@ -10,6 +10,8 @@ export interface SegmentedItem<T extends string> {
   label: React.ReactNode;
   disabled?: boolean;
   title?: string;
+  /** scale only: where its Knob puts it. */
+  style?: React.CSSProperties;
   /** A caption for a run of options. Consecutive items with the same group share one. */
   group?: string;
 }
@@ -25,7 +27,7 @@ export interface SegmentedControlProps<T extends string> {
    * (the template tiles' ink name band); the selected one only goes down.
    * steps: a level meter, every step up to the selected one lit; the labels are read
    * out, not shown.
-   * scale: the names beside a Knob, one under the other.
+   * scale: the names round a Knob, each placed by its own `style`.
    */
   variant?: 'fill' | 'row' | 'tile' | 'steps' | 'scale';
   size?: 'sm' | 'default';
@@ -106,6 +108,7 @@ export function SegmentedControl<T extends string>({
         tabIndex={index === tabStop ? 0 : -1}
         disabled={item.disabled}
         title={item.title}
+        style={item.style}
         onClick={() => choose(item.value)}
         onKeyDown={(event) => onKeyDown(event, index)}
         data-lit={variant === 'steps' && index <= valueIndex ? '' : undefined}
@@ -137,7 +140,7 @@ export function SegmentedControl<T extends string>({
       : variant === 'steps'
         ? 'inline-flex'
         : variant === 'scale'
-          ? 'flex flex-col items-start'
+          ? 'knob-names'
           : 'flex flex-wrap gap-2';
 
   // Grouped items: one radiogroup (the arrow keys still run through every option), with a

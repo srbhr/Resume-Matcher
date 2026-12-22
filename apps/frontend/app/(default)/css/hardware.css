@@ -213,78 +213,49 @@
     }
   }
 
-  /* ------------------------------------------------------------ rainbow */
+  /* ------------------------------------------------------------- chrome */
 
-  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). A slow
-     rainbow band crosses its face, and on hover a rainbow glow lights its edge. The band
-     is part of the key's background, so the label is always drawn over it, and every
-     colour in it keeps white text above 4.5:1. The glow needs an element behind the key,
-     so a wrapper draws it. Neither runs on a disabled key or under reduced motion. */
-  .key-rainbow:not(:disabled) {
+  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). One narrow
+     band of polished metal crosses its face and then rests: dark steel, a thin bright
+     edge, steel again. It is part of the key's background, so the label is always drawn
+     over it, and only that edge is too bright for white text. Nothing is lit around the
+     key. It doesn't run on a disabled key or under reduced motion. */
+  .key-chrome:not(:disabled) {
     background-image:
       linear-gradient(
         105deg,
-        transparent 38%,
-        #7c3aed 43%,
-        #b8259c 47%,
-        #d61e21 51%,
-        #b44f02 55%,
-        #127e3b 59%,
-        transparent 64%
+        transparent 45%,
+        #1b3f86 47%,
+        #5b7599 49%,
+        #e8f4fc 50%,
+        #5b7599 51%,
+        #1b3f86 53%,
+        transparent 55%
       ),
       linear-gradient(var(--key-top), var(--key-bottom));
     background-size:
-      400% 100%,
+      250% 100%,
       100% 100%;
     background-position:
       100% 0,
       0 0;
-    animation: key-rainbow 9s ease-in-out infinite;
+    animation: key-chrome 8s ease-in-out infinite;
   }
-  @keyframes key-rainbow {
+  @keyframes key-chrome {
     0% {
       background-position:
         100% 0,
         0 0;
     }
-    70%,
+    45%,
     100% {
       background-position:
         0% 0,
         0 0;
     }
   }
-  .rainbow-glow {
-    position: relative;
-    display: inline-flex;
-    isolation: isolate;
-  }
-  .rainbow-glow::before {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    z-index: -1;
-    border-radius: 6px;
-    background-image: linear-gradient(
-      90deg,
-      #ff4a4a,
-      #ff8a1f,
-      #ffd23f,
-      #3ddc6f,
-      #38b6ff,
-      #8b5cf6,
-      #ff5ac8
-    );
-    filter: blur(6px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms var(--ease-out-expo);
-  }
-  .rainbow-glow:has(> :enabled:is(:hover, :focus-visible))::before {
-    opacity: 1;
-  }
   @media (prefers-reduced-motion: reduce) {
-    .key-rainbow:not(:disabled) {
+    .key-chrome:not(:disabled) {
       animation: none;
     }
   }
@@ -318,19 +289,33 @@
 
   /* --------------------------------------------------------------- knob */
 
-  /* A rotary switch: a dark dial with a coloured tick per option round a raised cap,
-     whose white pointer snaps from option to option. The ticks light up to the chosen
-     one, green to red. A finger on the dial turns it instead of scrolling the page. */
-  .knob {
+  /* A rotary switch: a flat ink disc with one pointer line near its rim, which snaps to
+     the dot of the chosen option and takes its colour. The dots stand round the disc, two
+     a side, each with its name outside it. It turns the same way in every language, so
+     the panel is always left to right. A finger on the disc turns it instead of scrolling
+     the page. --dot-x and --dot-y are in disc radiuses from the centre (knob.tsx). */
+  .knob-panel {
+    --radius: 60px;
     position: relative;
-    flex: none;
-    width: 112px;
-    height: 112px;
+    width: 100%;
+    max-width: 30rem;
+    height: calc(2 * var(--radius) + 24px);
+    direction: ltr;
+  }
+  @media (max-width: 639px) {
+    .knob-panel {
+      --radius: 44px;
+      height: calc(2 * var(--radius) + 52px);
+    }
+  }
+  .knob {
+    position: absolute;
+    inset: 0;
+    width: calc(2 * var(--radius));
+    height: calc(2 * var(--radius));
+    margin: auto;
     border-radius: 50%;
-    background-image: linear-gradient(#0d1a30, #1d3254);
-    box-shadow:
-      inset 0 2px 6px rgb(0 0 0 / 0.6),
-      0 1px 0 var(--sw-white);
+    background-color: var(--sw-ink);
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -342,51 +327,21 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
-  .knob-tick,
   .knob-pointer {
     position: absolute;
     inset: 0;
     pointer-events: none;
-  }
-  .knob-tick::before {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: calc(50% - 2px);
-    width: 4px;
-    height: 11px;
-    border-radius: 2px;
-    background-color: var(--level);
-    opacity: 0.3;
-    transition: opacity 100ms var(--ease-out-expo);
-  }
-  .knob-tick[data-lit]::before {
-    opacity: 1;
-    box-shadow: 0 0 6px var(--level);
-  }
-  .knob-cap {
-    position: absolute;
-    inset: 22px;
-    border-radius: 50%;
-    background-image: linear-gradient(160deg, #3b5277, #1b2d4d 70%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.25),
-      0 5px 9px rgb(0 0 0 / 0.55);
-    pointer-events: none;
-  }
-  .knob-pointer {
-    rotate: var(--knob-angle);
     transition: rotate 130ms cubic-bezier(0.3, 1.7, 0.6, 1);
   }
   .knob-pointer::before {
     content: '';
     position: absolute;
-    top: 27px;
+    top: 5px;
     left: calc(50% - 1.5px);
     width: 3px;
-    height: 17px;
-    border-radius: 2px;
-    background-color: var(--sw-white);
+    height: 20%;
+    background-color: var(--level);
+    transition: background-color 100ms var(--ease-out-expo);
   }
   [data-level='1'] {
     --level: var(--sw-level-1);
@@ -401,15 +356,39 @@
     --level: var(--sw-level-4);
   }
 
-  /* The options' names beside the dial: plain text, the chosen one in ink and bold. */
+  /* The names round the disc: plain text, the chosen one in ink and bold. The dot is the
+     end of the button that faces the disc, so its centre is what gets placed. */
   .scale-option {
+    --dot: 10px;
+    position: absolute;
+    top: calc(50% - var(--dot-y) * var(--radius));
+    left: calc(50% + var(--dot-x) * var(--radius) - var(--dot) / 2);
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 28px;
+    gap: 10px;
+    min-height: 32px;
+    max-width: calc(50% - var(--dot-x) * var(--radius) + var(--dot) / 2);
+    translate: 0 -50%;
     color: var(--sw-ink-soft);
     font-size: 0.875rem;
-    text-align: start;
+    line-height: 1.25;
+    text-align: left;
+  }
+  .scale-option:nth-child(-n + 2) {
+    right: calc(50% - var(--dot-x) * var(--radius) - var(--dot) / 2);
+    left: auto;
+    flex-direction: row-reverse;
+    max-width: calc(50% + var(--dot-x) * var(--radius) + var(--dot) / 2);
+    text-align: right;
+  }
+  /* A phone leaves a long word less room than it needs (French "Personnalisation"). */
+  @media (max-width: 639px) {
+    .scale-option {
+      gap: 6px;
+      font-size: 0.8125rem;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
   }
   .scale-option[aria-checked='true'] {
     color: var(--sw-ink);
@@ -420,15 +399,17 @@
       color: var(--sw-ink);
     }
   }
-  .scale-dot {
+  .knob-dot {
     flex: none;
-    width: 9px;
-    height: 9px;
-    border: 1px solid var(--sw-ink);
+    width: var(--dot);
+    height: var(--dot);
     border-radius: 50%;
-  }
-  .scale-option[aria-checked='true'] .scale-dot {
     background-color: var(--level);
+    scale: 0.7;
+    transition: scale 130ms cubic-bezier(0.3, 1.7, 0.6, 1);
+  }
+  .scale-option[aria-checked='true'] .knob-dot {
+    scale: 1.2;
   }
 
   /* --------------------------------------------------------- live steps */

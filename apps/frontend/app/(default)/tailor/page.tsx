@@ -863,7 +863,7 @@ export default function TailorPage() {
                   <span id="tailor-intensity-label" className={labelClass}>
                     {t('tailor.promptLabel')}
                   </span>
-                  <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                  <div className="flex flex-col items-center gap-2 py-1">
                     {/* Mildest first, as in Settings. */}
                     <Knob
                       aria-labelledby="tailor-intensity-label"
@@ -879,7 +879,7 @@ export default function TailorPage() {
                       }}
                     />
                     {/* One line of help, for the option chosen, not a paragraph per field. */}
-                    <p className="min-w-36 flex-1 text-sm text-ink-soft">
+                    <p className="text-center text-sm text-ink-soft text-balance">
                       {t(`tailor.promptOptions.${selectedPromptId}.description`)}
                     </p>
                   </div>

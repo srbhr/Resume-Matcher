@@ -202,7 +202,7 @@ describe('settings page (Swiss sweep)', () => {
     const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
     const radios = within(group).getAllByRole('radio');
     expect(radios.length).toBeGreaterThan(1);
-    expect(document.querySelectorAll('.knob-tick')).toHaveLength(radios.length);
+    expect(document.querySelectorAll('.knob-dot')).toHaveLength(radios.length);
   });
 
   it('chooses provider and languages through labelled radiogroups', async () => {

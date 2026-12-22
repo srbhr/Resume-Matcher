@@ -696,18 +696,16 @@ export default function DashboardPage() {
   return (
     <SwissGrid
       action={
-        <span className="rainbow-glow">
-          <Button
-            type="button"
-            size="sm"
-            className="key-rainbow"
-            onClick={openTailor}
-            disabled={tailorDisabled}
-          >
-            <Plus aria-hidden="true" />
-            {t('dashboard.tailorResume')}
-          </Button>
-        </span>
+        <Button
+          type="button"
+          size="sm"
+          className="key-chrome"
+          onClick={openTailor}
+          disabled={tailorDisabled}
+        >
+          <Plus aria-hidden="true" />
+          {t('dashboard.tailorResume')}
+        </Button>
       }
       banner={
         (listError || showLlmAlert) && (
