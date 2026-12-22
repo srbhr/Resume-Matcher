@@ -16,4 +16,6 @@ it('gives a short vibration as it flips, where the phone can', () => {
   fireEvent.click(screen.getByRole('switch', { name: 'Cover letter' }));
   expect(onCheckedChange).toHaveBeenCalledWith(true);
   expect(vibrate).toHaveBeenCalledTimes(1);
+  // A tick, not a buzz.
+  expect(vibrate).toHaveBeenCalledWith(8);
 });

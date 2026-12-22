@@ -290,9 +290,10 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 
 - **Toasts** (`toast.success(…)` from `apps/frontend/components/ui/toast.ts`) report outcomes the user doesn't act on.
 - **`ConfirmDialog`** handles choices and errors the user can retry.
-- **`Alert`** is for alerts: a white card with soft corners, and the tone's round mark beside the message (`.tone-mark`: blue, green, orange or red, the shape of a progress step). The card has no tint and no coloured border. Toasts share the look (`NOTICE` in `components/ui/notice.ts`).
+- **`Alert`** is for alerts: a white card with soft corners, and the tone's round mark beside the message (`.tone-mark`: blue, green, orange or red, the shape of a progress step). The card has no tint and no coloured border. Toasts share the look (`NOTICE` in `components/ui/notice.ts`), and both slide and fade in and out.
 - **The tailoring review** (`components/tailor/diff-preview-modal.tsx`) continues the progress steps as a checklist: a thin bar of what is kept, one round mark per group down a thin line, and a small tone mark beside each change. It has no boxes.
-- **Progress steps** are round marks on a 2px line: green once done, ink while running, an outline ahead. The bar above them is 6px with no outline, and only its running block is lime. Both slide and fade in and out, **`StatusIndicator`** for persistent status, and **`EmptyState`** for empty lists.
+- **Progress steps** are round marks on a 2px line: green once done, ink while running, an outline ahead. The bar above them is 6px with no outline, and only its running block is lime. The running step's findings appear under it and go when it ends; its rows fade in, and no height animates.
+- **`StatusIndicator`** is for persistent status, and **`EmptyState`** for empty lists.
 
 ### Icons
 

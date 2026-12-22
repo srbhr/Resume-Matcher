@@ -34,7 +34,8 @@ describe('Swiss shadow tokens', () => {
       for (const { blur, colour } of layers(value)) {
         expect(blur).toBeGreaterThan(0);
         expect(blur).toBeLessThanOrEqual(36);
-        expect(colour).toMatch(/^rgb\(21 38 65 \/ 0\.[0-3]\d?\)$/);
+        // Ink at 14 to 36%.
+        expect(colour).toMatch(/^rgb\(21 38 65 \/ 0\.(1[4-9]|2\d|3[0-6])\)$/);
       }
     }
   });
@@ -44,6 +45,7 @@ describe('Swiss shadow tokens', () => {
     expect(reach('sm')).toBeLessThan(reach('nested') + 1);
     expect(reach('nested')).toBeLessThan(reach('default'));
     expect(reach('default')).toBeLessThan(reach('lg'));
+    expect(reach('lg')).toBeLessThan(reach('xl'));
   });
 
   it('leaves no solid block under a key, a slider cap or a switch', () => {

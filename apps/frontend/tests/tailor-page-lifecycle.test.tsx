@@ -172,6 +172,10 @@ describe('actual tailor page transaction boundaries', () => {
     expect(api.preview).toHaveBeenCalledTimes(1);
     expect(api.confirm).toHaveBeenCalledTimes(2);
     // The same save again; only the id that follows its progress is new.
+    const ids = api.confirm.mock.calls.map(([payload]) => payload.progress_id);
+    expect(ids[0]).toEqual(expect.any(String));
+    expect(ids[1]).toEqual(expect.any(String));
+    expect(ids[0]).not.toBe(ids[1]);
     const saved = api.confirm.mock.calls.map(([payload]) => ({ ...payload, progress_id: null }));
     expect(saved[0]).toEqual(saved[1]);
     expect(api.confirm.mock.calls[0][0].preview_id).toBe('preview');

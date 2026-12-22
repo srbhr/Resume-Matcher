@@ -193,7 +193,7 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
 | Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls; alerts and toasts are a white card with 8px corners in a hairline and a round tone mark (`.notice-card`, `.tone-mark`) |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
-| Shadows | Sharp offsets in translucent ink with a short blur, by role, never a solid block or a soft glow: `shadow-sw-sm` (2px) small controls, `-default` (4px) menus, popovers and toasts, `-lg` (8px) dialogs and `PageFrame`, `-nested` (4px, fainter) every card, box or alert inside a frame or dialog |
+| Shadows | Sharp offsets in translucent ink with a short blur, by role, never a solid block or a soft glow: `shadow-sw-sm` (2px) small controls, `-default` (4px) menus, popovers and toasts, `-lg` (8px) dialogs and `PageFrame`, `-xl` (12px) the home hero frame only, `-nested` (4px, fainter) every card, box or alert inside a frame or dialog |
 | Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer and the dashboard Tailor button's soft sheen (`hardware.css`) |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 

@@ -51,12 +51,15 @@ describe('the sheen on the dashboard Tailor button (hardware.css)', () => {
     expect(HARDWARE).toMatch(/\.key-chrome:not\(:disabled\)\s*\{[^}]*overflow:\s*clip/);
     expect(Number(sheen.match(/translate:\s*(-?\d+)%/)![1])).toBeLessThanOrEqual(-100);
     const frames = HARDWARE.match(/@keyframes key-chrome\s*\{([\s\S]*?)\n  \}/)![1];
-    expect(frames).not.toMatch(/background|opacity|left|width/);
+    const animated = [...frames.matchAll(/^\s*([a-z-]+):/gm)].map(([, property]) => property);
+    expect(animated.length).toBeGreaterThan(0);
+    expect(new Set(animated)).toEqual(new Set(['translate']));
   });
 
   it('is slower than the glimmer on a chosen option, and still under reduced motion', () => {
     const seconds = Number(sheen.match(/animation:\s*key-chrome ([\d.]+)s/)![1]);
-    expect(seconds).toBeGreaterThan(4);
+    const glimmer = Number(HARDWARE.match(/animation:\s*key-glimmer ([\d.]+)s/)![1]);
+    expect(seconds).toBeGreaterThan(glimmer);
     const reduced = HARDWARE.split('@media (prefers-reduced-motion: reduce)').slice(1).join('');
     expect(reduced).toMatch(/\.key-chrome:not\(:disabled\)::after\s*\{\s*animation:\s*none;/);
   });

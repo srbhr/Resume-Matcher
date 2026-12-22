@@ -85,6 +85,8 @@ beforeEach(() => {
   ]) {
     fn.mockReset();
   }
+  // A test that reports progress must not leave its reporter for the next one.
+  followProgress.mockReset().mockImplementation(() => () => undefined);
   localStorage.clear();
   systemStatus.loading = false;
   listResumes.mockResolvedValue([
