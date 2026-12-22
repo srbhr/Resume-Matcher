@@ -143,6 +143,26 @@ async def test_add_records_that_nothing_was_typed(
     assert stored["user_details"] == []
 
 
+async def test_a_queue_item_says_whether_tailoring_will_choose_bullets(
+    isolated_db: Database, enqueue: MagicMock, client: AsyncClient
+) -> None:
+    resume_id = await _master(isolated_db)
+    job = {"resume_id": resume_id, "job_description": JOB_DESCRIPTION}
+    async with client:
+        plain = await client.post("/api/v1/jobs/queue", json=job)
+        limited = await client.post(
+            "/api/v1/jobs/queue", json={**job, "max_bullets_per_entry": 3}
+        )
+        listed = await client.get("/api/v1/jobs/queue")
+    assert plain.status_code == limited.status_code == 200, limited.text
+    assert plain.json()["selects_bullets"] is False
+    assert limited.json()["selects_bullets"] is True
+    assert {item["item_id"]: item["selects_bullets"] for item in listed.json()} == {
+        plain.json()["item_id"]: False,
+        limited.json()["item_id"]: True,
+    }
+
+
 async def test_add_rejects_unknown_resume_and_blank_description(
     isolated_db: Database, enqueue: MagicMock, client: AsyncClient
 ) -> None:

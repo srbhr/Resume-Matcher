@@ -80,6 +80,26 @@ async def test_a_partial_signature_becomes_the_full_name(
 
 
 @pytest.mark.parametrize(
+    ("ending", "signed"),
+    [
+        # The closing holds a word of the name; the signature under it is whole.
+        ("All the best,\nGeorge Best", "All the best,\nGeorge Best"),
+        # Not signed at all: the closing is not mistaken for part of the name.
+        ("All the best,", "All the best,\nGeorge Best"),
+        # An initial is the writer's choice, not a partial name to complete.
+        ("Regards,\nG. Best", "Regards,\nG. Best"),
+    ],
+)
+async def test_a_closing_that_shares_a_word_with_the_name_is_left_as_written(
+    ending: str, signed: str
+) -> None:
+    letter = "Dear team,\n\nI build APIs.\n\n"
+    resume = {"personalInfo": {"name": "George Best"}}
+
+    assert (await _letter(letter + ending, resume))[0] == letter + signed
+
+
+@pytest.mark.parametrize(
     ("name", "ending"),
     [
         # "Tim" sits inside "time", and "Maria" opens a sentence: neither signs it.

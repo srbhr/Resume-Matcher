@@ -45,28 +45,37 @@ def _signed(letter: str, resume_data: dict[str, Any]) -> str:
         return letter
     # A signature is a short line at the end that closes on the name ("Best,
     # Sam Rivera"). The name inside a sentence, or inside another word ("Tim" in
-    # "time"), is not one.
+    # "time"), is not one, and neither is a closing that ends in a comma ("All
+    # the best," for George Best).
     name_words = set(_WORD_RE.findall(name.casefold()))
     lines = letter.splitlines()
-    for index in range(max(0, len(lines) - 4), len(lines)):
-        line = lines[index]
+    # For each of the last four lines that closes on words of the name, from the
+    # bottom: where those words start, and which they are.
+    closings: list[tuple[int, int, set[str]]] = []
+    for index in range(len(lines) - 1, max(-1, len(lines) - 5), -1):
+        line = lines[index].rstrip()
         words = list(_WORD_RE.finditer(line))
-        if not words or len(line) > len(name) + 20:
+        if not words or len(line) > len(name) + 20 or line.endswith(","):
             continue
-        # The words of the name the line closes on.
         start = len(words)
         while start > 0 and words[start - 1].group().casefold() in name_words:
             start -= 1
-        closing = {word.group().casefold() for word in words[start:]}
-        if not closing:
-            continue
-        if closing != name_words:
-            # Signed with part of the name ("Best,\nSam"): the full name takes its place.
-            lines[index] = line[: words[start].start()] + name
-            return "\n".join(lines)
+        if start < len(words):
+            found = {word.group().casefold() for word in words[start:]}
+            closings.append((index, words[start].start(), found))
+    if not closings:
+        return letter + ("\n" if letter.endswith(",") else "\n\n") + name
+    if any(found == name_words for _, _, found in closings):
         return letter
-    # "Sincerely," takes the name on the next line; anything else, a line of its own.
-    return letter + ("\n" if letter.endswith(",") else "\n\n") + name
+    # Signed with part of the name, alone on its line or after the closing's
+    # comma ("Best,\nSam", "Best, Sam"): the full name takes its place. Any other
+    # line that ends on the name ("S. Rivera") is left as written.
+    for index, at, _ in closings:
+        before = lines[index][:at]
+        if not before.strip() or before.rstrip().endswith(","):
+            lines[index] = before + name
+            return "\n".join(lines)
+    return letter
 
 
 async def generate_cover_letter(
