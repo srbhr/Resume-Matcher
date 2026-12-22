@@ -9,7 +9,7 @@ import { SegmentedControl, type SegmentedControlProps } from './segmented-contro
 const ANGLES = [-112, -52, 52, 112];
 
 /** How far out the dots are, in disc radiuses. */
-const DOT_REACH = 1.5;
+const DOT_REACH = 1.6;
 
 /** The option nearest a point on the disc by angle, or -1 at its dead centre. */
 function nearestOption(dial: HTMLElement, x: number, y: number, count: number): number {

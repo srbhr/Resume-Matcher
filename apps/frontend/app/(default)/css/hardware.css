@@ -295,7 +295,7 @@
      the panel is always left to right. A finger on the disc turns it instead of scrolling
      the page. --dot-x and --dot-y are in disc radiuses from the centre (knob.tsx). */
   .knob-panel {
-    --radius: 60px;
+    --radius: 40px;
     position: relative;
     width: 100%;
     max-width: 30rem;
@@ -304,7 +304,7 @@
   }
   @media (max-width: 639px) {
     .knob-panel {
-      --radius: 44px;
+      --radius: 36px;
       height: calc(2 * var(--radius) + 52px);
     }
   }
@@ -339,7 +339,7 @@
     top: 5px;
     left: calc(50% - 1.5px);
     width: 3px;
-    height: 20%;
+    height: 24%;
     background-color: var(--level);
     transition: background-color 100ms var(--ease-out-expo);
   }
