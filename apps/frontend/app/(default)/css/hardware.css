@@ -431,6 +431,202 @@
     background-color: var(--level);
   }
 
+  /* --------------------------------------------------------- live steps */
+
+  /* Work the user waits for (components/progress). A step is a round mark on a line:
+     lime once done, ink while it runs, an outline ahead. The line fills behind it and is
+     dashed in front. Only the running mark moves, in the way of its job; it reports real
+     work, so it is feedback, and reduced motion holds it still. */
+  .step-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-bottom: 18px;
+  }
+  .step-item:last-child {
+    padding-bottom: 0;
+  }
+  .step-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 14px;
+    top: 34px;
+    bottom: 2px;
+    border-inline-start: 2px dashed var(--sw-key-edge);
+  }
+  .step-item[data-state='done']:not(:last-child)::before {
+    inset-inline-start: 13px;
+    width: 6px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 3px;
+    background-color: var(--sw-on);
+  }
+  .step-mark {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    overflow: clip;
+    border: 1px solid var(--sw-key-edge);
+    border-radius: 50%;
+    background-color: var(--sw-white);
+    color: var(--sw-steel);
+    font-size: 16px;
+    transition-property: background-color, color, border-color;
+  }
+  .step-mark[data-state='done'] {
+    border-color: var(--sw-ink);
+    background-image: linear-gradient(var(--sw-on), var(--sw-on-light));
+    color: var(--sw-ink);
+  }
+  .step-mark[data-state='current'] {
+    border-color: var(--sw-ink);
+    background-color: var(--sw-ink);
+    color: var(--sw-white);
+  }
+  .step-mark[data-state='failed'] {
+    border-color: var(--sw-destructive);
+    background-color: var(--sw-destructive);
+    color: var(--sw-white);
+  }
+
+  /* The running mark: a light passing over the page, or picking line by line. */
+  .step-mark[data-state='current']:is([data-motion='scan'], [data-motion='pick'])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 5px;
+    top: 7px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--sw-on-light);
+    box-shadow: 0 0 5px var(--sw-on-light);
+    animation: step-scan 1.5s ease-in-out infinite alternate;
+  }
+  .step-mark[data-state='current'][data-motion='pick']::after {
+    animation: step-scan 1.8s steps(3, jump-none) infinite;
+  }
+  .step-mark[data-state='current'][data-motion='write'] > svg {
+    animation: step-write 1.1s ease-in-out infinite;
+  }
+  .step-mark[data-state='current'][data-motion='look'] > svg {
+    animation: step-look 2s linear infinite;
+  }
+  .step-mark[data-state='current'][data-motion='send'] > svg {
+    animation: step-send 1.3s ease-in-out infinite;
+  }
+  @keyframes step-scan {
+    to {
+      transform: translateY(15px);
+    }
+  }
+  @keyframes step-write {
+    0%,
+    100% {
+      transform: translateX(-3px) rotate(-6deg);
+    }
+    25%,
+    75% {
+      transform: translate(0, 1px) rotate(6deg);
+    }
+    50% {
+      transform: translateX(3px) rotate(-6deg);
+    }
+  }
+  @keyframes step-look {
+    0%,
+    100% {
+      transform: translate(0, -2.5px);
+    }
+    25% {
+      transform: translate(2.5px, 0);
+    }
+    50% {
+      transform: translate(0, 2.5px);
+    }
+    75% {
+      transform: translate(-2.5px, 0);
+    }
+  }
+  @keyframes step-send {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  /* The running step's findings hang under it on elbows, and it folds when it ends. */
+  .step-body {
+    display: grid;
+    grid-column: 2;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms var(--ease-out-expo);
+  }
+  .step-body[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .step-details {
+    min-height: 0;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .step-details > li {
+    position: relative;
+    padding: 2px 0 4px;
+    padding-inline-start: 18px;
+    animation: step-found 200ms var(--ease-out-expo);
+  }
+  .step-details > li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 2px;
+    top: 0;
+    width: 9px;
+    height: 13px;
+    border-bottom: 1px solid var(--sw-key-edge);
+    border-inline-start: 1px solid var(--sw-key-edge);
+    border-end-start-radius: 4px;
+  }
+  @keyframes step-found {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* The bar over the steps: one block each. */
+  .step-block {
+    flex: 1 1 0;
+    height: 8px;
+    border: 1px solid var(--sw-key-edge);
+    border-radius: 2px;
+    background-color: var(--sw-paper);
+  }
+  .step-block[data-state='done'] {
+    border-color: var(--sw-ink);
+    background-color: var(--sw-on);
+  }
+  .step-block[data-state='current'] {
+    border-color: var(--sw-ink);
+    background-color: var(--sw-on);
+    animation: step-block 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes step-block {
+    to {
+      background-color: var(--sw-white);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-mark[data-state='current']::after,
+    .step-mark[data-state='current'] > svg,
+    .step-block[data-state='current'],
+    .step-details > li {
+      animation: none;
+    }
+  }
+
   /* -------------------------------------------------------------- fader */
 
   /* A native range input: a recessed slot, ticks under it, and a raised cap

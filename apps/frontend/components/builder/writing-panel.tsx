@@ -6,9 +6,10 @@ import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ResumeData } from '@/components/dashboard/resume-component';
-import { TailorProgress } from '@/components/tailor/tailor-progress';
+import { ProgressSteps } from '@/components/progress/progress-steps';
+import { WRITING_STEPS } from '@/components/progress/steps';
 import { WritingScoreCard } from '@/components/tailor/writing-score-card';
-import { newProgressId, subscribeToProgress } from '@/lib/api/progress';
+import { followProgress, newProgressId, type Progress } from '@/lib/api/progress';
 import {
   checkWriting,
   improveWriting,
@@ -39,8 +40,8 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
   const [report, setReport] = useState<WritingReport | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
   const [improving, setImproving] = useState(false);
-  const [stage, setStage] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
   const [proposal, setProposal] = useState<WritingImproveResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The resume the proposal was made from; applying it over later edits would lose them.
@@ -68,13 +69,6 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
     };
   }, [resumeData]);
 
-  useEffect(() => {
-    if (!improving) return;
-    setElapsed(0);
-    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [improving]);
-
   const handleImprove = async () => {
     if (agentMode) {
       onAgentPrompt();
@@ -83,10 +77,11 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
     setImproving(true);
     setError(null);
     setProposal(null);
-    setStage(null);
+    setProgress(null);
+    setStartedAt(Date.now());
     requestedFrom.current = currentJson;
     const progressId = newProgressId();
-    const stop = subscribeToProgress(progressId, setStage);
+    const stop = followProgress(progressId, setProgress);
     try {
       setProposal(await improveWriting(resumeData, progressId));
     } catch (err) {
@@ -144,12 +139,11 @@ export function WritingPanel({ resumeData, onApply, agentMode, onAgentPrompt }: 
       </div>
 
       {improving && (
-        <TailorProgress
-          stage={stage}
-          elapsed={elapsed}
-          withSelection={false}
-          withRewrite
-          steps={['critique', 'rewrite', 'verify']}
+        <ProgressSteps
+          title={t('builder.writing.improving')}
+          steps={WRITING_STEPS}
+          progress={progress}
+          startedAt={startedAt}
         />
       )}
 

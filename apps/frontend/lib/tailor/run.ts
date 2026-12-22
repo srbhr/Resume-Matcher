@@ -1,0 +1,83 @@
+import { useSyncExternalStore } from 'react';
+import type { ImprovedResult } from '@/components/common/resume_previewer_context';
+import { followProgress, newProgressId, type Progress } from '@/lib/api/progress';
+import type { TemplateType } from '@/lib/types/template-settings';
+
+/** What a run was started with: the page shows it again when the user comes back. */
+export interface RunInput {
+  resumeId: string;
+  description: string;
+  promptId: string;
+  template: TemplateType;
+  /** "Role, Company" while the job is folded away. */
+  jobName: string;
+}
+
+export interface TailorRun {
+  input: RunInput;
+  startedAt: number;
+  progress: Progress | null;
+  status: 'running' | 'ready' | 'failed';
+  /** The preview to review, once ready. */
+  result?: ImprovedResult;
+  error?: unknown;
+}
+
+/**
+ * The tailoring in progress, kept outside the Tailor page so it survives leaving it. One
+ * at a time; it lives in this tab's memory, so a reload or a closed tab ends it.
+ */
+let run: TailorRun | null = null;
+const watchers = new Set<() => void>();
+
+function set(next: TailorRun | null) {
+  run = next;
+  watchers.forEach((watcher) => watcher());
+}
+
+/** Forget the run: its result was saved, closed or shown as an error. */
+export const clearRun = () => set(null);
+
+/**
+ * Starts a run. `onAway` is told the outcome only when no page is watching by then, so
+ * the caller can notify the user wherever they are.
+ */
+export async function startRun(
+  input: RunInput,
+  work: (progressId: string) => Promise<ImprovedResult>,
+  onAway: (run: TailorRun) => void
+): Promise<void> {
+  const progressId = newProgressId();
+  let mine: TailorRun = { input, startedAt: Date.now(), progress: null, status: 'running' };
+  const update = (patch: Partial<TailorRun>) => {
+    // A newer run took over, or this one was cleared.
+    if (run !== mine) return;
+    mine = { ...mine, ...patch };
+    set(mine);
+  };
+  set(mine);
+  const stop = followProgress(progressId, (progress) => update({ progress }));
+  try {
+    const result = await work(progressId);
+    update({ status: 'ready', result });
+  } catch (error) {
+    console.error('Tailoring failed:', error);
+    update({ status: 'failed', error });
+  } finally {
+    stop();
+  }
+  if (run === mine && watchers.size === 0) onAway(mine);
+}
+
+function watch(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
+}
+
+/** The current run, for the page that shows it. */
+export const useTailorRun = () =>
+  useSyncExternalStore(
+    watch,
+    () => run,
+    () => null
+  );

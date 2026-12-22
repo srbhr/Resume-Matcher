@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Copy } from '@/components/ui/icons/copy';
 import { EnvelopeSimple } from '@/components/ui/icons/envelope-simple';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { WorkingRow } from '@/components/progress/progress-steps';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -92,25 +93,18 @@ export function FollowUpPanel({ application, onMoved }: FollowUpPanelProps) {
 
       {agentMode ? (
         <p className="font-mono text-xs text-steel">{t('tracker.followUp.agentHint')}</p>
+      ) : drafting ? (
+        <WorkingRow label={t('tracker.followUp.drafting')} />
       ) : (
         <Button
           type="button"
           size="sm"
           variant="outline"
           onClick={handleDraft}
-          disabled={drafting || modeLoading}
+          disabled={modeLoading}
         >
-          {drafting ? (
-            <>
-              <SpinnerGap aria-hidden="true" className="animate-spin" />
-              {t('tracker.followUp.drafting')}
-            </>
-          ) : (
-            <>
-              <EnvelopeSimple aria-hidden="true" />
-              {t('tracker.followUp.draft')}
-            </>
-          )}
+          <EnvelopeSimple aria-hidden="true" />
+          {t('tracker.followUp.draft')}
         </Button>
       )}
       {draftFailed && <Alert tone="error">{t('tracker.followUp.failed')}</Alert>}

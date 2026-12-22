@@ -168,6 +168,9 @@ export const DRAWINGS = {
   zoomIn: {
     shapes: [circle(10, 10, 7.5), line(15.5, 15.5, 21, 21, 3), cut(cross(10, 10, 7, 2))],
   },
+  search: {
+    shapes: [circle(10, 10, 7.5), line(15.5, 15.5, 21, 21, 3), cut(circle(10, 10, 4.6))],
+  },
   zoomOut: {
     shapes: [circle(10, 10, 7.5), line(15.5, 15.5, 21, 21, 3), cut(line(6.5, 10, 13.5, 10, 2))],
   },
@@ -393,6 +396,7 @@ export const ICONS = {
   link: 'link',
   'list-bullets': 'bullets',
   'list-numbers': 'queue',
+  'magnifying-glass': 'search',
   'magnifying-glass-minus': 'zoomOut',
   'magnifying-glass-plus': 'zoomIn',
   'note-pencil': 'edit',

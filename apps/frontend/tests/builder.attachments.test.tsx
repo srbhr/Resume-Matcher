@@ -303,7 +303,9 @@ describe('builder attachment actions, per part', () => {
       await openTab('a', tab);
       fireEvent.click(screen.getByRole('button', { name: generateLabel(tab) }));
       await waitFor(() => expect(held.started()).toBe(true));
-      expect(await screen.findByRole('button', { name: en.common.generating })).toBeDisabled();
+      const working = tab === 'outreach' ? 'outreach' : 'coverLetter';
+      expect(await screen.findByText(en.progress.working[working])).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: generateLabel(tab) })).toBeNull();
 
       await act(async () => {
         held.reply.resolve(HttpResponse.json({ content: 'GENERATED' }));

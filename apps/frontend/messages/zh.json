@@ -949,26 +949,6 @@
       "notRechecked": "改写后未重新检查是否符合页数上限"
     },
     "heavyWarning": "深度改写改动较大，更可能写出你没做过的事。保存前请逐行检查。",
-    "progress": {
-      "title": "正在处理你的简历",
-      "elapsed": "{seconds} 秒",
-      "slow": "仍在处理。有些模型需要一两分钟；此列表会自动更新。",
-      "steps": {
-        "keywords": "阅读职位",
-        "select": "挑选最有力的要点",
-        "plan": "规划要展示的技能",
-        "tailor": "定制简历",
-        "refine": "融入关键词并核对事实",
-        "critique": "评审文字",
-        "rewrite": "改写薄弱的行",
-        "verify": "核对并准备审阅"
-      },
-      "state": {
-        "done": "已完成",
-        "current": "进行中",
-        "pending": "等待中"
-      }
-    },
     "writingScore": {
       "title": "文字",
       "scoreNote": "由固定规则评分，因此无论使用哪个 AI 服务商，分数都相同。",
@@ -1783,6 +1763,80 @@
       "remove": "移除链接",
       "add": "添加链接",
       "update": "更新链接"
+    }
+  },
+  "progress": {
+    "count": "第 {current}/{total} 步",
+    "review": "由你审阅",
+    "needsYou": "需要你",
+    "saving": "正在保存你的简历",
+    "extrasFailed": "简历已保存，但以下内容未能写成：{names}。你可以在编辑器中重试。",
+    "state": {
+      "done": "已完成",
+      "current": "进行中",
+      "ahead": "等待中",
+      "failed": "失败"
+    },
+    "steps": {
+      "read": "阅读职位",
+      "choose": "挑选合适的内容",
+      "write": "撰写简历",
+      "check": "检查结果",
+      "extras": "撰写附加内容",
+      "critique": "阅读你的文字",
+      "rewrite": "重写薄弱的语句",
+      "readFile": "读取文件",
+      "sort": "整理成各个部分"
+    },
+    "now": {
+      "load_job_keywords": "正在查找技能和关键词…",
+      "load_original_resume": "正在打开你的主简历…",
+      "select_bullets": "正在将你的要点与职位对比…",
+      "plan_skill_targets": "正在规划要展示的技能…",
+      "generate_resume_diffs": "正在为该职位改写语句…",
+      "apply_resume_diffs": "正在放入新的语句…",
+      "generate_resume": "正在为该职位撰写简历…",
+      "preserve_source_fields": "正在保留你的姓名和日期…",
+      "refine_resume": "正在加入你已具备的关键词…",
+      "critique_writing": "正在像编辑一样通读…",
+      "rewrite_writing": "正在加强薄弱的语句…",
+      "final_page_check": "正在计算页数…",
+      "register_preview": "正在准备审阅内容…",
+      "write_extras": "正在撰写求职信和消息…",
+      "save_resume": "正在保存简历…",
+      "read_file": "正在读取文件中的文字…",
+      "parse_sections": "正在识别你的工作、技能和教育经历…",
+      "calculate_diff": "正在准备审阅内容…",
+      "serialize_preview": "正在准备审阅内容…"
+    },
+    "details": {
+      "keywords_found": "职位中的关键词：{count}",
+      "bullets_kept": "保留的要点：{total} 条中的 {count} 条",
+      "skills_planned": "要展示的技能：{count}",
+      "lines_changed": "已更改的语句：{count}",
+      "keywords_added": "已加入的关键词：{count}",
+      "weak_lines": "发现的薄弱语句：{count}",
+      "lines_rewritten": "已重写的语句：{count}",
+      "pages": "页数：{count}",
+      "title": "简历标题",
+      "cover_letter": "求职信",
+      "outreach": "外联消息",
+      "interview_prep": "面试准备"
+    },
+    "background": {
+      "button": "在后台完成",
+      "hint": "运行期间你可以离开此页面。请保持此标签页打开，准备好后我们会通知你审阅。",
+      "running": "仍在定制你的简历。准备好审阅时我们会通知你。",
+      "ready": "定制的简历可以审阅了。",
+      "failed": "未能定制你的简历。",
+      "open": "打开"
+    },
+    "title": "正在处理你的简历",
+    "slow": "仍在处理。有些模型需要一两分钟；此列表会自动更新。",
+    "working": {
+      "coverLetter": "正在撰写求职信…",
+      "outreach": "正在撰写外联消息…",
+      "interviewPrep": "正在准备面试问题…"
     }
   }
 }

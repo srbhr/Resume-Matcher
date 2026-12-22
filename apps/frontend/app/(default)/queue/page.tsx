@@ -54,6 +54,7 @@ import { STATUS_FILL, StatusIndicator, type StatusTone } from '@/components/ui/s
 import { LlmSetupAlert } from '@/components/common/llm-setup-alert';
 import { AgentPromptDialog } from '@/components/agent/agent-prompt-dialog';
 import { FadePresence } from '@/components/common/presence';
+import { QueueProgress } from '@/components/progress/progress-steps';
 
 const POLL_INTERVAL_MS = 2500;
 // The backend accepts 0-60 seconds; typing past either end snaps to it.
@@ -767,12 +768,10 @@ function QueueRow({
           <p className="text-sm text-destructive">{t(failureTextKey(item.error))}</p>
         )}
         {outcome && <p className="text-sm text-ink-soft">{outcome}</p>}
+        {item.status === 'processing' && <QueueProgress itemId={item.item_id} />}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-3 sm:row-start-1 sm:justify-end">
         <StatusIndicator tone={STATUS_TONE[item.status]}>
-          {item.status === 'processing' && (
-            <SpinnerGap className="me-1 inline size-3 animate-spin" aria-hidden="true" />
-          )}
           {t(`queue.status.${item.status}`)}
         </StatusIndicator>
         {item.status === 'pending' && item.rate_limit_seconds > 0 && (

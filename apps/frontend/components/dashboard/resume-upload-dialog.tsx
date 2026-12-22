@@ -15,15 +15,16 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { UploadSimple } from '@/components/ui/icons/upload-simple';
-import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { FileIcon } from '@/components/ui/icons/file-icon';
 import { X } from '@/components/ui/icons/x';
 import { useFileUpload, formatBytes } from '@/hooks/use-file-upload';
 import { ApiError, getUploadUrl } from '@/lib/api/client';
+import { newProgressId } from '@/lib/api/progress';
 import { useTranslations } from '@/lib/i18n';
 import { processingErrorKey } from '@/lib/processing-errors';
 import { deleteResume, retryProcessing } from '@/lib/api/resume';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { UploadProgress } from '@/components/progress/progress-steps';
 
 interface ResumeUploadDialogProps {
   trigger?: React.ReactNode;
@@ -75,7 +76,13 @@ export function ResumeUploadDialog({
     onOpenChange?.(nextOpen);
   };
 
-  const UPLOAD_URL = getUploadUrl();
+  // Each upload has its own id, sent with it and followed while it runs.
+  const [uploadId, setUploadId] = useState('');
+  const uploadUrl = useCallback(() => {
+    const id = newProgressId();
+    setUploadId(id);
+    return `${getUploadUrl()}?progress_id=${id}`;
+  }, []);
 
   const clearScheduledClose = useCallback(() => {
     if (closeTimerRef.current !== null) {
@@ -147,7 +154,7 @@ export function ResumeUploadDialog({
     accept: ACCEPTED_FILE_TYPES.join(','),
     rejectionMessage,
     multiple: false,
-    uploadUrl: UPLOAD_URL,
+    uploadUrl,
     onUploadSuccess: (uploadedFile, response) => {
       const data = response as {
         resume_id?: string;
@@ -340,7 +347,8 @@ export function ResumeUploadDialog({
         <DialogBody>
           <div
             className={`
-                            relative border-2 border-dashed p-8 text-center transition-colors
+                            relative transition-colors
+                            ${isUploadingGlobal ? 'text-start' : 'border-2 border-dashed p-8 text-center'}
                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white
                             ${isDragging ? 'border-primary bg-info-tint' : 'border-steel hover:border-ink hover:bg-white'}
                             ${currentFile ? 'bg-white border-solid border-ink' : ''}
@@ -362,15 +370,7 @@ export function ResumeUploadDialog({
             <input {...getInputProps()} />
 
             {isUploadingGlobal ? (
-              <div className="flex flex-col items-center py-4">
-                <SpinnerGap
-                  aria-hidden="true"
-                  className="w-10 h-10 animate-spin text-primary-text mb-4"
-                />
-                <p className="font-mono text-sm font-bold uppercase text-primary-text">
-                  {t('common.uploading')}
-                </p>
-              </div>
+              <UploadProgress key={uploadId} id={uploadId} />
             ) : currentFile ? (
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 text-start overflow-hidden">

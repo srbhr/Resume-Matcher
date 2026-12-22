@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import { ATSScoreCard } from '@/components/tailor/ats-score-card';
 import type { ResumeListItem } from '@/lib/api/resume';
+import { clearRun } from '@/lib/tailor/run';
 import { writeTailorLength } from '@/lib/utils/tailor-length-settings';
 
 const api = vi.hoisted(() => ({
@@ -63,6 +64,7 @@ const PICKER_NAME = /^tailor\.selectResume\b/;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearRun();
   localStorage.clear();
   api.llmConfigured = true;
   api.list.mockResolvedValue([master('m1', true, 'DevRel')]);

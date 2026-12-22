@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { TailorProgress } from '@/components/tailor/tailor-progress';
 import { WritingScoreCard } from '@/components/tailor/writing-score-card';
 import { KeywordForcingPanel } from '@/components/tailor/keyword-forcing-panel';
 import { DiffPreviewModal } from '@/components/tailor/diff-preview-modal';
@@ -51,27 +50,6 @@ describe('resume paths', () => {
       { text: 'kubernetes', match: true },
       { text: ' and KubernetesX', match: false },
     ]);
-  });
-});
-
-describe('TailorProgress', () => {
-  it('marks steps before the live stage done and the stage current', () => {
-    render(
-      <TailorProgress stage="critique_writing" elapsed={5} withSelection={false} withRewrite />
-    );
-    const items = screen.getAllByRole('listitem');
-    const current = items.find((item) => item.getAttribute('aria-current') === 'step');
-    expect(current).toHaveTextContent('tailor.progress.steps.critique');
-    expect(within(items[0]).getByText(/tailor\.progress\.state\.done/)).toBeInTheDocument();
-    expect(screen.queryByText(/steps\.select/)).not.toBeInTheDocument();
-    expect(screen.queryByText('tailor.progress.slow')).not.toBeInTheDocument();
-  });
-
-  it('drops the rewrite step for Light nudge and explains slow runs', () => {
-    render(<TailorProgress stage={null} elapsed={31} withSelection withRewrite={false} />);
-    expect(screen.queryByText(/steps\.rewrite/)).not.toBeInTheDocument();
-    expect(screen.getByText(/steps\.select/)).toBeInTheDocument();
-    expect(screen.getByText('tailor.progress.slow')).toBeInTheDocument();
   });
 });
 

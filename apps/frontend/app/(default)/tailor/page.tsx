@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -33,7 +33,9 @@ import {
 } from '@/lib/api/resume';
 import { tailorBlock } from '@/lib/tailor/readiness';
 import { ApiError } from '@/lib/api/client';
-import { newProgressId, subscribeToProgress } from '@/lib/api/progress';
+import { followProgress, newProgressId, type Progress } from '@/lib/api/progress';
+import { clearRun, startRun, useTailorRun, type TailorRun } from '@/lib/tailor/run';
+import { failedExtras } from '@/lib/tailor/warnings';
 import type { WritingReport } from '@/lib/api/writing';
 import { keywordInText, resumeKeywordText } from '@/lib/utils/keyword-matcher';
 import {
@@ -64,11 +66,15 @@ import {
   KeywordForcingPanel,
   MAX_FORCED_KEYWORDS,
 } from '@/components/tailor/keyword-forcing-panel';
-import { TailorProgress } from '@/components/tailor/tailor-progress';
+import { ProgressSteps } from '@/components/progress/progress-steps';
+import { TAILOR_STEPS } from '@/components/progress/steps';
 import { WritingScoreCard } from '@/components/tailor/writing-score-card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useOperationOwner } from '@/hooks/use-operation-owner';
 import { cn } from '@/lib/utils';
+
+/** The one notification about a run left in the background: each replaces the last. */
+const RUN_TOAST = 'tailor-run';
 
 const masterLabel = (m: ResumeListItem) => m.title || m.filename || m.resume_id;
 
@@ -121,23 +127,28 @@ export default function TailorPage() {
   );
   const countedResumes = useRef(new Set<string>());
   const confirmationBusy = useRef(false);
-  const [jobDescription, setJobDescription] = useState('');
+  // A run outlives this page, so coming back finds it running or ready to review.
+  const run = useTailorRun();
+  const shownRun = useRef<TailorRun | null>(null);
+  const isGenerating = run?.status === 'running';
+  const [jobDescription, setJobDescription] = useState(run?.input.description ?? '');
   const jobDetails = useJobDetails(jobDescription);
   const [isQueueing, setIsQueueing] = useState(false);
   // After a run the score cards take the options' place; the options fold to one line.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSavingWithoutDiff, setIsSavingWithoutDiff] = useState(false);
+  const isLoading = isGenerating || isSavingWithoutDiff;
   const [error, setError] = useState<string | null>(null);
   const [masterResumeId, setMasterResumeId] = useState<string | null>(null);
   const [masters, setMasters] = useState<ResumeListItem[]>([]);
   // The list of masters couldn't load: the stored master is used, unnamed.
   const [mastersFailed, setMastersFailed] = useState(false);
   // The master a preview was built from; confirm must send this, not the picker's current value.
-  const previewSourceIdRef = useRef<string | null>(null);
+  const previewSourceIdRef = useRef<string | null>(run?.input.resumeId ?? null);
   const [promptOptions, setPromptOptions] = useState<PromptOption[]>([]);
-  const [selectedPromptId, setSelectedPromptId] = useState('keywords');
+  const [selectedPromptId, setSelectedPromptId] = useState(run?.input.promptId ?? 'keywords');
   const [promptLoading, setPromptLoading] = useState(false);
-  const hasUserSelectedPrompt = useRef(false);
+  const hasUserSelectedPrompt = useRef(run !== null);
   const missingDiffConfirmInFlight = useRef(false);
 
   // Diff preview modal state
@@ -152,9 +163,8 @@ export default function TailorPage() {
   // Writing critique of the last preview, and the resume its paths point into.
   const [writingResult, setWritingResult] = useState<WritingReport | null>(null);
   const [writingResume, setWritingResume] = useState<ResumeData | null>(null);
-  // Live stage of the running preview (null until the first update).
-  const [progressStage, setProgressStage] = useState<string | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+  // What the save in progress has reported: the extras it writes beside the resume.
+  const [saving, setSaving] = useState<Progress | null>(null);
   // Keywords forced into the pending preview, and the confirmed ones to add to the master.
   const [forcedKeywords, setForcedKeywords] = useState<string[]>([]);
   const [masterSkillsToAdd, setMasterSkillsToAdd] = useState<string[]>([]);
@@ -178,28 +188,6 @@ export default function TailorPage() {
     writeTailorLength(next);
   };
   const [missingDiffError, setMissingDiffError] = useState<string | null>(null);
-
-  // Elapsed timer for long operations
-  const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const startTimer = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    setElapsed(0);
-    timerRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
-  }, []);
-
-  const stopTimer = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = null;
-    setElapsed(0);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
 
   const router = useRouter();
   const { setImprovedData } = useResumePreview();
@@ -338,9 +326,26 @@ export default function TailorPage() {
       if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
         throw new Error('Preview expired');
       }
-      confirmed = await confirmImproveResume(buildConfirmPayload(result, rejected));
+      const progressId = newProgressId();
+      const stopFollowing = followProgress(progressId, (progress) => {
+        if (isCurrent(token)) setSaving(progress);
+      });
+      try {
+        confirmed = await confirmImproveResume({
+          ...buildConfirmPayload(result, rejected),
+          progress_id: progressId,
+        });
+      } finally {
+        stopFollowing();
+        if (isCurrent(token)) setSaving(null);
+      }
       // Acknowledgement is durable even if a later client effect fails.
       confirmedResponses.current.set(result, { response: confirmed, rejected });
+      const failed = failedExtras(confirmed.data.warnings);
+      if (isCurrent(token) && failed.length > 0) {
+        const names = failed.map((extra) => t(`progress.details.${extra}`)).join(', ');
+        void toast.warning(t('progress.extrasFailed', { names }), { duration: 12_000 });
+      }
     }
     if (!isCurrent(token)) return;
     const newResumeId = confirmed?.data?.resume_id;
@@ -351,6 +356,7 @@ export default function TailorPage() {
     }
     setImprovedData(confirmed);
     router.push(newResumeId ? `/resumes/${newResumeId}` : '/builder');
+    clearRun();
   };
 
   const offerFreshPreview = (failure: unknown): boolean => {
@@ -364,7 +370,8 @@ export default function TailorPage() {
     confirmationBusy.current = false;
     missingDiffConfirmInFlight.current = false;
     setIsConfirming(false);
-    setIsLoading(false);
+    setIsSavingWithoutDiff(false);
+    clearRun();
     setShowDiffModal(false);
     setShowMissingDiffDialog(false);
     setPendingResult(null);
@@ -399,67 +406,59 @@ export default function TailorPage() {
       toPageFitSettings(masterTemplate(resumeId), locale, contentLanguage)
     );
 
-  const runGenerate = async (resumeId: string, description: string, token: number) => {
-    setAtsResult(null);
-    setWritingResult(null);
-    setWritingResume(null);
-    resetKeywordState();
-    setProgressStage(null);
-    setIsGenerating(true);
-    const progressId = newProgressId();
-    const stopProgress = subscribeToProgress(progressId, (stage) => {
-      if (isCurrent(token)) setProgressStage(stage);
-    });
-    try {
-      // 1. Upload Job Description
-      // The API expects an array of strings
-      previewSourceIdRef.current = resumeId;
-      // What the user typed into Role and Company goes with the job, so the tracker
-      // card keeps it; detected values are left for the server's own extraction.
-      const typed = jobDetails.current();
-      const jobId = await uploadJobDescriptions([description], resumeId, {
-        role: jobDetails.isEdited('role') ? typed.role : undefined,
-        company: jobDetails.isEdited('company') ? typed.company : undefined,
-      });
-      if (!isCurrent(token)) return;
-      incrementJobs(); // Update cached counter
-
-      // 2. Preview Resume
-      const templateSettings = masterTemplate(resumeId);
-      const result = await previewImproveResume(resumeId, jobId, selectedPromptId, {
-        ...lengthOptions(resumeId),
-        progressId,
-      });
-      if (!isCurrent(token)) return;
-
-      if (!result?.data?.diff_summary || !result?.data?.detailed_changes) {
-        console.warn('Diff data missing for tailor preview; requesting user confirmation.');
-        setDiffConfirmError(null);
-        setPendingResult(null);
-        setShowDiffModal(false);
-        setMissingDiffError(null);
-        setMissingDiffResult(result);
-        setShowMissingDiffDialog(true);
-        return;
-      }
-
-      // 3. Show diff preview modal
-      setDiffConfirmError(null);
-      setMissingDiffError(null);
-      setPendingResult(result);
-      setAtsResult(result.data.ats_score ?? null);
-      setAtsTemplate(templateSettings.template);
-      setWritingResult(result.data.writing ?? null);
-      setWritingResume((result.data.resume_preview as ResumeData) ?? null);
-      setShowDiffModal(true);
-    } catch (err) {
-      if (!isCurrent(token)) return;
-      console.error(err);
-      setError(getPreviewErrorMessage(err, t));
-    } finally {
-      stopProgress();
-      if (isCurrent(token)) setIsGenerating(false);
+  /** Opens the review of a finished preview, or asks first when its changes are missing. */
+  const showPreview = (result: ImprovedResult, template: TemplateType) => {
+    setDiffConfirmError(null);
+    setMissingDiffError(null);
+    if (!result.data?.diff_summary || !result.data?.detailed_changes) {
+      console.warn('Diff data missing for tailor preview; requesting user confirmation.');
+      setPendingResult(null);
+      setShowDiffModal(false);
+      setMissingDiffResult(result);
+      setShowMissingDiffDialog(true);
+      return;
     }
+    setPendingResult(result);
+    setAtsResult(result.data.ats_score ?? null);
+    setAtsTemplate(template);
+    setWritingResult(result.data.writing ?? null);
+    setWritingResume((result.data.resume_preview as ResumeData) ?? null);
+    setShowDiffModal(true);
+  };
+
+  // Each finished run is taken once: a later render (another language, say) must not put
+  // back the preview the user has since worked keywords into.
+  useEffect(() => {
+    if (!run || run.status === 'running' || shownRun.current === run) return;
+    shownRun.current = run;
+    if (run.result) {
+      showPreview(run.result, run.input.template);
+    } else {
+      setError(getPreviewErrorMessage(run.error, t));
+      clearRun();
+    }
+  }, [run, t]);
+
+  // The notification that led here has done its job.
+  const cameBack = useRef(run !== null);
+  useEffect(() => {
+    if (cameBack.current) void toast.dismiss(RUN_TOAST);
+  }, []);
+
+  /** The run ended after the user left: say so wherever they are now. */
+  const notifyAway = (left: TailorRun) => {
+    const options = {
+      id: RUN_TOAST,
+      duration: Infinity,
+      action: { label: t('progress.background.open'), onClick: () => router.push('/tailor') },
+    };
+    if (left.status === 'ready') void toast.success(t('progress.background.ready'), options);
+    else void toast.error(t('progress.background.failed'), options);
+  };
+
+  const handleFinishInBackground = () => {
+    void toast.info(t('progress.background.running'), { id: RUN_TOAST });
+    router.push('/dashboard');
   };
 
   // Work chosen keywords into the pending preview; the result replaces it.
@@ -519,22 +518,44 @@ export default function TailorPage() {
     }
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     const job = jobToSend();
     if (!job) return;
-    const token = begin();
-    if (token === null) return;
-    setIsLoading(true);
+    // Anything still pending belongs to the preview this run replaces.
+    invalidate();
     setError(null);
-    startTimer();
-    try {
-      await runGenerate(job.resumeId, job.description, token);
-    } finally {
-      if (isCurrent(token)) {
-        setIsLoading(false);
-        stopTimer();
-      }
-    }
+    setAtsResult(null);
+    setWritingResult(null);
+    setWritingResume(null);
+    resetKeywordState();
+    previewSourceIdRef.current = job.resumeId;
+    // What the user typed into Role and Company goes with the job, so the tracker
+    // card keeps it; detected values are left for the server's own extraction.
+    const typed = jobDetails.current();
+    const details = {
+      role: jobDetails.isEdited('role') ? typed.role : undefined,
+      company: jobDetails.isEdited('company') ? typed.company : undefined,
+    };
+    const length = lengthOptions(job.resumeId);
+    void startRun(
+      {
+        resumeId: job.resumeId,
+        description: job.description,
+        promptId: selectedPromptId,
+        template: masterTemplate(job.resumeId).template,
+        jobName: [typed.role, typed.company].filter(Boolean).join(', '),
+      },
+      async (progressId) => {
+        // The API expects an array of strings
+        const jobId = await uploadJobDescriptions([job.description], job.resumeId, details);
+        incrementJobs(); // Update cached counter
+        return previewImproveResume(job.resumeId, jobId, selectedPromptId, {
+          ...length,
+          progressId,
+        });
+      },
+      notifyAway
+    );
   };
 
   // User confirms changes
@@ -575,6 +596,7 @@ export default function TailorPage() {
   const handleRejectChanges = () => {
     if (confirmationBusy.current) return;
     invalidate();
+    clearRun();
     resetKeywordState();
     confirmationBusy.current = false;
     setIsConfirming(false);
@@ -587,6 +609,7 @@ export default function TailorPage() {
   const handleCloseDiffModal = () => {
     if (confirmationBusy.current) return;
     invalidate();
+    clearRun();
     resetKeywordState();
     confirmationBusy.current = false;
     setIsConfirming(false);
@@ -597,7 +620,8 @@ export default function TailorPage() {
 
   const handleCloseMissingDiffDialog = () => {
     invalidate();
-    setIsLoading(false);
+    clearRun();
+    setIsSavingWithoutDiff(false);
     setShowMissingDiffDialog(false);
     setMissingDiffResult(null);
     setMissingDiffError(null);
@@ -609,7 +633,7 @@ export default function TailorPage() {
     const token = begin();
     if (token === null) return;
     missingDiffConfirmInFlight.current = true;
-    setIsLoading(true);
+    setIsSavingWithoutDiff(true);
     setError(null);
     setMissingDiffError(null);
     try {
@@ -626,14 +650,14 @@ export default function TailorPage() {
     } finally {
       if (isCurrent(token)) {
         missingDiffConfirmInFlight.current = false;
-        setIsLoading(false);
+        setIsSavingWithoutDiff(false);
       }
     }
   };
 
-  const handleRegenerateConfirm = async () => {
+  const handleRegenerateConfirm = () => {
     setShowRegenerateDialog(false);
-    await handleGenerate();
+    handleGenerate();
   };
 
   // Missing keywords the pending preview still lacks (forced ones drop off the chips).
@@ -754,14 +778,24 @@ export default function TailorPage() {
           </div>
         )}
 
-        <JobInput
-          id="job-description"
-          value={jobDescription}
-          onChange={setJobDescription}
-          details={jobDetails}
-          disabled={isLoading || isQueueing}
-          className="min-h-[24rem] flex-1 p-6"
-        />
+        {/* The job folds to one line while it is worked on, so the steps get the room. */}
+        {isGenerating ? (
+          <p className="flex items-baseline gap-4 px-6 py-4">
+            <span className={labelClass}>{t('tailor.pasteJobDescription')}</span>
+            <span className="min-w-0 truncate text-sm font-bold text-ink">
+              {run.input.jobName || run.input.description}
+            </span>
+          </p>
+        ) : (
+          <JobInput
+            id="job-description"
+            value={jobDescription}
+            onChange={setJobDescription}
+            details={jobDetails}
+            disabled={isLoading || isQueueing}
+            className="min-h-[24rem] flex-1 p-6"
+          />
+        )}
 
         <section aria-labelledby="tailor-options-heading" className="shrink-0 border-t border-ink">
           <h2 id="tailor-options-heading" className="sr-only">
@@ -770,14 +804,22 @@ export default function TailorPage() {
 
           {isGenerating && (
             <div className="p-6">
-              <TailorProgress
-                stage={progressStage}
-                elapsed={elapsed}
-                withSelection={
-                  tailorLength.maxPages != null || tailorLength.maxBulletsPerEntry != null
-                }
-                withRewrite={selectedPromptId !== 'nudge'}
-              />
+              <ProgressSteps
+                title={t('progress.title')}
+                steps={TAILOR_STEPS}
+                progress={run.progress}
+                startedAt={run.startedAt}
+                needsReview
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                  <p className="min-w-48 flex-1 text-sm text-ink-soft">
+                    {t('progress.background.hint')}
+                  </p>
+                  <Button type="button" variant="outline" onClick={handleFinishInBackground}>
+                    {t('progress.background.button')}
+                  </Button>
+                </div>
+              </ProgressSteps>
             </div>
           )}
 
@@ -946,7 +988,6 @@ export default function TailorPage() {
               <>
                 <SpinnerGap aria-hidden="true" className="animate-spin" />
                 {t('common.processing')}
-                {elapsed > 0 && <span className="text-xs tabular-nums">{elapsed}s</span>}
               </>
             ) : statusLoading ? (
               <>
@@ -976,6 +1017,7 @@ export default function TailorPage() {
         <DiffPreviewModal
           isOpen={showDiffModal}
           isConfirming={isConfirming}
+          saving={saving}
           onClose={handleCloseDiffModal}
           onReject={handleRejectChanges}
           onConfirm={handleConfirmChanges}

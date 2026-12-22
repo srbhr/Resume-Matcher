@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import { ApiError } from '@/lib/api/client';
+import { clearRun } from '@/lib/tailor/run';
 
 const api = vi.hoisted(() => ({
   upload: vi.fn(),
@@ -104,6 +105,7 @@ const confirmed = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  clearRun();
   localStorage.clear();
   localStorage.setItem('master_resume_id', 'master');
   api.list.mockResolvedValue([
@@ -169,7 +171,9 @@ describe('actual tailor page transaction boundaries', () => {
     expect(api.upload).toHaveBeenCalledTimes(1);
     expect(api.preview).toHaveBeenCalledTimes(1);
     expect(api.confirm).toHaveBeenCalledTimes(2);
-    expect(api.confirm.mock.calls[0]).toEqual(api.confirm.mock.calls[1]);
+    // The same save again; only the id that follows its progress is new.
+    const saved = api.confirm.mock.calls.map(([payload]) => ({ ...payload, progress_id: null }));
+    expect(saved[0]).toEqual(saved[1]);
     expect(api.confirm.mock.calls[0][0].preview_id).toBe('preview');
     expect(api.resumes).toHaveBeenCalledTimes(1);
     expect(api.push).toHaveBeenLastCalledWith('/resumes/tailored');

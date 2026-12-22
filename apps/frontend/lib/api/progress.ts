@@ -7,21 +7,44 @@ export function newProgressId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Something real a step found or finished: a count, or the state of one of the extras. */
+export interface ProgressDetail {
+  key: string;
+  count?: number;
+  total?: number;
+  state?: 'running' | 'done' | 'failed';
+}
+
+export interface Progress {
+  /** The server's name for what it is doing now. */
+  stage: string;
+  details: ProgressDetail[];
+  /** When this page first heard of each stage (ms since the epoch). */
+  seenAt: Record<string, number>;
+}
+
 /**
- * Follows the live stages of a running preview or writing run (server-sent
- * events). Calls `onStage` with each backend stage name; returns a function
- * that stops listening. Without EventSource it does nothing, and the caller
- * still has its elapsed timer.
+ * Follows running work live (server-sent events): a tailoring, a save, a queued job or
+ * an upload. Calls `onUpdate` with everything reported so far; returns a function that
+ * stops listening. Without EventSource it does nothing, and the caller still has its
+ * elapsed time.
  */
-export function subscribeToProgress(id: string, onStage: (stage: string) => void): () => void {
+export function followProgress(id: string, onUpdate: (progress: Progress) => void): () => void {
   if (typeof EventSource === 'undefined') return () => undefined;
   const source = new EventSource(`${API_BASE}/resumes/improve/progress/${encodeURIComponent(id)}`);
+  const seenAt: Record<string, number> = {};
   source.onmessage = (event) => {
     try {
-      const data = JSON.parse(event.data) as { stage?: unknown };
-      if (typeof data.stage === 'string') onStage(data.stage);
+      const data = JSON.parse(event.data) as { stage?: unknown; details?: unknown };
+      if (typeof data.stage !== 'string') return;
+      seenAt[data.stage] ??= Date.now();
+      onUpdate({
+        stage: data.stage,
+        details: Array.isArray(data.details) ? (data.details as ProgressDetail[]) : [],
+        seenAt: { ...seenAt },
+      });
     } catch {
-      // A malformed event only skips one stage update.
+      // A malformed event only skips one update.
     }
   };
   source.addEventListener('done', () => source.close());

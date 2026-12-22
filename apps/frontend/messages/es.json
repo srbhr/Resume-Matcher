@@ -949,26 +949,6 @@
       "notRechecked": "Ajuste al límite de páginas no verificado tras la reescritura"
     },
     "heavyWarning": "La reescritura profunda hace cambios más grandes, así que es más probable que afirme algo que no hiciste. Revisa cada línea antes de guardar.",
-    "progress": {
-      "title": "Trabajando en tu currículum",
-      "elapsed": "{seconds} s",
-      "slow": "Sigue en marcha. Algunos modelos tardan uno o dos minutos; esta lista se actualiza sola.",
-      "steps": {
-        "keywords": "Leer la oferta",
-        "select": "Elegir las viñetas más fuertes",
-        "plan": "Planificar las habilidades",
-        "tailor": "Adaptar el currículum",
-        "refine": "Incorporar palabras clave y verificar hechos",
-        "critique": "Revisar la redacción",
-        "rewrite": "Reescribir líneas débiles",
-        "verify": "Verificar y preparar la revisión"
-      },
-      "state": {
-        "done": "hecho",
-        "current": "en curso",
-        "pending": "en espera"
-      }
-    },
     "writingScore": {
       "title": "Redacción",
       "scoreNote": "Puntuado con reglas fijas, así que la cifra es la misma con cualquier proveedor de IA.",
@@ -1783,6 +1763,80 @@
       "remove": "Quitar enlace",
       "add": "Añadir enlace",
       "update": "Actualizar enlace"
+    }
+  },
+  "progress": {
+    "count": "{current} de {total}",
+    "review": "Tu revisión",
+    "needsYou": "Te toca a ti",
+    "saving": "Guardando tu currículum",
+    "extrasFailed": "Tu currículum está guardado, pero no se pudo escribir: {names}. Puedes intentarlo de nuevo desde el editor.",
+    "state": {
+      "done": "hecho",
+      "current": "en curso",
+      "ahead": "en espera",
+      "failed": "falló"
+    },
+    "steps": {
+      "read": "Leer la oferta",
+      "choose": "Elegir lo que encaja",
+      "write": "Escribir tu currículum",
+      "check": "Revisar el resultado",
+      "extras": "Escribir los extras",
+      "critique": "Leer tu texto",
+      "rewrite": "Reescribir líneas débiles",
+      "readFile": "Leer el archivo",
+      "sort": "Ordenarlo en secciones"
+    },
+    "now": {
+      "load_job_keywords": "Buscando habilidades y palabras clave…",
+      "load_original_resume": "Abriendo tu currículum maestro…",
+      "select_bullets": "Comparando tus puntos con la oferta…",
+      "plan_skill_targets": "Planificando qué habilidades mostrar…",
+      "generate_resume_diffs": "Reescribiendo líneas para esta oferta…",
+      "apply_resume_diffs": "Colocando las líneas nuevas…",
+      "generate_resume": "Escribiendo el currículum para esta oferta…",
+      "preserve_source_fields": "Conservando tus nombres y fechas…",
+      "refine_resume": "Añadiendo palabras clave que ya tienes…",
+      "critique_writing": "Releyéndolo como un editor…",
+      "rewrite_writing": "Reforzando las líneas débiles…",
+      "final_page_check": "Contando las páginas…",
+      "register_preview": "Preparando tu revisión…",
+      "write_extras": "Escribiendo la carta y los mensajes…",
+      "save_resume": "Guardando el currículum…",
+      "read_file": "Leyendo el texto de tu archivo…",
+      "parse_sections": "Buscando tus empleos, habilidades y estudios…",
+      "calculate_diff": "Preparando tu revisión…",
+      "serialize_preview": "Preparando tu revisión…"
+    },
+    "details": {
+      "keywords_found": "Palabras clave en la oferta: {count}",
+      "bullets_kept": "Puntos conservados: {count} de {total}",
+      "skills_planned": "Habilidades que mostrar: {count}",
+      "lines_changed": "Líneas cambiadas: {count}",
+      "keywords_added": "Palabras clave añadidas: {count}",
+      "weak_lines": "Líneas débiles encontradas: {count}",
+      "lines_rewritten": "Líneas reescritas: {count}",
+      "pages": "Páginas: {count}",
+      "title": "Título del currículum",
+      "cover_letter": "Carta de presentación",
+      "outreach": "Mensaje de contacto",
+      "interview_prep": "Preparación de entrevista"
+    },
+    "background": {
+      "button": "Terminar en segundo plano",
+      "hint": "Puedes salir de esta página mientras tanto. Deja esta pestaña abierta y te avisaremos cuando tu revisión esté lista.",
+      "running": "Seguimos adaptando tu currículum. Te avisaremos cuando puedas revisarlo.",
+      "ready": "Tu currículum adaptado está listo para revisar.",
+      "failed": "No se pudo adaptar tu currículum.",
+      "open": "Abrir"
+    },
+    "title": "Trabajando en tu currículum",
+    "slow": "Sigue en marcha. Algunos modelos tardan uno o dos minutos; esta lista se actualiza sola.",
+    "working": {
+      "coverLetter": "Escribiendo tu carta de presentación…",
+      "outreach": "Escribiendo tu mensaje de contacto…",
+      "interviewPrep": "Preparando tus preguntas de entrevista…"
     }
   }
 }

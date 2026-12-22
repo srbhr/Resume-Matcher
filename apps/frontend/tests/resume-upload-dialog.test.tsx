@@ -5,9 +5,15 @@ import { flushSync } from 'react-dom';
 import { deleteResume, retryProcessing } from '@/lib/api/resume';
 import { ResumeUploadDialog } from '@/components/dashboard/resume-upload-dialog';
 import { ApiError } from '@/lib/api/client';
+import { followProgress } from '@/lib/api/progress';
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({ t: (key: string) => key }),
+}));
+
+vi.mock('@/lib/api/progress', async (original) => ({
+  ...(await original<typeof import('@/lib/api/progress')>()),
+  followProgress: vi.fn(),
 }));
 
 vi.mock('@/lib/api/resume', () => ({
@@ -149,6 +155,35 @@ it('keeps a second upload open beyond the previous success timer', async () => {
   });
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(screen.getByText('common.uploading')).toBeInTheDocument();
+});
+
+it('shows an upload as two steps, followed by the id it was sent with', async () => {
+  const stop = vi.fn();
+  let report!: Parameters<typeof followProgress>[1];
+  vi.mocked(followProgress).mockImplementation((_id, onUpdate) => {
+    report = onUpdate;
+    return stop;
+  });
+  const response = deferred<Response>();
+  vi.mocked(fetch).mockReturnValueOnce(response.promise);
+  render(<ResumeUploadDialog open onOpenChange={vi.fn()} onUploadComplete={vi.fn()} />);
+  chooseResume();
+  await screen.findByText('common.uploading');
+  const url = new URL(String(vi.mocked(fetch).mock.calls[0][0]), 'http://localhost');
+  expect(url.pathname).toMatch(/\/resumes\/upload$/);
+  expect(followProgress).toHaveBeenCalledWith(
+    url.searchParams.get('progress_id'),
+    expect.anything()
+  );
+
+  act(() => report({ stage: 'parse_sections', details: [], seenAt: {} }));
+  const steps = screen.getAllByRole('listitem').filter((li) => li.dataset.state);
+  expect(steps.map((li) => li.dataset.state)).toEqual(['done', 'current']);
+  expect(steps[1]).toHaveTextContent('progress.steps.sort');
+
+  await act(async () => response.resolve(uploadResponse('r')));
+  await waitFor(() => expect(stop).toHaveBeenCalled());
+  expect(screen.queryByText('common.uploading')).toBeNull();
 });
 
 it('does not retain a close timer when the success callback synchronously unmounts', async () => {

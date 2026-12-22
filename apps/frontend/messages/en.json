@@ -949,26 +949,6 @@
       "notRechecked": "Page fit not re-checked after rewriting"
     },
     "heavyWarning": "Heavy rewrite makes bigger changes, so it is more likely to state something you did not do. Check every line before you save.",
-    "progress": {
-      "title": "Working on your resume",
-      "elapsed": "{seconds}s",
-      "slow": "Still working. Some models take a minute or two; this list updates by itself.",
-      "steps": {
-        "keywords": "Read the job",
-        "select": "Pick the strongest bullets",
-        "plan": "Plan the skills to show",
-        "tailor": "Tailor the resume",
-        "refine": "Work in keywords and check facts",
-        "critique": "Critique the writing",
-        "rewrite": "Rewrite weak lines",
-        "verify": "Verify and prepare the review"
-      },
-      "state": {
-        "done": "done",
-        "current": "in progress",
-        "pending": "waiting"
-      }
-    },
     "writingScore": {
       "title": "Writing",
       "scoreNote": "Scored by fixed rules, so the number is the same with every AI provider.",
@@ -1783,6 +1763,80 @@
       "remove": "Remove link",
       "add": "Add link",
       "update": "Update link"
+    }
+  },
+  "progress": {
+    "count": "{current} of {total}",
+    "review": "Your review",
+    "needsYou": "Needs you",
+    "saving": "Saving your resume",
+    "extrasFailed": "Your resume is saved, but this could not be written: {names}. You can try again from the editor.",
+    "state": {
+      "done": "done",
+      "current": "in progress",
+      "ahead": "waiting",
+      "failed": "failed"
+    },
+    "steps": {
+      "read": "Read the job",
+      "choose": "Choose what fits",
+      "write": "Write your resume",
+      "check": "Check the result",
+      "extras": "Write the extras",
+      "critique": "Read your writing",
+      "rewrite": "Rewrite weak lines",
+      "readFile": "Read the file",
+      "sort": "Sort it into sections"
+    },
+    "now": {
+      "load_job_keywords": "Looking for skills and keywords…",
+      "load_original_resume": "Opening your master resume…",
+      "select_bullets": "Comparing your bullets with the job…",
+      "plan_skill_targets": "Planning which skills to show…",
+      "generate_resume_diffs": "Rewriting lines for this job…",
+      "apply_resume_diffs": "Placing the new lines…",
+      "generate_resume": "Writing the resume for this job…",
+      "preserve_source_fields": "Keeping your names and dates as they were…",
+      "refine_resume": "Working in keywords you already have…",
+      "critique_writing": "Reading it back like an editor…",
+      "rewrite_writing": "Making weak lines stronger…",
+      "final_page_check": "Counting the pages…",
+      "register_preview": "Getting your review ready…",
+      "write_extras": "Writing the letter and messages…",
+      "save_resume": "Saving the resume…",
+      "read_file": "Reading the text in your file…",
+      "parse_sections": "Finding your jobs, skills and education…",
+      "calculate_diff": "Getting your review ready…",
+      "serialize_preview": "Getting your review ready…"
+    },
+    "details": {
+      "keywords_found": "Keywords in the job: {count}",
+      "bullets_kept": "Bullets kept: {count} of {total}",
+      "skills_planned": "Skills to show: {count}",
+      "lines_changed": "Lines changed: {count}",
+      "keywords_added": "Keywords worked in: {count}",
+      "weak_lines": "Weak lines found: {count}",
+      "lines_rewritten": "Lines rewritten: {count}",
+      "pages": "Pages: {count}",
+      "title": "Resume title",
+      "cover_letter": "Cover letter",
+      "outreach": "Outreach message",
+      "interview_prep": "Interview prep"
+    },
+    "background": {
+      "button": "Finish in background",
+      "hint": "You can leave this page while it runs. Keep this tab open, and we’ll tell you when your review is ready.",
+      "running": "Still tailoring your resume. We’ll tell you when it’s ready to review.",
+      "ready": "Your tailored resume is ready to review.",
+      "failed": "Your resume could not be tailored.",
+      "open": "Open"
+    },
+    "title": "Working on your resume",
+    "slow": "Still working. Some models take a minute or two; this list updates by itself.",
+    "working": {
+      "coverLetter": "Writing your cover letter…",
+      "outreach": "Writing your outreach message…",
+      "interviewPrep": "Preparing your interview questions…"
     }
   }
 }

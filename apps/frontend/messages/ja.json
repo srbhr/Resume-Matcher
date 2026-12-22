@@ -949,26 +949,6 @@
       "notRechecked": "書き換え後のページ数上限への収まりは再確認されていません"
     },
     "heavyWarning": "大幅な書き直しは変更が大きいため、実際には行っていないことを書いてしまう可能性が高くなります。保存する前にすべての行を確認してください。",
-    "progress": {
-      "title": "履歴書を作成中",
-      "elapsed": "{seconds}秒",
-      "slow": "処理を続けています。モデルによっては1〜2分かかります。この一覧は自動で更新されます。",
-      "steps": {
-        "keywords": "求人を読む",
-        "select": "強い箇条書きを選ぶ",
-        "plan": "示すスキルを計画する",
-        "tailor": "履歴書を調整する",
-        "refine": "キーワードを反映し事実を確認する",
-        "critique": "文章を評価する",
-        "rewrite": "弱い行を書き直す",
-        "verify": "確認してレビューを準備する"
-      },
-      "state": {
-        "done": "完了",
-        "current": "進行中",
-        "pending": "待機中"
-      }
-    },
     "writingScore": {
       "title": "文章",
       "scoreNote": "固定ルールで採点するため、どのAIプロバイダーでも同じ点数になります。",
@@ -1783,6 +1763,80 @@
       "remove": "リンクを削除",
       "add": "リンクを追加",
       "update": "リンクを更新"
+    }
+  },
+  "progress": {
+    "count": "{current}/{total}",
+    "review": "あなたの確認",
+    "needsYou": "あなたの番です",
+    "saving": "履歴書を保存しています",
+    "extrasFailed": "履歴書は保存されましたが、次のものを作成できませんでした: {names}。エディターからやり直せます。",
+    "state": {
+      "done": "完了",
+      "current": "進行中",
+      "ahead": "待機中",
+      "failed": "失敗"
+    },
+    "steps": {
+      "read": "求人を読む",
+      "choose": "合う内容を選ぶ",
+      "write": "履歴書を書く",
+      "check": "仕上がりを確認する",
+      "extras": "添付文書を書く",
+      "critique": "文章を読む",
+      "rewrite": "弱い行を書き直す",
+      "readFile": "ファイルを読む",
+      "sort": "セクションに分ける"
+    },
+    "now": {
+      "load_job_keywords": "スキルとキーワードを探しています…",
+      "load_original_resume": "マスター履歴書を開いています…",
+      "select_bullets": "箇条書きを求人と比べています…",
+      "plan_skill_targets": "見せるスキルを決めています…",
+      "generate_resume_diffs": "この求人に合わせて書き直しています…",
+      "apply_resume_diffs": "新しい行を入れています…",
+      "generate_resume": "この求人向けの履歴書を書いています…",
+      "preserve_source_fields": "名前と日付を元のまま保っています…",
+      "refine_resume": "すでに持っているキーワードを入れています…",
+      "critique_writing": "編集者の目で読み返しています…",
+      "rewrite_writing": "弱い行を強くしています…",
+      "final_page_check": "ページ数を数えています…",
+      "register_preview": "確認の準備をしています…",
+      "write_extras": "カバーレターとメッセージを書いています…",
+      "save_resume": "履歴書を保存しています…",
+      "read_file": "ファイルの文章を読んでいます…",
+      "parse_sections": "職歴、スキル、学歴を見つけています…",
+      "calculate_diff": "確認の準備をしています…",
+      "serialize_preview": "確認の準備をしています…"
+    },
+    "details": {
+      "keywords_found": "求人のキーワード: {count}",
+      "bullets_kept": "残した箇条書き: {total} 件中 {count} 件",
+      "skills_planned": "見せるスキル: {count}",
+      "lines_changed": "変更した行: {count}",
+      "keywords_added": "入れたキーワード: {count}",
+      "weak_lines": "弱い行: {count}",
+      "lines_rewritten": "書き直した行: {count}",
+      "pages": "ページ数: {count}",
+      "title": "履歴書のタイトル",
+      "cover_letter": "カバーレター",
+      "outreach": "アウトリーチメッセージ",
+      "interview_prep": "面接対策"
+    },
+    "background": {
+      "button": "バックグラウンドで続ける",
+      "hint": "実行中はこのページを離れても大丈夫です。タブは開いたままにしてください。確認の準備ができたらお知らせします。",
+      "running": "履歴書の調整を続けています。確認できるようになったらお知らせします。",
+      "ready": "調整した履歴書を確認できます。",
+      "failed": "履歴書を調整できませんでした。",
+      "open": "開く"
+    },
+    "title": "履歴書を作成中",
+    "slow": "処理を続けています。モデルによっては1〜2分かかります。この一覧は自動で更新されます。",
+    "working": {
+      "coverLetter": "カバーレターを書いています…",
+      "outreach": "アウトリーチメッセージを書いています…",
+      "interviewPrep": "面接の質問を用意しています…"
     }
   }
 }

@@ -203,6 +203,8 @@ interface ImproveResumeConfirmRequest {
   master_skills_to_add?: string[];
   /** Changes from the preview's diff the user undid; they keep the master's text. */
   rejected_changes?: ResumeFieldDiff[];
+  /** Id to follow the extras being written with followProgress. */
+  progress_id?: string;
 }
 
 function normalizeResumeId(resumeId: string): string {
@@ -313,7 +315,7 @@ export async function previewImproveResume(
   jobId: string,
   promptId?: string,
   options?: TailorLengthOptions & {
-    /** Id to follow the live stages with subscribeToProgress. */
+    /** Id to follow the live stages with followProgress. */
     progressId?: string;
   }
 ): Promise<ImprovedResult> {

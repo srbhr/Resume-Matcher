@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { WorkingRow } from '@/components/progress/working-row';
 import { useTranslations } from '@/lib/i18n';
 
 export interface GeneratePromptProps {
@@ -20,6 +20,13 @@ export interface GeneratePromptProps {
   /** Additional class names */
   className?: string;
 }
+
+/** What each one says while it is written: `progress.working.{key}`. */
+const WORKING_KEY = {
+  'cover-letter': 'coverLetter',
+  outreach: 'outreach',
+  'interview-prep': 'interviewPrep',
+} as const;
 
 export function GeneratePrompt({
   type,
@@ -68,12 +75,13 @@ export function GeneratePrompt({
       }
       action={
         <div className="flex flex-col items-start gap-3">
-          <Button onClick={onGenerate} disabled={isGenerating}>
-            {isGenerating && <SpinnerGap aria-hidden="true" className="animate-spin" />}
-            {isGenerating
-              ? t('common.generating')
-              : t('builder.generatePrompt.generateButton', { title })}
-          </Button>
+          {isGenerating ? (
+            <WorkingRow label={t(`progress.working.${WORKING_KEY[type]}`)} />
+          ) : (
+            <Button onClick={onGenerate}>
+              {t('builder.generatePrompt.generateButton', { title })}
+            </Button>
+          )}
           <p className="font-mono text-xs text-steel">
             {isInterviewPrep
               ? t('builder.generatePrompt.interviewPrepFooter')

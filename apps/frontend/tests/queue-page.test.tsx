@@ -32,6 +32,8 @@ vi.mock('@/lib/api/config', () => ({
     prompt_options: [{ id: 'keywords' }, { id: 'nudge' }],
   }),
 }));
+const followProgress = vi.hoisted(() => vi.fn(() => () => undefined));
+vi.mock('@/lib/api/progress', () => ({ followProgress }));
 vi.mock('@/lib/api/resume', () => ({
   fetchResumeList: (...args: unknown[]) => listResumes(...args),
   fetchJobQueue: (...args: unknown[]) => fetchQueue(...args),
@@ -456,6 +458,19 @@ describe('queue polling', () => {
     await advance(60_000);
     expect(fetchQueue).toHaveBeenCalledTimes(2);
   });
+});
+
+it('shows how far the running job is, and follows no other', async () => {
+  followProgress.mockImplementation(((_id: string, onUpdate: (progress: unknown) => void) => {
+    onUpdate({ stage: 'refine_resume', details: [], seenAt: {} });
+    return () => undefined;
+  }) as never);
+  fetchQueue.mockResolvedValue([item('a', 'processing'), item('b', 'pending')]);
+  render(<QueuePage />);
+  const row = (await screen.findByText('a role')).closest('li')!;
+  expect(await within(row).findByText('progress.steps.write')).toBeTruthy();
+  expect(within(row).getByText('progress.count:3,5')).toBeTruthy();
+  expect(followProgress.mock.calls.map(([id]: unknown[]) => id)).toEqual(['a']);
 });
 
 describe('queue actions', () => {

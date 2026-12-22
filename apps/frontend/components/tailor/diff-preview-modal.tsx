@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useId, useMemo, useRef } from 'react';
+import { useState, useId, useMemo } from 'react';
 import { Warning } from '@/components/ui/icons/warning';
 import { X } from '@/components/ui/icons/x';
 import { CaretDown } from '@/components/ui/icons/caret-down';
@@ -9,6 +9,8 @@ import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { PanelHeader } from '@/components/ui/panel-header';
+import { ExtrasProgress } from '@/components/progress/progress-steps';
+import type { Progress } from '@/lib/api/progress';
 import {
   Dialog,
   DialogBody,
@@ -32,6 +34,8 @@ import { locatePath, splitByKeywords } from '@/lib/utils/resume-paths';
 interface DiffPreviewModalProps {
   isOpen: boolean;
   isConfirming?: boolean;
+  /** What the save in progress has reported (the extras it writes). */
+  saving?: Progress | null;
   onClose: () => void;
   onReject: () => void;
   /** Saves the preview without the changes the user undid. */
@@ -56,6 +60,7 @@ interface DiffPreviewModalProps {
 export function DiffPreviewModal({
   isOpen,
   isConfirming = false,
+  saving = null,
   onClose,
   onReject,
   onConfirm,
@@ -84,23 +89,6 @@ export function DiffPreviewModal({
     setUndoneFor(detailedChanges);
     setUndone((previous) => new Set([...previous].filter((key) => unitKeys.includes(key))));
   }
-
-  // Elapsed timer while confirming
-  const [elapsed, setElapsed] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (isConfirming) {
-      setElapsed(0);
-      intervalRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setElapsed(0);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isConfirming]);
 
   if (!diffSummary || !detailedChanges) {
     return (
@@ -409,6 +397,11 @@ export function DiffPreviewModal({
         </DialogBody>
 
         {/* Pinned status: stays visible while the changes list scrolls */}
+        {isConfirming && (
+          <div className="shrink-0 border-t border-ink px-6 py-3">
+            <ExtrasProgress progress={saving} />
+          </div>
+        )}
         {errorMessage && (
           <div className="shrink-0 space-y-2 border-t border-ink px-6 py-3">
             <Alert tone="error">{errorMessage}</Alert>
@@ -422,9 +415,6 @@ export function DiffPreviewModal({
             {t('tailor.diffModal.rejectButton')}
           </Button>
           <div className="flex items-center gap-3">
-            {isConfirming && elapsed > 0 && (
-              <span className="font-mono text-xs tabular-nums text-ink-soft">{elapsed}s</span>
-            )}
             <Button
               variant="success"
               onClick={() => onConfirm(rejected)}

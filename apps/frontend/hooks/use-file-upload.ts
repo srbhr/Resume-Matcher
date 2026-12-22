@@ -61,7 +61,8 @@ export type FileUploadOptions = {
     error: string,
     metadata?: FileUploadErrorMetadata
   ) => void;
-  uploadUrl?: string; // API endpoint for uploading
+  /** Where to upload; a function gives each upload its own address. */
+  uploadUrl?: string | (() => string);
 };
 
 export type FileUploadState = {
@@ -328,7 +329,8 @@ export const useFileUpload = (
       let errorMetadata: FileUploadErrorMetadata | undefined;
 
       try {
-        const response = await apiFetch(uploadUrl, {
+        const url = typeof uploadUrl === 'string' ? uploadUrl : uploadUrl();
+        const response = await apiFetch(url, {
           method: 'POST',
           body: formData,
           signal: operation.controller.signal,
