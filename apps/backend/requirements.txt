@@ -10,7 +10,7 @@ psycopg[binary]==3.3.10
 cryptography==50.0.2
 httpx==0.29.0
 PyJWT[crypto]==2.15.1
-litellm==1.109.1
+litellm==1.109.5
 markitdown[docx,pdf]==0.1.10
 pdfminer.six==20260107
 pillow==13.0.0

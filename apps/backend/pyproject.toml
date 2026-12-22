@@ -16,7 +16,7 @@ dependencies = [
     "cryptography==50.0.2",
     "httpx==0.29.0",
     "PyJWT[crypto]==2.15.1",
-    "litellm==1.109.1",
+    "litellm==1.109.5",
     "markitdown[docx,pdf]==0.1.10",
     "pdfminer.six==20260107",
     # Resume photos (app/services/resume_photo.py); also a pdfplumber dependency.
