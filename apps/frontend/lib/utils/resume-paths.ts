@@ -2,6 +2,8 @@ import type { ResumeData } from '@/components/dashboard/resume-component';
 
 /** A resume line path from the backend: `summary`, a bullet, or the skills list. */
 const BULLET_PATH = /^(workExperience|personalProjects)\[(\d+)\]\.description\[(\d+)\]$/;
+/** Any path inside one job or project. */
+const ENTRY_PATH = /^(workExperience|personalProjects)\[(\d+)\]/;
 
 export const SKILLS_PATH = 'additional.technicalSkills';
 
@@ -17,14 +19,20 @@ export function locatePath(resume: ResumeData | null | undefined, path: string):
   if (path === SKILLS_PATH) return { kind: 'skills' };
   const match = BULLET_PATH.exec(path);
   if (!match) return { kind: 'unknown' };
-  const [, section, entryIndex, lineIndex] = match;
-  const index = Number(entryIndex);
+  return { kind: 'bullet', entry: entryName(resume, path) ?? '', line: Number(match[3]) + 1 };
+}
+
+/** The job or project a path sits in, by its name, when the path is inside one. */
+export function entryName(resume: ResumeData | null | undefined, path: string): string | undefined {
+  const match = ENTRY_PATH.exec(path);
+  if (!match) return undefined;
+  const index = Number(match[2]);
   const work = resume?.workExperience?.[index];
   const name =
-    section === 'workExperience'
+    match[1] === 'workExperience'
       ? work?.company || work?.title
       : resume?.personalProjects?.[index]?.name;
-  return { kind: 'bullet', entry: name || '', line: Number(lineIndex) + 1 };
+  return name || undefined;
 }
 
 /** The text at a summary or bullet path, if the resume has it. */

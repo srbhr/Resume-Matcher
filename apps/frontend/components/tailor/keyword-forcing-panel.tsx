@@ -120,15 +120,12 @@ export function KeywordForcingPanel({
   };
 
   return (
-    <section
-      aria-labelledby="keyword-forcing-heading"
-      className="space-y-4 border border-ink bg-white p-4 shadow-sw-nested"
-    >
+    <section aria-labelledby="keyword-forcing-heading" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-72">
           <h3
             id="keyword-forcing-heading"
-            className="font-serif text-lg font-bold leading-tight text-ink"
+            className="flex min-h-8 items-center text-base font-bold leading-tight text-ink"
           >
             {t('tailor.forceKeywords.title')}
           </h3>

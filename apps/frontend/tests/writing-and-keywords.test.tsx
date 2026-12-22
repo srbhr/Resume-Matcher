@@ -6,7 +6,7 @@ import { DiffPreviewModal } from '@/components/tailor/diff-preview-modal';
 import { HighlightedResumeView } from '@/components/builder/highlighted-resume-view';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import type { WritingReport } from '@/lib/api/writing';
-import { locatePath, lineAt, splitByKeywords } from '@/lib/utils/resume-paths';
+import { entryName, locatePath, lineAt, splitByKeywords } from '@/lib/utils/resume-paths';
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({
@@ -42,6 +42,14 @@ describe('resume paths', () => {
       entry: 'CLI',
     });
     expect(lineAt(resume, 'workExperience[0].description[0]')).toBe('Responsible for the build');
+  });
+
+  it('names the job or project a path sits in, and nothing for a path outside one', () => {
+    expect(entryName(resume, 'workExperience[0].description')).toBe('Acme');
+    expect(entryName(resume, 'personalProjects[0].description[0]')).toBe('CLI');
+    expect(entryName(resume, 'workExperience[9].description')).toBeUndefined();
+    expect(entryName(resume, 'summary')).toBeUndefined();
+    expect(entryName(null, 'workExperience[0].description')).toBeUndefined();
   });
 
   it('splits on whole-term, case-insensitive keyword matches', () => {

@@ -79,8 +79,8 @@ describe('DiffPreviewModal', () => {
     expect(within(checkFirst()).getByText('Go')).toBeInTheDocument();
     expect(within(checkFirst()).queryByText('new summary')).toBeNull();
     // Its mark says check, not the green of something you have.
-    const mark = within(checkFirst()).getByRole('listitem').querySelector('svg')!.parentElement;
-    expect(mark).toHaveClass('text-warning-text');
+    const mark = within(checkFirst()).getByRole('listitem').querySelector('.tone-mark');
+    expect(mark).toHaveAttribute('data-tone', 'warning');
     // The change to check is not listed a second time under its own kind.
     expect(screen.getAllByText('Go')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /skillChanges/ })).toBeNull();
@@ -120,6 +120,89 @@ describe('DiffPreviewModal', () => {
       expect(within(checkFirst()).getByText(text)).toBeInTheDocument();
     }
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  const markOf = (text: string) =>
+    screen.getByText(text).closest('li')!.querySelector('.tone-mark');
+  const meter = () =>
+    [...document.body.querySelectorAll<HTMLElement>('.step-block')].map((block) => [
+      block.dataset.state,
+      block.style.flexGrow,
+    ]);
+
+  it('marks each change with the round mark of its kind, and an undone one as off', () => {
+    renderChanges({
+      detailedChanges: [
+        ...detailedChanges,
+        { ...detailedChanges[1], change_type: 'added', new_value: 'Rust', confidence: 'low' },
+        {
+          ...detailedChanges[1],
+          change_type: 'removed',
+          original_value: 'Perl',
+          new_value: undefined,
+          confidence: 'low',
+        },
+      ],
+    });
+    expect(markOf('new summary')).toHaveAttribute('data-tone', 'info');
+    expect(markOf('Rust')).toHaveAttribute('data-tone', 'success');
+    expect(markOf('Perl')).toHaveAttribute('data-tone', 'error');
+    expect(markOf('new summary')).toHaveAttribute('data-size', 'sm');
+
+    fireEvent.click(within(screen.getByText('new summary').closest('li')!).getByRole('button'));
+    expect(markOf('new summary')).toHaveAttribute('data-tone', 'off');
+  });
+
+  it('draws no tinted box anywhere: the round marks carry the colour', () => {
+    renderChanges({ heavyMode: true });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.innerHTML).not.toMatch(/-tint/);
+    expect(checkFirst().className).not.toMatch(/border|bg-/);
+  });
+
+  it('shows how much is kept as a bar: orange to check, green kept, grey undone', () => {
+    renderChanges();
+    expect(meter()).toEqual([
+      ['check', '1'],
+      ['done', '1'],
+    ]);
+
+    fireEvent.click(within(screen.getByText('new summary').closest('li')!).getByRole('button'));
+    expect(meter()).toEqual([
+      ['check', '1'],
+      ['ahead', '1'],
+    ]);
+  });
+
+  it('lights a group green while it keeps a change, and leaves an outline once all are undone', () => {
+    renderChanges();
+    const toggle = screen.getByRole('button', { name: /summaryChanges/ });
+    const step = toggle.closest('li')!;
+    expect(step).toHaveClass('step-item');
+    expect(step).toHaveAttribute('data-state', 'done');
+    expect(step.querySelector('.step-mark')).toHaveAttribute('data-state', 'done');
+
+    fireEvent.click(within(screen.getByText('new summary').closest('li')!).getByRole('button'));
+    expect(step).not.toHaveAttribute('data-state');
+    expect(step.querySelector('.step-mark')).not.toHaveAttribute('data-state');
+    expect(toggle).toHaveTextContent('0/1');
+  });
+
+  it('names the job a changed line belongs to', () => {
+    renderChanges({
+      resume: { workExperience: [{ company: 'Acme' }, { company: 'Globex' }] } as never,
+      detailedChanges: [
+        {
+          field_path: 'workExperience[1].description',
+          field_type: 'description',
+          change_type: 'modified',
+          original_value: 'old line',
+          new_value: 'new line',
+          confidence: 'medium',
+        },
+      ],
+    });
+    expect(within(screen.getByText('new line').closest('li')!).getByText('Globex')).toBeVisible();
   });
 
   it('has nothing to check when no change is risky and nothing went wrong', () => {

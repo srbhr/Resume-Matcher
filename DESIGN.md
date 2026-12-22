@@ -163,7 +163,7 @@ Blue `primary` (`#136CFC`) is for action: the one primary key in a region, focus
 
 ### Secondary
 
-Lime `on` and `on-light` mean "on". They light a switch that is on (the track runs from `on` to `on-light`), a lit LED, lit readout digits (`display-text` on `display`), and a tailored resume tile's initials square. Tailored tiles alternate lime and navy by resume id, and master resumes keep blue. Lime always carries ink text.
+Lime `on` and `on-light` mean "on". They light a switch that is on (the track runs from `on` to `on-light`), a lit LED, lit readout digits (`display-text` on `display`), and a tailored resume tile's initials square. Tailored tiles alternate lime and navy by resume id, and master resumes keep blue. Lime always carries ink text. Lime is for what is on or running right now, never for what is merely done: a finished step, an added line and a success are the normal `success` green.
 
 ### Neutral
 
@@ -178,7 +178,7 @@ Semantic colours carry meaning only:
 
 - `success` and `destructive` take white text.
 - `warning` is a fill with ink text only. Orange labels and icons use `warning-text`.
-- The `*-tint` colours are alert fills.
+- The `*-tint` colours are hover fills and small tags. Alerts don't use them.
 - `highlight` marks matched keywords.
 - `icon-accent` is the one orange part some icons carry (the live item in a queue, Follow's plus), and is never text or a fill.
 
@@ -244,10 +244,10 @@ Keys carry their own composite shadow, set in `hardware.css`: a sharp 3px under-
 
 ## Shapes
 
-- Frames, cards, menus, dialogs and alerts are square.
+- Frames, cards, menus and dialogs are square. Alerts and toasts are the one soft card: 8px corners in a hairline (`.notice-card` in `hardware.css`).
 - Keys, key rows, tiles and fields have 3px corners. That radius is set only in `hardware.css`, never with a `rounded-*` utility.
 - The switch is a 64×26 pill. LEDs are round. Readout windows and steps have 2px corners.
-- Borders are 1px ink on controls, fields, cards, dialogs and alerts, and 2px on emphasised cards.
+- Borders are 1px ink on controls, fields, cards and dialogs, a hairline on alerts, and 2px on emphasised cards.
 
 ## Components
 
@@ -290,7 +290,9 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 
 - **Toasts** (`toast.success(…)` from `apps/frontend/components/ui/toast.ts`) report outcomes the user doesn't act on.
 - **`ConfirmDialog`** handles choices and errors the user can retry.
-- **`Alert`** is for alerts: the tone's icon beside the message, on its tint, in its 1px border. Toasts share the look (`NOTICE` in `components/ui/notice.ts`). Both slide and fade in and out, **`StatusIndicator`** for persistent status, and **`EmptyState`** for empty lists.
+- **`Alert`** is for alerts: a white card with soft corners, and the tone's round mark beside the message (`.tone-mark`: blue, green, orange or red, the shape of a progress step). The card has no tint and no coloured border. Toasts share the look (`NOTICE` in `components/ui/notice.ts`).
+- **The tailoring review** (`components/tailor/diff-preview-modal.tsx`) continues the progress steps as a checklist: a thin bar of what is kept, one round mark per group down a thin line, and a small tone mark beside each change. It has no boxes.
+- **Progress steps** are round marks on a 2px line: green once done, ink while running, an outline ahead. The bar above them is 6px with no outline, and only its running block is lime. Both slide and fade in and out, **`StatusIndicator`** for persistent status, and **`EmptyState`** for empty lists.
 
 ### Icons
 

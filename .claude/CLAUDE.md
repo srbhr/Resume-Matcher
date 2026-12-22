@@ -180,18 +180,18 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | `paper` / `panel` / `panel-hover` | `#F4F9FD` / `#C4D8EA` / `#B5CBE0` |
 | Hardware: `hairline` / `key-edge` / `shade` | `#B9CFE3` / `#7D93B0` / `#8BA3C0` |
 | Icon accent (`icon-accent`, one orange part of a few icons) | `#FF5A1F` |
-| Lime (`on` → `on-light`, ink text): switch on, lit LEDs and digits, tailored initials | `#B2EC34` → `#C3F84A` |
+| Lime (`on` → `on-light`, ink text): what is on or running (switch on, lit LEDs and digits, the running step, tailored initials); done is `success` green | `#B2EC34` → `#C3F84A` |
 | Readout (`display` / `display-text`) | `#152641` / `#C3F84A` |
 | Blue (`primary`: fills, focus) / `primary-text` (blue text, links) | `#136CFC` / `#0A57D6` |
 | Signal Green (`success`) | `#127E3B` |
 | Alert Orange (`warning` fill, ink text only) | `#F97316` |
 | `warning-text` (orange labels and icons) | `#B44F02` |
 | Alert Red (`destructive`) | `#D61E21` |
-| Alert tints (`info`/`success`/`warning`/`destructive`-tint) | `#EFF6FF` / `#F0FDF4` / `#FFF7ED` / `#FEF2F2` |
+| Tints (`info`/`success`/`warning`/`destructive`-tint): hover fills and small tags, not alerts | `#EFF6FF` / `#F0FDF4` / `#FFF7ED` / `#FEF2F2` |
 | Headers font | `font-serif` (Tailwind default stack) |
 | Body font | `font-sans` (Helvetica, Arial) |
 | Label / metadata font | `font-mono` (resolves to Space Grotesk) |
-| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 1px tone alerts |
+| Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls; alerts and toasts are a white card with 8px corners in a hairline and a round tone mark (`.notice-card`, `.tone-mark`) |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
 | Shadows | Sharp offsets in translucent ink with a short blur, by role, never a solid block or a soft glow: `shadow-sw-sm` (2px) small controls, `-default` (4px) menus, popovers and toasts, `-lg` (8px) dialogs and `PageFrame`, `-nested` (4px, fainter) every card, box or alert inside a frame or dialog |
 | Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer and the dashboard Tailor button's soft sheen (`hardware.css`) |
