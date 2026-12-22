@@ -202,7 +202,9 @@ describe('settings page (Swiss sweep)', () => {
     const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
     const radios = within(group).getAllByRole('radio');
     expect(radios.length).toBeGreaterThan(1);
-    expect(document.querySelectorAll('.knob-dot')).toHaveLength(radios.length);
+    // The knob's own disc and pointer, with each level a name placed round it.
+    expect(group.parentElement?.querySelector('.knob .knob-pointer')).not.toBeNull();
+    for (const radio of radios) expect(radio).toHaveClass('scale-option');
   });
 
   it('chooses provider and languages through labelled radiogroups', async () => {
