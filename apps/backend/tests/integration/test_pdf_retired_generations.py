@@ -239,19 +239,19 @@ async def test_failed_one_shot_driver_stop_cannot_acknowledge_a_live_browser(
     driver = pdf._playwright
     assert driver is not None
     context = driver.stop.__self__
-    connection = context._connection
-    original_stop_async = connection.stop_async
+    client = context._client
+    original_client_stop = client.stop
     stop_failed = asyncio.Event()
 
     async def close() -> None:
         raise PlaywrightError("synthetic browser close failure")
 
-    async def stop_connection() -> None:
+    async def stop_client() -> None:
         stop_failed.set()
         raise PlaywrightError("synthetic connection shutdown failure")
 
     monkeypatch.setattr(browser, "close", close)
-    monkeypatch.setattr(connection, "stop_async", stop_connection)
+    monkeypatch.setattr(client, "stop", stop_client)
     owner = pdf._retire_shared_browser(browser)
     assert owner is not None
     try:
@@ -272,7 +272,7 @@ async def test_failed_one_shot_driver_stop_cannot_acknowledge_a_live_browser(
         # deliberately bypassing its now-disabled public stop wrapper.
         # A cleanup error must still restore test state, without asserting
         # that the real driver stopped or releasing production quarantine.
-        await _restore_quarantined_test_driver(browser, owner, original_stop_async)
+        await _restore_quarantined_test_driver(browser, owner, original_client_stop)
 
 
 async def _restore_quarantined_test_driver(
