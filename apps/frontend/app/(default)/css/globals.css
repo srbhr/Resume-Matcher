@@ -51,7 +51,8 @@
   --ui-ring: var(--sw-primary);
   --ui-ring-border: var(--sw-primary);
   --ui-overlay: var(--sw-overlay);
-  --ui-shadow: 4px 4px 0px 0px var(--sw-shade);
+  /* The shadow tokens live on :root; a backdrop that doesn't inherit them draws none. */
+  --ui-shadow: var(--shadow-sw-default, none);
   --ui-radius: 0;
   --ui-font-size: 0.875rem;
   --font-noto-sans-arabic: 'Noto Sans Arabic';
@@ -134,12 +135,16 @@
   --sw-panel-hover: #b5cbe0;
   --sw-hairline: #b9cfe3; /* dividers inside a key row or a card */
   --sw-key-edge: #7d93b0; /* LED rims, a disabled key's border, display labels */
-  --sw-shade: #8ba3c0; /* every hard shadow */
+  --sw-shade: #8ba3c0;
   --sw-on: #b2ec34; /* a switch that is on, a lit lamp, a tailored tile's initials: lime, with ink text */
   --sw-on-light: #c3f84a;
   --sw-display: #152641; /* readout windows */
   --sw-display-text: #c3f84a; /* lit digits glow lime */
   --sw-display-ghost: #22385c; /* unlit digits */
+  --sw-level-1: #1fb455; /* the knob's dots and pointer, mildest to strongest */
+  --sw-level-2: #f2b600;
+  --sw-level-3: #f97316;
+  --sw-level-4: #e8392f;
   --sw-icon-accent: #ff5a1f; /* the live part of an icon (.icon-accent): a dot, never text */
   --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
   --sw-primary: #136cfc; /* Blue: fills, focus and borders. Under 4.5:1 as text on canvas */
@@ -194,17 +199,16 @@
   --color-highlight: var(--sw-highlight);
   --color-overlay: var(--sw-overlay);
 
-  /* Hard offset shadows, never blurred (v3, 2026-12-14: blue-grey shade, not black).
-     Solid shade for what floats: sm = small controls, default = menus,
-     lg = dialogs and page frame, xl = home hero.
-     nested = translucent ink for every card, panel, box or sheet inside a page or dialog
-     (the resume sheet included: its trim marks carry its edge). Raised keys carry
-     their own lift in hardware.css; it is the one composite shadow. */
-  --shadow-sw-sm: 2px 2px 0px 0px #8ba3c0;
-  --shadow-sw-default: 4px 4px 0px 0px #8ba3c0;
-  --shadow-sw-lg: 8px 8px 0px 0px #8ba3c0;
-  --shadow-sw-xl: 12px 12px 0px 0px #8ba3c0;
-  --shadow-sw-nested: 4px 4px 0px 0px rgb(21 38 65 / 0.12);
+  /* Sharp offset shadows in translucent ink, cast down and to the right, with a short
+     blur that fades the edge (owner decision, 2026-12-22: no solid blocks, no soft glows).
+     sm = small controls, default = menus and toasts, lg = dialogs and page frame,
+     xl = home hero, nested = every card, panel, box or sheet inside a page or dialog.
+     Raised keys carry their own under-edge in hardware.css. */
+  --shadow-sw-sm: 2px 2px 1px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-default: 4px 4px 2px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-lg: 8px 8px 3px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-xl: 12px 12px 4px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-nested: 4px 4px 1px 0px rgb(21 38 65 / 0.14);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
   --font-sans: var(--ui-font-sans);
@@ -441,8 +445,8 @@
 }
 
 /* Toasts (components/ui/toaster.tsx). Sonner's runtime stylesheet is unlayered,
-   so it beats Tailwind utilities, and it gives a focused toast a blurred shadow.
-   This keeps the hard toast shadow and adds the Swiss focus ring instead; the
+   so it beats Tailwind utilities, and it gives a focused toast a shadow of its own.
+   This keeps the house shadow and adds the Swiss focus ring instead; the
    extra attribute out-ranks sonner's selector wherever its stylesheet lands. */
 [data-sonner-toaster] [data-sonner-toast]:focus-visible {
   outline: 2px solid var(--color-primary);

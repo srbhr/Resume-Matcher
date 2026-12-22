@@ -3,32 +3,19 @@
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { WorkingRow } from '@/components/progress/working-row';
+import { MagnifyingGlass } from '@/components/ui/icons/magnifying-glass';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { useTranslations } from '@/lib/i18n';
-
-interface LoadingStepProps {
-  message: string;
-  submessage?: string;
-}
-
-function LoadingStep({ message, submessage }: LoadingStepProps) {
-  return (
-    <div role="status" className="flex flex-col items-start gap-2 py-6">
-      <p className="flex items-center gap-3 font-mono text-sm font-bold uppercase tracking-wider text-ink">
-        <SpinnerGap aria-hidden="true" className="size-5 shrink-0 animate-spin" />
-        {message}
-      </p>
-      {submessage && <p className="max-w-[60ch] text-sm text-ink-soft text-pretty">{submessage}</p>}
-    </div>
-  );
-}
 
 export function AnalyzingStep() {
   const { t } = useTranslations();
   return (
-    <LoadingStep
-      message={t('enrichment.loading.analyzingTitle')}
-      submessage={t('enrichment.loading.analyzingDescription')}
+    <WorkingRow
+      icon={MagnifyingGlass}
+      motion="look"
+      label={t('enrichment.loading.analyzingTitle')}
+      description={t('enrichment.loading.analyzingDescription')}
     />
   );
 }
@@ -36,9 +23,9 @@ export function AnalyzingStep() {
 export function GeneratingStep() {
   const { t } = useTranslations();
   return (
-    <LoadingStep
-      message={t('enrichment.loading.generatingTitle')}
-      submessage={t('enrichment.loading.generatingDescription')}
+    <WorkingRow
+      label={t('enrichment.loading.generatingTitle')}
+      description={t('enrichment.loading.generatingDescription')}
     />
   );
 }
@@ -46,9 +33,9 @@ export function GeneratingStep() {
 export function ApplyingStep() {
   const { t } = useTranslations();
   return (
-    <LoadingStep
-      message={t('enrichment.loading.applyingTitle')}
-      submessage={t('enrichment.loading.applyingDescription')}
+    <WorkingRow
+      label={t('enrichment.loading.applyingTitle')}
+      description={t('enrichment.loading.applyingDescription')}
     />
   );
 }

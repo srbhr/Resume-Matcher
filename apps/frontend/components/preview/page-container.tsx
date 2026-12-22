@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { type PageSize, type MarginSettings } from '@/lib/types/template-settings';
-import { PAGE_DIMENSIONS, mmToPx } from '@/lib/constants/page-dimensions';
+import { PAGE_DIMENSIONS, getContentAreaPx, mmToPx } from '@/lib/constants/page-dimensions';
 import { useTranslations } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { MmRuler, RULER_THICKNESS } from './mm-ruler';
@@ -57,12 +57,9 @@ export function PageContainer({
   const pageHeightPx = mmToPx(pageDims.height);
 
   const marginTopPx = mmToPx(margins.top);
-  const marginBottomPx = mmToPx(margins.bottom);
   const marginLeftPx = mmToPx(margins.left);
-  const marginRightPx = mmToPx(margins.right);
 
-  const contentWidth = pageWidthPx - marginLeftPx - marginRightPx;
-  const maxContentHeight = pageHeightPx - marginTopPx - marginBottomPx;
+  const { width: contentWidth, height: maxContentHeight } = getContentAreaPx(pageSize, margins);
 
   // Calculate the actual visible height for this page
   // If contentEnd is provided, limit the height to avoid showing content that belongs on the next page

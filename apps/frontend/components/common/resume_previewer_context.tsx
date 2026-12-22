@@ -151,6 +151,8 @@ export interface Data {
   writing?: WritingReport | null;
   /** Where each forced keyword landed (apply-keywords responses). */
   keyword_placements?: KeywordPlacement[];
+  /** What went less well, as "CODE: text" in English; read the code (lib/tailor/warnings.ts). */
+  warnings?: string[];
   /** Keywords the user forced into this preview. */
   forced_keywords?: string[];
 }

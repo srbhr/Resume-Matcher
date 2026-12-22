@@ -599,9 +599,9 @@ async def test_auxiliary_blank_and_failed_outputs_become_durable_warnings(
     assert response.status_code == 200, response.text
     warnings = response.json()["data"]["warnings"]
     assert warnings == [
-        "Title generation failed",
-        "Cover Letter generation failed",
-        "Outreach generation failed",
+        "TITLE_FAILED: Title generation failed",
+        "COVER_LETTER_FAILED: Cover Letter generation failed",
+        "OUTREACH_FAILED: Outreach generation failed",
     ]
     stored = await isolated_db.get_resume(response.json()["data"]["resume_id"])
     assert stored is not None

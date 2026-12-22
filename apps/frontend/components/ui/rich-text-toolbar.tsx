@@ -61,7 +61,7 @@ export const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ editor, onLink
           key={tool.shortcut}
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon-xs"
           onClick={(e) => {
             e.preventDefault();
             tool.action();

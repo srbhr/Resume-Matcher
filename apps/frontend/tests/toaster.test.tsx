@@ -44,35 +44,30 @@ describe('Toaster', () => {
     const element = toastElement('Resume downloaded');
     // data-styled="false" switches off every sonner rule that sets colour or shape.
     expect(element).toHaveAttribute('data-styled', 'false');
-    expect(element).toHaveClass(
-      'rounded-none',
-      'border',
-      'border-ink',
-      'bg-white',
-      'shadow-sw-default',
-      'font-sans'
-    );
-    expect(element.className).not.toMatch(/rounded-(?!none)|shadow-(?!sw-)/);
+    // The same card as an Alert (hardware.css), floating on the menu shadow.
+    expect(element).toHaveClass('notice-card', 'shadow-sw-default', 'font-sans');
+    expect(element.className).not.toMatch(/rounded-|shadow-(?!sw-)|-tint/);
     expect(screen.getByText('Resume downloaded')).toHaveClass('text-ink');
   });
 
-  it.each([
-    ['success', 'text-success'],
-    ['error', 'text-destructive'],
-    ['warning', 'text-warning-text'],
-    ['info', 'text-primary-text'],
-  ] as const)('colours the %s icon %s', async (type, colour) => {
-    render(<Toaster />);
-    act(() => {
-      toast[type](`A ${type} toast`);
-    });
+  it.each([['success'], ['error'], ['warning'], ['info']] as const)(
+    'gives a %s toast its round mark, as an Alert has',
+    async (type) => {
+      render(<Toaster />);
+      act(() => {
+        toast[type](`A ${type} toast`);
+      });
 
-    await screen.findByText(`A ${type} toast`);
-    const element = toastElement(`A ${type} toast`);
-    expect(element).toHaveAttribute('data-type', type);
-    expect(element.className).toContain(`[&_[data-icon]]:${colour}`);
-    expect(element.querySelector('[data-icon] svg')).toHaveAttribute('aria-hidden', 'true');
-  });
+      await screen.findByText(`A ${type} toast`);
+      const element = toastElement(`A ${type} toast`);
+      expect(element).toHaveAttribute('data-type', type);
+      // The card is the same white for every type; the mark carries the tone.
+      expect(element.className).not.toMatch(/border-(success|destructive|warning|primary)/);
+      const mark = element.querySelector('[data-icon] .tone-mark');
+      expect(mark).toHaveAttribute('data-tone', type);
+      expect(mark!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  );
 
   it('gives every button in a toast the Swiss control focus outline', async () => {
     render(<Toaster />);

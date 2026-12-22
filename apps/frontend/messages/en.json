@@ -410,7 +410,7 @@
         "years": "Jan 2020 - Present",
         "description": "Describe your contribution..."
       },
-      "noEntries": "// NO {label} ENTRIES",
+      "noEntries": "NO {label} ENTRIES",
       "addFirstItem": "Add First {label}"
     },
     "forms": {
@@ -861,7 +861,8 @@
         "3": "Up to 3",
         "5": "Up to 5",
         "all": "All"
-      }
+      },
+      "pageLimitNote": "We aim for this length, but the result may run onto another page. You can adjust spacing, margins and font size in Design."
     },
     "analyzeJob": "Analyze Job",
     "generateTailored": "Generate Tailored Resume",
@@ -882,9 +883,6 @@
       "skillsRemoved": "Skills Removed",
       "descriptionsModified": "Descriptions Modified",
       "certificationsAdded": "Certifications Added",
-      "highRiskChanges": "High Risk Changes",
-      "warningTitle": "Detected {count} high-risk addition(s)",
-      "warningMessage": "Please confirm these additions exist in your original resume or are reflected in your descriptions",
       "summaryChanges": "Summary Changes",
       "skillChanges": "Skill Changes",
       "descriptionChanges": "Experience Description Changes",
@@ -899,7 +897,12 @@
       "saveKept": "Save changes ({count} kept)",
       "undo": "Undo",
       "undoRefused": "These changes can't be undone one at a time. Keep them, or reject this preview.",
-      "heavyTag": "Heavy rewrite"
+      "heavyTag": "Heavy rewrite",
+      "checkTitle": "Check these first",
+      "checkMessage": "Your master resume does not show these. Undo what is not true, or fix it in the editor after saving.",
+      "toCheck": "To check",
+      "overLimit": "This resume has {pages} pages, and your limit is {max}. You can adjust spacing, margins and font size in Design.",
+      "refinementFailed": "The last keyword check could not finish, so some job keywords may be missing."
     },
     "atsScore": {
       "title": "ATS Score Breakdown",
@@ -948,26 +951,6 @@
       "notRechecked": "Page fit not re-checked after rewriting"
     },
     "heavyWarning": "Heavy rewrite makes bigger changes, so it is more likely to state something you did not do. Check every line before you save.",
-    "progress": {
-      "title": "Working on your resume",
-      "elapsed": "{seconds}s",
-      "slow": "Still working. Some models take a minute or two; this list updates by itself.",
-      "steps": {
-        "keywords": "Read the job",
-        "select": "Pick the strongest bullets",
-        "plan": "Plan the skills to show",
-        "tailor": "Tailor the resume",
-        "refine": "Work in keywords and check facts",
-        "critique": "Critique the writing",
-        "rewrite": "Rewrite weak lines",
-        "verify": "Verify and prepare the review"
-      },
-      "state": {
-        "done": "done",
-        "current": "in progress",
-        "pending": "waiting"
-      }
-    },
     "writingScore": {
       "title": "Writing",
       "scoreNote": "Scored by fixed rules, so the number is the same with every AI provider.",
@@ -997,9 +980,7 @@
       "description": "Pick job keywords to work into this resume. Each one goes into your skills, plus at most two lines where it fits.",
       "supported": "Your master resume shows these",
       "unsupported": "Not in your master resume",
-      "apply": "Apply",
-      "haveThis": "I have this",
-      "attestNote": "Pick \"I have this\" only for skills you really have. Expect questions about them in the interview.",
+      "attestNote": "Pick a skill only if you can say “I have this”. Expect questions about it in the interview.",
       "addToMaster": "Also add the skills I confirmed to my master resume",
       "applyButton": "Apply {count} keywords",
       "applying": "Applying keywords",
@@ -1012,7 +993,9 @@
       "nowhere": "Could not be placed",
       "error": "Could not apply the keywords. Please try again.",
       "scoreChange": "ATS score {before} → {after}",
-      "limitReached": "You can add up to {max} keywords to one resume."
+      "limitReached": "You can add up to {max} keywords to one resume.",
+      "selectAll": "Select all",
+      "clear": "Clear"
     },
     "optionsTitle": "Tailoring options",
     "queued": "Added to the tailoring queue.",
@@ -1782,6 +1765,80 @@
       "remove": "Remove link",
       "add": "Add link",
       "update": "Update link"
+    }
+  },
+  "progress": {
+    "count": "{current} of {total}",
+    "review": "Your review",
+    "needsYou": "Needs you",
+    "saving": "Saving your resume",
+    "extrasFailed": "Your resume is saved, but this could not be written: {names}. You can try again from the editor.",
+    "state": {
+      "done": "done",
+      "current": "in progress",
+      "ahead": "waiting",
+      "failed": "failed"
+    },
+    "steps": {
+      "read": "Read the job",
+      "choose": "Choose what fits",
+      "write": "Write your resume",
+      "check": "Check the result",
+      "extras": "Write the extras",
+      "critique": "Read your writing",
+      "rewrite": "Rewrite weak lines",
+      "readFile": "Read the file",
+      "sort": "Sort it into sections"
+    },
+    "now": {
+      "load_job_keywords": "Looking for skills and keywords…",
+      "load_original_resume": "Opening your master resume…",
+      "select_bullets": "Comparing your bullets with the job…",
+      "plan_skill_targets": "Planning which skills to show…",
+      "generate_resume_diffs": "Rewriting lines for this job…",
+      "apply_resume_diffs": "Placing the new lines…",
+      "generate_resume": "Writing the resume for this job…",
+      "preserve_source_fields": "Keeping your names and dates as they were…",
+      "refine_resume": "Working in keywords you already have…",
+      "critique_writing": "Reading it back like an editor…",
+      "rewrite_writing": "Making weak lines stronger…",
+      "final_page_check": "Counting the pages…",
+      "register_preview": "Getting your review ready…",
+      "write_extras": "Writing the letter and messages…",
+      "save_resume": "Saving the resume…",
+      "read_file": "Reading the text in your file…",
+      "parse_sections": "Finding your jobs, skills and education…",
+      "calculate_diff": "Getting your review ready…",
+      "serialize_preview": "Getting your review ready…"
+    },
+    "details": {
+      "keywords_found": "Keywords in the job: {count}",
+      "bullets_kept": "Bullets kept: {count} of {total}",
+      "skills_planned": "Skills to show: {count}",
+      "lines_changed": "Lines changed: {count}",
+      "keywords_added": "Keywords worked in: {count}",
+      "weak_lines": "Weak lines found: {count}",
+      "lines_rewritten": "Lines rewritten: {count}",
+      "pages": "Pages: {count}",
+      "title": "Resume title",
+      "cover_letter": "Cover letter",
+      "outreach": "Outreach message",
+      "interview_prep": "Interview prep"
+    },
+    "background": {
+      "button": "Finish in background",
+      "hint": "You can leave this page while it runs. Keep this tab open, and we’ll tell you when your review is ready.",
+      "running": "Still tailoring your resume. We’ll tell you when it’s ready to review.",
+      "ready": "Your tailored resume is ready to review.",
+      "failed": "Your resume could not be tailored.",
+      "open": "Open"
+    },
+    "title": "Working on your resume",
+    "slow": "Still working. Some models take a minute or two; this list updates by itself.",
+    "working": {
+      "coverLetter": "Writing your cover letter…",
+      "outreach": "Writing your outreach message…",
+      "interviewPrep": "Preparing your interview questions…"
     }
   }
 }

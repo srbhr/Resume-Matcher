@@ -93,6 +93,8 @@ async def test_add_persists_detected_metadata_and_wakes_worker(
     stored = await isolated_db.get_queue_item(body["item_id"])
     assert stored is not None
     assert stored["job_description"] == JOB_DESCRIPTION
+    # The client did not say what was typed, so the worker works it out.
+    assert stored["user_details"] is None
     enqueue.assert_called_once_with()
 
 
@@ -108,11 +110,57 @@ async def test_add_prefers_user_metadata_over_detection(
                 "job_description": JOB_DESCRIPTION,
                 "role": "Platform Engineer",
                 "company": "  ",
+                # An emptied field is not the user's, whatever the client says.
+                "user_details": ["company", "role"],
             },
         )
     assert resp.status_code == 200, resp.text
     assert resp.json()["role"] == "Platform Engineer"
     assert resp.json()["company"] == "Stripe"
+    stored = await isolated_db.get_queue_item(resp.json()["item_id"])
+    assert stored is not None
+    assert stored["user_details"] == ["role"]
+
+
+async def test_add_records_that_nothing_was_typed(
+    isolated_db: Database, enqueue: MagicMock, client: AsyncClient
+) -> None:
+    resume_id = await _master(isolated_db)
+    async with client:
+        resp = await client.post(
+            "/api/v1/jobs/queue",
+            json={
+                "resume_id": resume_id,
+                "job_description": JOB_DESCRIPTION,
+                "role": "Fullstack Dev",
+                "company": "Stripe",
+                "user_details": [],
+            },
+        )
+    assert resp.status_code == 200, resp.text
+    stored = await isolated_db.get_queue_item(resp.json()["item_id"])
+    assert stored is not None
+    assert stored["user_details"] == []
+
+
+async def test_a_queue_item_says_whether_tailoring_will_choose_bullets(
+    isolated_db: Database, enqueue: MagicMock, client: AsyncClient
+) -> None:
+    resume_id = await _master(isolated_db)
+    job = {"resume_id": resume_id, "job_description": JOB_DESCRIPTION}
+    async with client:
+        plain = await client.post("/api/v1/jobs/queue", json=job)
+        limited = await client.post(
+            "/api/v1/jobs/queue", json={**job, "max_bullets_per_entry": 3}
+        )
+        listed = await client.get("/api/v1/jobs/queue")
+    assert plain.status_code == limited.status_code == 200, limited.text
+    assert plain.json()["selects_bullets"] is False
+    assert limited.json()["selects_bullets"] is True
+    assert {item["item_id"]: item["selects_bullets"] for item in listed.json()} == {
+        plain.json()["item_id"]: False,
+        limited.json()["item_id"]: True,
+    }
 
 
 async def test_add_rejects_unknown_resume_and_blank_description(

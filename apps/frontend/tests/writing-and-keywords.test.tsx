@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { TailorProgress } from '@/components/tailor/tailor-progress';
 import { WritingScoreCard } from '@/components/tailor/writing-score-card';
 import { KeywordForcingPanel } from '@/components/tailor/keyword-forcing-panel';
 import { DiffPreviewModal } from '@/components/tailor/diff-preview-modal';
 import { HighlightedResumeView } from '@/components/builder/highlighted-resume-view';
 import type { ResumeData } from '@/components/dashboard/resume-component';
 import type { WritingReport } from '@/lib/api/writing';
-import { locatePath, lineAt, splitByKeywords } from '@/lib/utils/resume-paths';
+import { entryName, locatePath, lineAt, splitByKeywords } from '@/lib/utils/resume-paths';
 
 vi.mock('@/lib/i18n', () => ({
   useTranslations: () => ({
@@ -45,33 +44,20 @@ describe('resume paths', () => {
     expect(lineAt(resume, 'workExperience[0].description[0]')).toBe('Responsible for the build');
   });
 
+  it('names the job or project a path sits in, and nothing for a path outside one', () => {
+    expect(entryName(resume, 'workExperience[0].description')).toBe('Acme');
+    expect(entryName(resume, 'personalProjects[0].description[0]')).toBe('CLI');
+    expect(entryName(resume, 'workExperience[9].description')).toBeUndefined();
+    expect(entryName(resume, 'summary')).toBeUndefined();
+    expect(entryName(null, 'workExperience[0].description')).toBeUndefined();
+  });
+
   it('splits on whole-term, case-insensitive keyword matches', () => {
     expect(splitByKeywords('Ran kubernetes and KubernetesX', ['Kubernetes'])).toEqual([
       { text: 'Ran ', match: false },
       { text: 'kubernetes', match: true },
       { text: ' and KubernetesX', match: false },
     ]);
-  });
-});
-
-describe('TailorProgress', () => {
-  it('marks steps before the live stage done and the stage current', () => {
-    render(
-      <TailorProgress stage="critique_writing" elapsed={5} withSelection={false} withRewrite />
-    );
-    const items = screen.getAllByRole('listitem');
-    const current = items.find((item) => item.getAttribute('aria-current') === 'step');
-    expect(current).toHaveTextContent('tailor.progress.steps.critique');
-    expect(within(items[0]).getByText(/tailor\.progress\.state\.done/)).toBeInTheDocument();
-    expect(screen.queryByText(/steps\.select/)).not.toBeInTheDocument();
-    expect(screen.queryByText('tailor.progress.slow')).not.toBeInTheDocument();
-  });
-
-  it('drops the rewrite step for Light nudge and explains slow runs', () => {
-    render(<TailorProgress stage={null} elapsed={31} withSelection withRewrite={false} />);
-    expect(screen.queryByText(/steps\.rewrite/)).not.toBeInTheDocument();
-    expect(screen.getByText(/steps\.select/)).toBeInTheDocument();
-    expect(screen.getByText('tailor.progress.slow')).toBeInTheDocument();
   });
 });
 
@@ -161,6 +147,61 @@ describe('KeywordForcingPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Docker/ }));
     fireEvent.click(screen.getByRole('button', { name: /applyButton/ }));
     expect(onApply).toHaveBeenCalledWith([{ keyword: 'Docker', attested: false }], false);
+  });
+
+  it('says "I have this" once, over the keywords the master lacks', () => {
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={vi.fn()}
+      />
+    );
+    expect(screen.getAllByText('tailor.forceKeywords.attestNote')).toHaveLength(1);
+    // A chip is only its keyword: a plus while off, a tick once on.
+    const chip = screen.getByRole('button', { name: 'Terraform' });
+    const off = chip.querySelector('svg')!.innerHTML;
+    fireEvent.click(chip);
+    expect(chip.querySelector('svg')!.innerHTML).not.toBe(off);
+  });
+
+  it('selects all without applying, and leaves the master alone unless asked', () => {
+    const onApply = vi.fn();
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={onApply}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: /applyButton/ }));
+    expect(onApply).toHaveBeenCalledWith(expect.any(Array), false);
+    expect(onApply.mock.calls[0][0]).toHaveLength(3);
+  });
+
+  it('clears the selection', () => {
+    render(<KeywordForcingPanel unsupported={['Helm']} supported={['Docker']} onApply={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.clear' }));
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /applyButton/ })).toBeDisabled();
+  });
+
+  it('selects no more than the preview can still take', () => {
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={vi.fn()}
+        remaining={2}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(2);
   });
 
   it('renders nothing when there is nothing to add', () => {

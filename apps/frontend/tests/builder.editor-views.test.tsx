@@ -162,13 +162,13 @@ describe('builder preview sections', () => {
     renderBuilder();
     await loaded();
     const rail = screen.getByRole('navigation', { name: en.builder.sectionRail });
-    const cells = within(rail).getAllByRole('button');
+    const cells = within(within(rail).getByRole('list')).getAllByRole('button');
     // One cell per section in the editor, in the same order.
     const editorOrder = [...document.querySelectorAll<HTMLElement>('[data-section-id]')].map(
       (el) => el.dataset.sectionId
     );
     expect(cells).toHaveLength(editorOrder.length);
-    expect(cells[0]).toHaveTextContent('01');
+    expect(cells[0]).toHaveTextContent(en.resume.sections.personalInfo);
     // Every section of this resume is on the page, so every lamp is lit.
     expect(rail.querySelectorAll('.led[data-on]')).toHaveLength(editorOrder.length);
 

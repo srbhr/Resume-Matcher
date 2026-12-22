@@ -10,6 +10,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from '@ui-sdk/react/alert-dialog';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from './alert';
 import { buttonClass } from './button';
 import type { ConfirmDialogProps } from './confirm-dialog';
@@ -107,14 +108,14 @@ export function AlertConfirm({
               {description}
             </AlertDialogDescription>
           </div>
-          {errorMessage && (
+          <FadePresence show={Boolean(errorMessage)}>
             <Alert
               tone="error"
               className="max-h-60 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
             >
               {errorMessage}
             </Alert>
-          )}
+          </FadePresence>
         </div>
         <div className="flex shrink-0 flex-row items-center justify-end gap-3 border-t border-ink bg-panel px-6 py-4">
           {showCancelButton && (

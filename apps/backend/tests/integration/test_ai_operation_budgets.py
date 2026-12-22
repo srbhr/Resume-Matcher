@@ -358,7 +358,7 @@ async def test_auxiliary_timeout_keeps_completed_output_and_returns_warning(
     )
 
     assert (cover, outreach, title_value, interview) == (None, None, "Engineer", None)
-    assert warnings == ["Cover Letter generation failed"]
+    assert warnings == ["COVER_LETTER_FAILED: Cover Letter generation failed"]
 
 
 async def test_upload_deadline_cancels_conversion_before_persistence(

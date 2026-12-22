@@ -16,6 +16,7 @@ import {
   type ChatGptStatus,
 } from '@/lib/api/chatgpt';
 import { PROVIDER_INFO } from '@/lib/api/config';
+import { FadePresence } from '@/components/common/presence';
 import { Alert, type AlertTone } from '@/components/ui/alert';
 import { BrandIcon } from '@/components/ui/brand-icon';
 import { Button } from '@/components/ui/button';
@@ -184,9 +185,15 @@ export function ChatGptConnection({
       </div>
 
       {returnMessage && <Alert tone={returnMessage.tone}>{t(returnMessage.key)}</Alert>}
-      {showPlanDeclined && <Alert tone="warning">{t('settings.chatgpt.planDeclined')}</Alert>}
-      {notice && <Alert tone="info">{notice}</Alert>}
-      {error && <Alert tone="error">{error}</Alert>}
+      <FadePresence show={Boolean(showPlanDeclined)}>
+        <Alert tone="warning">{t('settings.chatgpt.planDeclined')}</Alert>
+      </FadePresence>
+      <FadePresence show={Boolean(notice)}>
+        <Alert tone="info">{notice}</Alert>
+      </FadePresence>
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{error}</Alert>
+      </FadePresence>
 
       {status !== null && (
         <div className="flex flex-wrap gap-3">

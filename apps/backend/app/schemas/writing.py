@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from app.schemas.models import ResumeData
+from app.schemas.models import PROGRESS_ID_PATTERN, ResumeData
 from app.schemas.writing_report import (
     CriticNote,
     KeywordPlacement,
@@ -33,7 +33,7 @@ class WritingCheckRequest(BaseModel):
 class WritingImproveRequest(BaseModel):
     resume_data: ResumeData
     progress_id: str | None = Field(
-        default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+        default=None, max_length=64, pattern=PROGRESS_ID_PATTERN
     )
 
 

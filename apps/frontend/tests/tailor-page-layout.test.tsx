@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import { ATSScoreCard } from '@/components/tailor/ats-score-card';
 import type { ResumeListItem } from '@/lib/api/resume';
+import { clearRun } from '@/lib/tailor/run';
 import { writeTailorLength } from '@/lib/utils/tailor-length-settings';
 
 const api = vi.hoisted(() => ({
@@ -63,6 +64,7 @@ const PICKER_NAME = /^tailor\.selectResume\b/;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearRun();
   localStorage.clear();
   api.llmConfigured = true;
   api.list.mockResolvedValue([master('m1', true, 'DevRel')]);
@@ -123,7 +125,7 @@ describe('tailor page: a portrait card on the cross field', () => {
     expect(within(options).queryByText('tailor.length.pageLimitDescription')).toBeNull();
   });
 
-  it('offers intensity, page limit and bullets as rows of keys, the dots climbing with intensity', async () => {
+  it('offers intensity on a knob, page limit and bullets as rows of keys', async () => {
     await renderPage();
     const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
     const row = (name: string) => within(options).getByRole('radiogroup', { name });
@@ -134,16 +136,29 @@ describe('tailor page: a portrait card on the cross field', () => {
       'tailor.promptOptions.full.label',
       'tailor.promptOptions.heavy.label',
     ]);
-    // Mildest first: each key lights one more dot than the one before it.
-    expect(intensity.map((key) => key.querySelectorAll('[data-lit]').length)).toEqual([1, 2, 3, 4]);
+    // Mildest first: the pointer takes the colour of Keyword enhance, the second of four.
+    expect(options.querySelector<HTMLElement>('.knob-pointer')?.dataset.level).toBe('2');
     expect(
       within(row('tailor.promptLabel')).getByRole('radio', { checked: true })
     ).toHaveTextContent('tailor.promptOptions.keywords.label');
     fireEvent.click(intensity[3]);
     expect(within(options).getByText('tailor.promptOptions.heavy.description')).toBeInTheDocument();
+    expect(options.querySelector<HTMLElement>('.knob-pointer')?.dataset.level).toBe('4');
     expect(within(row('tailor.length.pageLimitLabel')).getAllByRole('radio')).toHaveLength(4);
     expect(within(row('tailor.length.bulletsLabel')).getAllByRole('radio')).toHaveLength(3);
     expect(within(options).queryByRole('combobox')).toBeNull();
+  });
+
+  it('says a page limit is an aim, and says nothing without one', async () => {
+    await renderPage();
+    const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
+    const limits = within(options).getByRole('radiogroup', {
+      name: 'tailor.length.pageLimitLabel',
+    });
+    fireEvent.click(within(limits).getAllByRole('radio')[0]);
+    expect(within(options).getByText('tailor.length.pageLimitNote')).toBeInTheDocument();
+    fireEvent.click(within(limits).getByRole('radio', { name: /none/ }));
+    expect(within(options).queryByText('tailor.length.pageLimitNote')).toBeNull();
   });
 
   it('fills role and company from the pasted job, without an AI call', async () => {
@@ -207,8 +222,28 @@ describe('tailor page: a portrait card on the cross field', () => {
       'Acme',
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
+  });
+
+  it('says which details the user typed when it queues the job', async () => {
+    api.addToQueue.mockResolvedValue({});
+    await renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' }), {
+      target: { value: JOB },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'jobInput.company' })).toHaveValue('Acme')
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'jobInput.company' }), {
+      target: { value: 'Work' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'tailor.addToQueue' }));
+    });
+    const sent = api.addToQueue.mock.calls[0];
+    expect([sent[3], sent[4], sent[8]]).toEqual(['Platform Engineer', 'Work', ['company']]);
   });
 
   it('never queues the previous job’s details while detection catches up with new text', async () => {
@@ -233,7 +268,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
   });
 
@@ -295,7 +331,8 @@ describe('tailor page: a portrait card on the cross field', () => {
       undefined,
       undefined,
       'keywords',
-      { pageFit: {}, maxPages: 2 }
+      { pageFit: {}, maxPages: 2 },
+      []
     );
     expect(field).toHaveValue('');
   });

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from typing import Any
 
 from app.ai_limits import MAX_JOB_CHARACTERS, validate_source_size
@@ -14,6 +15,8 @@ from app.prompts.templates import (
     GENERATE_TITLE_PROMPT,
     OUTREACH_MESSAGE_PROMPT,
 )
+
+_WORD_RE = re.compile(r"\w+")
 
 
 def _resolve_feature_prompt(
@@ -33,6 +36,46 @@ def _resolve_feature_prompt(
     if not custom:
         return default_template, False
     return custom, True
+
+
+def _signed(letter: str, resume_data: dict[str, Any]) -> str:
+    """The letter, with the candidate's name under it when the model left it off."""
+    name = " ".join(((resume_data.get("personalInfo") or {}).get("name") or "").split())
+    if not name or not letter:
+        return letter
+    # A signature is a short line at the end that closes on the name ("Best,
+    # Sam Rivera"). The name inside a sentence, or inside another word ("Tim" in
+    # "time"), is not one, and neither is a closing that ends in a comma ("All
+    # the best," for George Best).
+    name_words = set(_WORD_RE.findall(name.casefold()))
+    lines = letter.splitlines()
+    # For each of the last four lines that closes on words of the name, from the
+    # bottom: where those words start, and which they are.
+    closings: list[tuple[int, int, set[str]]] = []
+    for index in range(len(lines) - 1, max(-1, len(lines) - 5), -1):
+        line = lines[index].rstrip()
+        words = list(_WORD_RE.finditer(line))
+        if not words or len(line) > len(name) + 20 or line.endswith(","):
+            continue
+        start = len(words)
+        while start > 0 and words[start - 1].group().casefold() in name_words:
+            start -= 1
+        if start < len(words):
+            found = {word.group().casefold() for word in words[start:]}
+            closings.append((index, words[start].start(), found))
+    if not closings:
+        return letter + ("\n" if letter.endswith(",") else "\n\n") + name
+    if any(found == name_words for _, _, found in closings):
+        return letter
+    # Signed with part of the name, alone on its line or after the closing's
+    # comma ("Best,\nSam", "Best, Sam"): the full name takes its place. Any other
+    # line that ends on the name ("S. Rivera") is left as written.
+    for index, at, _ in closings:
+        before = lines[index][:at]
+        if not before.strip() or before.rstrip().endswith(","):
+            lines[index] = before + name
+            return "\n".join(lines)
+    return letter
 
 
 async def generate_cover_letter(
@@ -75,6 +118,7 @@ async def generate_cover_letter(
             "Custom cover letter prompt failed to format (%s); falling back to default",
             e,
         )
+        is_custom = False
         prompt = COVER_LETTER_PROMPT.format(
             job_description=job_description,
             resume_data=json.dumps(resume_data),
@@ -84,10 +128,10 @@ async def generate_cover_letter(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a professional career coach and resume writer. Write compelling, personalized cover letters.",
-        max_tokens=2048,
     )
 
-    return result.strip()
+    # A custom prompt decides its own ending.
+    return result.strip() if is_custom else _signed(result.strip(), resume_data)
 
 
 async def generate_outreach_message(
@@ -134,7 +178,6 @@ async def generate_outreach_message(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a professional networking coach. Write genuine, engaging cold outreach messages.",
-        max_tokens=1024,
     )
 
     return result.strip()
@@ -169,7 +212,6 @@ async def generate_follow_up_email(
     result = await complete(
         prompt=prompt,
         system_prompt="You are a career coach. Write brief, courteous follow-up emails for job applications.",
-        max_tokens=1024,
     )
     return result.strip()
 
@@ -198,7 +240,6 @@ async def generate_resume_title(
     result = await complete(
         prompt=prompt,
         system_prompt="You extract job titles and company names from job descriptions.",
-        max_tokens=500,
         temperature=0.3,
     )
 

@@ -32,6 +32,8 @@ vi.mock('@/lib/api/config', () => ({
     prompt_options: [{ id: 'keywords' }, { id: 'nudge' }],
   }),
 }));
+const followProgress = vi.hoisted(() => vi.fn(() => () => undefined));
+vi.mock('@/lib/api/progress', () => ({ followProgress }));
 vi.mock('@/lib/api/resume', () => ({
   fetchResumeList: (...args: unknown[]) => listResumes(...args),
   fetchJobQueue: (...args: unknown[]) => fetchQueue(...args),
@@ -83,6 +85,8 @@ beforeEach(() => {
   ]) {
     fn.mockReset();
   }
+  // A test that reports progress must not leave its reporter for the next one.
+  followProgress.mockReset().mockImplementation(() => () => undefined);
   localStorage.clear();
   systemStatus.loading = false;
   listResumes.mockResolvedValue([
@@ -122,6 +126,30 @@ describe('queue page', () => {
     expect(within(odd).getByText('queue.errors.item.failed')).toBeTruthy();
   });
 
+  it('says which details the user typed when it queues the job', async () => {
+    parseMetadata.mockResolvedValue({ role: 'Staff Engineer', company: 'Acme', job_req_id: '' });
+    addJob.mockResolvedValue(item('new', 'pending'));
+    render(<QueuePage />);
+    await screen.findByText(/Backend track/);
+    fireEvent.change(screen.getByLabelText('queue.form.jobDescriptionLabel'), {
+      target: { value: JOB_DESCRIPTION },
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText('jobInput.role') as HTMLInputElement).value).toBe(
+        'Staff Engineer'
+      )
+    );
+    // Retyped to what was detected: still the user's.
+    fireEvent.change(screen.getByLabelText('jobInput.company'), { target: { value: 'Acme B' } });
+    fireEvent.change(screen.getByLabelText('jobInput.company'), { target: { value: 'Acme' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'queue.form.submit' }));
+    });
+
+    const sent = addJob.mock.calls[0];
+    expect([sent[3], sent[4], sent[8]]).toEqual(['Staff Engineer', 'Acme', ['company']]);
+  });
+
   it('fills detected details and queues the job with the chosen settings', async () => {
     parseMetadata.mockResolvedValue({ role: 'Staff Engineer', company: 'Acme', job_req_id: '' });
     addJob.mockResolvedValue(item('new', 'pending'));
@@ -152,7 +180,9 @@ describe('queue page', () => {
       'Acme',
       'REQ-1',
       'keywords',
-      { pageFit: { template: 'swiss-single', pageSize: 'A4' }, maxPages: 2 }
+      { pageFit: { template: 'swiss-single', pageSize: 'A4' }, maxPages: 2 },
+      // Both were detected, so neither is sent as the user's.
+      []
     );
     expect(await screen.findByText('queue.form.added')).toBeTruthy();
     expect(screen.getByText('new role')).toBeTruthy();
@@ -456,6 +486,32 @@ describe('queue polling', () => {
     await advance(60_000);
     expect(fetchQueue).toHaveBeenCalledTimes(2);
   });
+});
+
+it('shows how far the running job is, and follows no other', async () => {
+  followProgress.mockImplementation(((_id: string, onUpdate: (progress: unknown) => void) => {
+    onUpdate({ stage: 'refine_resume', details: [], seenAt: {} });
+    return () => undefined;
+  }) as never);
+  fetchQueue.mockResolvedValue([item('a', 'processing'), item('b', 'pending')]);
+  render(<QueuePage />);
+  const row = (await screen.findByText('a role')).closest('li')!;
+  expect(await within(row).findByText('progress.steps.write')).toBeTruthy();
+  // No length options: the job chooses no bullets, so that step is not counted.
+  expect(within(row).getByText('progress.count:2,4')).toBeTruthy();
+  expect(followProgress.mock.calls.map(([id]: unknown[]) => id)).toEqual(['a']);
+});
+
+it('counts the bullet step for a job queued with length options', async () => {
+  followProgress.mockImplementation(((_id: string, onUpdate: (progress: unknown) => void) => {
+    onUpdate({ stage: 'select_bullets', details: [], seenAt: {} });
+    return () => undefined;
+  }) as never);
+  fetchQueue.mockResolvedValue([item('a', 'processing', { selects_bullets: true })]);
+  render(<QueuePage />);
+  const row = (await screen.findByText('a role')).closest('li')!;
+  expect(await within(row).findByText('progress.steps.choose')).toBeTruthy();
+  expect(within(row).getByText('progress.count:2,5')).toBeTruthy();
 });
 
 describe('queue actions', () => {

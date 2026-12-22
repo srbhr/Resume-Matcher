@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  addJobToQueue,
   clearQueueItems,
   deleteQueueItem,
   parseJobMetadata,
@@ -35,6 +36,20 @@ describe('queue API client', () => {
   it('throws on a failed detection instead of reporting "nothing found"', async () => {
     fetchMock.mockResolvedValue(new Response('boom', { status: 500 }));
     await expect(parseJobMetadata('Job Title: Dev')).rejects.toThrow('500');
+  });
+
+  it('sends which details the user typed with a queued job', async () => {
+    fetchMock.mockImplementation(async () => new Response('{"item_id":"q1"}'));
+    await addJobToQueue('m1', 'A job', 5, 'Dev', 'Work', undefined, 'keywords', undefined, [
+      'company',
+    ]);
+    await addJobToQueue('m1', 'A job', 5, 'Dev', 'Acme', undefined, 'keywords', undefined, []);
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(sent.map((body) => [body.role, body.company, body.user_details])).toEqual([
+      ['Dev', 'Work', ['company']],
+      // Nothing typed is said too: left out, the server would have to guess.
+      ['Dev', 'Acme', []],
+    ]);
   });
 
   it('tells an in-flight item apart from other delete failures', async () => {

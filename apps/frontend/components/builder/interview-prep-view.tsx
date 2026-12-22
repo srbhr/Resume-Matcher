@@ -8,6 +8,7 @@ import type {
   InterviewPrepQuestion,
   InterviewPrepSkillGap,
 } from '@/components/common/resume_previewer_context';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -369,11 +370,11 @@ export function InterviewPrepView({
     const ready = isTailoredResume && canGenerate;
     return (
       <div className={cn(ready && 'p-6', className)}>
-        {error && (
+        <FadePresence show={Boolean(error)}>
           <Alert tone="error" className="mb-4">
             {error}
           </Alert>
-        )}
+        </FadePresence>
         {isTailoredResume && !canGenerate ? (
           <EmptyState
             title={t('interviewPrep.unavailableTitle')}
@@ -394,7 +395,9 @@ export function InterviewPrepView({
 
   return (
     <div className={cn('space-y-6 p-6', className)}>
-      {error && <Alert tone="error">{error}</Alert>}
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{error}</Alert>
+      </FadePresence>
       {isTailoredResume && !canGenerate && (
         <Alert tone="warning">
           {unavailableMessage ?? t('interviewPrep.missingContextDescription')}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowsClockwise } from '@/components/ui/icons/arrows-clockwise';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/lib/i18n';
@@ -119,9 +120,9 @@ export function AtsScorePanel({
           {t('builder.jdMatch.atsScore.saveFirst')}
         </Alert>
       )}
-      {recalculateFailed && (
+      <FadePresence show={Boolean(recalculateFailed)}>
         <Alert tone="error">{t('builder.jdMatch.atsScore.recalculateFailed')}</Alert>
-      )}
+      </FadePresence>
       {state.status === 'failed' && (
         <Alert tone="error">{t('builder.jdMatch.atsScore.loadFailed')}</Alert>
       )}

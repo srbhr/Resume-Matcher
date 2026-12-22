@@ -203,6 +203,8 @@ interface ImproveResumeConfirmRequest {
   master_skills_to_add?: string[];
   /** Changes from the preview's diff the user undid; they keep the master's text. */
   rejected_changes?: ResumeFieldDiff[];
+  /** Id to follow the extras being written with followProgress. */
+  progress_id?: string;
 }
 
 function normalizeResumeId(resumeId: string): string {
@@ -313,7 +315,7 @@ export async function previewImproveResume(
   jobId: string,
   promptId?: string,
   options?: TailorLengthOptions & {
-    /** Id to follow the live stages with subscribeToProgress. */
+    /** Id to follow the live stages with followProgress. */
     progressId?: string;
   }
 ): Promise<ImprovedResult> {
@@ -677,6 +679,8 @@ export interface QueueItem {
   error: string | null;
   /** How the bullets were chosen and whether the result fits; null without length options. */
   bullet_selection?: BulletSelectionSummary | null;
+  /** The job has length options, so tailoring chooses bullets before it writes. */
+  selects_bullets?: boolean;
   rate_limit_seconds: number;
   created_at: string;
   updated_at: string;
@@ -697,7 +701,9 @@ export async function addJobToQueue(
   company?: string,
   jobReqId?: string,
   promptId?: string,
-  length?: TailorLengthOptions
+  length?: TailorLengthOptions,
+  /** Which of role and company the user typed; the others were detected. */
+  typed?: ('role' | 'company')[]
 ): Promise<QueueItem> {
   const res = await apiPost('/jobs/queue', {
     resume_id: resumeId,
@@ -707,6 +713,7 @@ export async function addJobToQueue(
     company: company || undefined,
     job_req_id: jobReqId || undefined,
     prompt_id: promptId || undefined,
+    user_details: typed,
     ...lengthFields(length),
   });
   if (!res.ok) throw await apiError(res, `Failed to queue job (status ${res.status}).`);

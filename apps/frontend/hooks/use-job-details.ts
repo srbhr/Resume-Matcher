@@ -7,6 +7,8 @@ export type JobDetailField = 'role' | 'company' | 'jobReqId';
 
 const DETECT_DELAY_MS = 300;
 const FIELDS: readonly JobDetailField[] = ['role', 'company', 'jobReqId'];
+/** The details a job keeps as the user's when they typed them. */
+export const TYPED_FIELDS = ['role', 'company'] as const;
 const EMPTY: Record<JobDetailField, string> = { role: '', company: '', jobReqId: '' };
 
 export interface JobDetails {

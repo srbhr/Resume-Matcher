@@ -710,7 +710,8 @@ async def test_replay_repairs_tracker_card_after_lost_followup(
     assert len(cards) == 1
     saved = await isolated_db.get_resume(first.json()["data"]["resume_id"])
     assert saved is not None and saved["title"] == "Engineer @ Acme"
-    assert cards[0]["role"] == saved["title"]
+    # The job names no role, so the title's role part stands in for it.
+    assert cards[0]["role"] == "Engineer"
 
 
 async def test_tokenless_replay_prefers_confirmed_over_new_identical_preview(
@@ -855,7 +856,9 @@ async def test_optional_title_timeout_can_still_commit_required_resume(
         "/api/v1/resumes/improve/confirm", json=payload
     )
     assert response.status_code == 200, response.text
-    assert "Title generation failed" in response.json()["data"]["warnings"]
+    assert response.json()["data"]["warnings"] == [
+        "TITLE_FAILED: Title generation failed"
+    ]
     assert len(await isolated_db.list_resumes()) == 2
     replay = await confirmation_client.post(
         "/api/v1/resumes/improve/confirm", json=payload

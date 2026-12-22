@@ -82,6 +82,10 @@ describe('JobInput', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'jobInput.paste' }));
     });
     expect(screen.getByRole('status')).toHaveTextContent('jobInput.pasteEmpty');
+    // The extra line needs the room: the field grows so it cannot run into the counter.
+    expect(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' })).toHaveClass(
+      'min-h-40'
+    );
   });
 
   it('drops a failed-paste note once the user types', async () => {

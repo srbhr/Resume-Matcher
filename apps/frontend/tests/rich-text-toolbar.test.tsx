@@ -26,10 +26,10 @@ describe('RichTextToolbar', () => {
     expect(italic).not.toHaveClass('bg-ink');
   });
 
-  it('uses the compact icon-sm button size', () => {
+  it('uses the slim icon-xs button size, so the text gets the room', () => {
     render(<RichTextToolbar editor={editorWithActive('')} onLinkClick={vi.fn()} />);
     const link = screen.getByRole('button', { name: 'richText.link' });
-    expect(link).toHaveClass('h-8', 'w-8');
+    expect(link).toHaveClass('h-6', 'w-6');
     expect(link).not.toHaveClass('h-11');
   });
 });

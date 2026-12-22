@@ -102,7 +102,6 @@ export default async function PrintCoverLetterPage({ params, searchParams }: Pag
   // Split cover letter into paragraphs
   const paragraphs = coverLetter
     .split(/\n\n+/)
-    .flatMap((p) => p.split('\n'))
     .map((p) => p.trim())
     .filter((p) => p.length > 0);
 
@@ -176,6 +175,7 @@ export default async function PrintCoverLetterPage({ params, searchParams }: Pag
                 fontSize: '11pt',
                 margin: '0 0 4mm 0',
                 textAlign: 'justify',
+                whiteSpace: 'pre-line',
               }}
             >
               {para}

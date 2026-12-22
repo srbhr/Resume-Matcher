@@ -15,7 +15,8 @@ rows earlier releases left behind when they deleted a tailored resume. Revision 
 adds ``resumes.photo``. Revision 4 adds ``resumes.processing_error``. Revision 5
 adds the queue's length options: ``queue_items.max_bullets_per_entry``,
 ``page_fit`` and ``max_pages``. Revision 6 adds ``queue_items.bullet_selection``, what a
-finished job did with those options.
+finished job did with those options. Revision 7 adds ``queue_items.user_details``,
+which of a queued job's role and company the user gave.
 
 Adding a revision:
 - add the next number to ``MIGRATIONS`` and raise ``SCHEMA_VERSION`` to it;
@@ -51,7 +52,7 @@ from app.models import Base, Improvement, QueueItem, Resume
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # Advisory-lock namespace for startup ("RM" + 1, beside the writer lock's "RM").
 PG_INIT_LOCK_NAMESPACE = 0x524D + 1
@@ -198,6 +199,11 @@ def _add_queue_outcome(conn: Connection, schema: str | None) -> None:
     _add_missing_column(conn, _table(QueueItem).c.bullet_selection, schema)
 
 
+def _add_queue_user_details(conn: Connection, schema: str | None) -> None:
+    """Revision 7: which of a queued job's role and company the user gave."""
+    _add_missing_column(conn, _table(QueueItem).c.user_details, schema)
+
+
 MIGRATIONS: dict[int, Callable[[Connection, str | None], None]] = {
     1: _baseline,
     2: _delete_orphan_improvements,
@@ -205,6 +211,7 @@ MIGRATIONS: dict[int, Callable[[Connection, str | None], None]] = {
     4: _add_resume_processing_error,
     5: _add_queue_length_options,
     6: _add_queue_outcome,
+    7: _add_queue_user_details,
 }
 
 

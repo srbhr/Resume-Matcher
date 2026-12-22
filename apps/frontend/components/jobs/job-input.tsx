@@ -110,7 +110,7 @@ export function JobInput({
 
       <div className="flex min-h-0 flex-1 flex-col gap-1">
         <Label htmlFor={id}>{fieldLabel}</Label>
-        <div className="relative flex min-h-48 flex-1">
+        <div className="relative flex min-h-32 flex-1">
           <Textarea
             ref={fieldRef}
             id={id}
@@ -125,12 +125,13 @@ export function JobInput({
               if (e.key === 'Enter') e.stopPropagation();
             }}
             disabled={disabled}
-            className="min-h-48 flex-1 resize-none p-4"
+            // A failed paste adds a line to the empty state, which needs the room.
+            className={cn('flex-1 resize-none p-4', pasteProblem ? 'min-h-40' : 'min-h-32')}
           />
           {isEmpty && (
             // The empty state sits over the field; clicks fall through to it, so
             // typing and Cmd/Ctrl+V work, except on the paste button.
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-start justify-center gap-2 p-6">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-start justify-center gap-2 px-6 py-4">
               <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
                 {t('jobInput.emptyTitle')}
               </p>

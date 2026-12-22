@@ -213,6 +213,9 @@ class QueueItem(Base):
     job_description: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String, default="")
     company: Mapped[str] = mapped_column(String, default="")
+    # Which of role and company the request gave; the rest were read off the
+    # posting. None on a row queued before this was recorded.
+    user_details: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     job_req_id: Mapped[str] = mapped_column(String, default="")
     status: Mapped[str] = mapped_column(String, default="pending", index=True)
     job_id: Mapped[str | None] = mapped_column(String, nullable=True)

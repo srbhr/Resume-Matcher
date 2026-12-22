@@ -143,9 +143,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   if (!isMounted) {
     return (
       <div className={cn('border border-ink bg-white', className)}>
-        {/* The toolbar's box: p-1 around a 32px button row, ruled below. */}
+        {/* The toolbar's box: p-1 around a 24px button row, ruled below. */}
         <div className="border-b border-ink bg-panel p-1">
-          <div className="h-8" />
+          <div className="h-6" />
         </div>
         <div className="px-3 py-2 text-sm text-steel" style={{ minHeight }}>
           {placeholder}

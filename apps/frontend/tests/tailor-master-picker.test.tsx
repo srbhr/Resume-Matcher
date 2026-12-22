@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
 import type { ResumeListItem } from '@/lib/api/resume';
+import { clearRun } from '@/lib/tailor/run';
 import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 
 const api = vi.hoisted(() => ({
@@ -97,6 +98,7 @@ const CONFIRMED = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  clearRun();
   localStorage.clear();
   api.upload.mockResolvedValue('job');
   api.preview.mockResolvedValue(PREVIEW_RESULT);

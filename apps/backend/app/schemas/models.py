@@ -904,6 +904,10 @@ class PrintSettings(BaseModel):
         return query
 
 
+#: A client-chosen id for GET /resumes/improve/progress/{id}.
+PROGRESS_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+
+
 class PageFitSettings(PrintSettings):
     """Print settings used to measure page count, and how to read the count."""
 
@@ -925,7 +929,7 @@ class ImproveResumeRequest(BaseModel):
     max_pages: int = Field(default=1, ge=1, le=5)
     # Client-chosen id for GET /resumes/improve/progress/{id} (live stages).
     progress_id: str | None = Field(
-        default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+        default=None, max_length=64, pattern=PROGRESS_ID_PATTERN
     )
 
 
@@ -1125,6 +1129,10 @@ class ImproveResumeConfirmRequest(BaseModel):
     # back to the baseline and the rest is saved (services/change_review.py).
     rejected_changes: list[ResumeFieldDiff] = Field(
         default_factory=list, max_length=500
+    )
+    # Client-chosen id to follow the extras (letter, outreach) as they are written.
+    progress_id: str | None = Field(
+        default=None, max_length=64, pattern=PROGRESS_ID_PATTERN
     )
 
     @model_validator(mode="after")
@@ -1410,6 +1418,9 @@ class JobQueueAddRequest(BaseModel):
     job_description: str
     role: str | None = None
     company: str | None = None
+    # Which of role and company the user typed; the others were read off the
+    # posting. None from a client that does not say: the worker works it out.
+    user_details: list[Literal["role", "company"]] | None = None
     job_req_id: str | None = None
     # Cooldown after this item; bounded so one request cannot stall the worker.
     rate_limit_seconds: float = Field(
@@ -1440,6 +1451,8 @@ class JobQueueItemResponse(BaseModel):
     rate_limit_seconds: float
     # What the length options did to a finished job; None when it had none.
     bullet_selection: BulletSelectionSummary | None = None
+    # The job has length options, so tailoring chooses bullets before it writes.
+    selects_bullets: bool = False
     created_at: str
     updated_at: str
 

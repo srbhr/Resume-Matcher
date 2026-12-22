@@ -1,5 +1,5 @@
 /* Hardware (v3, 2026-12-14): the parts that read as a device. Keys stand on an
-   under-edge cast down and to the right, like the house shadows, and press 2px
+   sharp under-edge cast down and to the right, like the house shadows, and press 2px
    into it; a latched key stays down in ink; the switch is a slim pill with a
    plain knob, lime when on.
    The composite shadows and gradients live here and only here: components put
@@ -20,7 +20,7 @@
     box-shadow:
       inset 0 1px 0 var(--key-glint),
       inset 0 -2px 0 rgb(21 38 65 / 0.05),
-      3px 3px 0 var(--sw-shade),
+      3px 3px 1px rgb(21 38 65 / 0.36),
       5px 6px 12px -6px rgb(21 38 65 / 0.2);
     transition-property: transform, box-shadow, background-color, color;
     transition-duration: 100ms;
@@ -79,33 +79,37 @@
     }
   }
 
+  /* Down at once, like a real key; only the way back up takes time. */
   .key:active,
   .key[data-pressed] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* Latched: a selected option stays down, in ink. */
   .key[aria-checked='true']:not(.key-tile),
   .key[aria-pressed='true'] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     border-color: var(--sw-ink);
     background-image: none;
     background-color: var(--sw-ink);
     color: var(--sw-white);
     box-shadow:
       inset 0 2px 3px rgb(0 0 0 / 0.4),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* A tile shows its selection in its own label, so it only goes down. */
   .key-tile[aria-checked='true'] {
     transform: translate(2px, 2px);
+    transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 0 var(--sw-shade);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* Can't be pressed yet: down and flat, not a faded colour. */
@@ -139,7 +143,7 @@
     background-image: linear-gradient(var(--sw-white), #eef5fb);
     color: var(--sw-ink);
     box-shadow:
-      3px 3px 0 var(--sw-shade),
+      3px 3px 1px rgb(21 38 65 / 0.36),
       5px 6px 12px -6px rgb(21 38 65 / 0.2);
   }
   .key-row > * {
@@ -213,6 +217,56 @@
     }
   }
 
+  /* ------------------------------------------------------------- chrome */
+
+  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). A soft sheen
+     of light crosses its face in about a second, then the key rests for the other seven:
+     a wide faint band with a brighter core, white only, no dark edges. It is drawn under
+     the label (z-index -1 inside the key's own stacking context), so it never covers the
+     text. The core is kept low enough that white text over it stays above 3:1 for the
+     instant it passes; at rest the label has the key's usual contrast. It moves by
+     translate alone, and at rest it sits off the face,
+     clipped by the key, so a still key (reduced motion) looks like any primary key.
+     Nothing is lit around the key. It is lighting, so it doesn't mirror right to left. */
+  .key-chrome:not(:disabled) {
+    isolation: isolate;
+    overflow: clip;
+  }
+  .key-chrome:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: -1;
+    width: 45%;
+    pointer-events: none;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.08) 30%,
+      rgb(255 255 255 / 0.26) 50%,
+      rgb(255 255 255 / 0.08) 70%,
+      transparent
+    );
+    transform: skewX(-20deg);
+    translate: -130% 0;
+    animation: key-chrome 8s ease-in-out infinite;
+  }
+  @keyframes key-chrome {
+    0%,
+    86% {
+      translate: -130% 0;
+    }
+    100% {
+      translate: 260% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key-chrome:not(:disabled)::after {
+      animation: none;
+    }
+  }
+
   /* -------------------------------------------------------------- steps */
 
   /* A level meter: every step up to the chosen one is lit. The button is the
@@ -238,6 +292,468 @@
   }
   .step:disabled::after {
     border-color: var(--sw-key-edge);
+  }
+
+  /* --------------------------------------------------------------- knob */
+
+  /* A rotary switch: one solid ink disc and one thin pointer line out to its rim, in the
+     chosen option's colour. The disc has no edge or gradient; it stands off the page on a
+     soft pair of shadows, light above and to the left, dark below and to the right. The
+     options' names stand round it, two a side, where the pointer stops for each. It turns
+     the same way in every language, so the panel is always left to right. A finger on the
+     disc turns it instead of scrolling the page, and the pointer follows the finger until
+     it lets go, then springs to its option. --dot-x and --dot-y place a name, in disc
+     radiuses from the centre (knob.tsx). */
+  .knob-panel {
+    --radius: 40px;
+    position: relative;
+    width: 100%;
+    max-width: 30rem;
+    height: calc(2 * var(--radius) + 16px);
+    direction: ltr;
+  }
+  @media (max-width: 639px) {
+    .knob-panel {
+      --radius: 36px;
+      height: calc(2 * var(--radius) + 40px);
+    }
+  }
+  .knob {
+    position: absolute;
+    inset: 0;
+    width: calc(2 * var(--radius));
+    height: calc(2 * var(--radius));
+    margin: auto;
+    border-radius: 50%;
+    background-color: var(--sw-ink);
+    box-shadow:
+      -5px -5px 12px rgb(255 255 255 / 0.85),
+      6px 7px 14px rgb(21 38 65 / 0.38);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .knob:active {
+    cursor: grabbing;
+  }
+  .knob[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  /* A turn made by name or by key lands with a small overshoot, like a detent. */
+  .knob-pointer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .knob-pointer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 38%;
+    background-color: var(--level);
+    transition: background-color 100ms var(--ease-out-expo);
+  }
+  .knob-panel[data-dragging] .knob-pointer {
+    transition: none;
+  }
+  [data-level='1'] {
+    --level: var(--sw-level-1);
+  }
+  [data-level='2'] {
+    --level: var(--sw-level-2);
+  }
+  [data-level='3'] {
+    --level: var(--sw-level-3);
+  }
+  [data-level='4'] {
+    --level: var(--sw-level-4);
+  }
+
+  /* The names round the disc: plain text, the chosen one in ink and bold. The end of a
+     name that faces the disc is what gets placed. */
+  .scale-option {
+    position: absolute;
+    top: calc(50% - var(--dot-y) * var(--radius));
+    left: calc(50% + var(--dot-x) * var(--radius));
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    max-width: calc(50% - var(--dot-x) * var(--radius));
+    translate: 0 -50%;
+    color: var(--sw-ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.25;
+    text-align: left;
+  }
+  .scale-option:nth-child(-n + 2) {
+    right: calc(50% - var(--dot-x) * var(--radius));
+    left: auto;
+    max-width: calc(50% + var(--dot-x) * var(--radius));
+    text-align: right;
+  }
+  /* A phone leaves a long word less room than it needs (French "Personnalisation"). */
+  @media (max-width: 639px) {
+    .scale-option {
+      font-size: 0.8125rem;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+  }
+  .scale-option[aria-checked='true'] {
+    color: var(--sw-ink);
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .scale-option:not(:disabled):hover {
+      color: var(--sw-ink);
+    }
+  }
+  /* ------------------------------------------------------------- notice */
+
+  /* An alert slides down into place as it appears. FadePresence moves the alerts that
+     also go away, so inside it this stays still. */
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  .notice {
+    animation: notice-in 200ms var(--ease-out-expo);
+  }
+  /* The look of an alert and of a toast: a white card with soft corners in a hairline.
+     The tone is never a tint or a coloured border; a round mark carries it. */
+  .notice-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--sw-hairline);
+    border-radius: 8px;
+    background-color: var(--sw-white);
+  }
+  /* A tone's round mark, the shape of a progress step: blue for information, green for
+     done or added, orange for what needs a look, red for an error or something removed.
+     Full size in an alert and at the head of a review group, small beside one change,
+     a dot in a legend. Off is a change the user undid. */
+  .tone-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 50%;
+    background-color: var(--sw-primary);
+    color: var(--sw-white);
+  }
+  .tone-mark[data-size='sm'] {
+    width: 24px;
+    height: 24px;
+  }
+  .tone-mark[data-size='dot'] {
+    width: 10px;
+    height: 10px;
+  }
+  .tone-mark[data-tone='success'] {
+    background-color: var(--sw-success);
+  }
+  .tone-mark[data-tone='warning'] {
+    background-color: var(--sw-warning);
+    color: var(--sw-ink);
+  }
+  .tone-mark[data-tone='error'] {
+    background-color: var(--sw-destructive);
+  }
+  .tone-mark[data-tone='off'] {
+    border-color: var(--sw-key-edge);
+    background-color: var(--sw-white);
+    color: var(--sw-steel);
+  }
+  [data-notice-motion] > .notice {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notice {
+      animation: none;
+    }
+  }
+
+  /* --------------------------------------------------------------- chip */
+
+  /* A keyword to pick (aria-pressed): flat and grey with a plus, lime with a tick once
+     picked. It lies in the page, so it has no shadow; a press dips it like a key. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background-color: var(--sw-ground);
+    color: var(--sw-ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-align: start;
+  }
+  .chip:dir(rtl) {
+    padding: 4px 10px 4px 12px;
+  }
+  .chip > svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .chip[aria-pressed='true'] {
+    border-color: var(--sw-ink);
+    background-image: linear-gradient(100deg, var(--sw-on), var(--sw-on-light));
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .chip:not(:disabled, [aria-pressed='true']):hover {
+      background-color: var(--sw-panel);
+    }
+  }
+  .chip:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  .chip:focus-visible {
+    outline: 2px solid var(--sw-primary);
+    outline-offset: 2px;
+  }
+  .chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* --------------------------------------------------------- live steps */
+
+  /* Work the user waits for (components/progress), and the review that follows it. A step
+     is a round mark on a thin line: green once done, ink while it runs, an outline ahead.
+     The line is solid green behind it and dashed in front. Lime is kept for what is live:
+     the running block and the running mark's light, never for what is merely done. Only the running mark moves, in the way of its job; it reports real
+     work, so it is feedback, and reduced motion holds it still. */
+  .step-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-bottom: 18px;
+  }
+  .step-item:last-child {
+    padding-bottom: 0;
+  }
+  .step-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 15px;
+    top: 36px;
+    bottom: 4px;
+    border-inline-start: 2px dashed var(--sw-key-edge);
+  }
+  .step-item[data-state='done']:not(:last-child)::before {
+    border-inline-start: 2px solid var(--sw-success);
+  }
+  .step-mark {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    overflow: clip;
+    border: 1px solid var(--sw-key-edge);
+    border-radius: 50%;
+    background-color: var(--sw-white);
+    color: var(--sw-steel);
+    font-size: 16px;
+    transition-property: background-color, color, border-color;
+  }
+  .step-mark[data-state='done'] {
+    border-color: var(--sw-success);
+    background-color: var(--sw-success);
+    color: var(--sw-white);
+  }
+  .step-mark[data-state='current'] {
+    border-color: var(--sw-ink);
+    background-color: var(--sw-ink);
+    color: var(--sw-white);
+  }
+  .step-mark[data-state='failed'] {
+    border-color: var(--sw-destructive);
+    background-color: var(--sw-destructive);
+    color: var(--sw-white);
+  }
+
+  /* The running mark: a light passing over the page, or picking line by line. Picking
+     glides to each line and rests on it; a stepped jump between the lines reads as
+     dropped frames. */
+  .step-mark[data-state='current']:is([data-motion='scan'], [data-motion='pick'])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 5px;
+    top: 7px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--sw-on-light);
+    box-shadow: 0 0 5px var(--sw-on-light);
+    animation: step-scan 1.5s ease-in-out infinite alternate;
+  }
+  .step-mark[data-state='current'][data-motion='pick']::after {
+    animation: step-pick 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  }
+  .step-mark[data-state='current'][data-motion='write'] > svg {
+    animation: step-write 1.1s ease-in-out infinite;
+  }
+  .step-mark[data-state='current'][data-motion='look'] > svg {
+    animation: step-look 2s linear infinite;
+  }
+  .step-mark[data-state='current'][data-motion='send'] > svg {
+    animation: step-send 1.3s ease-in-out infinite;
+  }
+  @keyframes step-scan {
+    to {
+      transform: translateY(15px);
+    }
+  }
+  @keyframes step-pick {
+    0%,
+    22% {
+      transform: translateY(0);
+    }
+    33%,
+    55% {
+      transform: translateY(7.5px);
+    }
+    66%,
+    88% {
+      transform: translateY(15px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes step-write {
+    0%,
+    100% {
+      transform: translateX(-3px) rotate(-6deg);
+    }
+    25%,
+    75% {
+      transform: translate(0, 1px) rotate(6deg);
+    }
+    50% {
+      transform: translateX(3px) rotate(-6deg);
+    }
+  }
+  @keyframes step-look {
+    0%,
+    100% {
+      transform: translate(0, -2.5px);
+    }
+    25% {
+      transform: translate(2.5px, 0);
+    }
+    50% {
+      transform: translate(0, 2.5px);
+    }
+    75% {
+      transform: translate(-2.5px, 0);
+    }
+  }
+  @keyframes step-send {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  /* The running step's findings hang under it on elbows, and it folds when it ends. The
+     fold snaps: a height that animates is a layout on every frame. The rows fade in. */
+  .step-body {
+    display: grid;
+    grid-column: 2;
+    grid-template-rows: 0fr;
+  }
+  .step-body[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .step-details {
+    min-height: 0;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .step-details > li {
+    position: relative;
+    padding: 2px 0 4px;
+    padding-inline-start: 18px;
+    animation: step-found 200ms var(--ease-out-expo);
+  }
+  .step-details > li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 2px;
+    top: 0;
+    width: 9px;
+    height: 13px;
+    border-bottom: 1px solid var(--sw-key-edge);
+    border-inline-start: 1px solid var(--sw-key-edge);
+    border-end-start-radius: 4px;
+  }
+  @keyframes step-found {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* The bar over the steps: one slim block each, with no outline. Green is done, lime is
+     running, orange wants a look, and an unlit block is the hairline grey. */
+  .step-block {
+    flex: 1 1 0;
+    min-width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--sw-hairline);
+  }
+  .step-block[data-state='done'] {
+    background-color: var(--sw-success);
+  }
+  .step-block[data-state='check'] {
+    background-color: var(--sw-warning);
+  }
+  /* The running block breathes: a white face fades over the lime. Opacity, not the
+     background colour, so the browser doesn't repaint it on every frame. */
+  .step-block[data-state='current'] {
+    position: relative;
+    overflow: clip;
+    background-color: var(--sw-on);
+  }
+  .step-block[data-state='current']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--sw-white);
+    opacity: 0;
+    animation: step-block 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes step-block {
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-mark[data-state='current']::after,
+    .step-mark[data-state='current'] > svg,
+    .step-block[data-state='current']::after,
+    .step-details > li {
+      animation: none;
+    }
   }
 
   /* -------------------------------------------------------------- fader */
@@ -276,7 +792,7 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      2px 2px 0 var(--sw-shade),
+      2px 2px 1px rgb(21 38 65 / 0.36),
       3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader::-moz-range-thumb {
@@ -288,7 +804,7 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      2px 2px 0 var(--sw-shade),
+      2px 2px 1px rgb(21 38 65 / 0.36),
       3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader:focus-visible {
@@ -350,6 +866,11 @@
     background-color: var(--sw-on-light);
   }
 
+  /* In a row where one lamp is the bright one, the others burn dark green. */
+  .led-idle[data-on] {
+    background-color: var(--sw-success);
+  }
+
   /* A display panel: the readout's dark window as a block, for a row of counters. */
   .display-panel {
     border: 1px solid var(--sw-ink);
@@ -377,23 +898,6 @@
      other way in a right-to-left page. */
   [data-rtl-mirror]:dir(rtl) {
     scale: -1 1;
-  }
-
-  /* A level shown as dots: how far along a scale an option goes. */
-  .level-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .level-dots > i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background-color: currentColor;
-    opacity: 0.25;
-  }
-  .level-dots > i[data-lit] {
-    opacity: 1;
   }
 
   /* A bracket over a group of controls: a rule with end ticks, the group's
@@ -472,8 +976,15 @@
     border: 1px solid var(--sw-key-edge);
     border-radius: 50%;
     background-color: var(--sw-white);
-    box-shadow: 1px 1px 0 rgb(21 38 65 / 0.2);
-    transition: transform 200ms var(--ease-out-expo);
+    box-shadow: 1px 1px 2px rgb(21 38 65 / 0.3);
+    transition:
+      transform 140ms var(--ease-out-expo),
+      scale 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* It gives under the finger, then pops back as it lands on the other side. */
+  .switch:not(:disabled):active .switch-knob {
+    scale: 0.84;
+    transition-duration: 140ms, 60ms;
   }
   .switch[aria-checked='true'] .switch-knob {
     transform: translateX(38px);

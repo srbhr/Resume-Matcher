@@ -410,7 +410,7 @@
         "years": "Janv. 2020 - Présent",
         "description": "Décrivez votre contribution..."
       },
-      "noEntries": "// AUCUNE ENTRÉE {label}",
+      "noEntries": "AUCUNE ENTRÉE {label}",
       "addFirstItem": "Ajouter le premier {label}"
     },
     "forms": {
@@ -861,7 +861,8 @@
         "3": "Jusqu'à 3",
         "5": "Jusqu'à 5",
         "all": "Toutes"
-      }
+      },
+      "pageLimitNote": "Nous visons cette longueur, mais le résultat peut déborder sur une autre page. Vous pouvez ajuster l’espacement, les marges et la taille du texte dans « Mise en forme »."
     },
     "analyzeJob": "Analyser le poste",
     "generateTailored": "Générer le CV personnalisé",
@@ -882,9 +883,6 @@
       "skillsRemoved": "Compétences supprimées",
       "descriptionsModified": "Descriptions modifiées",
       "certificationsAdded": "Certifications ajoutées",
-      "highRiskChanges": "Modifications à risque élevé",
-      "warningTitle": "{count} ajout(s) à risque élevé détecté(s)",
-      "warningMessage": "Veuillez confirmer que ces ajouts existent dans votre CV original ou sont reflétés dans vos descriptions",
       "summaryChanges": "Modifications du résumé",
       "skillChanges": "Modifications des compétences",
       "descriptionChanges": "Modifications des descriptions d'expérience",
@@ -899,7 +897,12 @@
       "saveKept": "Enregistrer les modifications retenues ({count})",
       "undo": "Annuler",
       "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
-      "heavyTag": "Réécriture complète"
+      "heavyTag": "Réécriture complète",
+      "checkTitle": "À vérifier d’abord",
+      "checkMessage": "Votre CV principal ne mentionne pas ces éléments. Annulez ce qui n’est pas vrai, ou corrigez-le dans l’éditeur après l’enregistrement.",
+      "toCheck": "À vérifier",
+      "overLimit": "Ce CV fait {pages} pages, et votre limite est de {max}. Vous pouvez ajuster l’espacement, les marges et la taille de police dans Mise en forme.",
+      "refinementFailed": "La dernière vérification des mots-clés n’a pas pu aboutir : certains mots-clés de l’offre peuvent manquer."
     },
     "atsScore": {
       "title": "Détail du score ATS",
@@ -948,26 +951,6 @@
       "notRechecked": "Respect de la limite de pages non revérifié après la réécriture"
     },
     "heavyWarning": "La réécriture complète fait des changements plus importants, elle risque donc davantage d'affirmer quelque chose que vous n'avez pas fait. Vérifiez chaque ligne avant d'enregistrer.",
-    "progress": {
-      "title": "Travail sur votre CV",
-      "elapsed": "{seconds} s",
-      "slow": "Toujours en cours. Certains modèles prennent une ou deux minutes ; cette liste se met à jour toute seule.",
-      "steps": {
-        "keywords": "Lire l'offre",
-        "select": "Choisir les puces les plus fortes",
-        "plan": "Planifier les compétences",
-        "tailor": "Adapter le CV",
-        "refine": "Intégrer les mots-clés et vérifier les faits",
-        "critique": "Relire la rédaction",
-        "rewrite": "Réécrire les lignes faibles",
-        "verify": "Vérifier et préparer la revue"
-      },
-      "state": {
-        "done": "terminé",
-        "current": "en cours",
-        "pending": "en attente"
-      }
-    },
     "writingScore": {
       "title": "Rédaction",
       "scoreNote": "Noté par des règles fixes : le score est le même avec chaque fournisseur d'IA.",
@@ -997,9 +980,7 @@
       "description": "Choisissez des mots-clés de l'offre à intégrer. Chacun va dans vos compétences, et au plus dans deux lignes où il a sa place.",
       "supported": "Votre CV principal les montre",
       "unsupported": "Absents de votre CV principal",
-      "apply": "Appliquer",
-      "haveThis": "Je l'ai",
-      "attestNote": "Choisissez « Je l'ai » uniquement pour les compétences que vous avez vraiment. Attendez-vous à des questions en entretien.",
+      "attestNote": "Choisissez une compétence seulement si vous pouvez dire « je l’ai ». Attendez-vous à des questions en entretien.",
       "addToMaster": "Ajouter aussi les compétences confirmées à mon CV principal",
       "applyButton": "Appliquer {count} mots-clés",
       "applying": "Application des mots-clés",
@@ -1012,7 +993,9 @@
       "nowhere": "Impossible à placer",
       "error": "Impossible d'appliquer les mots-clés. Veuillez réessayer.",
       "scoreChange": "Score ATS {before} → {after}",
-      "limitReached": "Vous pouvez ajouter jusqu'à {max} mots-clés à un CV."
+      "limitReached": "Vous pouvez ajouter jusqu'à {max} mots-clés à un CV.",
+      "selectAll": "Tout sélectionner",
+      "clear": "Effacer"
     },
     "optionsTitle": "Options de personnalisation",
     "queued": "Ajouté à la file de personnalisation.",
@@ -1782,6 +1765,80 @@
       "remove": "Supprimer le lien",
       "add": "Ajouter le lien",
       "update": "Mettre à jour le lien"
+    }
+  },
+  "progress": {
+    "count": "{current} sur {total}",
+    "review": "Votre relecture",
+    "needsYou": "À vous de jouer",
+    "saving": "Enregistrement de votre CV",
+    "extrasFailed": "Votre CV est enregistré, mais la rédaction a échoué pour : {names}. Vous pouvez réessayer depuis l’éditeur.",
+    "state": {
+      "done": "terminé",
+      "current": "en cours",
+      "ahead": "en attente",
+      "failed": "échec"
+    },
+    "steps": {
+      "read": "Lire l’offre",
+      "choose": "Choisir ce qui convient",
+      "write": "Rédiger votre CV",
+      "check": "Vérifier le résultat",
+      "extras": "Rédiger les compléments",
+      "critique": "Relire votre texte",
+      "rewrite": "Réécrire les lignes faibles",
+      "readFile": "Lire le fichier",
+      "sort": "Le classer par sections"
+    },
+    "now": {
+      "load_job_keywords": "Recherche des compétences et mots-clés…",
+      "load_original_resume": "Ouverture de votre CV principal…",
+      "select_bullets": "Comparaison de vos points avec l’offre…",
+      "plan_skill_targets": "Choix des compétences à montrer…",
+      "generate_resume_diffs": "Réécriture des lignes pour cette offre…",
+      "apply_resume_diffs": "Mise en place des nouvelles lignes…",
+      "generate_resume": "Rédaction du CV pour cette offre…",
+      "preserve_source_fields": "Conservation de vos noms et dates…",
+      "refine_resume": "Ajout de mots-clés que vous avez déjà…",
+      "critique_writing": "Relecture comme un éditeur…",
+      "rewrite_writing": "Renforcement des lignes faibles…",
+      "final_page_check": "Comptage des pages…",
+      "register_preview": "Préparation de votre relecture…",
+      "write_extras": "Rédaction de la lettre et des messages…",
+      "save_resume": "Enregistrement du CV…",
+      "read_file": "Lecture du texte de votre fichier…",
+      "parse_sections": "Repérage de vos emplois, compétences et études…",
+      "calculate_diff": "Préparation de votre relecture…",
+      "serialize_preview": "Préparation de votre relecture…"
+    },
+    "details": {
+      "keywords_found": "Mots-clés dans l’offre : {count}",
+      "bullets_kept": "Points conservés : {count} sur {total}",
+      "skills_planned": "Compétences à montrer : {count}",
+      "lines_changed": "Lignes modifiées : {count}",
+      "keywords_added": "Mots-clés ajoutés : {count}",
+      "weak_lines": "Lignes faibles trouvées : {count}",
+      "lines_rewritten": "Lignes réécrites : {count}",
+      "pages": "Pages : {count}",
+      "title": "Titre du CV",
+      "cover_letter": "Lettre de motivation",
+      "outreach": "Message de prise de contact",
+      "interview_prep": "Préparation à l’entretien"
+    },
+    "background": {
+      "button": "Terminer en arrière-plan",
+      "hint": "Vous pouvez quitter cette page pendant ce temps. Gardez cet onglet ouvert : nous vous préviendrons quand votre relecture sera prête.",
+      "running": "Votre CV est toujours en cours d’adaptation. Nous vous préviendrons quand il sera prêt à relire.",
+      "ready": "Votre CV adapté est prêt à relire.",
+      "failed": "Votre CV n’a pas pu être adapté.",
+      "open": "Ouvrir"
+    },
+    "title": "Travail sur votre CV",
+    "slow": "Toujours en cours. Certains modèles prennent une ou deux minutes ; cette liste se met à jour toute seule.",
+    "working": {
+      "coverLetter": "Rédaction de votre lettre de motivation…",
+      "outreach": "Rédaction de votre message de prise de contact…",
+      "interviewPrep": "Préparation de vos questions d’entretien…"
     }
   }
 }

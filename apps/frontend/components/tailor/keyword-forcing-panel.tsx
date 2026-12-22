@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { Check } from '@/components/ui/icons/check';
+import { Plus } from '@/components/ui/icons/plus';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
+import { Warning } from '@/components/ui/icons/warning';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { ForcedKeywordInput } from '@/lib/api/resume';
+import { tick } from '@/lib/haptics';
 import { useTranslations } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 
 /** Keywords one preview can carry; matches the confirm request's limit. */
 export const MAX_FORCED_KEYWORDS = 30;
@@ -23,39 +27,44 @@ interface KeywordForcingPanelProps {
   remaining?: number;
 }
 
-function Chip({
-  keyword,
+/** Keywords as chips: grey with a plus while off, lime with a tick once picked. */
+function Chips({
+  keywords,
   selected,
-  disabled,
+  canAdd,
+  busy,
   onToggle,
-  actionLabel,
 }: {
-  keyword: string;
-  selected: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-  actionLabel: string;
+  keywords: string[];
+  selected: ReadonlySet<string>;
+  canAdd: boolean;
+  busy: boolean;
+  onToggle: (keyword: string) => void;
 }) {
   return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={selected}
-        disabled={disabled}
-        onClick={onToggle}
-        className={cn(
-          'flex items-center gap-2 border border-ink px-2 py-1 font-mono text-xs transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          selected ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-panel'
-        )}
-      >
-        <span>{keyword}</span>
-        <span className={cn('uppercase tracking-wider', selected ? 'text-white' : 'text-ink-soft')}>
-          {actionLabel}
-        </span>
-      </button>
-    </li>
+    <ul className="flex flex-wrap gap-2">
+      {keywords.map((keyword) => {
+        const on = selected.has(keyword);
+        const Icon = on ? Check : Plus;
+        return (
+          <li key={keyword}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={on}
+              disabled={busy || (!on && !canAdd)}
+              onClick={() => {
+                tick();
+                onToggle(keyword);
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {keyword}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -85,7 +94,19 @@ export function KeywordForcingPanel({
       return next;
     });
 
+  const selectAll = () => {
+    const all = [...new Set([...selected, ...supported, ...unsupported])];
+    setSelected(new Set(all.slice(0, remaining)));
+    // Claiming every skill at once is for this resume; the master takes a separate yes.
+    setAddToMaster(false);
+  };
+  const clear = () => {
+    setSelected(new Set());
+    setAddToMaster(true);
+  };
+
   const unsupportedSet = new Set(unsupported);
+  const chips = { selected, canAdd: selected.size < remaining, busy, onToggle: toggle };
   const full = selected.size >= remaining;
   const anyAttested = [...selected].some((k) => unsupportedSet.has(k));
 
@@ -95,62 +116,63 @@ export function KeywordForcingPanel({
       attested: unsupportedSet.has(keyword),
     }));
     onApply(keywords, anyAttested && addToMaster);
-    setSelected(new Set());
+    clear();
   };
 
   return (
-    <section
-      aria-labelledby="keyword-forcing-heading"
-      className="space-y-4 border-2 border-ink bg-white p-4"
-    >
-      <div>
-        <h3
-          id="keyword-forcing-heading"
-          className="font-mono text-sm font-bold uppercase tracking-wider text-ink"
-        >
-          {t('tailor.forceKeywords.title')}
-        </h3>
-        <p className="mt-1 text-sm text-ink-soft">{t('tailor.forceKeywords.description')}</p>
+    <section aria-labelledby="keyword-forcing-heading" className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-72">
+          <h3
+            id="keyword-forcing-heading"
+            className="flex min-h-8 items-center text-base font-bold leading-tight text-ink"
+          >
+            {t('tailor.forceKeywords.title')}
+          </h3>
+          <p className="mt-1 text-sm text-ink-soft text-pretty">
+            {t('tailor.forceKeywords.description')}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={selectAll}
+            disabled={busy || full || selected.size === supported.length + unsupported.length}
+          >
+            {t('tailor.forceKeywords.selectAll')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={clear}
+            disabled={busy || selected.size === 0}
+          >
+            {t('tailor.forceKeywords.clear')}
+          </Button>
+        </div>
       </div>
 
       {supported.length > 0 && (
-        <div>
-          <p className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 text-sm font-bold text-success">
+            <Check aria-hidden="true" className="size-4 shrink-0" />
             {t('tailor.forceKeywords.supported')}
           </p>
-          <ul className="flex flex-wrap gap-2">
-            {supported.map((keyword) => (
-              <Chip
-                key={keyword}
-                keyword={keyword}
-                selected={selected.has(keyword)}
-                disabled={busy || (full && !selected.has(keyword))}
-                onToggle={() => toggle(keyword)}
-                actionLabel={t('tailor.forceKeywords.apply')}
-              />
-            ))}
-          </ul>
+          <Chips keywords={supported} {...chips} />
         </div>
       )}
 
       {unsupported.length > 0 && (
-        <div>
-          <p className="mb-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-soft">
-            {t('tailor.forceKeywords.unsupported')}
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {unsupported.map((keyword) => (
-              <Chip
-                key={keyword}
-                keyword={keyword}
-                selected={selected.has(keyword)}
-                disabled={busy || (full && !selected.has(keyword))}
-                onToggle={() => toggle(keyword)}
-                actionLabel={t('tailor.forceKeywords.haveThis')}
-              />
-            ))}
-          </ul>
-          <p className="mt-2 text-sm text-ink-soft">{t('tailor.forceKeywords.attestNote')}</p>
+        <div className="space-y-2">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-bold text-warning-text">
+              <Warning aria-hidden="true" className="size-4 shrink-0" />
+              {t('tailor.forceKeywords.unsupported')}
+            </p>
+            <p className="text-sm text-ink-soft">{t('tailor.forceKeywords.attestNote')}</p>
+          </div>
+          <Chips keywords={unsupported} {...chips} />
         </div>
       )}
 
@@ -173,7 +195,9 @@ export function KeywordForcingPanel({
         </p>
       )}
 
-      {error && <Alert tone="error">{error}</Alert>}
+      <FadePresence show={Boolean(error)}>
+        <Alert tone="error">{error}</Alert>
+      </FadePresence>
 
       <Button onClick={apply} disabled={busy || selected.size === 0}>
         {busy ? (

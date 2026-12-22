@@ -65,7 +65,7 @@ describe('InterviewPrepView', () => {
     expect(onGenerate).toHaveBeenCalledTimes(1);
   });
 
-  it('renders loading and error states in the empty view', () => {
+  it('renders loading and error states in the empty view', async () => {
     render(
       <InterviewPrepView
         interviewPrep={null}
@@ -77,7 +77,7 @@ describe('InterviewPrepView', () => {
     );
 
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
-    expect(screen.getByText('common.generating')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('progress.working.interviewPrep');
   });
 
   it('disables generation when job context is unavailable', () => {

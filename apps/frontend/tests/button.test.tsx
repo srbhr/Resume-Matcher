@@ -107,10 +107,10 @@ describe('Button', () => {
     );
   });
 
-  it('casts every key one soft grey edge down and to the right, like the house shadows', () => {
+  it('stands every key on a sharp, see-through under-edge down and to the right, like the house shadows', () => {
     // The first rule in the layer, so read it directly.
     const key = HARDWARE.match(/\.key\s*\{([^}]*)\}/)?.[1];
-    expect(key).toMatch(/\b3px 3px 0 var\(--sw-shade\)/);
+    expect(key).toMatch(/\b3px 3px 1px rgb\(21 38 65 \/ 0\.36\)/);
     // No variant brings back a coloured edge of its own.
     expect(HARDWARE).not.toMatch(/--key-edge/);
     expect(rule('.key:active,\n  .key[data-pressed]')).toMatch(

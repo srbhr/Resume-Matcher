@@ -159,11 +159,11 @@ async def test_the_job_and_its_link_are_retried_while_the_database_is_busy(
     real_create = isolated_db.create_job_for_queue_item
     busy_writes: list[str] = []
 
-    async def busy_once(item_id: str) -> Any:
+    async def busy_once(item_id: str, metadata: dict[str, Any]) -> Any:
         if not busy_writes:
             busy_writes.append(item_id)
             raise DatabaseBusyError("Database is busy")
-        return await real_create(item_id)
+        return await real_create(item_id, metadata)
 
     monkeypatch.setattr(isolated_db, "create_job_for_queue_item", busy_once)
     await isolated_db.create_queue_item("q1", "r1", "First JD")
@@ -211,7 +211,7 @@ def _busy_inside(database: Database) -> Any:
 
     real = Database.create_job_for_queue_item
 
-    async def create(item_id: str) -> Any:
+    async def create(item_id: str, metadata: dict[str, Any] | None = None) -> Any:
         real_commit = AsyncSession.commit
 
         async def busy_commit(self: AsyncSession) -> None:
@@ -219,7 +219,7 @@ def _busy_inside(database: Database) -> Any:
 
         AsyncSession.commit = busy_commit  # type: ignore[method-assign]
         try:
-            return await real(database, item_id)
+            return await real(database, item_id, metadata)
         finally:
             AsyncSession.commit = real_commit  # type: ignore[method-assign]
 
@@ -241,6 +241,108 @@ async def test_a_job_is_created_with_its_id_on_the_queue_row(
     assert (job["content"], job["resume_id"]) == ("First JD", "r1")
     assert await isolated_db.create_job_for_queue_item("gone") is None
     assert (await isolated_db.get_stats())["total_jobs"] == 1
+
+
+async def test_a_typed_role_and_company_reach_the_job(
+    isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
+) -> None:
+    """What the user typed wins over the extraction that runs while tailoring."""
+    await isolated_db.create_queue_item(
+        "q1",
+        "r1",
+        "Backend Engineer @ Acme\nWe build things.",
+        role="Backend Engineer",
+        company="Acme Bank",
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    # The role is what the app read off the posting, so it stays open to correction.
+    assert job["company"] == "Acme Bank"
+    assert job["user_details"] == ["company"]
+    assert "role" not in job
+
+
+@pytest.mark.parametrize(
+    ("role", "company", "given"),
+    [
+        # Typed exactly as the app would read it: still the user's.
+        ("Backend Engineer", "Acme", ["company", "role"]),
+        # A company named like a section heading.
+        ("Backend Engineer", "Work", ["company"]),
+        ("Backend Engineer", "The Company", ["company"]),
+    ],
+)
+async def test_what_the_request_gave_reaches_the_job_whatever_it_says(
+    isolated_db: Database,
+    stub_pipeline: Callable[[Pipeline], None],
+    role: str,
+    company: str,
+    given: list[str],
+) -> None:
+    await isolated_db.create_queue_item(
+        "q1",
+        "r1",
+        "Backend Engineer @ Acme\nWe build things.",
+        role=role,
+        company=company,
+        user_details=given,
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert job["user_details"] == given
+    # Only what was typed is on the job: the rest is left for tailoring to read.
+    assert {key: job[key] for key in ("role", "company") if key in job} == {
+        key: {"role": role, "company": company}[key] for key in given
+    }
+
+
+async def test_details_the_app_read_itself_stay_open_to_correction(
+    isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
+) -> None:
+    await isolated_db.create_queue_item(
+        "q1",
+        "r1",
+        "Backend Engineer @ Acme\nWe build things.",
+        role="Backend Engineer",
+        company="Acme Bank",
+        user_details=[],
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert "user_details" not in job
+    assert "role" not in job and "company" not in job
+
+
+async def test_a_heading_queued_as_the_company_does_not_stick(
+    isolated_db: Database, stub_pipeline: Callable[[Pipeline], None]
+) -> None:
+    """Older versions queued "About the role" as the company "the role"."""
+    await isolated_db.create_queue_item(
+        "q1", "r1", "Backend Engineer\nAbout the role\n...", company="the role"
+    )
+
+    await QueueManager().drain()
+
+    item = await isolated_db.get_queue_item("q1")
+    assert item is not None
+    job = await isolated_db.get_job(item["job_id"])
+    assert job is not None
+    assert "company" not in job
 
 
 async def test_deleted_and_finished_items_are_never_claimed(

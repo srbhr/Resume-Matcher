@@ -1,14 +1,21 @@
 'use client';
 
-import { useState, useEffect, useId, useMemo, useRef } from 'react';
+import { useState, useId, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
 import { Warning } from '@/components/ui/icons/warning';
 import { X } from '@/components/ui/icons/x';
 import { CaretDown } from '@/components/ui/icons/caret-down';
 import { CaretRight } from '@/components/ui/icons/caret-right';
+import { Check } from '@/components/ui/icons/check';
+import type { IconProps } from '@/components/ui/icons/icon-svg';
+import { Info } from '@/components/ui/icons/info';
+import { PencilSimple } from '@/components/ui/icons/pencil-simple';
+import { Plus } from '@/components/ui/icons/plus';
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
-import { PanelHeader } from '@/components/ui/panel-header';
+import type { NoticeTone } from '@/components/ui/notice';
+import { ExtrasProgress } from '@/components/progress/progress-steps';
+import type { Progress } from '@/lib/api/progress';
 import {
   Dialog,
   DialogBody,
@@ -27,11 +34,38 @@ import type { ResumeData } from '@/components/dashboard/resume-component';
 import type { BulletSelectionSummary } from '@/lib/api/resume';
 import { canUndo, changeUnitKeys, keptSummary } from '@/lib/tailor/change-units';
 import { formatSelectionSummary } from '@/lib/tailor/selection-summary';
-import { locatePath, splitByKeywords } from '@/lib/utils/resume-paths';
+import { refinementFailed } from '@/lib/tailor/warnings';
+import { cn } from '@/lib/utils';
+import { entryName, locatePath, splitByKeywords } from '@/lib/utils/resume-paths';
+
+/** The changes by kind, in the order they are listed; the first four start open. */
+const SECTIONS: { type: ResumeFieldDiff['field_type']; title: string }[] = [
+  { type: 'summary', title: 'summaryChanges' },
+  { type: 'skill', title: 'skillChanges' },
+  { type: 'experience', title: 'experienceChanges' },
+  { type: 'description', title: 'descriptionChanges' },
+  { type: 'education', title: 'educationChanges' },
+  { type: 'project', title: 'projectChanges' },
+  { type: 'certification', title: 'certificationChanges' },
+  { type: 'language', title: 'languageChanges' },
+  { type: 'award', title: 'awardChanges' },
+];
+
+/** The heading of one group in the review, level with its round mark. */
+const STEP_TITLE = 'flex min-h-8 items-center text-base font-bold leading-tight text-ink';
+
+/** How many pages a rewritten result runs to, when that was measured and is too many. */
+function pagesOverLimit(summary: BulletSelectionSummary | null | undefined): number | null {
+  if (!summary || summary.page_fit === 'skipped' || summary.final_check === 'skipped') return null;
+  const pages = summary.final_pages ?? 0;
+  return pages > (summary.max_pages ?? 1) ? pages : null;
+}
 
 interface DiffPreviewModalProps {
   isOpen: boolean;
   isConfirming?: boolean;
+  /** What the save in progress has reported (the extras it writes). */
+  saving?: Progress | null;
   onClose: () => void;
   onReject: () => void;
   /** Saves the preview without the changes the user undid. */
@@ -40,6 +74,8 @@ interface DiffPreviewModalProps {
   detailedChanges?: ResumeFieldDiff[];
   errorMessage?: string;
   selectionSummary?: BulletSelectionSummary | null;
+  /** What went less well while the preview was made, as the server's warning codes. */
+  warnings?: string[];
   /** The preview came from Heavy rewrite: warn to review every line. */
   heavyMode?: boolean;
   /** Keyword picker shown under the summary (the ATS keyword chips). */
@@ -51,11 +87,16 @@ interface DiffPreviewModalProps {
   scoreChange?: { before: number; after: number } | null;
   /** Another action (applying keywords) is running: saving or rejecting must wait. */
   actionsDisabled?: boolean;
+  /** Changes already undone when the review opens (a review the user came back to). */
+  initialUndone?: readonly string[];
+  /** Told the undone changes, by unit key, each time one is undone or kept again. */
+  onUndoneChange?: (undone: string[]) => void;
 }
 
 export function DiffPreviewModal({
   isOpen,
   isConfirming = false,
+  saving = null,
   onClose,
   onReject,
   onConfirm,
@@ -63,44 +104,35 @@ export function DiffPreviewModal({
   detailedChanges,
   errorMessage,
   selectionSummary,
+  warnings,
   heavyMode = false,
   keywordPanel,
   placements,
   resume,
   scoreChange,
   actionsDisabled = false,
+  initialUndone,
+  onUndoneChange,
 }: DiffPreviewModalProps) {
   const { t } = useTranslations();
+  // Focus starts on the content itself: on the first Undo, a small screen would open
+  // scrolled past the warnings.
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(['summary', 'skills', 'descriptions', 'experience'])
+    new Set(SECTIONS.slice(0, 4).map((section) => section.type))
   );
 
   // Changes the user undid, by unit key. A refreshed list (keywords applied) keeps
   // the choices whose changes are still in it.
   const unitKeys = useMemo(() => changeUnitKeys(detailedChanges ?? []), [detailedChanges]);
-  const [undone, setUndone] = useState<ReadonlySet<string>>(() => new Set());
+  const [undone, setUndone] = useState<ReadonlySet<string>>(
+    () => new Set(initialUndone?.filter((key) => unitKeys.includes(key)))
+  );
   const [undoneFor, setUndoneFor] = useState(detailedChanges);
   if (undoneFor !== detailedChanges) {
     setUndoneFor(detailedChanges);
     setUndone((previous) => new Set([...previous].filter((key) => unitKeys.includes(key))));
   }
-
-  // Elapsed timer while confirming
-  const [elapsed, setElapsed] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    if (isConfirming) {
-      setElapsed(0);
-      intervalRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setElapsed(0);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isConfirming]);
 
   if (!diffSummary || !detailedChanges) {
     return (
@@ -159,42 +191,76 @@ export function DiffPreviewModal({
     id: `${unitKeys[index]}/${index}`,
   }));
   const rejected = items.filter((item) => undone.has(item.unit)).map((item) => item.change);
+  // An undone change makes the page count unknown again.
+  const overPages = rejected.length > 0 ? null : pagesOverLimit(selectionSummary);
   const selectionLine = selectionSummary
-    ? formatSelectionSummary(selectionSummary, t, rejected.length > 0)
+    ? formatSelectionSummary(
+        overPages ? { ...selectionSummary, page_fit: 'skipped' } : selectionSummary,
+        t,
+        rejected.length > 0
+      )
     : null;
   const keptCount = detailedChanges.length - rejected.length;
   const counts = keptSummary(diffSummary, rejected);
   const keptOf = (list: typeof items) => list.filter((item) => !undone.has(item.unit)).length;
-  const toggleUndo = (unit: string) =>
-    setUndone((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(unit)) next.add(unit);
-      return next;
-    });
-  const renderChanges = (list: typeof items) =>
-    list.map((item) => (
-      <ChangeItem
-        key={item.id}
-        change={item.change}
-        highlight={highlighted}
-        undone={undone.has(item.unit)}
-        onToggleUndo={canUndo(item.change) ? () => toggleUndo(item.unit) : undefined}
-        undoDisabled={isConfirming || actionsDisabled}
-      />
-    ));
+  const toggleUndo = (unit: string) => {
+    const next = new Set(undone);
+    if (!next.delete(unit)) next.add(unit);
+    setUndone(next);
+    onUndoneChange?.([...next]);
+  };
+  const renderChanges = (list: typeof items, withKind = false) => (
+    <ul className="divide-y divide-hairline">
+      {list.map((item) => (
+        <ChangeItem
+          key={item.id}
+          change={item.change}
+          kind={
+            withKind
+              ? t(
+                  `tailor.diffModal.${SECTIONS.find((s) => s.type === item.change.field_type)!.title}`
+                )
+              : entryName(resume, item.change.field_path)
+          }
+          highlight={highlighted}
+          undone={undone.has(item.unit)}
+          onToggleUndo={canUndo(item.change) ? () => toggleUndo(item.unit) : undefined}
+          undoDisabled={isConfirming || actionsDisabled}
+        />
+      ))}
+    </ul>
+  );
 
-  // Group changes by type
-  const ofType = (type: ResumeFieldDiff['field_type']) =>
-    items.filter((item) => item.change.field_type === type);
-  const summaryChanges = ofType('summary');
-  const skillChanges = ofType('skill');
-  const descChanges = ofType('description');
-  const certChanges = ofType('certification');
-  const experienceChanges = ofType('experience');
-  const educationChanges = ofType('education');
-  const projectChanges = ofType('project');
-  const languageChanges = ofType('language');
-  const awardChanges = ofType('award');
+  // The server marks an added skill or entry the master doesn't show as high confidence risk.
+  const toCheck = items.filter((item) => item.change.confidence === 'high');
+  const notes = [
+    heavyMode && t('tailor.heavyWarning'),
+    overPages &&
+      t('tailor.diffModal.overLimit', { pages: overPages, max: selectionSummary?.max_pages ?? 1 }),
+    refinementFailed(warnings) && t('tailor.diffModal.refinementFailed'),
+  ].filter((note): note is string => Boolean(note));
+
+  const totals: { label: string; value: number; tone: NoticeTone }[] = [
+    { label: 'toCheck', value: counts.high_risk_changes, tone: 'warning' as const },
+    { label: 'skillsAdded', value: counts.skills_added, tone: 'success' as const },
+    { label: 'certificationsAdded', value: counts.certifications_added, tone: 'success' as const },
+    { label: 'descriptionsModified', value: counts.descriptions_modified, tone: 'info' as const },
+    { label: 'skillsRemoved', value: counts.skills_removed, tone: 'error' as const },
+  ].filter((total) => total.value > 0);
+
+  const sections = SECTIONS.map(({ type, title }) => ({
+    type,
+    title,
+    list: items.filter((item) => item.change.field_type === type && !toCheck.includes(item)),
+  })).filter((section) => section.list.length > 0);
+  // The bar under the title: how much of the result is kept, by share. Orange is kept
+  // but wants a look, green is kept, grey is undone.
+  const checkKept = keptOf(toCheck);
+  const meter = [
+    { state: 'check', size: checkKept },
+    { state: 'done', size: keptCount - checkKept },
+    { state: 'ahead', size: rejected.length },
+  ].filter((part) => part.size > 0);
 
   return (
     <Dialog
@@ -205,210 +271,135 @@ export function DiffPreviewModal({
         }
       }}
     >
-      <DialogContent size="xl">
+      <DialogContent size="xl" initialFocusRef={bodyRef}>
         <DialogHeader>
           <DialogTitle>{t('tailor.diffModal.title')}</DialogTitle>
-          <p className="font-mono text-xs text-ink-soft">
-            {'// '}
-            {t('tailor.diffModal.subtitle')}
-          </p>
-          {heavyMode && (
-            <p className="mt-1 w-fit border border-ink bg-ink px-2 py-1 font-mono text-xs uppercase tracking-wider text-white">
-              {t('tailor.diffModal.heavyTag')}
-            </p>
-          )}
+          <p className="text-sm text-ink-soft text-pretty">{t('tailor.diffModal.subtitle')}</p>
         </DialogHeader>
 
-        <DialogBody className="space-y-4">
-          {/* Summary cards */}
-          <div className="border-2 border-ink bg-white p-4">
-            <PanelHeader level="h3" title={t('tailor.diffModal.summary')} />
-
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              <StatCard
-                label={t('tailor.diffModal.skillsAdded')}
-                value={counts.skills_added}
-                variant="success"
-              />
-              <StatCard
-                label={t('tailor.diffModal.skillsRemoved')}
-                value={counts.skills_removed}
-                variant="warning"
-              />
-              <StatCard
-                label={t('tailor.diffModal.certificationsAdded')}
-                value={counts.certifications_added}
-                variant="info"
-              />
-              <StatCard
-                label={t('tailor.diffModal.descriptionsModified')}
-                value={counts.descriptions_modified}
-                variant="info"
-              />
-              <StatCard
-                label={t('tailor.diffModal.highRiskChanges')}
-                value={counts.high_risk_changes}
-                variant={counts.high_risk_changes > 0 ? 'danger' : 'success'}
-              />
-            </div>
-
-            {selectionLine && (
-              <p className="mt-4 font-mono text-xs uppercase tracking-wider text-ink-soft">
-                {selectionLine}
-              </p>
+        <DialogBody className="p-0">
+          {/* The review is the last step of the work that made it: the progress panel's
+              bar, then one round mark per group down one line. */}
+          <div ref={bodyRef} tabIndex={-1} className="outline-none">
+            {(meter.length > 0 || totals.length > 0 || selectionLine || heavyMode) && (
+              <div className="space-y-3 border-b border-hairline px-6 py-4">
+                {meter.length > 0 && (
+                  <span aria-hidden="true" className="flex gap-1">
+                    {meter.map(({ state, size }) => (
+                      <i
+                        key={state}
+                        className="step-block"
+                        data-state={state}
+                        style={{ flexGrow: size }}
+                      />
+                    ))}
+                  </span>
+                )}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  {totals.length > 0 && (
+                    <ul
+                      aria-label={t('tailor.diffModal.summary')}
+                      className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink"
+                    >
+                      {totals.map(({ label, value, tone }) => (
+                        <li key={label} className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="tone-mark"
+                            data-size="dot"
+                            data-tone={tone}
+                          />
+                          <span>
+                            <b className="tabular-nums">{value}</b> {t(`tailor.diffModal.${label}`)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {selectionLine && (
+                    <p className="font-mono text-xs uppercase tracking-wider text-ink-soft">
+                      {selectionLine}
+                    </p>
+                  )}
+                  {heavyMode && (
+                    <p className="ms-auto font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                      {t('tailor.diffModal.heavyTag')}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
 
-            {counts.high_risk_changes > 0 && (
-              <Alert
-                tone="warning"
-                className="mt-4"
-                title={t('tailor.diffModal.warningTitle', {
-                  count: counts.high_risk_changes,
-                })}
-              >
-                {t('tailor.diffModal.warningMessage')}
-              </Alert>
-            )}
+            <ol className="p-6">
+              {(toCheck.length > 0 || notes.length > 0) && (
+                <ReviewStep
+                  mark={
+                    <span aria-hidden="true" className="tone-mark" data-tone="warning">
+                      <Warning className="size-4" />
+                    </span>
+                  }
+                >
+                  <section aria-labelledby="check-first-heading" className="space-y-2">
+                    <h3 id="check-first-heading" className={STEP_TITLE}>
+                      {t('tailor.diffModal.checkTitle')}
+                    </h3>
+                    {notes.map((note) => (
+                      <p key={note} className="text-sm text-ink text-pretty">
+                        {note}
+                      </p>
+                    ))}
+                    {toCheck.length > 0 && (
+                      <p className="text-sm text-ink text-pretty">
+                        {t('tailor.diffModal.checkMessage')}
+                      </p>
+                    )}
+                    {toCheck.length > 0 && renderChanges(toCheck, true)}
+                  </section>
+                </ReviewStep>
+              )}
 
-            {heavyMode && (
-              <Alert tone="warning" className="mt-4">
-                {t('tailor.heavyWarning')}
-              </Alert>
-            )}
-          </div>
+              {placements && placements.length > 0 && (
+                <KeywordPlacementList
+                  placements={placements}
+                  resume={resume}
+                  scoreChange={scoreChange}
+                />
+              )}
 
-          {placements && placements.length > 0 && (
-            <KeywordPlacementList
-              placements={placements}
-              resume={resume}
-              scoreChange={scoreChange}
-            />
-          )}
+              {keywordPanel && (
+                <ReviewStep
+                  mark={
+                    <span aria-hidden="true" className="step-mark">
+                      <Plus />
+                    </span>
+                  }
+                >
+                  {keywordPanel}
+                </ReviewStep>
+              )}
 
-          {keywordPanel}
-
-          {/* Detailed changes list */}
-          <div className="space-y-4">
-            {/* Summary changes */}
-            {summaryChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.summaryChanges')}
-                count={summaryChanges.length}
-                kept={keptOf(summaryChanges)}
-                isExpanded={expandedSections.has('summary')}
-                onToggle={() => toggleSection('summary')}
-              >
-                {renderChanges(summaryChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Skill changes */}
-            {skillChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.skillChanges')}
-                count={skillChanges.length}
-                kept={keptOf(skillChanges)}
-                isExpanded={expandedSections.has('skills')}
-                onToggle={() => toggleSection('skills')}
-              >
-                {renderChanges(skillChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Experience changes */}
-            {experienceChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.experienceChanges')}
-                count={experienceChanges.length}
-                kept={keptOf(experienceChanges)}
-                isExpanded={expandedSections.has('experience')}
-                onToggle={() => toggleSection('experience')}
-              >
-                {renderChanges(experienceChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Description changes */}
-            {descChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.descriptionChanges')}
-                count={descChanges.length}
-                kept={keptOf(descChanges)}
-                isExpanded={expandedSections.has('descriptions')}
-                onToggle={() => toggleSection('descriptions')}
-              >
-                {renderChanges(descChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Education changes */}
-            {educationChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.educationChanges')}
-                count={educationChanges.length}
-                kept={keptOf(educationChanges)}
-                isExpanded={expandedSections.has('education')}
-                onToggle={() => toggleSection('education')}
-              >
-                {renderChanges(educationChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Project changes */}
-            {projectChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.projectChanges')}
-                count={projectChanges.length}
-                kept={keptOf(projectChanges)}
-                isExpanded={expandedSections.has('project')}
-                onToggle={() => toggleSection('project')}
-              >
-                {renderChanges(projectChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Certification changes */}
-            {certChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.certificationChanges')}
-                count={certChanges.length}
-                kept={keptOf(certChanges)}
-                isExpanded={expandedSections.has('certifications')}
-                onToggle={() => toggleSection('certifications')}
-              >
-                {renderChanges(certChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Language changes */}
-            {languageChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.languageChanges')}
-                count={languageChanges.length}
-                kept={keptOf(languageChanges)}
-                isExpanded={expandedSections.has('languages')}
-                onToggle={() => toggleSection('languages')}
-              >
-                {renderChanges(languageChanges)}
-              </ChangeSection>
-            )}
-
-            {/* Award changes */}
-            {awardChanges.length > 0 && (
-              <ChangeSection
-                title={t('tailor.diffModal.awardChanges')}
-                count={awardChanges.length}
-                kept={keptOf(awardChanges)}
-                isExpanded={expandedSections.has('awards')}
-                onToggle={() => toggleSection('awards')}
-              >
-                {renderChanges(awardChanges)}
-              </ChangeSection>
-            )}
+              {sections.map(({ type, title, list }) => (
+                <ChangeSection
+                  key={type}
+                  title={t(`tailor.diffModal.${title}`)}
+                  count={list.length}
+                  kept={keptOf(list)}
+                  isExpanded={expandedSections.has(type)}
+                  onToggle={() => toggleSection(type)}
+                >
+                  {renderChanges(list)}
+                </ChangeSection>
+              ))}
+            </ol>
           </div>
         </DialogBody>
 
         {/* Pinned status: stays visible while the changes list scrolls */}
+        {isConfirming && (
+          <div className="shrink-0 border-t border-ink px-6 py-3">
+            <ExtrasProgress progress={saving} />
+          </div>
+        )}
         {errorMessage && (
           <div className="shrink-0 space-y-2 border-t border-ink px-6 py-3">
             <Alert tone="error">{errorMessage}</Alert>
@@ -416,60 +407,51 @@ export function DiffPreviewModal({
         )}
 
         {/* Action buttons */}
-        <DialogFooter className="justify-between">
+        <DialogFooter className="flex-wrap justify-between max-sm:*:grow">
           <Button variant="outline" onClick={onReject} disabled={isConfirming || actionsDisabled}>
             <X className="w-4 h-4" />
             {t('tailor.diffModal.rejectButton')}
           </Button>
-          <div className="flex items-center gap-3">
-            {isConfirming && elapsed > 0 && (
-              <span className="font-mono text-xs tabular-nums text-ink-soft">{elapsed}s</span>
+          <Button
+            variant="success"
+            onClick={() => onConfirm(rejected)}
+            disabled={
+              isConfirming || actionsDisabled || (detailedChanges.length > 0 && keptCount === 0)
+            }
+          >
+            {isConfirming ? (
+              <>
+                <SpinnerGap className="w-4 h-4 animate-spin" />
+                {t('common.saving')}
+              </>
+            ) : rejected.length > 0 ? (
+              t('tailor.diffModal.saveKept', { count: keptCount })
+            ) : (
+              t('tailor.diffModal.confirmButton')
             )}
-            <Button
-              variant="success"
-              onClick={() => onConfirm(rejected)}
-              disabled={
-                isConfirming || actionsDisabled || (detailedChanges.length > 0 && keptCount === 0)
-              }
-            >
-              {isConfirming ? (
-                <>
-                  <SpinnerGap className="w-4 h-4 animate-spin" />
-                  {t('common.saving')}
-                </>
-              ) : rejected.length > 0 ? (
-                t('tailor.diffModal.saveKept', { count: keptCount })
-              ) : (
-                t('tailor.diffModal.confirmButton')
-              )}
-            </Button>
-          </div>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-// Helper component: stat card
-interface StatCardProps {
-  label: string;
-  value: number;
-  variant: 'success' | 'warning' | 'danger' | 'info';
-}
-
-function StatCard({ label, value, variant }: StatCardProps) {
-  const colors = {
-    success: 'border-success bg-success-tint text-success',
-    warning: 'border-warning bg-warning-tint text-warning-text',
-    danger: 'border-destructive bg-destructive-tint text-destructive',
-    info: 'border-primary bg-info-tint text-primary-text',
-  };
-
+/** One group of the review: a round mark on the line, then what the group holds. */
+function ReviewStep({
+  mark,
+  kept = false,
+  children,
+}: {
+  mark: ReactNode;
+  /** Something in the group is kept: the line below it is solid. */
+  kept?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className={`border-2 p-3 ${colors[variant]}`}>
-      <div className="font-mono text-2xl font-bold tabular-nums">{value}</div>
-      <div className="font-mono text-xs uppercase tracking-wider mt-1">{label}</div>
-    </div>
+    <li className="step-item" data-state={kept ? 'done' : undefined}>
+      {mark}
+      <div className="min-w-0">{children}</div>
+    </li>
   );
 }
 
@@ -485,30 +467,51 @@ interface ChangeSectionProps {
 }
 
 function ChangeSection({ title, count, kept, isExpanded, onToggle, children }: ChangeSectionProps) {
+  const Caret = isExpanded ? CaretDown : CaretRight;
   return (
-    <div className="border-2 border-ink bg-white">
+    <ReviewStep
+      kept={kept > 0}
+      mark={
+        // Green once the section keeps a change; an outline when every one is undone.
+        <span aria-hidden="true" className="step-mark" data-state={kept > 0 ? 'done' : undefined}>
+          <Check />
+        </span>
+      }
+    >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="flex w-full items-center justify-between p-3 transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="flex min-h-8 w-full items-center gap-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white"
       >
-        <div className="flex items-center gap-2">
-          {isExpanded ? <CaretDown className="size-4" /> : <CaretRight className="size-4" />}
-          <span className="font-mono text-sm font-bold uppercase tracking-wider tabular-nums">
-            {title} ({kept === count ? count : `${kept}/${count}`})
-          </span>
-        </div>
+        <span className="text-base font-bold leading-tight text-ink">{title}</span>{' '}
+        <span className="text-xs tabular-nums text-steel">
+          ({kept === count ? count : `${kept}/${count}`})
+        </span>
+        <Caret aria-hidden="true" className="ms-auto size-4 shrink-0 text-steel" />
       </button>
 
-      {isExpanded && <div className="space-y-3 border-t-2 border-ink p-4">{children}</div>}
-    </div>
+      {isExpanded && children}
+    </ReviewStep>
   );
 }
+
+/** The mark in front of a change: that it needs checking, or else what happened to it. */
+const CHANGE_MARK: Record<
+  ResumeFieldDiff['change_type'] | 'check',
+  { icon: ComponentType<IconProps>; tone: NoticeTone }
+> = {
+  check: { icon: Warning, tone: 'warning' },
+  added: { icon: Plus, tone: 'success' },
+  removed: { icon: X, tone: 'error' },
+  modified: { icon: PencilSimple, tone: 'info' },
+};
 
 // Helper component: change item
 interface ChangeItemProps {
   change: ResumeFieldDiff;
+  /** What it is a change to, where the section around it doesn't say. */
+  kind?: string;
   /** Keywords to mark in the new text (forced keywords). */
   highlight?: string[];
   /** The user undid this change: the master's text stays. */
@@ -520,6 +523,7 @@ interface ChangeItemProps {
 
 function ChangeItem({
   change,
+  kind,
   highlight = [],
   undone = false,
   onToggleUndo,
@@ -527,85 +531,64 @@ function ChangeItem({
 }: ChangeItemProps) {
   const { t } = useTranslations();
   const textId = useId();
-  // Background tint + leading glyph instead of left-stripe borders.
-  // Side-stripe borders are an impeccable absolute_ban (BAN 1) — the most
-  // overused dashboard "design touch". The leading +/-/~ glyph carries the
-  // semantic load and the bg tint reinforces it.
-  const typeBackgrounds = {
-    added: 'bg-success-tint',
-    removed: 'bg-destructive-tint',
-    modified: 'bg-info-tint',
-  };
-
-  const typeGlyphColors = {
-    added: 'text-success',
-    removed: 'text-destructive',
-    modified: 'text-primary-text',
-  };
-
-  const typeLabels = {
-    added: '+',
-    removed: '-',
-    modified: '~',
-  };
+  const { icon: Icon, tone } =
+    CHANGE_MARK[change.confidence === 'high' ? 'check' : change.change_type];
+  const removed = change.change_type === 'removed';
 
   return (
-    <div
-      className={`border border-ink p-3 ${undone ? 'bg-paper' : typeBackgrounds[change.change_type]}`}
-    >
-      <div className="flex items-start gap-2">
-        <span
-          className={`font-mono text-base font-bold uppercase tracking-wider ${typeGlyphColors[change.change_type]}`}
-          aria-hidden="true"
-        >
-          {typeLabels[change.change_type]}
-        </span>
-        <div id={textId} className="flex-1">
-          {change.original_value && (
-            <del
-              className={`mb-1 block text-sm ${undone ? 'text-ink no-underline' : 'text-destructive line-through'}`}
-            >
-              {change.original_value}
-            </del>
-          )}
-          {change.new_value && (
-            <ins
-              className={`block text-sm ${undone ? 'text-steel line-through' : 'text-ink-soft no-underline'}`}
-            >
-              {splitByKeywords(change.new_value, highlight).map((part, i) =>
-                part.match ? (
-                  <mark key={i} className="bg-primary px-1 text-white">
-                    {part.text}
-                  </mark>
-                ) : (
-                  <span key={i}>{part.text}</span>
-                )
-              )}
-            </ins>
-          )}
-        </div>
-        {change.change_type === 'added' && change.confidence === 'high' && (
-          <Warning
-            role="img"
-            aria-label={t('tailor.diffModal.highRiskChanges')}
-            className="size-4 shrink-0 text-warning-text"
-          />
-        )}
-        {onToggleUndo && (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-pressed={undone}
-            aria-describedby={textId}
-            onClick={onToggleUndo}
-            disabled={undoDisabled}
-            className="shrink-0"
+    <li className="flex items-start gap-3 py-3">
+      <span
+        aria-hidden="true"
+        className="tone-mark"
+        data-size="sm"
+        data-tone={undone ? 'off' : tone}
+      >
+        <Icon className="size-3" />
+      </span>
+      <div id={textId} className="min-w-0 flex-1 space-y-1 text-sm">
+        {kind && <p className="text-xs text-steel">{kind}</p>}
+        {change.original_value && (
+          <del
+            className={cn(
+              'block',
+              undone
+                ? 'text-ink no-underline'
+                : cn('line-through', removed ? 'text-destructive' : 'text-steel')
+            )}
           >
-            {t('tailor.diffModal.undo')}
-          </Button>
+            {change.original_value}
+          </del>
+        )}
+        {change.new_value && (
+          <ins
+            className={cn('block', undone ? 'text-steel line-through' : 'text-ink no-underline')}
+          >
+            {splitByKeywords(change.new_value, highlight).map((part, i) =>
+              part.match ? (
+                <mark key={i} className="bg-primary px-1 text-white">
+                  {part.text}
+                </mark>
+              ) : (
+                <span key={i}>{part.text}</span>
+              )
+            )}
+          </ins>
         )}
       </div>
-    </div>
+      {onToggleUndo && (
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={undone}
+          aria-describedby={textId}
+          onClick={onToggleUndo}
+          disabled={undoDisabled}
+          className="shrink-0"
+        >
+          {t('tailor.diffModal.undo')}
+        </Button>
+      )}
+    </li>
   );
 }
 
@@ -629,38 +612,40 @@ function KeywordPlacementList({
     return path;
   };
   return (
-    <section
-      aria-labelledby="keyword-placements-heading"
-      className="border-2 border-primary bg-info-tint p-4"
+    <ReviewStep
+      mark={
+        <span aria-hidden="true" className="tone-mark" data-tone="info">
+          <Info className="size-4" />
+        </span>
+      }
     >
-      <h3
-        id="keyword-placements-heading"
-        className="mb-3 font-mono text-sm font-bold uppercase tracking-wider text-primary-text"
-      >
-        {t('tailor.forceKeywords.placementsTitle')}
-      </h3>
-      {scoreChange && (
-        <p className="mb-3 font-mono text-sm font-bold tabular-nums text-ink">
-          {t('tailor.forceKeywords.scoreChange', {
-            before: scoreChange.before.toFixed(1),
-            after: scoreChange.after.toFixed(1),
-          })}
-        </p>
-      )}
-      <ul className="space-y-2">
-        {placements.map((placement) => (
-          <li key={placement.keyword} className="flex flex-wrap items-baseline gap-2 text-sm">
-            <mark className="bg-primary px-1 font-mono text-xs text-white">
-              {placement.keyword}
-            </mark>
-            <span className="text-ink">
-              {placement.paths.length > 0
-                ? placement.paths.map(where).join(' · ')
-                : t('tailor.forceKeywords.nowhere')}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <section aria-labelledby="keyword-placements-heading" className="space-y-2">
+        <h3 id="keyword-placements-heading" className={STEP_TITLE}>
+          {t('tailor.forceKeywords.placementsTitle')}
+        </h3>
+        {scoreChange && (
+          <p className="font-mono text-sm font-bold tabular-nums text-ink">
+            {t('tailor.forceKeywords.scoreChange', {
+              before: scoreChange.before.toFixed(1),
+              after: scoreChange.after.toFixed(1),
+            })}
+          </p>
+        )}
+        <ul className="space-y-2">
+          {placements.map((placement) => (
+            <li key={placement.keyword} className="flex flex-wrap items-baseline gap-2 text-sm">
+              <mark className="bg-primary px-1 font-mono text-xs text-white">
+                {placement.keyword}
+              </mark>
+              <span className="text-ink">
+                {placement.paths.length > 0
+                  ? placement.paths.map(where).join(' · ')
+                  : t('tailor.forceKeywords.nowhere')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </ReviewStep>
   );
 }

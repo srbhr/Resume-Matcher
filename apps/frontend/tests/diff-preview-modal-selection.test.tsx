@@ -46,6 +46,8 @@ function renderModal(selectionSummary?: BulletSelectionSummary | null) {
 }
 
 const KEPT = 'tailor.selectionSummary{"kept":6,"total":9,"max":3}';
+const overLimit = (pages: number, max: number) =>
+  `tailor.diffModal.overLimit${JSON.stringify({ pages, max })}`;
 
 describe('DiffPreviewModal bullet selection summary', () => {
   it.each([
@@ -66,8 +68,9 @@ describe('DiffPreviewModal bullet selection summary', () => {
     'warns instead of claiming a fit when the %s draft measured over one page after rewriting',
     (page_fit, extra) => {
       renderModal(selection({ page_fit, final_pages: 2, ...extra }));
-      expect(screen.getByText(`${KEPT} · tailor.pageFit.finalOver`)).toBeInTheDocument();
-      expect(screen.queryByText(/tailor\.pageFit\.(trimmed|fits)/)).toBeNull();
+      expect(screen.getByText(overLimit(2, 1))).toBeInTheDocument();
+      expect(screen.getByText(KEPT)).toBeInTheDocument();
+      expect(screen.queryByText(/tailor\.pageFit/)).toBeNull();
     }
   );
 
@@ -87,7 +90,6 @@ describe('DiffPreviewModal bullet selection summary', () => {
   it.each([
     ['fits', {}, 1, 'tailor.pageFit.fits'],
     ['trimmed', { trimmed_for_fit: 2 }, 1, 'tailor.pageFit.trimmed{"count":2}'],
-    ['fits', {}, 2, 'tailor.pageFit.finalOver'],
   ] as const)(
     'keeps the measured %s label when the final check ran (%#)',
     (page_fit, extra, final_pages, label) => {
@@ -96,9 +98,9 @@ describe('DiffPreviewModal bullet selection summary', () => {
     }
   );
 
-  it('keeps the over label when page fit itself could not reach one page', () => {
+  it('says how far over it is when page fit itself could not reach one page', () => {
     renderModal(selection({ page_fit: 'over', final_pages: 2 }));
-    expect(screen.getByText(`${KEPT} · tailor.pageFit.over`)).toBeInTheDocument();
+    expect(screen.getByText(overLimit(2, 1))).toBeInTheDocument();
   });
 
   it('renders only the kept count when page fit was skipped', () => {
@@ -120,9 +122,9 @@ describe('DiffPreviewModal bullet selection summary', () => {
   });
 
   it.each([
-    [2, 2, 'tailor.pageFit.fits'],
-    [2, 3, 'tailor.pageFit.finalOver'],
-    [3, 3, 'tailor.pageFit.fits'],
+    [2, 2, `${KEPT} · tailor.pageFit.fits`],
+    [2, 3, overLimit(3, 2)],
+    [3, 3, `${KEPT} · tailor.pageFit.fits`],
   ])('with a %i-page limit, a %i-page rewrite reads %s', (maxPages, finalPages, expected) => {
     renderModal(
       selection({
@@ -132,6 +134,6 @@ describe('DiffPreviewModal bullet selection summary', () => {
         final_check: 'ok',
       })
     );
-    expect(screen.getByText(`${KEPT} · ${expected}`)).toBeInTheDocument();
+    expect(screen.getByText(expected)).toBeInTheDocument();
   });
 });

@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic';
 import { type ResumeData } from '@/components/dashboard/resume-component';
 import { ResumePhotoField } from './forms/resume-photo-field';
 import { GeneratePrompt } from './generate-prompt';
+import { WorkingRow } from '@/components/progress/working-row';
 import { CommunityLinks } from '@/components/common/community-links';
 import { Button } from '@/components/ui/button';
 import { RetroTabs } from '@/components/ui/retro-tabs';
@@ -31,7 +32,6 @@ import { DownloadSimple } from '@/components/ui/icons/download-simple';
 import { FloppyDisk } from '@/components/ui/icons/floppy-disk';
 import { ArrowLeft } from '@/components/ui/icons/arrow-left';
 import { ArrowCounterClockwise } from '@/components/ui/icons/arrow-counter-clockwise';
-import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import {
   useResumePreview,
   type InterviewPrepData,
@@ -1646,9 +1646,6 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                   onClick={() => handleGenerateAttachment('coverLetter')}
                   disabled={generating.coverLetter}
                 >
-                  {generating.coverLetter && (
-                    <SpinnerGap aria-hidden="true" className="animate-spin" />
-                  )}
                   {t('coverLetter.regenerate')}
                 </Button>
                 <Button
@@ -1671,7 +1668,6 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                 onClick={() => handleGenerateAttachment('outreach')}
                 disabled={generating.outreach}
               >
-                {generating.outreach && <SpinnerGap aria-hidden="true" className="animate-spin" />}
                 {t('outreach.regenerate')}
               </Button>
             )}
@@ -1684,9 +1680,6 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                 onClick={handleGenerateInterviewPrep}
                 disabled={!canGenerateInterviewPrep || isGeneratingInterviewPrep}
               >
-                {isGeneratingInterviewPrep && (
-                  <SpinnerGap aria-hidden="true" className="animate-spin" />
-                )}
                 {t('interviewPrep.regenerate')}
               </Button>
             )}
@@ -1796,6 +1789,17 @@ const ResumeBuilderContent = ({ agentMode = false }: ResumeBuilderProps) => {
                       )}
                     </>
                   ))}
+
+                {/* Written again: the old text stays below until the new one arrives. */}
+                {activeTab === 'cover-letter' && coverLetter && generating.coverLetter && (
+                  <WorkingRow label={t('progress.working.coverLetter')} />
+                )}
+                {activeTab === 'outreach' && outreachMessage && generating.outreach && (
+                  <WorkingRow label={t('progress.working.outreach')} />
+                )}
+                {activeTab === 'interview-prep' && interviewPrep && isGeneratingInterviewPrep && (
+                  <WorkingRow label={t('progress.working.interviewPrep')} />
+                )}
 
                 {/* Cover Letter Editor */}
                 {activeTab === 'cover-letter' &&

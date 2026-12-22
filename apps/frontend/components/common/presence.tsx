@@ -27,16 +27,20 @@ function FadeLayer({ className, children }: { className?: string; children: Reac
   return (
     <m.div
       {...exitingProps(isPresent, className)}
-      initial={{ opacity: 0 }}
-      animate={fadeIn(DURATION.surface)}
-      exit={fadeOut}
+      data-notice-motion=""
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ ...fadeIn(DURATION.surface), y: 0 }}
+      exit={{ ...fadeOut, y: -8 }}
     >
       {children}
     </m.div>
   );
 }
 
-/** Fades a single element in and out (alerts, banners). No animation on first render. */
+/**
+ * Slides and fades a single element in and out (alerts, banners). No animation on first
+ * render. It moves the Alert inside it, so that one's own entrance is off.
+ */
 export function FadePresence({
   show,
   className,

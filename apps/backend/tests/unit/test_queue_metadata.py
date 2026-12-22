@@ -49,6 +49,41 @@ Datadog is the monitoring and security platform for cloud applications...
         assert details["role"] == "Fullstack Developer"
         assert details["company"] == "Datadog"
 
+    @pytest.mark.parametrize(
+        "heading",
+        [
+            "About the role",
+            "About The Role:",
+            "ABOUT THE JOB",
+            "About this position",
+            "About you",
+            "About us",
+            "About our team",
+            "About the team and the role",
+            "About the role and responsibilities",
+            "About the job requirements",
+        ],
+    )
+    def test_a_section_heading_is_not_a_company(self, heading: str) -> None:
+        details = extract_job_details(f"Backend Engineer\n\n{heading}\nYou will ...")
+        assert details["company"] == ""
+
+    @pytest.mark.parametrize(
+        ("heading", "company"),
+        [
+            ("ABOUT DATADOG", "DATADOG"),
+            ("About The Browser Company", "The Browser Company"),
+            ("About Team Liquid", "Team Liquid"),
+        ],
+    )
+    def test_a_company_after_about_is_kept(self, heading: str, company: str) -> None:
+        details = extract_job_details(f"Backend Engineer\n\n{heading}\nWe make ...")
+        assert details["company"] == company
+
+    def test_the_company_is_found_below_a_section_heading(self) -> None:
+        text = "Backend Engineer\n\nAbout the role\nYou will ...\n\nAbout Datadog\n..."
+        assert extract_job_details(text)["company"] == "Datadog"
+
     def test_empty_text_returns_empty_details(self):
         details = extract_job_details("")
         assert details["role"] == ""

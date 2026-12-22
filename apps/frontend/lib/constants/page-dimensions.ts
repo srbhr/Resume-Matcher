@@ -15,30 +15,29 @@ export function mmToPx(mm: number): number {
   return (mm / 25.4) * 96;
 }
 
-/**
- * Get the printable content area dimensions after accounting for margins
- */
-export function getContentArea(
-  pageSize: PageSize,
-  margins: MarginSettings
-): { width: number; height: number } {
-  const page = PAGE_DIMENSIONS[pageSize];
-  return {
-    width: page.width - margins.left - margins.right,
-    height: page.height - margins.top - margins.bottom,
-  };
+/** Chromium prints on whole points: its A4 is a touch larger than 210 x 297 mm. */
+const PDF_PAGE_PT: Record<PageSize, { width: number; height: number }> = {
+  A4: { width: 596, height: 843 },
+  LETTER: { width: 612, height: 792 },
+};
+
+/** CSS px left between two margins on a PDF page; margins are cut to whole points. */
+function pdfContentPx(pagePt: number, startMm: number, endMm: number): number {
+  const wholePt = (mm: number) => Math.floor((mm / 25.4) * 72);
+  return Math.ceil(((pagePt - wholePt(startMm) - wholePt(endMm)) * 96) / 72);
 }
 
 /**
- * Get the printable content area in pixels
+ * What one PDF page holds inside its margins, in px. The preview wraps and breaks
+ * by this, not by the paper size, so it shows the pages the PDF will have.
  */
 export function getContentAreaPx(
   pageSize: PageSize,
   margins: MarginSettings
 ): { width: number; height: number } {
-  const area = getContentArea(pageSize, margins);
+  const page = PDF_PAGE_PT[pageSize];
   return {
-    width: mmToPx(area.width),
-    height: mmToPx(area.height),
+    width: pdfContentPx(page.width, margins.left, margins.right),
+    height: pdfContentPx(page.height, margins.top, margins.bottom),
   };
 }

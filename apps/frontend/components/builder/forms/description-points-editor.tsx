@@ -28,7 +28,7 @@ const RichTextEditor = dynamic(
       // The editor's own box while it loads: a toolbar band over the text area.
       <div className="border border-ink bg-white" aria-busy="true">
         <div className="border-b border-ink bg-panel p-1">
-          <div className="h-8" />
+          <div className="h-6" />
         </div>
         <div className="min-h-[60px]" />
       </div>
@@ -125,7 +125,7 @@ export const DescriptionPointsEditor: React.FC<DescriptionPointsEditorProps> = (
               <div className="absolute end-1 top-1 flex gap-3">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon-xs"
                   onClick={() => handleToggleDescriptionStyle(idx)}
                   className="text-ink-soft hover:bg-panel-hover hover:text-ink"
                   aria-label={t('builder.genericItemForm.actions.togglePointStyle')}
@@ -139,7 +139,7 @@ export const DescriptionPointsEditor: React.FC<DescriptionPointsEditorProps> = (
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon-xs"
                   onClick={() => handleRemoveDescription(idx)}
                   className="text-ink-soft hover:bg-destructive-tint hover:text-destructive"
                   aria-label={t('a11y.removeDescription')}

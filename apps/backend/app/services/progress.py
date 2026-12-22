@@ -11,8 +11,12 @@ import json
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
+from typing import Any
 
-_REGISTRY: dict[str, dict[str, str]] = {}
+#: What one operation has reported: its ``stage``, its ``details`` by key, ``done``.
+Progress = dict[str, Any]
+
+_REGISTRY: dict[str, Progress] = {}
 _MAX_ENTRIES = 256
 # A finished entry stays readable this long so a late subscriber sees "done".
 _DONE_RETENTION_SECONDS = 30.0
@@ -21,10 +25,25 @@ _REGISTRATION_WAIT_SECONDS = 15.0
 _POLL_SECONDS = 0.25
 
 
+def enter(progress: Progress | None, stage: str) -> None:
+    """The operation moved on to ``stage``."""
+    if progress is not None:
+        progress["stage"] = stage
+
+
+def note(progress: Progress | None, key: str, **values: int | str) -> None:
+    """Report something real a step found or finished, such as a count.
+
+    Noted again, a key replaces its values and keeps its place in the list.
+    """
+    if progress is not None:
+        progress.setdefault("details", {})[key] = values
+
+
 @contextmanager
-def tracked_progress(progress_id: str | None, stage: str) -> Iterator[dict[str, str]]:
+def tracked_progress(progress_id: str | None, stage: str) -> Iterator[Progress]:
     """Yield the stage dict for one operation, registered when an id is given."""
-    progress = {"stage": stage}
+    progress: Progress = {"stage": stage}
     if progress_id:
         while len(_REGISTRY) >= _MAX_ENTRIES:
             _REGISTRY.pop(next(iter(_REGISTRY)))
@@ -42,16 +61,16 @@ def tracked_progress(progress_id: str | None, stage: str) -> Iterator[dict[str, 
                 _forget(progress_id, progress)
 
 
-def _forget(progress_id: str, progress: dict[str, str]) -> None:
+def _forget(progress_id: str, progress: Progress) -> None:
     if _REGISTRY.get(progress_id) is progress:
         del _REGISTRY[progress_id]
 
 
 async def progress_events(progress_id: str, max_seconds: float) -> AsyncIterator[str]:
-    """Server-sent events: one ``data`` line per new stage, then ``done``."""
+    """Server-sent events: a ``data`` line per new stage or detail, then ``done``."""
     deadline = time.monotonic() + max_seconds
     registration_deadline = time.monotonic() + _REGISTRATION_WAIT_SECONDS
-    last_stage: str | None = None
+    last_update: str | None = None
     seen = False
     while time.monotonic() < deadline:
         entry = _REGISTRY.get(progress_id)
@@ -60,11 +79,22 @@ async def progress_events(progress_id: str, max_seconds: float) -> AsyncIterator
                 break
         else:
             seen = True
-            stage = entry.get("stage", "")
-            if stage != last_stage:
-                last_stage = stage
-                yield f"data: {json.dumps({'stage': stage})}\n\n"
-            if entry.get("done"):
+            # Read before the snapshot: an update that lands while a chunk is
+            # being sent is then picked up by one more pass, not lost.
+            done = bool(entry.get("done"))
+            update = json.dumps(
+                {
+                    "stage": entry.get("stage", ""),
+                    "details": [
+                        {"key": key, **values}
+                        for key, values in entry.get("details", {}).items()
+                    ],
+                }
+            )
+            if update != last_update:
+                last_update = update
+                yield f"data: {update}\n\n"
+            if done:
                 break
         await asyncio.sleep(_POLL_SECONDS)
     yield "event: done\ndata: {}\n\n"

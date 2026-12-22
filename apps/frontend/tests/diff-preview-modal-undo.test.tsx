@@ -73,7 +73,7 @@ function renderModal(changes: ResumeFieldDiff[], onConfirm = vi.fn()) {
   return { ...view, onConfirm };
 }
 
-const row = (text: string) => screen.getByText(text).closest('div.border') as HTMLElement;
+const row = (text: string) => screen.getByText(text).closest('li') as HTMLElement;
 const undoIn = (text: string) =>
   within(row(text)).getByRole('button', { name: 'tailor.diffModal.undo' });
 
@@ -111,7 +111,7 @@ describe('DiffPreviewModal: undo one change', () => {
     const { onConfirm } = renderModal([summary, movedIn, movedOut]);
     const [first, second] = screen
       .getAllByText('Ran on-call')
-      .map((text) => within(text.closest('div.border') as HTMLElement).getByRole('button'));
+      .map((text) => within(text.closest('li') as HTMLElement).getByRole('button'));
 
     fireEvent.click(first);
 
@@ -139,15 +139,14 @@ describe('DiffPreviewModal: undo one change', () => {
 
   it('counts only the kept changes once one is undone', () => {
     renderModal([summary, skill]);
-    const skillsAdded = () =>
-      within(screen.getByText('tailor.diffModal.skillsAdded').parentElement as HTMLElement);
+    const counts = () => screen.getByRole('list', { name: 'tailor.diffModal.summary' });
 
-    expect(skillsAdded().getByText('1')).toBeInTheDocument();
+    expect(counts()).toHaveTextContent('1 tailor.diffModal.skillsAdded');
     expect(screen.getByRole('button', { name: 'tailor.diffModal.skillChanges (1)' })).toBeVisible();
 
     fireEvent.click(undoIn('Go'));
 
-    expect(skillsAdded().getByText('0')).toBeInTheDocument();
+    expect(counts()).not.toHaveTextContent('tailor.diffModal.skillsAdded');
     expect(
       screen.getByRole('button', { name: 'tailor.diffModal.skillChanges (0/1)' })
     ).toBeVisible();

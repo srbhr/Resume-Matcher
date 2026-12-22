@@ -696,7 +696,13 @@ export default function DashboardPage() {
   return (
     <SwissGrid
       action={
-        <Button type="button" size="sm" onClick={openTailor} disabled={tailorDisabled}>
+        <Button
+          type="button"
+          size="sm"
+          className="key-chrome"
+          onClick={openTailor}
+          disabled={tailorDisabled}
+        >
           <Plus aria-hidden="true" />
           {t('dashboard.tailorResume')}
         </Button>
@@ -801,7 +807,6 @@ export default function DashboardPage() {
                       {t('dashboard.initializeMasterResume')}
                     </span>
                     <span className={cn('mt-2 block font-mono text-sm text-steel', TILE_WHITE)}>
-                      {'// '}
                       {t('dashboard.initializeSequence')}
                     </span>
                   </span>

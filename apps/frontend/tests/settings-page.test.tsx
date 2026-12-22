@@ -184,7 +184,7 @@ describe('settings page (Swiss sweep)', () => {
   it('flags missing setup with a warning Alert', async () => {
     await renderLoaded();
     const alert = screen.getByText('settings.setupRequired.title').closest('[role="alert"]');
-    expect(alert).toHaveClass('border-warning', 'bg-warning-tint');
+    expect(alert).toHaveAttribute('data-tone', 'warning');
     expectStatusSquare(screen.getByText('settings.setupRequired.title'), 'bg-warning');
   });
 
@@ -196,17 +196,22 @@ describe('settings page (Swiss sweep)', () => {
     expectStatusSquare(screen.getByText('settings.footer.status.setupRequired'), 'bg-warning');
   });
 
-  it('sets the default intensity on a key row whose dots climb with the option', async () => {
+  it('sets the default intensity on the same knob as the Tailor page', async () => {
     await renderLoaded();
     openSection('settings.contentGeneration.title');
     const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
-    expect(group).toHaveClass('key-row');
     const radios = within(group).getAllByRole('radio');
-    expect(radios.length).toBeGreaterThan(1);
-    radios.forEach((radio, index) => {
-      const lit = radio.querySelectorAll('.level-dots > i[data-lit]');
-      expect(lit).toHaveLength(index + 1);
-    });
+    // With no saved list, all four levels are offered, and the default is the second.
+    expect(radios.map((radio) => radio.textContent)).toEqual([
+      'tailor.promptOptions.nudge.label',
+      'tailor.promptOptions.keywords.label',
+      'tailor.promptOptions.full.label',
+      'tailor.promptOptions.heavy.label',
+    ]);
+    expect(radios[1]).toBeChecked();
+    // The knob's own disc and pointer, with each level a name placed round it.
+    expect(group.parentElement?.querySelector('.knob .knob-pointer')).not.toBeNull();
+    for (const radio of radios) expect(radio).toHaveClass('scale-option');
   });
 
   it('chooses provider and languages through labelled radiogroups', async () => {
@@ -320,7 +325,7 @@ describe('settings page (Swiss sweep)', () => {
       .getByText('settings.llmConfiguration.claudeCliWarning')
       .closest('[role="alert"]');
     expect(warning).not.toBeNull();
-    expect(warning).toHaveClass('border-2', 'border-warning', 'bg-warning-tint');
+    expect(warning).toHaveAttribute('data-tone', 'warning');
     expect(warning).toHaveTextContent('settings.llmConfiguration.claudeCliWarningTitle');
     expect(warning).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -348,7 +353,7 @@ describe('settings page (Swiss sweep)', () => {
     const note = screen
       .getByText('settings.llmConfiguration.chatgptWarning')
       .closest('[role="alert"]');
-    expect(note).toHaveClass('border-2', 'border-warning', 'bg-warning-tint');
+    expect(note).toHaveAttribute('data-tone', 'warning');
     expect(note).toHaveTextContent('settings.llmConfiguration.chatgptWarningTitle');
     expect(note).toHaveTextContent('settings.llmConfiguration.communityBuilt');
 
@@ -856,7 +861,7 @@ describe('settings page (Swiss sweep)', () => {
     const label = await screen.findByText('settings.llmConfiguration.connectionSuccessful');
     // The result Alert is the one live region; the label inside it is not a second.
     const result = label.closest('[role="status"]') as HTMLElement;
-    expect(result).toHaveClass('border-success');
+    expect(result).toHaveAttribute('data-tone', 'success');
     expectStatusSquare(label, 'bg-success');
     for (const text of ['ping prompt', 'pong output', 'thinking trace']) {
       const block = within(result).getByText(text);
@@ -966,7 +971,7 @@ describe('settings page (accessibility)', () => {
     const alert = (await screen.findByText('settings.systemStatus.unableToConnect')).closest(
       '[role="alert"]'
     ) as HTMLElement;
-    expect(alert).toHaveClass('border-2', 'border-destructive', 'bg-destructive-tint');
+    expect(alert).toHaveAttribute('data-tone', 'error');
     expect(alert).not.toHaveClass('border-dashed');
     expect(alert).toHaveTextContent('settings.systemStatus.expectedAt');
 

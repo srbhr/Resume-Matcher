@@ -56,10 +56,11 @@ import { Button } from '@/components/ui/button';
 import { BackLink } from '@/components/ui/back-link';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { LevelDots } from '@/components/ui/level-dots';
+import { Knob } from '@/components/ui/knob';
 import { BrandIcon, hasBrandIcon } from '@/components/ui/brand-icon';
 import { PageFrame } from '@/components/ui/page-frame';
 import { SettingsAbout, SettingsSupportStrip } from '@/components/settings/community';
@@ -317,6 +318,11 @@ export default function SettingsPage() {
         label: t('tailor.promptOptions.full.label'),
         description: t('tailor.promptOptions.full.description'),
       },
+      {
+        id: 'heavy',
+        label: t('tailor.promptOptions.heavy.label'),
+        description: t('tailor.promptOptions.heavy.description'),
+      },
     ],
     [t]
   );
@@ -333,6 +339,10 @@ export default function SettingsPage() {
       full: {
         label: t('tailor.promptOptions.full.label'),
         description: t('tailor.promptOptions.full.description'),
+      },
+      heavy: {
+        label: t('tailor.promptOptions.heavy.label'),
+        description: t('tailor.promptOptions.heavy.description'),
       },
     }),
     [t]
@@ -991,11 +1001,11 @@ export default function SettingsPage() {
                   </Alert>
                 )}
 
-                {errorIn('page') && (
+                <FadePresence show={Boolean(errorIn('page'))}>
                   <Alert tone="error" className="break-words">
                     {errorIn('page')}
                   </Alert>
-                )}
+                </FadePresence>
 
                 {/* LLM Configuration */}
                 <SideTabsPanel value="llm">
@@ -1287,11 +1297,11 @@ export default function SettingsPage() {
                         when it appears (the form may be scrolled to its top). */}
                       <div ref={resultRef} className="scroll-mb-16 space-y-6 empty:hidden">
                         {/* Error Message */}
-                        {error && (
+                        <FadePresence show={Boolean(error)}>
                           <Alert tone="error" className="break-words">
-                            {t('settings.llmConfiguration.errorPrefix', { error })}
+                            {t('settings.llmConfiguration.errorPrefix', { error: error ?? '' })}
                           </Alert>
-                        )}
+                        </FadePresence>
 
                         {/* Health Check Result */}
                         {healthCheck && (
@@ -1444,11 +1454,11 @@ export default function SettingsPage() {
                       </h2>
                     </div>
 
-                    {errorIn('content') && (
+                    <FadePresence show={Boolean(errorIn('content'))}>
                       <Alert tone="error" className="break-words">
                         {errorIn('content')}
                       </Alert>
-                    )}
+                    </FadePresence>
 
                     <div className="space-y-2">
                       <p className="text-sm text-ink-soft mb-4">
@@ -1541,24 +1551,18 @@ export default function SettingsPage() {
                         <p className="text-sm text-ink-soft">
                           {t('settings.promptSettings.description')}
                         </p>
-                        {/* Mildest first, so the dots climb with the option. */}
-                        <SegmentedControl
-                          variant="row"
+                        {/* Mildest first, as on the Tailor page. */}
+                        <Knob
                           aria-labelledby="intensity-label"
-                          items={localizedPromptOptions.map((option, index) => ({
+                          items={localizedPromptOptions.map((option) => ({
                             value: option.id,
                             disabled: promptConfigLoading,
-                            label: (
-                              <span className="flex flex-col items-center gap-2 py-2 text-center text-xs">
-                                <LevelDots level={index + 1} of={localizedPromptOptions.length} />
-                                {option.label}
-                              </span>
-                            ),
+                            label: option.label,
                           }))}
                           value={defaultPromptId}
                           onChange={(value) => void handlePromptConfigChange(value)}
                         />
-                        <p className="text-xs text-steel">
+                        <p className="max-w-120 text-center text-xs text-steel">
                           {
                             localizedPromptOptions.find((option) => option.id === defaultPromptId)
                               ?.description

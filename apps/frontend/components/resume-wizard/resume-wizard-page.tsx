@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from '@/components/ui/icons/arrow-left';
+import { FadePresence } from '@/components/common/presence';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -223,11 +224,11 @@ export function ResumeWizardPage() {
             </Alert>
           )}
 
-          {errorMessage && (
+          <FadePresence show={Boolean(errorMessage)}>
             <Alert tone="error" title={t('common.error')}>
               {errorMessage}
             </Alert>
-          )}
+          </FadePresence>
 
           {state.step === 'complete' && createdResumeId ? (
             <section className="border-2 border-success bg-white p-6 shadow-sw-nested md:p-8">
