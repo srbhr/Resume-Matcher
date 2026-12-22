@@ -50,6 +50,24 @@ async def test_a_new_detail_is_sent_without_a_new_stage() -> None:
     ]
 
 
+async def test_an_update_made_while_a_chunk_is_sent_still_arrives() -> None:
+    with tracked_progress("late-1", "write_extras") as progress:
+        stream = progress_events("late-1", max_seconds=5)
+        first = await anext(stream)
+        # The stream is paused mid-send: the last detail lands and the work ends.
+        note(progress, "cover_letter", state="done")
+    rest = [event async for event in stream]
+
+    assert _payloads([first]) == [{"stage": "write_extras", "details": []}]
+    assert _payloads(rest[:-1]) == [
+        {
+            "stage": "write_extras",
+            "details": [{"key": "cover_letter", "state": "done"}],
+        }
+    ]
+    assert rest[-1].startswith("event: done")
+
+
 def test_work_nobody_follows_records_nothing() -> None:
     enter(None, "select_bullets")
     note(None, "keywords_found", count=3)

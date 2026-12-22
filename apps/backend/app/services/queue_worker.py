@@ -41,8 +41,9 @@ def _split_role_at_company(line: str) -> tuple[str, str] | None:
 
 # Words that head a section of a posting: "About the role", "About our team".
 _SECTION_WORDS = frozenset(
-    "a an and our the this us you your "
-    "candidate company job opportunity organisation organization position role team".split()
+    "a an and of our the this us you your "
+    "benefits candidate company job opportunity organisation organization position "
+    "requirements responsibilities role team work".split()
 )
 
 

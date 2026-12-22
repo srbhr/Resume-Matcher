@@ -79,6 +79,9 @@ async def progress_events(progress_id: str, max_seconds: float) -> AsyncIterator
                 break
         else:
             seen = True
+            # Read before the snapshot: an update that lands while a chunk is
+            # being sent is then picked up by one more pass, not lost.
+            done = bool(entry.get("done"))
             update = json.dumps(
                 {
                     "stage": entry.get("stage", ""),
@@ -91,7 +94,7 @@ async def progress_events(progress_id: str, max_seconds: float) -> AsyncIterator
             if update != last_update:
                 last_update = update
                 yield f"data: {update}\n\n"
-            if entry.get("done"):
+            if done:
                 break
         await asyncio.sleep(_POLL_SECONDS)
     yield "event: done\ndata: {}\n\n"

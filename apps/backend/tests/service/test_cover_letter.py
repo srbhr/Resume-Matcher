@@ -62,6 +62,30 @@ async def test_the_name_in_the_letters_text_is_not_a_signature() -> None:
     assert (await _letter(body))[0] == f"{body}\n\nSam Rivera"
 
 
+@pytest.mark.parametrize(
+    ("name", "ending"),
+    [
+        # "Tim" sits inside "time", and "Maria" opens a sentence: neither signs it.
+        ("Tim Lee", "Thank you for your time.\n\nSincerely,"),
+        ("Ana Maria", "Maria fits.\n\nBest,"),
+    ],
+)
+async def test_a_name_inside_a_closing_line_is_not_a_signature(
+    name: str, ending: str
+) -> None:
+    letter, _ = await _letter(
+        f"Dear team,\n\nI build APIs.\n\n{ending}", {"personalInfo": {"name": name}}
+    )
+
+    assert letter.endswith(f",\n{name}")
+
+
+async def test_a_resume_without_a_name_is_told_to_stop_at_the_sign_off() -> None:
+    _, prompt = await _letter(SIGNED)
+
+    assert "If the resume has no name, end with the sign-off" in prompt
+
+
 @pytest.mark.parametrize("info", [{}, {"name": None}, {"name": "  "}])
 async def test_a_resume_without_a_name_adds_nothing(info: dict[str, Any]) -> None:
     letter, _ = await _letter("Dear team,\n\nHello.", {"personalInfo": info})

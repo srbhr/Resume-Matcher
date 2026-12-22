@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from typing import Any
 
 from app.ai_limits import MAX_JOB_CHARACTERS, validate_source_size
@@ -14,6 +15,8 @@ from app.prompts.templates import (
     GENERATE_TITLE_PROMPT,
     OUTREACH_MESSAGE_PROMPT,
 )
+
+_WORD_RE = re.compile(r"\w+")
 
 
 def _resolve_feature_prompt(
@@ -40,14 +43,14 @@ def _signed(letter: str, resume_data: dict[str, Any]) -> str:
     name = " ".join(((resume_data.get("personalInfo") or {}).get("name") or "").split())
     if not name or not letter:
         return letter
-    # A signature is a short line at the end; the name in a sentence is not one.
-    ending = [
-        line.casefold()
-        for line in letter.splitlines()[-4:]
-        if len(line) <= len(name) + 20
-    ]
-    if any(word in line for word in name.casefold().split() for line in ending):
-        return letter
+    # A signature is a short line at the end that closes on the name ("Sam",
+    # "Best, Sam Rivera"). The name inside a sentence, or inside another word
+    # ("Tim" in "time"), is not one.
+    name_words = set(_WORD_RE.findall(name.casefold()))
+    for line in letter.splitlines()[-4:]:
+        words = _WORD_RE.findall(line.casefold())
+        if words and len(line) <= len(name) + 20 and words[-1] in name_words:
+            return letter
     # "Sincerely," takes the name on the next line; anything else, a line of its own.
     return letter + ("\n" if letter.endswith(",") else "\n\n") + name
 

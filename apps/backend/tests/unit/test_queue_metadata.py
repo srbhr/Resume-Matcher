@@ -60,6 +60,8 @@ Datadog is the monitoring and security platform for cloud applications...
             "About us",
             "About our team",
             "About the team and the role",
+            "About the role and responsibilities",
+            "About the job requirements",
         ],
     )
     def test_a_section_heading_is_not_a_company(self, heading: str) -> None:
