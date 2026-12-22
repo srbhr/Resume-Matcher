@@ -3,7 +3,7 @@
 import { SpinnerGap } from '@/components/ui/icons/spinner-gap';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { WorkingRow } from '@/components/progress/progress-steps';
+import { WorkingRow } from '@/components/progress/working-row';
 import { MagnifyingGlass } from '@/components/ui/icons/magnifying-glass';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { useTranslations } from '@/lib/i18n';

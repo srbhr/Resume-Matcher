@@ -125,7 +125,8 @@ export function JobInput({
               if (e.key === 'Enter') e.stopPropagation();
             }}
             disabled={disabled}
-            className="min-h-32 flex-1 resize-none p-4"
+            // A failed paste adds a line to the empty state, which needs the room.
+            className={cn('flex-1 resize-none p-4', pasteProblem ? 'min-h-40' : 'min-h-32')}
           />
           {isEmpty && (
             // The empty state sits over the field; clicks fall through to it, so

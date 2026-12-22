@@ -99,10 +99,15 @@ describe('Knob', () => {
     expect(vibrate).toHaveBeenCalledTimes(2);
   });
 
-  it('points at the chosen option’s name, in its colour', () => {
-    render(<Harness start="full" />);
+  it.each([
+    ['nudge', '1'],
+    ['keywords', '2'],
+    ['full', '3'],
+    ['heavy', '4'],
+  ])('points at the chosen option’s name, in its colour (%s)', (start, level) => {
+    render(<Harness start={start} />);
     const pointer = document.querySelector<HTMLElement>('.knob-pointer')!;
-    expect(pointer.dataset.level).toBe('3');
+    expect(pointer.dataset.level).toBe(level);
     const angle = (parseFloat(pointer.style.rotate) * Math.PI) / 180;
     const style = screen.getByRole('radio', { checked: true }).style;
     const x = Number(style.getPropertyValue('--dot-x'));
@@ -128,6 +133,9 @@ describe('Knob', () => {
 
   it('does not turn while disabled', () => {
     render(<Harness disabled />);
+    // The names dim with the disc, so nothing looks live.
+    for (const radio of screen.getAllByRole('radio'))
+      expect(radio).toHaveClass('disabled:opacity-50');
     fireEvent.pointerDown(dial(), at(112));
     expect(changed).not.toHaveBeenCalled();
   });

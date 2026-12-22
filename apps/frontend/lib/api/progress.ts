@@ -23,6 +23,12 @@ export interface Progress {
   seenAt: Record<string, number>;
 }
 
+/** A row every progress view can draw: an object with its key. */
+const isDetail = (detail: unknown): detail is ProgressDetail =>
+  typeof detail === 'object' &&
+  detail !== null &&
+  typeof (detail as ProgressDetail).key === 'string';
+
 /**
  * Follows running work live (server-sent events): a tailoring, a save, a queued job or
  * an upload. Calls `onUpdate` with everything reported so far; returns a function that
@@ -40,7 +46,7 @@ export function followProgress(id: string, onUpdate: (progress: Progress) => voi
       seenAt[data.stage] ??= Date.now();
       onUpdate({
         stage: data.stage,
-        details: Array.isArray(data.details) ? (data.details as ProgressDetail[]) : [],
+        details: Array.isArray(data.details) ? data.details.filter(isDetail) : [],
         seenAt: { ...seenAt },
       });
     } catch {

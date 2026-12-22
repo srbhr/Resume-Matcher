@@ -116,6 +116,49 @@ describe('SectionRail', () => {
     expect(screen.getByRole('list')).toBeInTheDocument();
   });
 
+  it('lights the first section when the one being read is removed', () => {
+    const { rerender } = render(<SectionRail sections={sections} onJump={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Experience' }));
+    rerender(<SectionRail sections={sections.slice(0, 2)} onJump={() => {}} />);
+    expect(current().map((cell) => cell.textContent)).toEqual(['Personal information']);
+  });
+
+  it('keeps its light while the form is hidden behind the Design tab', () => {
+    const pane = renderInPane({ personalInfo: 50, summary: 400, workExperience: 700 });
+    fireEvent.scroll(pane);
+    expect(current().map((cell) => cell.textContent)).toEqual(['Personal information']);
+
+    // A hidden form has no layout: the rail and every section measure as nothing.
+    const nothing = () => ({ top: 0, bottom: 0, left: 0, right: 0 }) as DOMRect;
+    screen.getByRole('navigation').getBoundingClientRect = nothing;
+    for (const el of pane.querySelectorAll<HTMLElement>('[data-section-id]')) {
+      el.getBoundingClientRect = nothing;
+    }
+    fireEvent.scroll(pane);
+    expect(current().map((cell) => cell.textContent)).toEqual(['Personal information']);
+  });
+
+  it('lights where the editor is now when unfolded after scrolling while folded', () => {
+    const tops = { personalInfo: 50, summary: 400, workExperience: 700 };
+    const pane = renderInPane(tops);
+    // The unfolded rail is a new element, so every nav measures as the rail does.
+    const measure = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return { top: 0, bottom: this.tagName === 'NAV' ? 34 : 0, left: 0, right: 0 } as DOMRect;
+      });
+    const fold = () => screen.getByRole('button', { name: 'builder.sectionRail' });
+    fireEvent.scroll(pane);
+    fireEvent.click(fold());
+
+    Object.assign(tops, { personalInfo: -600, summary: -300, workExperience: 60 });
+    fireEvent.scroll(pane);
+    fireEvent.click(fold());
+
+    expect(current().map((cell) => cell.textContent)).toEqual(['Experience']);
+    measure.mockRestore();
+  });
+
   it('jumps to the section clicked', () => {
     const onJump = vi.fn();
     render(<SectionRail sections={sections} onJump={onJump} />);

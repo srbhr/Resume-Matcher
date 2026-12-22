@@ -116,7 +116,7 @@ export function SegmentedControl<T extends string>({
           'focus-visible:outline-2 focus-visible:outline-primary',
           variant !== 'row' && 'focus-visible:outline-offset-2',
           'disabled:cursor-not-allowed',
-          variant === 'scale' && 'scale-option',
+          variant === 'scale' && 'scale-option disabled:opacity-50',
           variant === 'steps' && 'step shrink-0',
           variant !== 'steps' &&
             variant !== 'scale' &&

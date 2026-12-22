@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
-import { clearRun } from '@/lib/tailor/run';
+import { clearRun, keepResult, startRun, useTailorRun } from '@/lib/tailor/run';
 import type { Progress } from '@/lib/api/progress';
 
 const api = vi.hoisted(() => ({
@@ -152,6 +152,22 @@ describe('a tailoring run and leaving the page', () => {
     expect(api.toast.dismiss).toHaveBeenCalled();
   });
 
+  it('still says the review is ready when the run ends before the page has closed', async () => {
+    await start();
+    fireEvent.click(screen.getByRole('button', { name: 'progress.background.button' }));
+    // The dashboard has not replaced this page yet.
+    await act(async () => finish(preview));
+    expect(api.toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes back to the preview the review moved on to, not the first one', async () => {
+    const input = { resumeId: 'r', description: JOB, promptId: 'keywords', jobName: '' };
+    await startRun(input as never, async () => preview as never, vi.fn());
+    const withKeywords = { ...preview, request_id: 'after keywords' };
+    keepResult(withKeywords as never);
+    expect(renderHook(() => useTailorRun()).result.current?.result).toBe(withKeywords);
+  });
+
   it('shows the same run on coming back before it ends, however the page was left', async () => {
     const view = await start();
     view.unmount();
@@ -165,8 +181,9 @@ describe('a tailoring run and leaving the page', () => {
   it('says so when a run left behind fails, and keeps the pasted job', async () => {
     const view = await start();
     view.unmount();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await act(async () => fail(new Error('Preview offline')));
+    logged.mockRestore();
     expect(api.toast.error).toHaveBeenCalledTimes(1);
     await openPage();
     expect(screen.getByRole('textbox', { name: 'tailor.pasteJobDescription' })).toHaveValue(JOB);

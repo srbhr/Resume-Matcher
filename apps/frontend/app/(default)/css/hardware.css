@@ -672,12 +672,12 @@
     }
   }
 
-  /* The running step's findings hang under it on elbows, and it folds when it ends. */
+  /* The running step's findings hang under it on elbows, and it folds when it ends. The
+     fold snaps: a height that animates is a layout on every frame. The rows fade in. */
   .step-body {
     display: grid;
     grid-column: 2;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 200ms var(--ease-out-expo);
   }
   .step-body[data-open] {
     grid-template-rows: 1fr;

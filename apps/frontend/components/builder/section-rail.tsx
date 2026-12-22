@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CaretDown } from '@/components/ui/icons/caret-down';
 import { CaretUp } from '@/components/ui/icons/caret-up';
+import { Hint } from '@/components/ui/hint';
 import { Led } from '@/components/ui/led';
 import type { SectionMeta } from '@/components/dashboard/resume-component';
 import { useTranslations } from '@/lib/i18n';
@@ -14,6 +15,10 @@ const FOLDED_KEY = 'builder_section_rail_folded';
 const READING_LINE = 48;
 /** A click's own scroll takes this long; it must not hand the light to a neighbour. */
 const JUMP_MS = 700;
+
+/** The saved choice never changes behind the page's back, so there is nothing to listen for. */
+const neverChanges = () => () => {};
+const savedFolded = () => safeStorage.get(FOLDED_KEY) === 'true';
 
 const FOLD_KEY =
   'flex h-8 items-center text-ink transition-colors hover:bg-paper focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary';
@@ -32,24 +37,30 @@ export function SectionRail({
   onJump: (sectionId: string) => void;
 }) {
   const { t } = useTranslations();
-  const [folded, setFolded] = useState(
-    () => typeof window !== 'undefined' && safeStorage.get(FOLDED_KEY) === 'true'
-  );
-  const [current, setCurrent] = useState<string | undefined>(sections[0]?.id);
+  // Read as a store, so a page drawn on the server (unfolded) and a saved fold agree.
+  const saved = useSyncExternalStore(neverChanges, savedFolded, () => false);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const folded = chosen ?? saved;
+  const [scrolledTo, setCurrent] = useState<string | undefined>();
+  // The section being read may have been removed since.
+  const current = sections.some((section) => section.id === scrolledTo)
+    ? scrolledTo
+    : sections[0]?.id;
   const railRef = useRef<HTMLElement>(null);
+  const lastPane = useRef<Element | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const jumpedAt = useRef(-JUMP_MS);
 
   useEffect(() => {
     const rail = railRef.current;
     const form = rail?.parentElement;
-    if (folded || !rail || !form) return;
-    const follow = (event: Event) => {
-      const pane = event.target === document ? document.scrollingElement : event.target;
-      if (!(pane instanceof Element) || !pane.contains(form)) return;
-      if (performance.now() - jumpedAt.current < JUMP_MS) return;
+    if (!rail || !form) return;
+    const read = (pane: Element) => {
+      const box = rail.getBoundingClientRect();
+      // Behind the Design tab the form has no layout, and every section would read as passed.
+      if (box.bottom === box.top) return;
       const parts = [...form.querySelectorAll<HTMLElement>('[data-section-id]')];
-      const line = rail.getBoundingClientRect().bottom + READING_LINE;
+      const line = box.bottom + READING_LINE;
       // At the end of the form the last section can't scroll up to the line.
       const atEnd =
         pane.scrollTop > 0 && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
@@ -58,6 +69,15 @@ export function SectionRail({
         : (parts.findLast((part) => part.getBoundingClientRect().top <= line) ?? parts[0]);
       setCurrent(reading?.dataset.sectionId);
     };
+    const follow = (event: Event) => {
+      const pane = event.target === document ? document.scrollingElement : event.target;
+      if (!(pane instanceof Element) || !pane.contains(form)) return;
+      lastPane.current = pane;
+      if (folded || performance.now() - jumpedAt.current < JUMP_MS) return;
+      read(pane);
+    };
+    // Unfolded after the editor scrolled while it was folded: light where the editor is now.
+    if (!folded && lastPane.current) read(lastPane.current);
     // Scrolling doesn't bubble; caught on the way down, whichever pane moves is seen.
     document.addEventListener('scroll', follow, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', follow, { capture: true });
@@ -75,12 +95,16 @@ export function SectionRail({
 
   const toggle = () => {
     safeStorage.set(FOLDED_KEY, String(!folded));
-    setFolded(!folded);
+    setChosen(!folded);
   };
 
   if (folded) {
     return (
-      <nav aria-label={t('builder.sectionRail')} className="border border-ink bg-white">
+      <nav
+        ref={railRef}
+        aria-label={t('builder.sectionRail')}
+        className="border border-ink bg-white"
+      >
         <button
           type="button"
           aria-expanded="false"
@@ -139,16 +163,17 @@ export function SectionRail({
           );
         })}
       </ol>
-      <button
-        type="button"
-        aria-expanded="true"
-        aria-label={t('builder.sectionRail')}
-        title={t('builder.sectionRail')}
-        onClick={toggle}
-        className={cn(FOLD_KEY, 'w-8 shrink-0 justify-center border-s border-ink')}
-      >
-        <CaretUp aria-hidden="true" className="size-4" />
-      </button>
+      <Hint label={t('builder.sectionRail')}>
+        <button
+          type="button"
+          aria-expanded="true"
+          aria-label={t('builder.sectionRail')}
+          onClick={toggle}
+          className={cn(FOLD_KEY, 'w-8 shrink-0 justify-center border-s border-ink')}
+        >
+          <CaretUp aria-hidden="true" className="size-4" />
+        </button>
+      </Hint>
     </nav>
   );
 }

@@ -37,6 +37,16 @@ export function GeneratePrompt({
   className,
 }: GeneratePromptProps) {
   const { t } = useTranslations();
+  // The working row takes the Generate key's place, so a failed request would leave
+  // keyboard focus nowhere: it goes back to the key that returns.
+  const generateRef = React.useRef<HTMLButtonElement>(null);
+  const wasGenerating = React.useRef(false);
+  React.useEffect(() => {
+    if (wasGenerating.current && !isGenerating && document.activeElement === document.body) {
+      generateRef.current?.focus();
+    }
+    wasGenerating.current = isGenerating;
+  }, [isGenerating]);
   const isOutreach = type === 'outreach';
   const isInterviewPrep = type === 'interview-prep';
   const title = isInterviewPrep
@@ -78,7 +88,7 @@ export function GeneratePrompt({
           {isGenerating ? (
             <WorkingRow label={t(`progress.working.${WORKING_KEY[type]}`)} />
           ) : (
-            <Button onClick={onGenerate}>
+            <Button ref={generateRef} onClick={onGenerate}>
               {t('builder.generatePrompt.generateButton', { title })}
             </Button>
           )}

@@ -53,6 +53,16 @@ describe('followProgress', () => {
     });
   });
 
+  it('drops a detail no view could draw, and keeps the rest', () => {
+    const updates: Progress[] = [];
+    followProgress('p', (progress) => updates.push(progress));
+    FakeEventSource.last.send({
+      stage: 'write_extras',
+      details: [null, 'title', { count: 2 }, { key: 'cover_letter', state: 'done' }],
+    });
+    expect(updates.at(-1)?.details).toEqual([{ key: 'cover_letter', state: 'done' }]);
+  });
+
   it('skips a malformed update and stops listening when the work is done', () => {
     const onUpdate = vi.fn();
     followProgress('p', onUpdate);

@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { ArrowLeft } from '@/components/ui/icons/arrow-left';
-import { WorkingRow } from '@/components/progress/progress-steps';
+import { WorkingRow } from '@/components/progress/working-row';
 import { useTranslations } from '@/lib/i18n';
 import type { RegenerateItemInput } from '@/lib/api/enrichment';
 

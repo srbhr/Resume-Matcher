@@ -15,7 +15,15 @@ const frames = [...HARDWARE.matchAll(/@keyframes (step-[\w-]+)\s*\{([\s\S]*?)\n 
 
 describe('the motion of the progress steps (hardware.css)', () => {
   it('moves by transform and opacity alone, so no frame needs a repaint or a layout', () => {
-    expect(frames.length).toBeGreaterThanOrEqual(6);
+    expect(frames.map(({ name }) => name).sort()).toEqual([
+      'step-block',
+      'step-found',
+      'step-look',
+      'step-pick',
+      'step-scan',
+      'step-send',
+      'step-write',
+    ]);
     for (const { name, body } of frames) {
       const properties = [...body.matchAll(/^\s*([a-z-]+):/gm)].map(([, property]) => property);
       expect(properties.length, name).toBeGreaterThan(0);
@@ -23,9 +31,16 @@ describe('the motion of the progress steps (hardware.css)', () => {
     }
   });
 
+  it('snaps the running step open: no height or grid row animates', () => {
+    const transitions = [...HARDWARE.matchAll(/\.step[\w-]*[^{}]*\{[^}]*transition:\s*([^;]+);/g)];
+    for (const [, value] of transitions)
+      expect(value).not.toMatch(/grid|height|width|margin|padding|all/);
+  });
+
   it('never jumps in steps: a stepped mark reads as dropped frames', () => {
     const animations = [...HARDWARE.matchAll(/animation:\s*step-[^;]+;/g)].map(([rule]) => rule);
-    expect(animations.length).toBeGreaterThanOrEqual(6);
+    // Every keyframe set is in use.
+    for (const { name } of frames) expect(animations.join(' '), name).toContain(`${name} `);
     for (const rule of animations) expect(rule).not.toMatch(/steps\(/);
   });
 

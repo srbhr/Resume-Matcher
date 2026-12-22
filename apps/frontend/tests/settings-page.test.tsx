@@ -201,7 +201,14 @@ describe('settings page (Swiss sweep)', () => {
     openSection('settings.contentGeneration.title');
     const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
     const radios = within(group).getAllByRole('radio');
-    expect(radios.length).toBeGreaterThan(1);
+    // With no saved list, all four levels are offered, and the default is the second.
+    expect(radios.map((radio) => radio.textContent)).toEqual([
+      'tailor.promptOptions.nudge.label',
+      'tailor.promptOptions.keywords.label',
+      'tailor.promptOptions.full.label',
+      'tailor.promptOptions.heavy.label',
+    ]);
+    expect(radios[1]).toBeChecked();
     // The knob's own disc and pointer, with each level a name placed round it.
     expect(group.parentElement?.querySelector('.knob .knob-pointer')).not.toBeNull();
     for (const radio of radios) expect(radio).toHaveClass('scale-option');

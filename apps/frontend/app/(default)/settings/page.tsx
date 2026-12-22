@@ -318,6 +318,11 @@ export default function SettingsPage() {
         label: t('tailor.promptOptions.full.label'),
         description: t('tailor.promptOptions.full.description'),
       },
+      {
+        id: 'heavy',
+        label: t('tailor.promptOptions.heavy.label'),
+        description: t('tailor.promptOptions.heavy.description'),
+      },
     ],
     [t]
   );

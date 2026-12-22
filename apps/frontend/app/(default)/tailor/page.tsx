@@ -34,7 +34,14 @@ import {
 import { tailorBlock } from '@/lib/tailor/readiness';
 import { ApiError } from '@/lib/api/client';
 import { followProgress, newProgressId, type Progress } from '@/lib/api/progress';
-import { clearRun, startRun, useTailorRun, type TailorRun } from '@/lib/tailor/run';
+import {
+  clearRun,
+  keepResult,
+  leaveRun,
+  startRun,
+  useTailorRun,
+  type TailorRun,
+} from '@/lib/tailor/run';
 import { failedExtras } from '@/lib/tailor/warnings';
 import type { WritingReport } from '@/lib/api/writing';
 import { keywordInText, resumeKeywordText } from '@/lib/utils/keyword-matcher';
@@ -458,6 +465,7 @@ export default function TailorPage() {
 
   const handleFinishInBackground = () => {
     void toast.info(t('progress.background.running'), { id: RUN_TOAST });
+    leaveRun();
     router.push('/dashboard');
   };
 
@@ -504,10 +512,12 @@ export default function TailorPage() {
       const earlier = (current.data.keyword_placements ?? []).filter(
         (p) => !latest.some((n) => n.keyword === p.keyword)
       );
-      setPendingResult({
+      const merged = {
         ...next,
         data: { ...next.data, keyword_placements: [...earlier, ...latest] },
-      });
+      };
+      setPendingResult(merged);
+      keepResult(merged);
     } catch (err) {
       if (!isCurrent(token)) return;
       console.error(err);

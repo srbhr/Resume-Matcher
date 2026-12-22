@@ -29,6 +29,8 @@ export interface TailorRun {
  */
 let run: TailorRun | null = null;
 const watchers = new Set<() => void>();
+/** The user left the run to finish by itself, though the page may still be closing. */
+let left = false;
 
 function set(next: TailorRun | null) {
   run = next;
@@ -37,6 +39,19 @@ function set(next: TailorRun | null) {
 
 /** Forget the run: its result was saved, closed or shown as an error. */
 export const clearRun = () => set(null);
+
+/** The user is leaving the page on purpose: tell them the outcome wherever they are. */
+export const leaveRun = () => {
+  left = true;
+};
+
+/**
+ * The review moved on (keywords were worked in): coming back shows this preview, not the
+ * first one. Kept without a redraw, since the page that calls it already shows it.
+ */
+export function keepResult(result: ImprovedResult) {
+  if (run?.status === 'ready') run.result = result;
+}
 
 /**
  * Starts a run. `onAway` is told the outcome only when no page is watching by then, so
@@ -48,6 +63,7 @@ export async function startRun(
   onAway: (run: TailorRun) => void
 ): Promise<void> {
   const progressId = newProgressId();
+  left = false;
   let mine: TailorRun = { input, startedAt: Date.now(), progress: null, status: 'running' };
   const update = (patch: Partial<TailorRun>) => {
     // A newer run took over, or this one was cleared.
@@ -66,10 +82,12 @@ export async function startRun(
   } finally {
     stop();
   }
-  if (run === mine && watchers.size === 0) onAway(mine);
+  if (run === mine && (left || watchers.size === 0)) onAway(mine);
 }
 
 function watch(watcher: () => void): () => void {
+  // A page is showing the run again.
+  left = false;
   watchers.add(watcher);
   return () => watchers.delete(watcher);
 }
