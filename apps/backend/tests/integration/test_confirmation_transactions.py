@@ -319,8 +319,8 @@ async def test_independent_concurrent_previews_remain_confirmable(
         release["keywords"].set()
         second = await tasks["keywords"]
     finally:
-        for event in release.values():
-            event.set()
+        for gate in release.values():
+            gate.set()
         await asyncio.gather(*tasks.values())
     for response in [first, second]:
         assert response.status_code == 200, response.text
