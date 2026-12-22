@@ -42,7 +42,7 @@ dev = [
     "ruff==0.17.8",
 ]
 e2e-monitor = [
-    "pypdf==6.21.4",  # PDF text probe for the non-blank render check
+    "pypdf==7.2.0",  # PDF text probe for the non-blank render check
     "httpx==0.29.0",
 ]
 
