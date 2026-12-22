@@ -861,7 +861,8 @@
         "3": "Up to 3",
         "5": "Up to 5",
         "all": "All"
-      }
+      },
+      "pageLimitNote": "We aim for this length, but the result may run onto another page. You can adjust spacing, margins and font size in Design."
     },
     "analyzeJob": "Analyze Job",
     "generateTailored": "Generate Tailored Resume",

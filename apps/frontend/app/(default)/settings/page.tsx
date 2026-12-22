@@ -59,7 +59,7 @@ import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { LevelDots } from '@/components/ui/level-dots';
+import { Knob } from '@/components/ui/knob';
 import { BrandIcon, hasBrandIcon } from '@/components/ui/brand-icon';
 import { PageFrame } from '@/components/ui/page-frame';
 import { SettingsAbout, SettingsSupportStrip } from '@/components/settings/community';
@@ -1541,19 +1541,13 @@ export default function SettingsPage() {
                         <p className="text-sm text-ink-soft">
                           {t('settings.promptSettings.description')}
                         </p>
-                        {/* Mildest first, so the dots climb with the option. */}
-                        <SegmentedControl
-                          variant="row"
+                        {/* Mildest first, as on the Tailor page. */}
+                        <Knob
                           aria-labelledby="intensity-label"
-                          items={localizedPromptOptions.map((option, index) => ({
+                          items={localizedPromptOptions.map((option) => ({
                             value: option.id,
                             disabled: promptConfigLoading,
-                            label: (
-                              <span className="flex flex-col items-center gap-2 py-2 text-center text-xs">
-                                <LevelDots level={index + 1} of={localizedPromptOptions.length} />
-                                {option.label}
-                              </span>
-                            ),
+                            label: option.label,
                           }))}
                           value={defaultPromptId}
                           onChange={(value) => void handlePromptConfigChange(value)}

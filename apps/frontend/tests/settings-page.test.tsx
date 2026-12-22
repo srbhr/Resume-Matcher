@@ -196,17 +196,13 @@ describe('settings page (Swiss sweep)', () => {
     expectStatusSquare(screen.getByText('settings.footer.status.setupRequired'), 'bg-warning');
   });
 
-  it('sets the default intensity on a key row whose dots climb with the option', async () => {
+  it('sets the default intensity on the same knob as the Tailor page', async () => {
     await renderLoaded();
     openSection('settings.contentGeneration.title');
     const group = screen.getByRole('radiogroup', { name: 'settings.promptSettings.title' });
-    expect(group).toHaveClass('key-row');
     const radios = within(group).getAllByRole('radio');
     expect(radios.length).toBeGreaterThan(1);
-    radios.forEach((radio, index) => {
-      const lit = radio.querySelectorAll('.level-dots > i[data-lit]');
-      expect(lit).toHaveLength(index + 1);
-    });
+    expect(document.querySelectorAll('.knob-tick')).toHaveLength(radios.length);
   });
 
   it('chooses provider and languages through labelled radiogroups', async () => {

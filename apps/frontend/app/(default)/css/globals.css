@@ -140,6 +140,10 @@
   --sw-display: #152641; /* readout windows */
   --sw-display-text: #c3f84a; /* lit digits glow lime */
   --sw-display-ghost: #22385c; /* unlit digits */
+  --sw-level-1: #3ddc6f; /* the knob's ticks, mildest to strongest; on the dark dial only */
+  --sw-level-2: #ffd23f;
+  --sw-level-3: #ff8a1f;
+  --sw-level-4: #ff4a4a;
   --sw-icon-accent: #ff5a1f; /* the live part of an icon (.icon-accent): a dot, never text */
   --sw-radius-key: 3px; /* keys, key rows, tiles and fields; frames and cards stay square */
   --sw-primary: #136cfc; /* Blue: fills, focus and borders. Under 4.5:1 as text on canvas */

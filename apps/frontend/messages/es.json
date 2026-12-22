@@ -861,7 +861,8 @@
         "3": "Hasta 3",
         "5": "Hasta 5",
         "all": "Todos"
-      }
+      },
+      "pageLimitNote": "Intentamos respetar esta extensión, pero el resultado puede pasar a otra página. Puedes ajustar el espaciado, los márgenes y el tamaño de letra en Diseño."
     },
     "analyzeJob": "Analizar Trabajo",
     "generateTailored": "Generar CV Personalizado",

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { tick } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { inlineStep } from '@/lib/utils/keyboard';
 
@@ -24,8 +25,9 @@ export interface SegmentedControlProps<T extends string> {
    * (the template tiles' ink name band); the selected one only goes down.
    * steps: a level meter, every step up to the selected one lit; the labels are read
    * out, not shown.
+   * scale: the names beside a Knob, one under the other.
    */
-  variant?: 'fill' | 'row' | 'tile' | 'steps';
+  variant?: 'fill' | 'row' | 'tile' | 'steps' | 'scale';
   size?: 'sm' | 'default';
   className?: string;
   /** With grouped items: the layout of each group's options (className lays out the groups). */
@@ -54,11 +56,16 @@ export function SegmentedControl<T extends string>({
   const selectedIndex = items.findIndex((item) => item.value === value && !item.disabled);
   const tabStop = selectedIndex >= 0 ? selectedIndex : (enabled[0]?.index ?? -1);
 
+  const choose = (next: T) => {
+    if (next !== value) tick();
+    onChange(next);
+  };
+
   const move = (from: number, delta: number) => {
     const pos = enabled.findIndex(({ index }) => index === from);
     const next = enabled[(pos + delta + enabled.length) % enabled.length];
     if (!next) return;
-    onChange(next.item.value);
+    choose(next.item.value);
     refs.current[next.index]?.focus();
   };
 
@@ -99,19 +106,21 @@ export function SegmentedControl<T extends string>({
         tabIndex={index === tabStop ? 0 : -1}
         disabled={item.disabled}
         title={item.title}
-        onClick={() => onChange(item.value)}
+        onClick={() => choose(item.value)}
         onKeyDown={(event) => onKeyDown(event, index)}
         data-lit={variant === 'steps' && index <= valueIndex ? '' : undefined}
         className={cn(
           'focus-visible:outline-2 focus-visible:outline-primary',
           variant !== 'row' && 'focus-visible:outline-offset-2',
           'disabled:cursor-not-allowed',
-          variant === 'steps'
-            ? 'step shrink-0'
-            : cn(
-                'font-mono uppercase tracking-wider',
-                size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 text-sm'
-              ),
+          variant === 'scale' && 'scale-option',
+          variant === 'steps' && 'step shrink-0',
+          variant !== 'steps' &&
+            variant !== 'scale' &&
+            cn(
+              'font-mono uppercase tracking-wider',
+              size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 text-sm'
+            ),
           variant === 'fill' && 'key',
           variant === 'row' && 'disabled:opacity-50',
           variant === 'tile' && 'key key-tile overflow-hidden p-0'
@@ -123,7 +132,13 @@ export function SegmentedControl<T extends string>({
   };
 
   const layout =
-    variant === 'row' ? 'key-row' : variant === 'steps' ? 'inline-flex' : 'flex flex-wrap gap-2';
+    variant === 'row'
+      ? 'key-row'
+      : variant === 'steps'
+        ? 'inline-flex'
+        : variant === 'scale'
+          ? 'flex flex-col items-start'
+          : 'flex flex-wrap gap-2';
 
   // Grouped items: one radiogroup (the arrow keys still run through every option), with a
   // caption over each run of options that share a group.

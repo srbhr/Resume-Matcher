@@ -123,7 +123,7 @@ describe('tailor page: a portrait card on the cross field', () => {
     expect(within(options).queryByText('tailor.length.pageLimitDescription')).toBeNull();
   });
 
-  it('offers intensity, page limit and bullets as rows of keys, the dots climbing with intensity', async () => {
+  it('offers intensity on a knob, page limit and bullets as rows of keys', async () => {
     await renderPage();
     const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
     const row = (name: string) => within(options).getByRole('radiogroup', { name });
@@ -134,16 +134,29 @@ describe('tailor page: a portrait card on the cross field', () => {
       'tailor.promptOptions.full.label',
       'tailor.promptOptions.heavy.label',
     ]);
-    // Mildest first: each key lights one more dot than the one before it.
-    expect(intensity.map((key) => key.querySelectorAll('[data-lit]').length)).toEqual([1, 2, 3, 4]);
+    // Mildest first: Keyword enhance, the second of four, lights two ticks.
+    expect(options.querySelectorAll('.knob-tick[data-lit]')).toHaveLength(2);
     expect(
       within(row('tailor.promptLabel')).getByRole('radio', { checked: true })
     ).toHaveTextContent('tailor.promptOptions.keywords.label');
     fireEvent.click(intensity[3]);
     expect(within(options).getByText('tailor.promptOptions.heavy.description')).toBeInTheDocument();
+    expect(options.querySelectorAll('.knob-tick[data-lit]')).toHaveLength(4);
     expect(within(row('tailor.length.pageLimitLabel')).getAllByRole('radio')).toHaveLength(4);
     expect(within(row('tailor.length.bulletsLabel')).getAllByRole('radio')).toHaveLength(3);
     expect(within(options).queryByRole('combobox')).toBeNull();
+  });
+
+  it('says a page limit is an aim, and says nothing without one', async () => {
+    await renderPage();
+    const options = screen.getByRole('region', { name: 'tailor.optionsTitle' });
+    const limits = within(options).getByRole('radiogroup', {
+      name: 'tailor.length.pageLimitLabel',
+    });
+    fireEvent.click(within(limits).getAllByRole('radio')[0]);
+    expect(within(options).getByText('tailor.length.pageLimitNote')).toBeInTheDocument();
+    fireEvent.click(within(limits).getByRole('radio', { name: /none/ }));
+    expect(within(options).queryByText('tailor.length.pageLimitNote')).toBeNull();
   });
 
   it('fills role and company from the pasted job, without an AI call', async () => {

@@ -861,7 +861,8 @@
         "3": "Jusqu'à 3",
         "5": "Jusqu'à 5",
         "all": "Toutes"
-      }
+      },
+      "pageLimitNote": "Nous visons cette longueur, mais le résultat peut déborder sur une autre page. Vous pouvez ajuster l’espacement, les marges et la taille du texte dans « Mise en forme »."
     },
     "analyzeJob": "Analyser le poste",
     "generateTailored": "Générer le CV personnalisé",

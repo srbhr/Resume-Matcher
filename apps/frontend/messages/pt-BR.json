@@ -861,7 +861,8 @@
         "3": "Até 3",
         "5": "Até 5",
         "all": "Todos"
-      }
+      },
+      "pageLimitNote": "Buscamos esse tamanho, mas o resultado pode passar para outra página. Você pode ajustar espaçamento, margens e tamanho da fonte em Design."
     },
     "analyzeJob": "Analisar Vaga",
     "generateTailored": "Gerar Currículo Personalizado",

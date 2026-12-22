@@ -213,6 +213,82 @@
     }
   }
 
+  /* ------------------------------------------------------------ rainbow */
+
+  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). A slow
+     rainbow band crosses its face, and on hover a rainbow glow lights its edge. The band
+     is part of the key's background, so the label is always drawn over it, and every
+     colour in it keeps white text above 4.5:1. The glow needs an element behind the key,
+     so a wrapper draws it. Neither runs on a disabled key or under reduced motion. */
+  .key-rainbow:not(:disabled) {
+    background-image:
+      linear-gradient(
+        105deg,
+        transparent 38%,
+        #7c3aed 43%,
+        #b8259c 47%,
+        #d61e21 51%,
+        #b44f02 55%,
+        #127e3b 59%,
+        transparent 64%
+      ),
+      linear-gradient(var(--key-top), var(--key-bottom));
+    background-size:
+      400% 100%,
+      100% 100%;
+    background-position:
+      100% 0,
+      0 0;
+    animation: key-rainbow 9s ease-in-out infinite;
+  }
+  @keyframes key-rainbow {
+    0% {
+      background-position:
+        100% 0,
+        0 0;
+    }
+    70%,
+    100% {
+      background-position:
+        0% 0,
+        0 0;
+    }
+  }
+  .rainbow-glow {
+    position: relative;
+    display: inline-flex;
+    isolation: isolate;
+  }
+  .rainbow-glow::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    border-radius: 6px;
+    background-image: linear-gradient(
+      90deg,
+      #ff4a4a,
+      #ff8a1f,
+      #ffd23f,
+      #3ddc6f,
+      #38b6ff,
+      #8b5cf6,
+      #ff5ac8
+    );
+    filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-out-expo);
+  }
+  .rainbow-glow:has(> :enabled:is(:hover, :focus-visible))::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key-rainbow:not(:disabled) {
+      animation: none;
+    }
+  }
+
   /* -------------------------------------------------------------- steps */
 
   /* A level meter: every step up to the chosen one is lit. The button is the
@@ -238,6 +314,121 @@
   }
   .step:disabled::after {
     border-color: var(--sw-key-edge);
+  }
+
+  /* --------------------------------------------------------------- knob */
+
+  /* A rotary switch: a dark dial with a coloured tick per option round a raised cap,
+     whose white pointer snaps from option to option. The ticks light up to the chosen
+     one, green to red. A finger on the dial turns it instead of scrolling the page. */
+  .knob {
+    position: relative;
+    flex: none;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background-image: linear-gradient(#0d1a30, #1d3254);
+    box-shadow:
+      inset 0 2px 6px rgb(0 0 0 / 0.6),
+      0 1px 0 var(--sw-white);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .knob:active {
+    cursor: grabbing;
+  }
+  .knob[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .knob-tick,
+  .knob-pointer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .knob-tick::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 11px;
+    border-radius: 2px;
+    background-color: var(--level);
+    opacity: 0.3;
+    transition: opacity 100ms var(--ease-out-expo);
+  }
+  .knob-tick[data-lit]::before {
+    opacity: 1;
+    box-shadow: 0 0 6px var(--level);
+  }
+  .knob-cap {
+    position: absolute;
+    inset: 22px;
+    border-radius: 50%;
+    background-image: linear-gradient(160deg, #3b5277, #1b2d4d 70%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 5px 9px rgb(0 0 0 / 0.55);
+    pointer-events: none;
+  }
+  .knob-pointer {
+    rotate: var(--knob-angle);
+    transition: rotate 130ms cubic-bezier(0.3, 1.7, 0.6, 1);
+  }
+  .knob-pointer::before {
+    content: '';
+    position: absolute;
+    top: 27px;
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 17px;
+    border-radius: 2px;
+    background-color: var(--sw-white);
+  }
+  [data-level='1'] {
+    --level: var(--sw-level-1);
+  }
+  [data-level='2'] {
+    --level: var(--sw-level-2);
+  }
+  [data-level='3'] {
+    --level: var(--sw-level-3);
+  }
+  [data-level='4'] {
+    --level: var(--sw-level-4);
+  }
+
+  /* The options' names beside the dial: plain text, the chosen one in ink and bold. */
+  .scale-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    color: var(--sw-ink-soft);
+    font-size: 0.875rem;
+    text-align: start;
+  }
+  .scale-option[aria-checked='true'] {
+    color: var(--sw-ink);
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .scale-option:not(:disabled):hover {
+      color: var(--sw-ink);
+    }
+  }
+  .scale-dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--sw-ink);
+    border-radius: 50%;
+  }
+  .scale-option[aria-checked='true'] .scale-dot {
+    background-color: var(--level);
   }
 
   /* -------------------------------------------------------------- fader */
@@ -377,23 +568,6 @@
      other way in a right-to-left page. */
   [data-rtl-mirror]:dir(rtl) {
     scale: -1 1;
-  }
-
-  /* A level shown as dots: how far along a scale an option goes. */
-  .level-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .level-dots > i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background-color: currentColor;
-    opacity: 0.25;
-  }
-  .level-dots > i[data-lit] {
-    opacity: 1;
   }
 
   /* A bracket over a group of controls: a rule with end ticks, the group's

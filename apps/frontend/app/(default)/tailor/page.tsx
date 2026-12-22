@@ -51,7 +51,7 @@ import { DEFAULT_TEMPLATE_SETTINGS, type TemplateType } from '@/lib/types/templa
 import { fetchPromptConfig, type PromptOption } from '@/lib/api/config';
 import { getPreviewErrorMessage } from '@/lib/utils/preview-error';
 import { Dropdown } from '@/components/ui/dropdown';
-import { LevelDots } from '@/components/ui/level-dots';
+import { Knob } from '@/components/ui/knob';
 import { SegmentedControl, type SegmentedItem } from '@/components/ui/segmented-control';
 import { useStatusCache } from '@/lib/context/status-cache';
 import { ArrowLeft } from '@/components/ui/icons/arrow-left';
@@ -817,32 +817,31 @@ export default function TailorPage() {
               )}
 
               <div className="py-3">
-                {/* Mildest first, so the dots climb with the option, as in Settings. The dots sit
-                    beside the name, not over it, so the options fit a laptop screen. */}
-                <OptionKeys
-                  id="tailor-intensity-label"
-                  label={t('tailor.promptLabel')}
-                  items={intensityOptions.map((id, index) => ({
-                    value: id,
-                    disabled: isLoading || promptLoading,
-                    label: (
-                      <span className="flex items-center justify-center gap-2 text-center">
-                        <LevelDots level={index + 1} of={intensityOptions.length} />
-                        {t(`tailor.promptOptions.${id}.label`)}
-                      </span>
-                    ),
-                  }))}
-                  value={selectedPromptId}
-                  onChange={(value) => {
-                    hasUserSelectedPrompt.current = true;
-                    setSelectedPromptId(value);
-                  }}
-                  className="grid-cols-2"
-                />
-                {/* One line of help, for the option chosen, not a paragraph per field. */}
-                <p className="mt-1 text-xs text-steel sm:ps-40">
-                  {t(`tailor.promptOptions.${selectedPromptId}.description`)}
-                </p>
+                <div className={OPTION_ROW_INNER}>
+                  <span id="tailor-intensity-label" className={labelClass}>
+                    {t('tailor.promptLabel')}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                    {/* Mildest first, as in Settings. */}
+                    <Knob
+                      aria-labelledby="tailor-intensity-label"
+                      items={intensityOptions.map((id) => ({
+                        value: id,
+                        disabled: isLoading || promptLoading,
+                        label: t(`tailor.promptOptions.${id}.label`),
+                      }))}
+                      value={selectedPromptId}
+                      onChange={(value) => {
+                        hasUserSelectedPrompt.current = true;
+                        setSelectedPromptId(value);
+                      }}
+                    />
+                    {/* One line of help, for the option chosen, not a paragraph per field. */}
+                    <p className="min-w-36 flex-1 text-sm text-ink-soft">
+                      {t(`tailor.promptOptions.${selectedPromptId}.description`)}
+                    </p>
+                  </div>
+                </div>
                 <FadePresence show={selectedPromptId === 'heavy'}>
                   <Alert tone="warning" className="mt-3">
                     {t('tailor.heavyWarning')}
@@ -867,6 +866,11 @@ export default function TailorPage() {
                   }
                   className="grid-cols-2 sm:grid-cols-4"
                 />
+                {tailorLength.maxPages != null && (
+                  <p className="mt-1 text-xs text-steel sm:ps-40">
+                    {t('tailor.length.pageLimitNote')}
+                  </p>
+                )}
               </div>
               <div className="py-3">
                 <OptionKeys
