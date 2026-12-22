@@ -13,6 +13,11 @@ export interface RunInput {
   jobName: string;
 }
 
+export interface KeptReview {
+  forcedKeywords: string[];
+  masterSkillsToAdd: string[];
+}
+
 export interface TailorRun {
   input: RunInput;
   startedAt: number;
@@ -20,6 +25,8 @@ export interface TailorRun {
   status: 'running' | 'ready' | 'failed';
   /** The preview to review, once ready. */
   result?: ImprovedResult;
+  /** What the review has chosen so far and the save must send. */
+  review?: KeptReview;
   error?: unknown;
 }
 
@@ -47,10 +54,12 @@ export const leaveRun = () => {
 
 /**
  * The review moved on (keywords were worked in): coming back shows this preview, not the
- * first one. Kept without a redraw, since the page that calls it already shows it.
+ * first one, and saves the same keyword choices. Kept without a redraw, since the page that calls it already shows it.
  */
-export function keepResult(result: ImprovedResult) {
-  if (run?.status === 'ready') run.result = result;
+export function keepResult(result: ImprovedResult, review: KeptReview) {
+  if (run?.status !== 'ready') return;
+  run.result = result;
+  run.review = review;
 }
 
 /**

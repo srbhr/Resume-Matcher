@@ -440,6 +440,11 @@ export default function TailorPage() {
     shownRun.current = run;
     if (run.result) {
       showPreview(run.result, run.input.template);
+      // Left and came back mid-review: the save still sends the keywords worked in.
+      if (run.review) {
+        setForcedKeywords(run.review.forcedKeywords);
+        setMasterSkillsToAdd(run.review.masterSkillsToAdd);
+      }
     } else {
       setError(getPreviewErrorMessage(run.error, t));
       clearRun();
@@ -490,12 +495,12 @@ export default function TailorPage() {
       if (!isCurrent(token)) return;
       const placed = next.data.forced_keywords ?? [];
       const attested = new Set(keywords.filter((k) => k.attested).map((k) => k.keyword));
-      setForcedKeywords((prev) => [...new Set([...prev, ...placed])]);
-      if (addToMaster) {
-        setMasterSkillsToAdd((prev) => [
-          ...new Set([...prev, ...placed.filter((k) => attested.has(k))]),
-        ]);
-      }
+      const forced = [...new Set([...forcedKeywords, ...placed])];
+      const toMaster = addToMaster
+        ? [...new Set([...masterSkillsToAdd, ...placed.filter((k) => attested.has(k))])]
+        : masterSkillsToAdd;
+      setForcedKeywords(forced);
+      setMasterSkillsToAdd(toMaster);
       setAtsPrevious(atsResult?.overall_score);
       setAtsResult(next.data.ats_score ?? null);
       if (next.data.writing) {
@@ -517,7 +522,7 @@ export default function TailorPage() {
         data: { ...next.data, keyword_placements: [...earlier, ...latest] },
       };
       setPendingResult(merged);
-      keepResult(merged);
+      keepResult(merged, { forcedKeywords: forced, masterSkillsToAdd: toMaster });
     } catch (err) {
       if (!isCurrent(token)) return;
       console.error(err);

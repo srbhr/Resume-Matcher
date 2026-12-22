@@ -41,7 +41,9 @@ describe('the alert card (hardware.css)', () => {
     .readFileSync(path.resolve(__dirname, '../app/(default)/css/hardware.css'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (selector: string) =>
-    css.match(new RegExp(`${selector.replace(/[.[\]'=]/g, '\\$&')}\\s*\\{([^}]*)\\}`))![1];
+    css.match(
+      new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\'=]/g, '\\$&')}\\s*\\{([^}]*)\\}`)
+    )![1];
 
   it('is white for every tone, and the round mark carries the colour', () => {
     expect(rule('.notice-card')).toMatch(/background-color:\s*var\(--sw-white\)/);

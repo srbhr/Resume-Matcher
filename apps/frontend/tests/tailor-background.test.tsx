@@ -1,13 +1,14 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
-import { clearRun, keepResult, startRun, useTailorRun } from '@/lib/tailor/run';
+import { clearRun } from '@/lib/tailor/run';
 import type { Progress } from '@/lib/api/progress';
 
 const api = vi.hoisted(() => ({
   upload: vi.fn(),
   preview: vi.fn(),
   confirm: vi.fn(),
+  keywords: vi.fn(),
   push: vi.fn(),
   jobs: vi.fn(),
   follow: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('@/lib/api/resume', () => ({
   uploadJobDescriptions: api.upload,
   previewImproveResume: api.preview,
   confirmImproveResume: api.confirm,
+  applyKeywords: api.keywords,
   fetchResumeList: async () => [
     { resume_id: 'master', is_master: true, is_default_master: true, processing_status: 'ready' },
   ],
@@ -44,17 +46,31 @@ vi.mock('@/lib/context/status-cache', () => ({
     incrementResumes: vi.fn(),
   }),
 }));
+vi.mock('@/components/tailor/ats-score-card', () => ({ ATSScoreCard: () => null }));
+vi.mock('@/components/tailor/keyword-forcing-panel', () => ({
+  MAX_FORCED_KEYWORDS: 10,
+  KeywordForcingPanel: ({
+    onApply,
+  }: {
+    onApply: (keywords: { keyword: string; attested: boolean }[], addToMaster: boolean) => void;
+  }) => (
+    <button onClick={() => onApply([{ keyword: 'Kafka', attested: true }], true)}>Add Kafka</button>
+  ),
+}));
 vi.mock('@/components/tailor/diff-preview-modal', () => ({
   DiffPreviewModal: ({
     onConfirm,
     onClose,
     saving,
+    keywordPanel,
   }: {
     onConfirm: (r: unknown[]) => void;
     onClose: () => void;
     saving?: Progress | null;
+    keywordPanel?: React.ReactNode;
   }) => (
     <div role="dialog" aria-label="review">
+      {keywordPanel}
       <button onClick={() => onConfirm([])}>Accept</button>
       <button onClick={onClose}>Close</button>
       <output>{saving?.details.map((d) => `${d.key}:${d.state}`).join(' ')}</output>
@@ -160,12 +176,32 @@ describe('a tailoring run and leaving the page', () => {
     expect(api.toast.success).toHaveBeenCalledTimes(1);
   });
 
-  it('comes back to the preview the review moved on to, not the first one', async () => {
-    const input = { resumeId: 'r', description: JOB, promptId: 'keywords', jobName: '' };
-    await startRun(input as never, async () => preview as never, vi.fn());
-    const withKeywords = { ...preview, request_id: 'after keywords' };
-    keepResult(withKeywords as never);
-    expect(renderHook(() => useTailorRun()).result.current?.result).toBe(withKeywords);
+  it('saves the keywords worked in before leaving, after coming back', async () => {
+    const score = { overall_score: 60, missing_keywords: ['Kafka'], injectable_keywords: [] };
+    const scored = { ...preview, data: { ...preview.data, ats_score: score } };
+    const withKafka = {
+      request_id: 'r2',
+      data: {
+        ...scored.data,
+        preview_id: 'preview with Kafka',
+        forced_keywords: ['Kafka'],
+        keyword_placements: [{ keyword: 'Kafka', paths: ['additional.technicalSkills'] }],
+      },
+    };
+    api.keywords.mockResolvedValue(withKafka);
+    api.confirm.mockReturnValue(new Promise(() => undefined));
+    const view = await start();
+    await act(async () => finish(scored as never));
+    await act(async () => screen.getByRole('button', { name: 'Add Kafka' }).click());
+    view.unmount();
+
+    await openPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    expect(api.confirm.mock.calls[0][0]).toMatchObject({
+      preview_id: 'preview with Kafka',
+      forced_keywords: ['Kafka'],
+      master_skills_to_add: ['Kafka'],
+    });
   });
 
   it('shows the same run on coming back before it ends, however the page was left', async () => {
