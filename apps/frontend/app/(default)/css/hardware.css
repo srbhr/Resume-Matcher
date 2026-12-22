@@ -1,5 +1,5 @@
 /* Hardware (v3, 2026-12-14): the parts that read as a device. Keys stand on an
-   soft shadow cast down and to the right, like the house shadows, and press 2px
+   sharp under-edge cast down and to the right, like the house shadows, and press 2px
    into it; a latched key stays down in ink; the switch is a slim pill with a
    plain knob, lime when on.
    The composite shadows and gradients live here and only here: components put
@@ -20,8 +20,8 @@
     box-shadow:
       inset 0 1px 0 var(--key-glint),
       inset 0 -2px 0 rgb(21 38 65 / 0.05),
-      2px 3px 3px rgb(21 38 65 / 0.3),
-      4px 6px 12px -4px rgb(21 38 65 / 0.22);
+      3px 3px 1px rgb(21 38 65 / 0.36),
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
     transition-property: transform, box-shadow, background-color, color;
     transition-duration: 100ms;
     transition-timing-function: var(--ease-out-expo);
@@ -86,7 +86,7 @@
     transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 1px rgb(21 38 65 / 0.3);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* Latched: a selected option stays down, in ink. */
@@ -100,7 +100,7 @@
     color: var(--sw-white);
     box-shadow:
       inset 0 2px 3px rgb(0 0 0 / 0.4),
-      1px 1px 1px rgb(21 38 65 / 0.3);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* A tile shows its selection in its own label, so it only goes down. */
@@ -109,7 +109,7 @@
     transition-duration: 0s;
     box-shadow:
       inset 0 1px 0 var(--key-glint),
-      1px 1px 1px rgb(21 38 65 / 0.3);
+      1px 1px 1px rgb(21 38 65 / 0.36);
   }
 
   /* Can't be pressed yet: down and flat, not a faded colour. */
@@ -143,8 +143,8 @@
     background-image: linear-gradient(var(--sw-white), #eef5fb);
     color: var(--sw-ink);
     box-shadow:
-      2px 3px 3px rgb(21 38 65 / 0.3),
-      4px 6px 12px -4px rgb(21 38 65 / 0.22);
+      3px 3px 1px rgb(21 38 65 / 0.36),
+      5px 6px 12px -6px rgb(21 38 65 / 0.2);
   }
   .key-row > * {
     flex: 1 1 0;
@@ -293,23 +293,25 @@
 
   /* --------------------------------------------------------------- knob */
 
-  /* A rotary switch: a flat ink disc with one pointer line near its rim, which snaps to
-     the dot of the chosen option and takes its colour. The dots stand round the disc, two
-     a side, each with its name outside it. It turns the same way in every language, so
-     the panel is always left to right. A finger on the disc turns it instead of scrolling
-     the page. --dot-x and --dot-y are in disc radiuses from the centre (knob.tsx). */
+  /* A rotary switch, flat: one solid ink disc and one thin pointer line in the chosen
+     option's colour. No edge, shadow or gradient: the disc is the whole drawing. A small
+     dot stands just off its rim for each option, two a side, with the option's name
+     outside it. It turns the same way in every language, so the panel is always left to
+     right. A finger on the disc turns it instead of scrolling the page, and the pointer
+     follows the finger until it lets go, then springs to its option. --dot-x and --dot-y
+     are in disc radiuses from the centre (knob.tsx). */
   .knob-panel {
     --radius: 40px;
     position: relative;
     width: 100%;
     max-width: 30rem;
-    height: calc(2 * var(--radius) + 24px);
+    height: calc(2 * var(--radius) + 16px);
     direction: ltr;
   }
   @media (max-width: 639px) {
     .knob-panel {
       --radius: 36px;
-      height: calc(2 * var(--radius) + 52px);
+      height: calc(2 * var(--radius) + 40px);
     }
   }
   .knob {
@@ -331,21 +333,25 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+  /* A turn made by name or by key lands with a small overshoot, like a detent. */
   .knob-pointer {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    transition: rotate 130ms cubic-bezier(0.3, 1.7, 0.6, 1);
+    transition: rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .knob-pointer::before {
     content: '';
     position: absolute;
-    top: 5px;
-    left: calc(50% - 1.5px);
-    width: 3px;
-    height: 24%;
+    top: 6px;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 30%;
     background-color: var(--level);
     transition: background-color 100ms var(--ease-out-expo);
+  }
+  .knob-panel[data-dragging] .knob-pointer {
+    transition: none;
   }
   [data-level='1'] {
     --level: var(--sw-level-1);
@@ -360,10 +366,10 @@
     --level: var(--sw-level-4);
   }
 
-  /* The names round the disc: plain text, the chosen one in ink and bold. The dot is the
+  /* The names round the dial: plain text, the chosen one in ink and bold. The dot is the
      end of the button that faces the disc, so its centre is what gets placed. */
   .scale-option {
-    --dot: 10px;
+    --dot: 6px;
     position: absolute;
     top: calc(50% - var(--dot-y) * var(--radius));
     left: calc(50% + var(--dot-x) * var(--radius) - var(--dot) / 2);
@@ -409,11 +415,6 @@
     height: var(--dot);
     border-radius: 50%;
     background-color: var(--level);
-    scale: 0.7;
-    transition: scale 130ms cubic-bezier(0.3, 1.7, 0.6, 1);
-  }
-  .scale-option[aria-checked='true'] .knob-dot {
-    scale: 1.2;
   }
 
   /* ------------------------------------------------------------- notice */
@@ -718,8 +719,8 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      1px 2px 2px rgb(21 38 65 / 0.3),
-      3px 4px 6px -2px rgb(21 38 65 / 0.22);
+      2px 2px 1px rgb(21 38 65 / 0.36),
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader::-moz-range-thumb {
     width: 14px;
@@ -730,8 +731,8 @@
       linear-gradient(var(--sw-ink), var(--sw-ink)) center / calc(100% - 4px) 1.5px no-repeat,
       linear-gradient(var(--sw-white), var(--sw-ground));
     box-shadow:
-      1px 2px 2px rgb(21 38 65 / 0.3),
-      3px 4px 6px -2px rgb(21 38 65 / 0.22);
+      2px 2px 1px rgb(21 38 65 / 0.36),
+      3px 4px 6px -3px rgb(21 38 65 / 0.2);
   }
   .fader:focus-visible {
     outline: 2px solid var(--sw-primary);
@@ -903,6 +904,14 @@
     border-radius: 50%;
     background-color: var(--sw-white);
     box-shadow: 1px 1px 2px rgb(21 38 65 / 0.3);
+    transition:
+      transform 140ms var(--ease-out-expo),
+      scale 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* It gives under the finger, then pops back as it lands on the other side. */
+  .switch:not(:disabled):active .switch-knob {
+    scale: 0.84;
+    transition-duration: 140ms, 60ms;
   }
   .switch[aria-checked='true'] .switch-knob {
     transform: translateX(38px);

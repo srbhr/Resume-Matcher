@@ -793,7 +793,7 @@ export default function TailorPage() {
             onChange={setJobDescription}
             details={jobDetails}
             disabled={isLoading || isQueueing}
-            className="min-h-[24rem] flex-1 p-6"
+            className="min-h-[19rem] flex-1 p-6"
           />
         )}
 

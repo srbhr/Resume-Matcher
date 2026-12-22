@@ -55,9 +55,10 @@ describe('snap', () => {
   const rule = (selector: string) =>
     hardware.slice(hardware.indexOf(`\n  ${selector} {`)).split('}')[0];
 
-  it('moves a switch across at once, not in a slide', () => {
+  it('snaps a switch across in a short travel, and lets it give under the finger', () => {
     expect(rule('.switch-knob')).toContain('width: 20px');
-    expect(rule('.switch-knob')).not.toContain('transition');
+    expect(rule('.switch-knob')).toContain('transform 140ms');
+    expect(rule('.switch:not(:disabled):active .switch-knob')).toContain('scale: 0.84');
   });
 
   it('puts a key down at once', () => {

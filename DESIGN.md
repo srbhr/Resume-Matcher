@@ -224,21 +224,21 @@ Hierarchy comes from weight and size, not from colour or boxes. A section header
 
 ## Elevation & Depth
 
-Shadows are soft and translucent: navy ink at 10 to 30%, cast down and to the right, with a small to medium blur (owner decision, 2026-12-21; they were solid offset blocks before). Each has a tight layer where the surface meets the page and a wider one that grows with its height. They are assigned by role:
+Shadows are sharp offsets in translucent navy ink, cast down and to the right, with a short blur that fades the edge (owner decision, 2026-12-22: the strong offset shadow, softened and see-through; it was a solid block until 2026-12-21, then a soft glow for a day). The offset grows with the role:
 
-| Token | Widest blur | Use |
+| Token | Offset, blur | Use |
 |---|---|---|
-| `shadow-sw-sm` | 5px | small controls |
-| `shadow-sw-default` | 16px | menus, listboxes, popovers, toasts |
-| `shadow-sw-lg` | 28px | dialogs and `PageFrame` |
-| `shadow-sw-xl` | 36px | the home hero frame only |
-| `shadow-sw-nested` | 8px | every card, panel or box inside a frame or dialog, the resume sheet included |
+| `shadow-sw-sm` | 2px, 1px | small controls |
+| `shadow-sw-default` | 4px, 2px | menus, listboxes, popovers, toasts |
+| `shadow-sw-lg` | 8px, 3px | dialogs and `PageFrame` |
+| `shadow-sw-xl` | 12px, 4px | the home hero frame only |
+| `shadow-sw-nested` | 4px, 1px, fainter | every card, panel or box inside a frame or dialog, the resume sheet included |
 
-Keys carry their own composite shadow, set in `hardware.css`: a small, close shadow cast down and to the right. A key goes 2px down at once when pressed and comes back up over 100ms, and a latched key stays down in ink.
+Keys carry their own composite shadow, set in `hardware.css`: a sharp 3px under-edge in translucent ink, cast down and to the right, with a 1px blur. A key goes 2px down at once when pressed and comes back up over 100ms, and a latched key stays down in ink.
 
 ### Named Rules
 
-- **Never a solid block.** A shadow is always blurred and see-through, and never blurs past 36px.
+- **Sharp, but never a solid block.** A shadow keeps its offset shape, lets the page show through, and fades over 1 to 4px at its edge. No wide, soft glows.
 - **Nothing nested takes a floating shadow,** and sibling boxes match.
 - **Never** use `shadow-md` or `shadow-[…]`, and never put a `shadow-*`, `ring-*` or `rounded-*` utility on a key.
 
@@ -266,9 +266,9 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 ### Selection
 
 - **Segmented controls** (`SegmentedControl`) come as `fill` (separate keys), `row` (one key bar), `tile` (keycaps), `steps` (a level meter) and `scale` (names placed around a knob). A selected segment is latched in ink with white text.
-- **The knob** (`Knob`) sets the tailoring intensity and nothing else: a flat ink disc with a pointer line, and a named dot per level around it in green, yellow, orange and red (`--sw-level-1` to `-4`). Each dot is a radio of a `scale` segmented control.
+- **The knob** (`Knob`) sets the tailoring intensity and nothing else: one flat ink disc, with no edge, shadow or gradient, and one thin pointer line in the chosen level's colour. A small dot per level stands just off its rim, two a side, in green, yellow, orange and red (`--sw-level-1` to `-4`), with the level's name beside it. Each name is a radio of a `scale` segmented control. The pointer follows the finger while dragged and springs to its level on release.
 - **Chips** (`.chip`) pick keywords: grey with a plus while off, lime with a tick once picked.
-- **Switches** (`ToggleSwitch`) are lime with ink text when on, and panel blue when off. The knob snaps across, with a short vibration on phones that offer it.
+- **Switches** (`ToggleSwitch`) are lime with ink text when on, and panel blue when off. The knob gives under the finger, then snaps across in 140ms, with a short vibration on phones that offer it.
 
 ### Cards / Containers
 
@@ -328,7 +328,7 @@ Motion is feedback, never decoration:
 
 - **Don't** use stripe bands, side-stripe accent borders, gradient text, glassmorphism or decorative blur.
 - **Don't** round frames, cards, menus or dialogs, or round anything with a `rounded-*` utility.
-- **Don't** use solid or `shadow-[…]` shadows, or a floating shadow on a nested box.
+- **Don't** use solid, wide soft or `shadow-[…]` shadows, or a floating shadow on a nested box.
 - **Don't** open a label with `// `.
 - **Don't** put a card inside a card (a box inside a frame or dialog takes `shadow-sw-nested` instead).
 - **Don't** use decorative icons, bare emoji, `✨` badges, hero metrics, card carousels or identical icon-headed cards.

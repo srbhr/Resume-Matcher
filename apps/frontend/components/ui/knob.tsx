@@ -6,20 +6,26 @@ import { cn } from '@/lib/utils';
 import { SegmentedControl, type SegmentedControlProps } from './segmented-control';
 
 /** Where the options sit, in degrees from the top: two on each side, clockwise. */
-const ANGLES = [-112, -52, 52, 112];
+const ANGLES = [-120, -60, 60, 120];
+const START = ANGLES[0];
+const END = ANGLES[ANGLES.length - 1];
 
 /** How far out the dots are, in disc radiuses. */
-const DOT_REACH = 1.6;
+const DOT_REACH = 1.3;
 
-/** The option nearest a point on the disc by angle, or -1 at its dead centre. */
-function nearestOption(dial: HTMLElement, x: number, y: number, count: number): number {
+/**
+ * Where a finger at x,y turns the pointer to, or null at the disc's dead centre. The dial
+ * stops at its ends: past the bottom it stays at the end it was nearer, and never wraps.
+ */
+function fingerAngle(dial: HTMLElement, x: number, y: number, previous: number | null) {
   const box = dial.getBoundingClientRect();
   const dx = x - (box.left + box.width / 2);
   const dy = y - (box.top + box.height / 2);
-  if (Math.hypot(dx, dy) < box.width * 0.06) return -1;
-  const angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
-  const distances = ANGLES.slice(0, count).map((option) => Math.abs(angle - option));
-  return distances.indexOf(Math.min(...distances));
+  if (Math.hypot(dx, dy) < box.width * 0.06) return null;
+  const raw = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  if (previous !== null && Math.abs(raw - previous) > 180) return previous < 0 ? START : END;
+  if (Math.abs(raw) > END) return (previous ?? raw) < 0 ? START : END;
+  return raw;
 }
 
 type KnobProps<T extends string> = Pick<
@@ -29,9 +35,10 @@ type KnobProps<T extends string> = Pick<
 
 /**
  * A rotary switch with four positions, mildest first (green to red): a flat disc with one
- * pointer, a dot round it for each option and the option's name beside its dot. Drag the
- * disc, press a dot or a name, or use the arrow keys; it only rests on an option. The names
- * are the radio group that keyboards and screen readers use, so the disc is hidden from them.
+ * thin pointer, a small dot just off its rim for each option and the option's name beside
+ * its dot. Drag the disc, press a name, or use the arrow keys; it only rests on an option.
+ * The names are the radio group that keyboards and screen readers use, so the disc is
+ * hidden from them.
  */
 export function Knob<T extends string>({
   items,
@@ -40,24 +47,29 @@ export function Knob<T extends string>({
   className,
   ...aria
 }: KnobProps<T>) {
-  const dragging = React.useRef(false);
+  const [drag, setDrag] = React.useState<number | null>(null);
   const selected = Math.max(
     0,
     items.findIndex((item) => item.value === value)
   );
+  // While a finger holds it the pointer follows the finger; let go, it springs to its option.
+  const angle = drag ?? ANGLES[selected];
 
-  const turn = (event: React.PointerEvent<HTMLDivElement>, pressed: boolean) => {
-    const next = nearestOption(event.currentTarget, event.clientX, event.clientY, items.length);
-    const item = items[next];
-    if (!item || item.disabled || next === selected) return;
-    // The dial stops at its ends: a drag on past the bottom doesn't wrap round.
-    if (!pressed && items.length > 2 && Math.abs(next - selected) === items.length - 1) return;
+  const turn = (event: React.PointerEvent<HTMLDivElement>) => {
+    const next = fingerAngle(event.currentTarget, event.clientX, event.clientY, drag);
+    if (next === null) return;
+    setDrag(next);
+    const distances = ANGLES.slice(0, items.length).map((option) => Math.abs(next - option));
+    const nearest = distances.indexOf(Math.min(...distances));
+    const item = items[nearest];
+    if (!item || item.disabled || nearest === selected) return;
     tick();
     onChange(item.value);
   };
+  const disabled = items.every((item) => item.disabled);
 
   return (
-    <div className={cn('knob-panel', className)}>
+    <div className={cn('knob-panel', className)} data-dragging={drag !== null ? '' : undefined}>
       <SegmentedControl
         {...aria}
         variant="scale"
@@ -83,23 +95,22 @@ export function Knob<T extends string>({
       <div
         aria-hidden="true"
         className="knob"
-        data-disabled={items.every((item) => item.disabled) ? '' : undefined}
+        data-disabled={disabled ? '' : undefined}
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          dragging.current = true;
+          if (event.button !== 0 || disabled) return;
           event.currentTarget.setPointerCapture?.(event.pointerId);
-          turn(event, true);
+          turn(event);
         }}
         onPointerMove={(event) => {
-          if (dragging.current) turn(event, false);
+          if (drag !== null) turn(event);
         }}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
+        onPointerUp={() => setDrag(null)}
+        onPointerCancel={() => setDrag(null)}
       >
         <span
           className="knob-pointer"
           data-level={selected + 1}
-          style={{ rotate: `${ANGLES[selected]}deg` }}
+          style={{ rotate: `${angle}deg` }}
         />
       </div>
     </div>

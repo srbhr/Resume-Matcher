@@ -198,16 +198,16 @@
   --color-highlight: var(--sw-highlight);
   --color-overlay: var(--sw-overlay);
 
-  /* Soft, translucent shadows cast down and to the right (owner decision, 2026-12-21: no
-     solid blocks). Each has a tight layer where the surface meets the page and a wider
-     one that grows with its height. sm = small controls, default = menus and toasts,
-     lg = dialogs and page frame, xl = home hero, nested = every card, panel, box or sheet
-     inside a page or dialog. Raised keys carry their own lift in hardware.css. */
-  --shadow-sw-sm: 1px 1px 2px 0px rgb(21 38 65 / 0.18), 1px 2px 5px 0px rgb(21 38 65 / 0.14);
-  --shadow-sw-default: 1px 2px 3px 0px rgb(21 38 65 / 0.16), 4px 8px 16px -2px rgb(21 38 65 / 0.22);
-  --shadow-sw-lg: 2px 3px 5px 0px rgb(21 38 65 / 0.14), 8px 14px 28px -4px rgb(21 38 65 / 0.28);
-  --shadow-sw-xl: 2px 4px 6px 0px rgb(21 38 65 / 0.14), 12px 20px 36px -6px rgb(21 38 65 / 0.3);
-  --shadow-sw-nested: 1px 1px 2px 0px rgb(21 38 65 / 0.1), 2px 4px 8px -1px rgb(21 38 65 / 0.12);
+  /* Sharp offset shadows in translucent ink, cast down and to the right, with a short
+     blur that fades the edge (owner decision, 2026-12-22: no solid blocks, no soft glows).
+     sm = small controls, default = menus and toasts, lg = dialogs and page frame,
+     xl = home hero, nested = every card, panel, box or sheet inside a page or dialog.
+     Raised keys carry their own under-edge in hardware.css. */
+  --shadow-sw-sm: 2px 2px 1px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-default: 4px 4px 2px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-lg: 8px 8px 3px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-xl: 12px 12px 4px 0px rgb(21 38 65 / 0.34);
+  --shadow-sw-nested: 4px 4px 1px 0px rgb(21 38 65 / 0.14);
 
   /* Fonts: exactly what rendered before the realignment (spec D3). */
   --font-sans: var(--ui-font-sans);
