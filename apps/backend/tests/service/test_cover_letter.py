@@ -81,7 +81,7 @@ async def test_a_name_inside_a_closing_line_is_not_a_signature(
 
 
 async def test_a_resume_without_a_name_is_told_to_stop_at_the_sign_off() -> None:
-    _, prompt = await _letter(SIGNED)
+    _, prompt = await _letter("Dear team,\n\nHello.", {"personalInfo": {}})
 
     assert "If the resume has no name, end with the sign-off" in prompt
 

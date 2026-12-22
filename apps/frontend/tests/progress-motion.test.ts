@@ -32,7 +32,9 @@ describe('the motion of the progress steps (hardware.css)', () => {
   });
 
   it('snaps the running step open: no height or grid row animates', () => {
-    const transitions = [...HARDWARE.matchAll(/\.step[\w-]*[^{}]*\{[^}]*transition:\s*([^;]+);/g)];
+    const transitions = [
+      ...HARDWARE.matchAll(/\.step[\w-]*[^{}]*\{[^}]*transition(?:-property)?:\s*([^;]+);/g),
+    ];
     for (const [, value] of transitions)
       expect(value).not.toMatch(/grid|height|width|margin|padding|all/);
   });
