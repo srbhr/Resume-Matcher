@@ -126,7 +126,13 @@ describe('ExtrasProgress', () => {
   });
 
   it('has no saving line while the extras are still being written', () => {
-    render(<ExtrasProgress progress={progress('write_extras', { details: written })} />);
+    const details = [...written, { key: 'outreach', state: 'running' }] as Progress['details'];
+    render(<ExtrasProgress progress={progress('write_extras', { details })} />);
+    expect(steps().map((li) => [li.dataset.state, li.textContent])).toEqual([
+      ['done', 'progress.details.title (progress.state.done)'],
+      ['done', 'progress.details.cover_letter (progress.state.done)'],
+      ['current', 'progress.details.outreach (progress.state.current)'],
+    ]);
     expect(screen.queryByText('progress.now.save_resume')).toBeNull();
   });
 });

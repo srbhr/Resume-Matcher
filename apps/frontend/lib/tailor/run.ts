@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { ImprovedResult } from '@/components/common/resume_previewer_context';
 import { followProgress, newProgressId, type Progress } from '@/lib/api/progress';
 import type { TemplateType } from '@/lib/types/template-settings';
+import { changeUnitKeys } from './change-units';
 
 /** What a run was started with: the page shows it again when the user comes back. */
 export interface RunInput {
@@ -62,6 +63,9 @@ export function keepResult(result: ImprovedResult, review: KeptReview) {
   if (run?.status !== 'ready') return;
   run.result = result;
   run.review = review;
+  // A change the new preview no longer has is no longer undone, as in the open review.
+  const changes = new Set(changeUnitKeys(result.data?.detailed_changes ?? []));
+  run.undone = run.undone?.filter((key) => changes.has(key));
 }
 
 /** A change was undone or kept again: coming back shows the review as it was left. */

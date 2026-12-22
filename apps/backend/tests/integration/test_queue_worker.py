@@ -300,7 +300,8 @@ async def test_what_the_request_gave_reaches_the_job_whatever_it_says(
     job = await isolated_db.get_job(item["job_id"])
     assert job is not None
     assert job["user_details"] == given
-    assert {key: job[key] for key in given} == {
+    # Only what was typed is on the job: the rest is left for tailoring to read.
+    assert {key: job[key] for key in ("role", "company") if key in job} == {
         key: {"role": role, "company": company}[key] for key in given
     }
 

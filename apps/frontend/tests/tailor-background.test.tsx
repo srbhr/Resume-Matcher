@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TailorPage from '@/app/(default)/tailor/page';
+import { changeUnitKeys } from '@/lib/tailor/change-units';
 import { clearRun } from '@/lib/tailor/run';
 import type { Progress } from '@/lib/api/progress';
 
@@ -77,6 +78,7 @@ vi.mock('@/components/tailor/diff-preview-modal', () => ({
       {keywordPanel}
       <p>undone: {initialUndone?.join(' ') || 'none'}</p>
       <button onClick={() => onUndoneChange?.(['summary line'])}>Undo summary</button>
+      <button onClick={() => onUndoneChange?.(UNDONE)}>Undo two</button>
       <button onClick={() => onConfirm([])}>Accept</button>
       <button onClick={onClose}>Close</button>
       <output>{saving?.details.map((d) => `${d.key}:${d.state}`).join(' ')}</output>
@@ -85,6 +87,17 @@ vi.mock('@/components/tailor/diff-preview-modal', () => ({
 }));
 
 const JOB = 'A software engineer role building useful tools with Python and SQL.';
+const change = (text: string) => ({
+  field_path: 'summary',
+  field_type: 'summary',
+  change_type: 'modified',
+  original_value: 'old',
+  new_value: text,
+  confidence: 'medium',
+});
+/** Two undone changes, by unit key: the first is still in the preview after keywords. */
+const CHANGES = [change('kept after keywords'), change('gone after keywords')];
+const UNDONE = changeUnitKeys(CHANGES as never);
 const preview = {
   request_id: 'r',
   data: {
@@ -219,6 +232,23 @@ describe('a tailoring run and leaving the page', () => {
 
     await openPage();
     expect(screen.getByText('undone: summary line')).toBeInTheDocument();
+  });
+
+  it('forgets an undone change that working keywords in removed', async () => {
+    const score = { overall_score: 60, missing_keywords: ['Kafka'], injectable_keywords: [] };
+    const scored = { ...preview, data: { ...preview.data, ats_score: score } };
+    api.keywords.mockResolvedValue({
+      request_id: 'r2',
+      data: { ...scored.data, preview_id: 'with Kafka', detailed_changes: [CHANGES[0]] },
+    });
+    const view = await start();
+    await act(async () => finish(scored as never));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo two' }));
+    await act(async () => screen.getByRole('button', { name: 'Add Kafka' }).click());
+    view.unmount();
+
+    await openPage();
+    expect(screen.getByText(`undone: ${UNDONE[0]}`)).toBeInTheDocument();
   });
 
   it('shows the same run on coming back before it ends, however the page was left', async () => {

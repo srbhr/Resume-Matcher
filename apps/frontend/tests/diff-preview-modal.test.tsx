@@ -197,7 +197,8 @@ describe('DiffPreviewModal', () => {
     view.unmount();
 
     // A review the user comes back to: the same change is still undone, a stale key is dropped.
-    renderChanges({ initialUndone: [...undone, 'no longer a change'] });
+    onUndoneChange.mockClear();
+    renderChanges({ initialUndone: [...undone, 'no longer a change'], onUndoneChange });
     expect(meter()).toEqual([
       ['check', '1'],
       ['ahead', '1'],
@@ -207,6 +208,8 @@ describe('DiffPreviewModal', () => {
       ['check', '1'],
       ['done', '1'],
     ]);
+    // Kept again, and the stale key was never carried along: nothing is undone.
+    expect(onUndoneChange.mock.calls).toEqual([[[]]]);
   });
 
   it('names the job a changed line belongs to', () => {
