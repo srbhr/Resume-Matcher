@@ -312,7 +312,7 @@ Motion is feedback, never decoration:
   - Use only `transform` and `opacity` for route transitions and for elements entering or leaving the page. A key press can also change the shadow, background and text colour over 100ms.
   - No `transition-all`, no layout animation and no bounce.
   - Honour reduced motion.
-- **The two decorative loops.** The dashboard's Tailor button has a single chrome glint cross it every 8s (`.key-chrome`), with no glow around it. And the chosen option glimmers: a latched key, or a key row's chosen option, has a soft band of light sweep across its face every 4s (`ease-in-out`, not the house curve), set in `hardware.css`. Reduced motion stops both.
+- **The two decorative loops.** The dashboard's Tailor button has one soft sheen of white light cross it every 8s (`.key-chrome`): it passes under the label, has no dark edges and no glow around it. And the chosen option glimmers: a latched key, or a key row's chosen option, has a soft band of light sweep across its face every 4s (`ease-in-out`, not the house curve), set in `hardware.css`. Reduced motion stops both.
 
 ## Do's and Don'ts
 

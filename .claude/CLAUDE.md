@@ -194,7 +194,7 @@ Both apps have real test suites, and **tests are in scope** (deliberate testing 
 | Borders | Square frames, cards, menus, dialogs; 3px keys, tiles and fields (only in `hardware.css`); 1px ink controls, 1px tone alerts |
 | Hardware | `app/(default)/css/hardware.css`: raised keys, key rows, lime switch, fader, readout, LED, bracket |
 | Shadows | Sharp offsets in translucent ink with a short blur, by role, never a solid block or a soft glow: `shadow-sw-sm` (2px) small controls, `-default` (4px) menus, popovers and toasts, `-lg` (8px) dialogs and `PageFrame`, `-nested` (4px, fainter) every card, box or alert inside a frame or dialog |
-| Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer and the dashboard Tailor button's chrome glint (`hardware.css`) |
+| Motion | `import { m } from 'motion/react'` only; feedback only, except the chosen option's glimmer and the dashboard Tailor button's soft sheen (`hardware.css`) |
 | Drift guard | `cd apps/frontend && npm run guard -- <path>` |
 
 Full token set and rules: [Swiss design system pack](../docs/portable/swiss-design-system/README.md); frontend specifics in [`apps/frontend/CLAUDE.md`](../apps/frontend/CLAUDE.md).

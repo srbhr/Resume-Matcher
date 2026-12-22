@@ -219,47 +219,50 @@
 
   /* ------------------------------------------------------------- chrome */
 
-  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). One narrow
-     band of polished metal crosses its face and then rests: dark steel, a thin bright
-     edge, steel again. It is part of the key's background, so the label is always drawn
-     over it, and only that edge is too bright for white text. Nothing is lit around the
-     key. It doesn't run on a disabled key or under reduced motion. */
+  /* The way in: only the dashboard's Tailor button (owner call, 2026-12-22). A soft sheen
+     of light crosses its face in about a second, then the key rests for the other seven:
+     a wide faint band with a brighter core, white only, no dark edges. It is drawn under
+     the label (z-index -1 inside the key's own stacking context), so it never covers the
+     text. The core is kept low enough that white text over it stays above 3:1 for the
+     instant it passes; at rest the label has the key's usual contrast. It moves by
+     translate alone, and at rest it sits off the face,
+     clipped by the key, so a still key (reduced motion) looks like any primary key.
+     Nothing is lit around the key. It is lighting, so it doesn't mirror right to left. */
   .key-chrome:not(:disabled) {
-    background-image:
-      linear-gradient(
-        105deg,
-        transparent 45%,
-        #1b3f86 47%,
-        #5b7599 49%,
-        #e8f4fc 50%,
-        #5b7599 51%,
-        #1b3f86 53%,
-        transparent 55%
-      ),
-      linear-gradient(var(--key-top), var(--key-bottom));
-    background-size:
-      250% 100%,
-      100% 100%;
-    background-position:
-      100% 0,
-      0 0;
+    isolation: isolate;
+    overflow: clip;
+  }
+  .key-chrome:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: -1;
+    width: 45%;
+    pointer-events: none;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.08) 30%,
+      rgb(255 255 255 / 0.26) 50%,
+      rgb(255 255 255 / 0.08) 70%,
+      transparent
+    );
+    transform: skewX(-20deg);
+    translate: -130% 0;
     animation: key-chrome 8s ease-in-out infinite;
   }
   @keyframes key-chrome {
-    0% {
-      background-position:
-        100% 0,
-        0 0;
+    0%,
+    86% {
+      translate: -130% 0;
     }
-    45%,
     100% {
-      background-position:
-        0% 0,
-        0 0;
+      translate: 260% 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .key-chrome:not(:disabled) {
+    .key-chrome:not(:disabled)::after {
       animation: none;
     }
   }
@@ -541,7 +544,9 @@
     color: var(--sw-white);
   }
 
-  /* The running mark: a light passing over the page, or picking line by line. */
+  /* The running mark: a light passing over the page, or picking line by line. Picking
+     glides to each line and rests on it; a stepped jump between the lines reads as
+     dropped frames. */
   .step-mark[data-state='current']:is([data-motion='scan'], [data-motion='pick'])::after {
     content: '';
     position: absolute;
@@ -554,7 +559,7 @@
     animation: step-scan 1.5s ease-in-out infinite alternate;
   }
   .step-mark[data-state='current'][data-motion='pick']::after {
-    animation: step-scan 1.8s steps(3, jump-none) infinite;
+    animation: step-pick 2.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
   }
   .step-mark[data-state='current'][data-motion='write'] > svg {
     animation: step-write 1.1s ease-in-out infinite;
@@ -568,6 +573,23 @@
   @keyframes step-scan {
     to {
       transform: translateY(15px);
+    }
+  }
+  @keyframes step-pick {
+    0%,
+    22% {
+      transform: translateY(0);
+    }
+    33%,
+    55% {
+      transform: translateY(7.5px);
+    }
+    66%,
+    88% {
+      transform: translateY(15px);
+    }
+    100% {
+      transform: translateY(0);
     }
   }
   @keyframes step-write {
@@ -656,20 +678,31 @@
     border-color: var(--sw-ink);
     background-color: var(--sw-on);
   }
+  /* The running block breathes: a white face fades over the lime. Opacity, not the
+     background colour, so the browser doesn't repaint it on every frame. */
   .step-block[data-state='current'] {
+    position: relative;
+    overflow: clip;
     border-color: var(--sw-ink);
     background-color: var(--sw-on);
+  }
+  .step-block[data-state='current']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--sw-white);
+    opacity: 0;
     animation: step-block 1.2s ease-in-out infinite alternate;
   }
   @keyframes step-block {
     to {
-      background-color: var(--sw-white);
+      opacity: 1;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .step-mark[data-state='current']::after,
     .step-mark[data-state='current'] > svg,
-    .step-block[data-state='current'],
+    .step-block[data-state='current']::after,
     .step-details > li {
       animation: none;
     }
