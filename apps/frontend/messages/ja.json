@@ -883,9 +883,6 @@
       "skillsRemoved": "削除されたスキル",
       "descriptionsModified": "変更された説明",
       "certificationsAdded": "追加された資格",
-      "highRiskChanges": "高リスクの変更",
-      "warningTitle": "高リスクな追加が {count} 件検出されました",
-      "warningMessage": "これらのスキルが元の履歴書に実際に存在する、または説明内に反映されていることを確認してください",
       "summaryChanges": "概要の変更",
       "skillChanges": "スキルの変更",
       "descriptionChanges": "職歴説明の変更",
@@ -900,7 +897,12 @@
       "saveKept": "{count} 件を保存",
       "undo": "元に戻す",
       "undoRefused": "これらの変更は個別に元に戻せません。そのまま残すか、このプレビューを却下してください。",
-      "heavyTag": "大幅な書き直し"
+      "heavyTag": "大幅な書き直し",
+      "checkTitle": "まずここを確認してください",
+      "checkMessage": "マスター履歴書にはない内容です。事実でないものは元に戻してください。",
+      "toCheck": "要確認",
+      "overLimit": "この履歴書は {pages} ページで、上限は {max} ページです。間隔、余白、文字サイズはデザインで調整できます。",
+      "refinementFailed": "最後のキーワード確認が完了しなかったため、求人のキーワードが一部足りない可能性があります。"
     },
     "atsScore": {
       "title": "ATSスコアの内訳",
@@ -978,9 +980,7 @@
       "description": "履歴書に反映する求人のキーワードを選んでください。それぞれスキル欄に入り、合う行があれば最大2行に入ります。",
       "supported": "マスター履歴書にあるもの",
       "unsupported": "マスター履歴書にないもの",
-      "apply": "反映",
-      "haveThis": "持っている",
-      "attestNote": "「持っている」は本当に持っているスキルだけに選んでください。面接で質問される可能性があります。",
+      "attestNote": "「持っている」と言えるスキルだけを選んでください。面接で質問されることがあります。",
       "addToMaster": "確認したスキルをマスター履歴書にも追加する",
       "applyButton": "{count}個のキーワードを反映",
       "applying": "キーワードを反映中",
@@ -993,7 +993,9 @@
       "nowhere": "反映できませんでした",
       "error": "キーワードを反映できませんでした。もう一度お試しください。",
       "scoreChange": "ATSスコア {before} → {after}",
-      "limitReached": "1つの履歴書に追加できるキーワードは最大{max}個です。"
+      "limitReached": "1つの履歴書に追加できるキーワードは最大{max}個です。",
+      "selectAll": "すべて選択",
+      "clear": "クリア"
     },
     "optionsTitle": "カスタマイズのオプション",
     "queued": "カスタマイズのキューに追加しました。",

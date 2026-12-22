@@ -1025,6 +1025,7 @@ export default function TailorPage() {
           detailedChanges={pendingResult?.data?.detailed_changes}
           errorMessage={diffConfirmError ?? undefined}
           selectionSummary={pendingResult?.data?.bullet_selection}
+          warnings={pendingResult?.data?.warnings}
           heavyMode={selectedPromptId === 'heavy'}
           actionsDisabled={keywordBusy}
           placements={pendingResult?.data?.keyword_placements}

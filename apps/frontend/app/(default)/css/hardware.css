@@ -412,6 +412,54 @@
     scale: 1.2;
   }
 
+  /* --------------------------------------------------------------- chip */
+
+  /* A keyword to pick (aria-pressed): flat and grey with a plus, lime with a tick once
+     picked. It lies in the page, so it has no shadow; a press dips it like a key. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background-color: var(--sw-ground);
+    color: var(--sw-ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-align: start;
+  }
+  .chip:dir(rtl) {
+    padding: 4px 10px 4px 12px;
+  }
+  .chip > svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .chip[aria-pressed='true'] {
+    border-color: var(--sw-ink);
+    background-image: linear-gradient(100deg, var(--sw-on), var(--sw-on-light));
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .chip:not(:disabled, [aria-pressed='true']):hover {
+      background-color: var(--sw-panel);
+    }
+  }
+  .chip:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  .chip:focus-visible {
+    outline: 2px solid var(--sw-primary);
+    outline-offset: 2px;
+  }
+  .chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
   /* --------------------------------------------------------- live steps */
 
   /* Work the user waits for (components/progress). A step is a round mark on a line:

@@ -883,9 +883,6 @@
       "skillsRemoved": "Habilidades eliminadas",
       "descriptionsModified": "Descripciones modificadas",
       "certificationsAdded": "Certificaciones agregadas",
-      "highRiskChanges": "Cambios de alto riesgo",
-      "warningTitle": "Se detectaron {count} habilidad(es) completamente nueva(s)",
-      "warningMessage": "Por favor, confirma que estas habilidades realmente existen en tu currículum original o se reflejan en tus descripciones",
       "summaryChanges": "Cambios en resumen",
       "skillChanges": "Cambios en habilidades",
       "descriptionChanges": "Cambios en descripciones de experiencia",
@@ -900,7 +897,12 @@
       "saveKept": "Guardar cambios conservados ({count})",
       "undo": "Deshacer",
       "undoRefused": "Estos cambios no se pueden deshacer uno por uno. Consérvalos o rechaza esta vista previa.",
-      "heavyTag": "Reescritura profunda"
+      "heavyTag": "Reescritura profunda",
+      "checkTitle": "Revisa esto primero",
+      "checkMessage": "Tu currículum maestro no muestra esto. Deshaz lo que no sea cierto.",
+      "toCheck": "Por revisar",
+      "overLimit": "Este currículum tiene {pages} páginas y tu límite es {max}. Puedes ajustar el espaciado, los márgenes y el tamaño de letra en Diseño.",
+      "refinementFailed": "La última revisión de palabras clave no pudo terminar, así que pueden faltar algunas de la oferta."
     },
     "atsScore": {
       "title": "Desglose de puntuación ATS",
@@ -978,9 +980,7 @@
       "description": "Elige palabras clave de la oferta para incorporarlas. Cada una va a tus habilidades y, como mucho, a dos líneas donde encaje.",
       "supported": "Tu currículum maestro las muestra",
       "unsupported": "No están en tu currículum maestro",
-      "apply": "Aplicar",
-      "haveThis": "La tengo",
-      "attestNote": "Elige \"La tengo\" solo para habilidades que de verdad tienes. Espera preguntas sobre ellas en la entrevista.",
+      "attestNote": "Elige una habilidad solo si puedes decir «la tengo». Espera preguntas sobre ella en la entrevista.",
       "addToMaster": "Añadir también las habilidades confirmadas a mi currículum maestro",
       "applyButton": "Aplicar {count} palabras clave",
       "applying": "Aplicando palabras clave",
@@ -993,7 +993,9 @@
       "nowhere": "No se pudo colocar",
       "error": "No se pudieron aplicar las palabras clave. Inténtalo de nuevo.",
       "scoreChange": "Puntuación ATS {before} → {after}",
-      "limitReached": "Puedes añadir hasta {max} palabras clave a un currículum."
+      "limitReached": "Puedes añadir hasta {max} palabras clave a un currículum.",
+      "selectAll": "Seleccionar todo",
+      "clear": "Borrar"
     },
     "optionsTitle": "Opciones de personalización",
     "queued": "Añadido a la cola de personalización.",

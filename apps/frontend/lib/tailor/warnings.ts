@@ -6,3 +6,7 @@ export const failedExtras = (warnings: string[] | undefined) =>
   EXTRAS.filter((extra) =>
     warnings?.some((warning) => warning.startsWith(`${extra.toUpperCase()}_FAILED:`))
   );
+
+/** The refinement pass did not finish, so the result is the one before it. */
+export const refinementFailed = (warnings: string[] | undefined) =>
+  Boolean(warnings?.some((warning) => warning.startsWith('REFINEMENT_FAILED:')));

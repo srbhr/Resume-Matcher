@@ -883,9 +883,6 @@
       "skillsRemoved": "Compétences supprimées",
       "descriptionsModified": "Descriptions modifiées",
       "certificationsAdded": "Certifications ajoutées",
-      "highRiskChanges": "Modifications à risque élevé",
-      "warningTitle": "{count} ajout(s) à risque élevé détecté(s)",
-      "warningMessage": "Veuillez confirmer que ces ajouts existent dans votre CV original ou sont reflétés dans vos descriptions",
       "summaryChanges": "Modifications du résumé",
       "skillChanges": "Modifications des compétences",
       "descriptionChanges": "Modifications des descriptions d'expérience",
@@ -900,7 +897,12 @@
       "saveKept": "Enregistrer les modifications retenues ({count})",
       "undo": "Annuler",
       "undoRefused": "Ces modifications ne peuvent pas être annulées une par une. Conservez-les ou rejetez cet aperçu.",
-      "heavyTag": "Réécriture complète"
+      "heavyTag": "Réécriture complète",
+      "checkTitle": "À vérifier d’abord",
+      "checkMessage": "Votre CV principal ne mentionne pas ces éléments. Annulez tout ce qui n’est pas vrai.",
+      "toCheck": "À vérifier",
+      "overLimit": "Ce CV fait {pages} pages, et votre limite est de {max}. Vous pouvez ajuster l’espacement, les marges et la taille de police dans Mise en forme.",
+      "refinementFailed": "La dernière vérification des mots-clés n’a pas pu aboutir : certains mots-clés de l’offre peuvent manquer."
     },
     "atsScore": {
       "title": "Détail du score ATS",
@@ -978,9 +980,7 @@
       "description": "Choisissez des mots-clés de l'offre à intégrer. Chacun va dans vos compétences, et au plus dans deux lignes où il a sa place.",
       "supported": "Votre CV principal les montre",
       "unsupported": "Absents de votre CV principal",
-      "apply": "Appliquer",
-      "haveThis": "Je l'ai",
-      "attestNote": "Choisissez « Je l'ai » uniquement pour les compétences que vous avez vraiment. Attendez-vous à des questions en entretien.",
+      "attestNote": "Choisissez une compétence seulement si vous pouvez dire « je l’ai ». Attendez-vous à des questions en entretien.",
       "addToMaster": "Ajouter aussi les compétences confirmées à mon CV principal",
       "applyButton": "Appliquer {count} mots-clés",
       "applying": "Application des mots-clés",
@@ -993,7 +993,9 @@
       "nowhere": "Impossible à placer",
       "error": "Impossible d'appliquer les mots-clés. Veuillez réessayer.",
       "scoreChange": "Score ATS {before} → {after}",
-      "limitReached": "Vous pouvez ajouter jusqu'à {max} mots-clés à un CV."
+      "limitReached": "Vous pouvez ajouter jusqu'à {max} mots-clés à un CV.",
+      "selectAll": "Tout sélectionner",
+      "clear": "Effacer"
     },
     "optionsTitle": "Options de personnalisation",
     "queued": "Ajouté à la file de personnalisation.",

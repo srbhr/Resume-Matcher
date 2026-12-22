@@ -883,9 +883,6 @@
       "skillsRemoved": "Habilidades removidas",
       "descriptionsModified": "Descrições modificadas",
       "certificationsAdded": "Certificações adicionadas",
-      "highRiskChanges": "Alterações de alto risco",
-      "warningTitle": "Detectadas {count} adições de alto risco",
-      "warningMessage": "Confirme que estas adições existem no seu currículo original ou estão refletidas nas descrições",
       "summaryChanges": "Alterações do resumo",
       "skillChanges": "Alterações de habilidades",
       "descriptionChanges": "Alterações nas descrições de experiência",
@@ -900,7 +897,12 @@
       "saveKept": "Salvar alterações mantidas ({count})",
       "undo": "Desfazer",
       "undoRefused": "Essas alterações não podem ser desfeitas uma a uma. Mantenha-as ou rejeite esta prévia.",
-      "heavyTag": "Reescrita completa"
+      "heavyTag": "Reescrita completa",
+      "checkTitle": "Confira isto primeiro",
+      "checkMessage": "Seu currículo principal não mostra isto. Desfaça o que não for verdade.",
+      "toCheck": "Para conferir",
+      "overLimit": "Este currículo tem {pages} páginas, e seu limite é {max}. Você pode ajustar espaçamento, margens e tamanho da fonte em Design.",
+      "refinementFailed": "A última verificação de palavras-chave não terminou, então algumas da vaga podem estar faltando."
     },
     "atsScore": {
       "title": "Detalhamento da pontuação ATS",
@@ -978,9 +980,7 @@
       "description": "Escolha palavras-chave da vaga para incluir. Cada uma vai para suas habilidades e, no máximo, para duas linhas onde fizer sentido.",
       "supported": "Seu currículo principal mostra estas",
       "unsupported": "Não estão no seu currículo principal",
-      "apply": "Aplicar",
-      "haveThis": "Eu tenho",
-      "attestNote": "Escolha \"Eu tenho\" só para habilidades que você realmente tem. Espere perguntas sobre elas na entrevista.",
+      "attestNote": "Escolha uma habilidade só se puder dizer “eu tenho”. Espere perguntas sobre ela na entrevista.",
       "addToMaster": "Adicionar também as habilidades confirmadas ao meu currículo principal",
       "applyButton": "Aplicar {count} palavras-chave",
       "applying": "Aplicando palavras-chave",
@@ -993,7 +993,9 @@
       "nowhere": "Não foi possível incluir",
       "error": "Não foi possível aplicar as palavras-chave. Tente novamente.",
       "scoreChange": "Pontuação ATS {before} → {after}",
-      "limitReached": "Você pode adicionar até {max} palavras-chave a um currículo."
+      "limitReached": "Você pode adicionar até {max} palavras-chave a um currículo.",
+      "selectAll": "Selecionar tudo",
+      "clear": "Limpar"
     },
     "optionsTitle": "Opções de personalização",
     "queued": "Adicionado à fila de personalização.",

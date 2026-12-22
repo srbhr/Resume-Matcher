@@ -883,9 +883,6 @@
       "skillsRemoved": "删除技能",
       "descriptionsModified": "修改描述",
       "certificationsAdded": "新增认证",
-      "highRiskChanges": "高风险变更",
-      "warningTitle": "检测到 {count} 项高风险新增内容",
-      "warningMessage": "请确认这些新增内容确实存在于您的原始简历中，或在描述中有所体现",
       "summaryChanges": "摘要变更",
       "skillChanges": "技能变更",
       "descriptionChanges": "经历描述变更",
@@ -900,7 +897,12 @@
       "saveKept": "保存保留的 {count} 项",
       "undo": "撤销",
       "undoRefused": "这些更改无法逐项撤销。请保留它们，或拒绝此预览。",
-      "heavyTag": "深度改写"
+      "heavyTag": "深度改写",
+      "checkTitle": "请先检查这些",
+      "checkMessage": "你的主简历中没有这些内容。请撤销任何不属实的内容。",
+      "toCheck": "待检查",
+      "overLimit": "这份简历有 {pages} 页，而你的上限是 {max} 页。你可以在“设计”中调整间距、页边距和字号。",
+      "refinementFailed": "最后一次关键词检查未能完成，因此可能缺少部分职位关键词。"
     },
     "atsScore": {
       "title": "ATS 评分明细",
@@ -978,9 +980,7 @@
       "description": "选择要融入简历的职位关键词。每个关键词都会进入技能列表，并最多放入两行合适的内容中。",
       "supported": "你的主简历中有这些",
       "unsupported": "你的主简历中没有",
-      "apply": "应用",
-      "haveThis": "我具备",
-      "attestNote": "只为你真正具备的技能选择“我具备”。面试时可能会被问到。",
+      "attestNote": "只选择你能说“我具备”的技能。面试中可能会被问到。",
       "addToMaster": "同时把我确认的技能添加到主简历",
       "applyButton": "应用 {count} 个关键词",
       "applying": "正在应用关键词",
@@ -993,7 +993,9 @@
       "nowhere": "无法放入",
       "error": "无法应用关键词，请重试。",
       "scoreChange": "ATS 分数 {before} → {after}",
-      "limitReached": "每份简历最多可添加 {max} 个关键词。"
+      "limitReached": "每份简历最多可添加 {max} 个关键词。",
+      "selectAll": "全选",
+      "clear": "清除"
     },
     "optionsTitle": "定制选项",
     "queued": "已添加到定制队列。",

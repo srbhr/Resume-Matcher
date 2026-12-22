@@ -883,9 +883,6 @@
       "skillsRemoved": "Skills Removed",
       "descriptionsModified": "Descriptions Modified",
       "certificationsAdded": "Certifications Added",
-      "highRiskChanges": "High Risk Changes",
-      "warningTitle": "Detected {count} high-risk addition(s)",
-      "warningMessage": "Please confirm these additions exist in your original resume or are reflected in your descriptions",
       "summaryChanges": "Summary Changes",
       "skillChanges": "Skill Changes",
       "descriptionChanges": "Experience Description Changes",
@@ -900,7 +897,12 @@
       "saveKept": "Save changes ({count} kept)",
       "undo": "Undo",
       "undoRefused": "These changes can't be undone one at a time. Keep them, or reject this preview.",
-      "heavyTag": "Heavy rewrite"
+      "heavyTag": "Heavy rewrite",
+      "checkTitle": "Check these first",
+      "checkMessage": "Your master resume does not show these. Undo anything that is not true.",
+      "toCheck": "To check",
+      "overLimit": "This resume has {pages} pages, and your limit is {max}. You can adjust spacing, margins and font size in Design.",
+      "refinementFailed": "The last keyword check could not finish, so some job keywords may be missing."
     },
     "atsScore": {
       "title": "ATS Score Breakdown",
@@ -978,9 +980,7 @@
       "description": "Pick job keywords to work into this resume. Each one goes into your skills, plus at most two lines where it fits.",
       "supported": "Your master resume shows these",
       "unsupported": "Not in your master resume",
-      "apply": "Apply",
-      "haveThis": "I have this",
-      "attestNote": "Pick \"I have this\" only for skills you really have. Expect questions about them in the interview.",
+      "attestNote": "Pick a skill only if you can say “I have this”. Expect questions about it in the interview.",
       "addToMaster": "Also add the skills I confirmed to my master resume",
       "applyButton": "Apply {count} keywords",
       "applying": "Applying keywords",
@@ -993,7 +993,9 @@
       "nowhere": "Could not be placed",
       "error": "Could not apply the keywords. Please try again.",
       "scoreChange": "ATS score {before} → {after}",
-      "limitReached": "You can add up to {max} keywords to one resume."
+      "limitReached": "You can add up to {max} keywords to one resume.",
+      "selectAll": "Select all",
+      "clear": "Clear"
     },
     "optionsTitle": "Tailoring options",
     "queued": "Added to the tailoring queue.",

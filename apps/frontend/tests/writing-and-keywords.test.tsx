@@ -141,6 +141,61 @@ describe('KeywordForcingPanel', () => {
     expect(onApply).toHaveBeenCalledWith([{ keyword: 'Docker', attested: false }], false);
   });
 
+  it('says "I have this" once, over the keywords the master lacks', () => {
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={vi.fn()}
+      />
+    );
+    expect(screen.getAllByText('tailor.forceKeywords.attestNote')).toHaveLength(1);
+    // A chip is only its keyword: a plus while off, a tick once on.
+    const chip = screen.getByRole('button', { name: 'Terraform' });
+    const off = chip.querySelector('svg')!.innerHTML;
+    fireEvent.click(chip);
+    expect(chip.querySelector('svg')!.innerHTML).not.toBe(off);
+  });
+
+  it('selects all without applying, and leaves the master alone unless asked', () => {
+    const onApply = vi.fn();
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={onApply}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: /applyButton/ }));
+    expect(onApply).toHaveBeenCalledWith(expect.any(Array), false);
+    expect(onApply.mock.calls[0][0]).toHaveLength(3);
+  });
+
+  it('clears the selection', () => {
+    render(<KeywordForcingPanel unsupported={['Helm']} supported={['Docker']} onApply={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.clear' }));
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /applyButton/ })).toBeDisabled();
+  });
+
+  it('selects no more than the preview can still take', () => {
+    render(
+      <KeywordForcingPanel
+        unsupported={['Terraform', 'Helm']}
+        supported={['Docker']}
+        onApply={vi.fn()}
+        remaining={2}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'tailor.forceKeywords.selectAll' }));
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(2);
+  });
+
   it('renders nothing when there is nothing to add', () => {
     const { container } = render(
       <KeywordForcingPanel unsupported={[]} supported={[]} onApply={vi.fn()} />
