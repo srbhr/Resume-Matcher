@@ -107,6 +107,11 @@
       "all": "Todos os principais",
       "label": "Filtrar por currículo mestre"
     },
+    "search": {
+      "label": "Buscar por cargo",
+      "clear": "Limpar filtro",
+      "noResults": "Nenhum currículo personalizado corresponde à busca."
+    },
     "sort": {
       "label": "Ordenar currículos personalizados",
       "recent": "Recentes",

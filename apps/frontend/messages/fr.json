@@ -107,6 +107,11 @@
       "all": "Tous les CV principaux",
       "label": "Filtrer par CV maître"
     },
+    "search": {
+      "label": "Rechercher par intitulé de poste",
+      "clear": "Effacer le filtre",
+      "noResults": "Aucun CV personnalisé ne correspond à la recherche."
+    },
     "sort": {
       "label": "Trier les CV personnalisés",
       "recent": "Récents",

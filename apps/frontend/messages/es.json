@@ -107,6 +107,11 @@
       "all": "Todos los maestros",
       "label": "Filtrar por currículum maestro"
     },
+    "search": {
+      "label": "Buscar por puesto",
+      "clear": "Quitar filtro",
+      "noResults": "No se encontraron currículos adaptados que coincidan."
+    },
     "sort": {
       "label": "Ordenar currículums personalizados",
       "recent": "Recientes",

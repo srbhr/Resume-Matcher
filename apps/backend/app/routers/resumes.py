@@ -1976,11 +1976,13 @@ async def get_job_description_for_resume(resume_id: str) -> dict:
         )
 
     keywords = scorable_job_keywords(job)
+    role = job.get("role")
     return {
         "job_id": job["job_id"],
         "content": job["content"],
         # The terms the ATS score's keyword match counts, so JD Match shows the same number.
         "keywords": job_keyword_terms(keywords) if keywords else None,
+        "role": (role.strip() or None) if isinstance(role, str) else None,
         "company": job.get("company") or None,
         # Keywords the user forced in; JD Match highlights them apart.
         "forced_keywords": improvement.get("forced_keywords") or [],

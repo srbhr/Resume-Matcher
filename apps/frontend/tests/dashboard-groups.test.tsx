@@ -6,6 +6,7 @@ import { DEFAULT_TEMPLATE_SETTINGS } from '@/lib/types/template-settings';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
+  job: vi.fn(),
   get: vi.fn(),
   remove: vi.fn(),
   duplicate: vi.fn(),
@@ -41,7 +42,7 @@ vi.mock('@/lib/api/resume', () => ({
   downloadResumePdf: (...args: unknown[]) => api.download(...args),
   setDefaultMasterResume: vi.fn(),
   retryProcessing: vi.fn(),
-  fetchJobDescription: vi.fn().mockResolvedValue(null),
+  fetchJobDescription: (...args: unknown[]) => api.job(...args),
 }));
 vi.mock('@/lib/utils/download', () => ({
   downloadBlobAsFile: (...args: unknown[]) => api.saveFile(...args),
@@ -94,6 +95,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.resetAllMocks();
   api.get.mockResolvedValue(ready);
+  api.job.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -285,6 +287,38 @@ describe('dashboard tailored order and filter', () => {
     render(<DashboardPage />);
     expect(await screen.findByText('dashboard.noTailored')).toBeInTheDocument();
     expect(screen.getByText('dashboard.groups.tailored:0')).toBeInTheDocument();
+  });
+
+  it('searches linked roles and clears the search while keeping the master filter and sort', async () => {
+    api.list.mockResolvedValue([
+      master,
+      row('m2', { is_master: true, parent_id: null, title: 'Second track' }),
+      ...tailored,
+    ]);
+    api.job.mockImplementation(async (id: string) => {
+      const role = id === 'T-beta' ? '高级产品经理' : 'Data Engineer';
+      return { content: 'Job description', role };
+    });
+    render(<DashboardPage />);
+    await screen.findByText('T-beta');
+
+    const filter = screen.getByRole('combobox', { name: 'dashboard.filter.label' });
+    fireEvent.click(filter);
+    fireEvent.click(screen.getByRole('option', { name: 'm1' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'dashboard.sort.name' }));
+    const search = screen.getByRole('searchbox', { name: 'dashboard.search.label' });
+    fireEvent.change(search, { target: { value: ' 产品 ' } });
+    await waitFor(() => expect(tailoredOrder()).toEqual(['T-beta']));
+    expect(screen.getByText('dashboard.groups.tailored:1')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'unmatched' } });
+    expect(screen.getByText('dashboard.search.noResults')).toHaveAttribute('role', 'status');
+    expect(screen.queryByText('T-beta')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'dashboard.search.clear' }));
+    expect(search).toHaveValue('');
+    expect(tailoredOrder()).toEqual(['T-alpha', 'T-beta']);
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(api.job).toHaveBeenCalledTimes(3);
   });
 });
 

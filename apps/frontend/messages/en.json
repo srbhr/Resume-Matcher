@@ -107,6 +107,11 @@
       "all": "All masters",
       "label": "Filter by master resume"
     },
+    "search": {
+      "label": "Search by job title",
+      "clear": "Clear filter",
+      "noResults": "No matching tailored resumes."
+    },
     "sort": {
       "label": "Sort tailored resumes",
       "recent": "Recent",

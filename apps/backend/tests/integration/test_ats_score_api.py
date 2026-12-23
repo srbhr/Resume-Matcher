@@ -196,13 +196,16 @@ async def test_job_description_lists_the_terms_the_keyword_match_counts(
     client: AsyncClient, isolated_db: Database
 ) -> None:
     _, job, tailored = await _tailored(isolated_db)
-    await isolated_db.update_job(job["job_id"], {"company": "Acme"})
+    await isolated_db.update_job(
+        job["job_id"], {"company": "Acme", "role": "Data Engineer"}
+    )
     res = await client.get(f"/api/v1/resumes/{tailored['resume_id']}/job-description")
     assert res.status_code == 200, res.text
     body = res.json()
     assert body["content"] == JOB_CONTENT
     assert body["keywords"] == ["Python", "Kubernetes", "Terraform"]
     assert body["company"] == "Acme"
+    assert body["role"] == "Data Engineer"
 
 
 async def test_job_description_without_valid_keywords_lists_none(
@@ -210,7 +213,9 @@ async def test_job_description_without_valid_keywords_lists_none(
 ) -> None:
     _, job, tailored = await _tailored(isolated_db, cache_keywords=False)
     url = f"/api/v1/resumes/{tailored['resume_id']}/job-description"
-    assert (await client.get(url)).json()["keywords"] is None
+    body = (await client.get(url)).json()
+    assert body["keywords"] is None
+    assert body["role"] is None
 
     # Keywords cached for different job text are stale, as for recalculation.
     await isolated_db.update_job(

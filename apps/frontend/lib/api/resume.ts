@@ -224,6 +224,7 @@ export interface ResumeListItem {
   updated_at: string;
   title?: string | null;
   template_settings?: TemplateSettings | null;
+  jobRole?: string | null;
   // Optional lightweight snippet of associated job description (populated client-side)
   jobSnippet?: string;
 }
@@ -643,6 +644,7 @@ export async function recalculateAtsScore(resumeId: string): Promise<ATSScoreRec
 export interface ResumeJobDescription {
   job_id: string;
   content: string;
+  role?: string | null;
   /** Terms the ATS score's keyword match counts; null when the job has no valid saved keywords. */
   keywords: string[] | null;
   company: string | null;

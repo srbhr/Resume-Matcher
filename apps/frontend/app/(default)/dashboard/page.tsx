@@ -15,6 +15,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Hatch } from '@/components/ui/hatch';
 import { DotMatrix } from '@/components/ui/dot-matrix';
 import { Dropdown } from '@/components/ui/dropdown';
+import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { StatusIndicator, type StatusTone } from '@/components/ui/status-indicator';
 import { toast } from '@/components/ui/toast';
@@ -175,6 +176,7 @@ export default function DashboardPage() {
   // the tile being deleted and the tile downloading.
   const [tailoredSort, setTailoredSort] = useState<'recent' | 'name'>('recent');
   const [masterFilter, setMasterFilter] = useState('all');
+  const [tailoredQuery, setTailoredQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ResumeListItem | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   // When the list last loaded: "Edited 2 days ago" counts from here, not from each render.
@@ -209,8 +211,9 @@ export default function DashboardPage() {
   const [listRevision, setListRevision] = useState(0);
   const activeMasterIdRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
-  // Lightweight in-memory cache for job snippets to avoid N+1 refetches
-  const jobSnippetCacheRef = useRef<Record<string, string>>({});
+  const jobDetailsCacheRef = useRef<Record<string, Pick<ResumeListItem, 'jobRole' | 'jobSnippet'>>>(
+    {}
+  );
 
   // Check if LLM is configured (API key is set)
   const isLlmConfigured = !statusLoading && systemStatus?.llm_configured;
@@ -353,32 +356,29 @@ export default function DashboardPage() {
         setOtherMasters(masters.filter((r) => r.resume_id !== resolvedMasterId));
         setDefaultMasterTitle(masterFromList?.title ?? null);
         const filtered = data.filter((r) => !r.is_master && r.resume_id !== resolvedMasterId);
-        setTailoredResumes(filtered);
+        setTailoredResumes(
+          filtered.map((resume) => ({ ...resume, ...jobDetailsCacheRef.current[resume.resume_id] }))
+        );
 
         // Only fetch job descriptions for resumes that are actually tailored
         // (identified by having a non-null parent_id). This avoids N+1 calls
         // for untailored resumes.
         const tailoredWithParent = filtered.filter((r) => r.parent_id);
 
-        // Fetch job description snippets for tailored resumes in parallel and attach to state
-        // Use a small in-memory cache to avoid re-fetching the same snippet repeatedly.
-        const jobSnippets: Record<string, string> = {};
+        // Reuse the job details already loaded for the dashboard cards.
         await Promise.all(
           tailoredWithParent.map(async (r) => {
-            // Use cached snippet when available
-            if (jobSnippetCacheRef.current[r.resume_id]) {
-              jobSnippets[r.resume_id] = jobSnippetCacheRef.current[r.resume_id];
-              return;
-            }
+            if (jobDetailsCacheRef.current[r.resume_id]) return;
             try {
               const jd = await fetchJobDescription(r.resume_id);
-              const snippet = (jd?.content || '').slice(0, 80);
-              if (isCurrent()) jobSnippetCacheRef.current[r.resume_id] = snippet;
-              jobSnippets[r.resume_id] = snippet;
+              if (isCurrent() && jd) {
+                jobDetailsCacheRef.current[r.resume_id] = {
+                  jobRole: jd.role,
+                  jobSnippet: jd.content.slice(0, 80),
+                };
+              }
             } catch {
-              // ignore missing job descriptions and cache empty result
-              if (isCurrent()) jobSnippetCacheRef.current[r.resume_id] = '';
-              jobSnippets[r.resume_id] = '';
+              // Older or unlinked resumes can still use their saved titles.
             }
           })
         );
@@ -386,7 +386,7 @@ export default function DashboardPage() {
         // Only apply results if this invocation is the latest (prevents stale overwrite)
         if (isCurrent()) {
           setTailoredResumes((prev) =>
-            prev.map((r) => ({ ...r, jobSnippet: jobSnippets[r.resume_id] || '' }))
+            prev.map((resume) => ({ ...resume, ...jobDetailsCacheRef.current[resume.resume_id] }))
           );
         }
       } catch (err) {
@@ -678,6 +678,7 @@ export default function DashboardPage() {
     resume.title || resume.jobSnippet || resume.filename || t('dashboard.tailoredResume');
   const shownTailored = visibleTailored(tailoredResumes, {
     master: activeMasterFilter,
+    query: tailoredQuery,
     sort: tailoredSort,
     titleOf: tailoredTitle,
     locale,
@@ -1026,6 +1027,25 @@ export default function DashboardPage() {
                   <p className="text-sm text-ink-soft">{t('dashboard.noTailored')}</p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex w-full min-w-0 items-center gap-2 sm:w-72">
+                      <Input
+                        type="search"
+                        aria-label={t('dashboard.search.label')}
+                        placeholder={t('dashboard.search.label')}
+                        value={tailoredQuery}
+                        onChange={(event) => setTailoredQuery(event.target.value)}
+                        className="h-8 min-w-0 flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0"
+                        onClick={() => setTailoredQuery('')}
+                      >
+                        {t('dashboard.search.clear')}
+                      </Button>
+                    </div>
                     {masterOptions.length > 1 && (
                       <Dropdown
                         size="sm"
@@ -1052,6 +1072,11 @@ export default function DashboardPage() {
                         value={tailoredSort}
                         onChange={setTailoredSort}
                       />
+                    )}
+                    {tailoredQuery.trim() && shownTailored.length === 0 && (
+                      <p role="status" className="w-full text-sm text-ink-soft">
+                        {t('dashboard.search.noResults')}
+                      </p>
                     )}
                   </div>
                 )}
