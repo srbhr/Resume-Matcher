@@ -145,7 +145,7 @@ These files hold the values, so this document doesn't repeat them:
 - `apps/frontend/AGENTS.md` ("Styling"): the working conventions.
 - The Swiss pack in `docs/portable/swiss-design-system/`: kept on the owner's machine only, because `docs/portable/` is gitignored.
 
-`npm run guard` flags drift in the app's TSX; it skips the print pages and the resume templates. `apps/frontend/tests/swiss-contrast.test.ts` fails when one of the pairings it lists drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token leaves its role: five tokens, a short blur, translucent ink, and a wider offset the higher a surface floats. Neither test covers a pairing or an exact offset it doesn't list.
+`npm run guard` flags drift in the app's TSX; it skips the print pages and the resume templates. `apps/frontend/tests/swiss-contrast.test.ts` fails when one of the pairings it lists drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token leaves its role: five tokens, a short blur, translucent ink, and a wider blur the higher a surface floats. Neither test covers a pairing or an exact offset it doesn't list.
 
 **References:** a printed monograph (Lars Müller, Phaidon), a 1970s technical manual cover, a museum exhibit caption, a linen book jacket, and teenage-engineering hardware.
 
@@ -187,7 +187,7 @@ Semantic colours carry meaning only:
 
 - **No stripe bands, anywhere** (owner ruling, 2026-12-14).
 - **One primary action per region.** If a screen has two blue keys, one of them is wrong.
-- **No gradients on surfaces or text.** The only gradients are the lighting on keys, key rows, the switch, the fader and a picked chip in `hardware.css`.
+- **No gradients on surfaces or text in the app.** The only gradients there are the lighting on keys, key rows, the switch, the fader and a picked chip in `hardware.css`. Resume templates are outside this rule: `modern-two-column` fades the accent line under the name with one.
 - **Semantic tokens only.** Raw hex, `rgba()` and Tailwind palette scales are banned outside `globals.css`.
 
 ## Typography
@@ -213,7 +213,7 @@ Hierarchy comes from weight and size, not from colour or boxes. A section header
 - **Page shell:** a page is a `PageFrame`: canvas, a 1px ink border and a `shadow-sw-lg`, standing on the plus field. Home and the builder draw their own frame instead: the hero under `shadow-sw-xl`, the builder at full height.
   - The plus field is drawn by `Crosses` at a 24px pitch with 5px arms, in `shade`, from the `md` breakpoint up.
   - The frame comes in four widths: `card` (42rem) for one focused task (Tailor), `narrow` (`max-w-4xl`) for single-column forms, `default` (86rem) and `wide` (104rem).
-  - Pages open with `PageHeader`. The builder and the tracker use a compact single-row header on purpose (owner decision), because the work area needs the height. Tailor, the queue and Settings use the same compact row.
+  - Pages open with `PageHeader`. The builder and the tracker use a compact single-row header on purpose (owner decision), because the work area needs the height. Tailor, the queue and Settings draw the same compact row themselves, without `PageHeader`.
 - **Spacing** follows a 4px scale: `1 2 3 4 6 8 12 16`.
 - **Composition is asymmetric.** Text aligns to the start of the line, and whitespace varies to show hierarchy. Not everything needs a card.
 - **Right to left.** Arabic mirrors the interface:

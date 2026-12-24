@@ -37,7 +37,7 @@ A maintainer should be able to merge a pull request without fixing it first, and
 
 1. Follow the Swiss design system. Reuse [UI primitives](apps/frontend/components/ui/) and follow the [ui-sdk boundary](#ui-sdk-frontend-components) before adding a component.
 2. Type all Python function parameters and return values. Use `copy.deepcopy()` when a caller will edit a nested mutable default.
-3. Run `npm run lint` before committing frontend changes.
+3. Run `npm run lint` from `apps/frontend` before committing frontend changes.
 4. Format only files you changed. Run `npx oxfmt <files>` from `apps/frontend` or `uv run ruff format <files>` from `apps/backend`. Never run `npm run format` or a bare `uv run ruff format`: they rewrite files you didn't touch.
 5. Log unexpected failures on the server with enough context to diagnose them. Return a generic message to the client and preserve documented validation errors. Keep credentials and personal data out of logs and error responses.
 6. Change GitHub workflows, CI/CD configuration or Docker build behavior only when explicitly requested. Never remove or disable existing tests without an explicit request.

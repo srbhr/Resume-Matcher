@@ -35,8 +35,8 @@ The shared job: take an existing resume and a job description, and produce a tai
 
 - **Stack:** Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript; FastAPI backend with SQLite.
 - **Languages:** eight interface languages: `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh` and `ar`. Arabic reads right to left; the resume and its PDF stay left to right. The language the AI writes in is a separate setting. Text length varies (Spanish, French and Brazilian Portuguese run longest), so layouts must fit longer translations.
-- **PDF:** the resume preview must render exactly like the printed PDF (headless Chromium renders the `/print` pages). One known difference: from page two on, the PDF prints the name and a page count at the top of the page, where the preview shows page numbers under each sheet.
-- **Performance:** first-load JS under 250 KB gzip per route. Every route meets it; `/builder` is the closest at 249.99 KB, 10 bytes under (2026-12-22, commit 303d6258).
+- **PDF:** the resume preview must render exactly like the printed PDF (headless Chromium renders the `/print` pages). One known difference: from page two on, the PDF prints the name, when the resume has one, and a page count at the top of the page, where the preview shows page numbers under each sheet.
+- **Performance:** first-load JS under 250 KB gzip per route. Every route meets it; `/builder` is the closest at 255,990 bytes of the 256,000 allowed, which is 249.99 KB (measured 2026-12-22, recorded in commit 303d6258). The first-load report rounds that to 250.0.
 - **Personal data:** resumes, jobs and keys are stored on the user's machine by default (SQLite in `apps/backend/data/`, gitignored; keys encrypted at rest; PostgreSQL is optional through `DATABASE_URL`). Resume and job text goes to whichever model provider the user configures.
 
 ## Brand Commitments
