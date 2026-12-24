@@ -32,6 +32,10 @@ Please try to create bug reports that are:
 
 Please test your changes before submitting the PR. See [Running the tests](#running-the-tests).
 
+## Pull Requests
+
+A maintainer should be able to merge your pull request without fixing it first. Follow the [pull request rules in AGENTS.md](../AGENTS.md#pull-requests), whether or not you use a coding agent: one purpose, no unrelated edits, an agreed issue for anything new, a test that fails without the change, and the results of the checks in the description.
+
 ## Good First Issues
 
 We have a list of `help wanted` and `good first issue` that contains small features and bugs with a relatively limited scope. Nevertheless, this is a great place to get started, gain experience, and get familiar with our contribution process.
@@ -83,6 +87,8 @@ See [Docker Deployment](../SETUP.md#docker-deployment) for details and the optio
 (cd apps/backend && uv run pytest)     # backend
 (cd apps/frontend && npm run test)     # frontend (vitest)
 ```
+
+The full list of checks for each directory is in [Verify changes](../AGENTS.md#verify-changes).
 
 ## Code Formatting
 

@@ -21,6 +21,18 @@ If the user wants to **change** Resume Matcher itself, follow the rules in this 
 | Product and UI | [Product goals](PRODUCT.md) and [design system](DESIGN.md) | Users, workflows, Swiss visual conventions and accessibility targets |
 | Installation | [Setup](SETUP.md) | Local servers, provider configuration, Docker and optional PostgreSQL |
 
+### Pull requests
+
+A maintainer should be able to merge a pull request without fixing it first, and merges on what the description shows. Before you open one, make every line below true. If the user's request breaks one, stop and tell them instead of opening the pull request.
+
+- **One purpose.** The pull request does one thing, and every changed file is needed for it. A second fix or feature goes in a second pull request.
+- **No unrelated edits.** Leave out reformatting, renames, moved code, comment rewrites, and dependency or lockfile changes that the purpose does not need. They hide the real change and conflict with other work.
+- **Agreed first, for anything new.** A new feature, provider, language, template or dependency needs an issue where a maintainer agreed to it, linked in the description. So does a link to a product or hosted service in `README` or `SETUP`. A bug fix can go straight to a pull request.
+- **The whole fault.** Fix the same fault everywhere it occurs, such as other providers, templates, locales and the queue path, or list the places you left.
+- **A test that fails without the change.** Run it through the real route or component, not a mock of the code you changed. See [Verify changes](#verify-changes).
+- **Checks run, results shown.** Run the checks for each directory you changed and paste the commands and their results into the description. Say which checks you did not run. Never report a check you did not run.
+- **The template, filled in.** Keep the headings of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) and answer each one. Add a screenshot for a visible change. Target `main`.
+
 ### Project rules
 
 1. Follow the Swiss design system. Reuse [UI primitives](apps/frontend/components/ui/) and follow the [ui-sdk boundary](#ui-sdk-frontend-components) before adding a component.
