@@ -30,6 +30,7 @@
 ---
 
 <a id="prerequisites"></a>
+
 ## 前提条件
 
 開始前に、以下がインストールされていることを確認してください：
@@ -60,6 +61,7 @@ pip install uv
 ---
 
 <a id="quick-start"></a>
+
 ## クイックスタート
 
 開発ツールに慣れていて、まず動かしたい方向け：
@@ -88,6 +90,7 @@ npm run dev                  # 開発サーバを起動
 ---
 
 <a id="windows-11-setup"></a>
+
 ## Windows 11 でのセットアップ
 
 上記および本ガイドの他の箇所のコマンドは macOS/Linux のシェル構文です。Windows 11 では、代わりにこのセクションの **PowerShell**（または Windows Terminal）のコマンドを使ってください。
@@ -148,9 +151,11 @@ npm run dev
 ---
 
 <a id="step-by-step-setup"></a>
+
 ## 手順どおりにセットアップ
 
 <a id="1-clone-the-repository"></a>
+
 ### 1. リポジトリをクローン
 
 まずはコードを取得します：
@@ -161,6 +166,7 @@ cd Resume-Matcher
 ```
 
 <a id="2-backend-setup"></a>
+
 ### 2. バックエンドのセットアップ
 
 バックエンドは Python（FastAPI）で、AI 処理、履歴書の解析、データ保存を担当します。
@@ -217,7 +223,7 @@ RELOAD=true uv run app
 
 次のような出力が表示されます：
 
-```
+```text
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 INFO:     Started reloader process
 ```
@@ -225,6 +231,7 @@ INFO:     Started reloader process
 **このターミナルは起動したまま**、フロントエンド用に別ターミナルを開きます。
 
 <a id="3-frontend-setup"></a>
+
 ### 3. フロントエンドのセットアップ
 
 フロントエンドは Next.js で、UI を提供します。
@@ -257,7 +264,7 @@ npm run dev
 
 次のように表示されます：
 
-```
+```text
 ▲ Next.js 16.x.x (Turbopack)
 - Local:        http://localhost:3000
 ```
@@ -267,11 +274,13 @@ npm run dev
 ---
 
 <a id="configuring-your-ai-provider"></a>
+
 ## AI プロバイダの設定
 
 Resume Matcher は複数の AI プロバイダに対応しています。アプリ内の Settings ページ、またはバックエンドの `.env` を編集して設定できます。
 
 <a id="option-a-cloud-providers"></a>
+
 ### オプション A: クラウドプロバイダ
 
 | プロバイダ | 設定 | API キー取得先 |
@@ -295,6 +304,7 @@ LLM_API_KEY=sk-ant-your-key-here
 ```
 
 <a id="option-b-local-ai-with-ollama-free"></a>
+
 ### オプション B: Ollama によるローカル AI（無料）
 
 API コストなしでローカル実行したい場合は Ollama を使えます。
@@ -329,6 +339,7 @@ ollama serve
 通常はインストール後に自動起動します。
 
 <a id="option-c-your-chatgpt-plan-sign-in-with-chatgpt"></a>
+
 ### オプション C: ChatGPT プラン（Sign in with ChatGPT）
 
 OpenAI 公式の [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source)（プレビュー版のため変更される可能性があります）を利用する、コミュニティが開発したプロバイダです。ChatGPT Plus と Pro で使え、API キーは不要で、リクエストはお使いのマシンから OpenAI の Responses API に直接送信されます。利用量は ChatGPT プランの上限に含まれます。Plus では 5 時間の上限を、プランを使う他のアプリと共有します。Pro には 5 時間の上限はありません。確実に利用するには、代わりに OpenAI の API キーを使用してください。
@@ -352,6 +363,7 @@ LLM_MODEL=gpt-6.1-sol  # Settings のアカウントのモデル一覧にある�
 ---
 
 <a id="docker-deployment"></a>
+
 ## Docker デプロイ
 
 コンテナで動かしたい場合、Resume Matcher は Docker に対応しています。
@@ -370,6 +382,7 @@ docker-compose down
 ```
 
 <a id="optional-postgresql"></a>
+
 ### オプション: PostgreSQL
 
 SQLite が既定で、セットアップは不要です。バックアップが必要な場合や、自分で管理する別のサーバーにデータベースを置きたい場合は、代わりに PostgreSQL を使えます。
@@ -410,6 +423,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 ---
 
 <a id="accessing-the-application"></a>
+
 ## アプリへのアクセス
 
 両方のサーバが起動したら、ブラウザで以下にアクセスします：
@@ -434,6 +448,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 ---
 
 <a id="use-resume-matcher-from-claude-code-or-claude-desktop-mcp"></a>
+
 ## Claude Code / Claude Desktop から Resume Matcher を使う（MCP）
 
 Resume Matcher には [MCP](https://modelcontextprotocol.io) サーバが付属しており、Claude Code、Claude Desktop、Cursor、Codex から直接操作できます。stdio で動作し、**LLM の API キーは不要**です。コンテンツは Claude が書き、Resume Matcher が保存・検証・採点・レンダリングを行います。Web アプリとデータベースを共有するため、Claude が保存した内容は UI にも表示されます。
@@ -478,6 +493,7 @@ Cursor、Codex などのクライアントも同じコマンド（`uv`）と引�
 ---
 
 <a id="common-commands-reference"></a>
+
 ## よく使うコマンド
 
 ### バックエンド
@@ -547,6 +563,7 @@ rm -rf apps/backend/data
 ---
 
 <a id="troubleshooting"></a>
+
 ## トラブルシューティング
 
 ### バックエンドが起動しない
@@ -610,6 +627,7 @@ CORS_ORIGINS=["http://localhost:3001", "http://127.0.0.1:3001"]
 ---
 
 <a id="project-structure-overview"></a>
+
 ## プロジェクト構成
 
 ```text
@@ -642,6 +660,7 @@ Resume-Matcher/
 ---
 
 <a id="getting-help"></a>
+
 ## ヘルプ
 
 困ったときは次を参照してください：
@@ -653,4 +672,3 @@ Resume-Matcher/
 ---
 
 楽しい履歴書づくりを！Resume Matcher が役立ったら、[リポジトリに Star](https://github.com/srbhr/Resume-Matcher) と [Discord 参加](https://dsc.gg/resume-matcher) をぜひ。
-

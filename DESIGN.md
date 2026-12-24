@@ -150,6 +150,7 @@ These files hold the values, so this document doesn't repeat them:
 **References:** a printed monograph (Lars Müller, Phaidon), a 1970s technical manual cover, a museum exhibit caption, a linen book jacket, and teenage-engineering hardware.
 
 **Anti-references:**
+
 - Generic SaaS resume builders (Resume.io, Zety): pastel palettes, rounded everything, decorative icons, "AI ✨" badges.
 - The Vercel/Linear/Stripe template look.
 - Glassmorphism, gradient text, neon on dark, pastel cyan or purple AI palettes.

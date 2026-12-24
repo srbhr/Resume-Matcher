@@ -225,7 +225,7 @@ RELOAD=true uv run app
 
 Você deve ver uma saída como esta:
 
-```
+```text
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 INFO:     Started reloader process
 ```
@@ -266,7 +266,7 @@ npm run dev
 
 Você deve ver:
 
-```
+```text
 ▲ Next.js 16.x.x (Turbopack)
 - Local:        http://localhost:3000
 ```
@@ -593,8 +593,6 @@ docker build \
 - A configuração feita na interface de Configurações fica armazenada no volume e persiste entre reinicializações
 - O app e a API compartilham a mesma origem: frontend em `/`, API em `/api`
 
-
-
 <a id="accessing-the-application"></a>
 
 ## Acessar a aplicação
@@ -860,7 +858,7 @@ Reinicie o backend depois, para que o Chromium reconheça o novo cache de fontes
 
 ## Visão geral da estrutura do projeto
 
-```
+```text
 Resume-Matcher/
 ├── apps/
 │   ├── backend/                 # Backend Python FastAPI

@@ -26,6 +26,7 @@ uv run python -m e2e_monitor sweep
 The harness gate requires **both** `RM_E2E_MONITOR=1` and a configured LLM key (via `LLM_API_KEY` or the project's config). If either is absent the gate refuses with an explanatory message — nothing runs.
 
 The sweep:
+
 1. Seeds an isolated `DATA_DIR` (your real SQLite DB is never touched).
 2. Boots an owned backend subprocess using the current Python interpreter.
 3. Tailors the master resume against 3–4 bundled JDs.
@@ -83,7 +84,6 @@ This harness is designed so that cloning the repo and running normal workflows i
 | Isolated `DATA_DIR` | Resume/job writes use a fresh SQLite database; the opted-in parent reads only configured settings and selected credentials |
 
 Result: approximately zero random cloners' agents will ever run or even see the monitor.
-
 
 ## Isolation and evidence contracts
 

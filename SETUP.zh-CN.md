@@ -30,6 +30,7 @@
 ---
 
 <a id="prerequisites"></a>
+
 ## 前置条件
 
 开始前请确保系统已安装以下工具：
@@ -60,6 +61,7 @@ pip install uv
 ---
 
 <a id="quick-start"></a>
+
 ## 快速开始
 
 如果你对开发工具比较熟悉，想快速跑起来：
@@ -88,6 +90,7 @@ npm run dev                  # 启动开发服务器
 ---
 
 <a id="windows-11-setup"></a>
+
 ## Windows 11 安装
 
 上文及本指南其余部分的命令使用的是 macOS/Linux 的 shell 语法。在 Windows 11 上，请改用本节中的 **PowerShell**（或 Windows Terminal）命令。
@@ -148,9 +151,11 @@ npm run dev
 ---
 
 <a id="step-by-step-setup"></a>
+
 ## 逐步安装
 
 <a id="1-clone-the-repository"></a>
+
 ### 1. 克隆仓库
 
 先把代码拉到本机：
@@ -161,6 +166,7 @@ cd Resume-Matcher
 ```
 
 <a id="2-backend-setup"></a>
+
 ### 2. 后端配置
 
 后端是 Python FastAPI 应用，负责 AI 调用、简历解析以及数据存储。
@@ -217,7 +223,7 @@ RELOAD=true uv run app
 
 你会看到类似输出：
 
-```
+```text
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 INFO:     Started reloader process
 ```
@@ -225,6 +231,7 @@ INFO:     Started reloader process
 **保持该终端运行**，然后为前端另开一个终端窗口。
 
 <a id="3-frontend-setup"></a>
+
 ### 3. 前端配置
 
 前端是 Next.js 应用，提供用户界面。
@@ -257,7 +264,7 @@ npm run dev
 
 你会看到：
 
-```
+```text
 ▲ Next.js 16.x.x (Turbopack)
 - Local:        http://localhost:3000
 ```
@@ -267,11 +274,13 @@ npm run dev
 ---
 
 <a id="configuring-your-ai-provider"></a>
+
 ## 配置 AI 提供商
 
 Resume Matcher 支持多种 AI 提供商。你可以在应用的 Settings 页面中配置，也可以直接编辑后端的 `.env` 文件。
 
 <a id="option-a-cloud-providers"></a>
+
 ### 选项 A：云端提供商
 
 | 提供商 | 配置方式 | 获取 API Key |
@@ -295,6 +304,7 @@ LLM_API_KEY=sk-ant-your-key-here
 ```
 
 <a id="option-b-local-ai-with-ollama-free"></a>
+
 ### 选项 B：使用 Ollama 的本地 AI（免费）
 
 想在本机运行模型、避免 API 费用？可以使用 Ollama。
@@ -329,6 +339,7 @@ ollama serve
 通常安装后 Ollama 会自动启动。
 
 <a id="option-c-your-chatgpt-plan-sign-in-with-chatgpt"></a>
+
 ### 选项 C：你的 ChatGPT 订阅（Sign in with ChatGPT）
 
 一个由社区贡献的提供商，使用 OpenAI 官方的 [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source)（目前为预览版，可能会有变化）。它适用于 ChatGPT Plus 和 Pro，无需 API Key，请求会从你的机器直接发送到 OpenAI 的 Responses API。用量计入你的 ChatGPT 订阅限额：Plus 的五小时限额与你其他使用该订阅的应用共享；Pro 没有五小时限额。如需稳定可用，请改用 OpenAI API Key。
@@ -352,6 +363,7 @@ LLM_MODEL=gpt-6.1-sol  # 替换为 Settings 中你账户模型列表里的模型
 ---
 
 <a id="docker-deployment"></a>
+
 ## Docker 部署
 
 如果你更喜欢容器化部署，Resume Matcher 已提供 Docker 支持。
@@ -370,6 +382,7 @@ docker-compose down
 ```
 
 <a id="optional-postgresql"></a>
+
 ### 可选：PostgreSQL
 
 SQLite 是默认选项，无需任何设置。如果需要备份，或想把数据库放在你自己掌控的另一台服务器上，可以改用 PostgreSQL。
@@ -410,6 +423,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 ---
 
 <a id="accessing-the-application"></a>
+
 ## 访问应用
 
 当后端与前端都启动后，可通过以下地址访问：
@@ -434,6 +448,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
 ---
 
 <a id="use-resume-matcher-from-claude-code-or-claude-desktop-mcp"></a>
+
 ## 在 Claude Code 或 Claude Desktop 中使用 Resume Matcher（MCP）
 
 Resume Matcher 内置了一个 [MCP](https://modelcontextprotocol.io) 服务器，可让 Claude Code、Claude Desktop、Cursor 或 Codex 直接驱动它。它通过 stdio 运行，**无需 LLM API Key**：内容由 Claude 撰写，Resume Matcher 负责存储、校验、评分和渲染。它与 Web 应用共享同一个数据库，因此 Claude 保存的内容会显示在 UI 中。
@@ -478,6 +493,7 @@ Cursor、Codex 和其他客户端使用相同的命令（`uv`）和参数（`run
 ---
 
 <a id="common-commands-reference"></a>
+
 ## 常用命令速查
 
 ### 后端命令
@@ -547,6 +563,7 @@ rm -rf apps/backend/data
 ---
 
 <a id="troubleshooting"></a>
+
 ## 故障排查
 
 ### 后端无法启动
@@ -610,6 +627,7 @@ CORS_ORIGINS=["http://localhost:3001", "http://127.0.0.1:3001"]
 ---
 
 <a id="project-structure-overview"></a>
+
 ## 项目结构概览
 
 ```text
@@ -642,6 +660,7 @@ Resume-Matcher/
 ---
 
 <a id="getting-help"></a>
+
 ## 获取帮助
 
 如果遇到问题，可以从以下渠道获得支持：
@@ -653,4 +672,3 @@ Resume-Matcher/
 ---
 
 祝你简历制作顺利！如果 Resume Matcher 对你有帮助，欢迎 [给仓库点个 Star](https://github.com/srbhr/Resume-Matcher)，以及 [加入我们的 Discord](https://dsc.gg/resume-matcher)。
-
