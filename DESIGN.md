@@ -142,7 +142,7 @@ These files hold the values, so this document doesn't repeat them:
 
 - `apps/frontend/app/(default)/css/globals.css`: every colour, shadow and motion token.
 - `apps/frontend/app/(default)/css/hardware.css`: keys, key rows, tiles, steps, the switch, the fader, fields, readouts, LEDs and brackets.
-- `apps/frontend/CLAUDE.md` ("Styling"): the working conventions.
+- `apps/frontend/AGENTS.md` ("Styling"): the working conventions.
 - The Swiss pack in `docs/portable/swiss-design-system/`: kept on the owner's machine only, because `docs/portable/` is gitignored.
 
 `npm run guard` flags drift in the app's TSX; it skips the print pages and the resume templates. `apps/frontend/tests/swiss-contrast.test.ts` fails when one of the pairings it lists drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token leaves its role: five tokens, a short blur, translucent ink, and a wider offset the higher a surface floats. Neither test covers a pairing or an exact offset it doesn't list.

@@ -67,10 +67,9 @@ apps/backend/data/config.json
 .cursor/
 .cursorrules
 
-# Claude Code — track only CLAUDE.md and settings.json, ignore everything else
+# Claude Code — track only settings.json, ignore everything else
 # (skills, subagents, thoughts, prompts, sessions are all personal workflow)
 .claude/*
-!.claude/CLAUDE.md
 !.claude/settings.json
 # Except the resume-matcher skill, which AGENTS.md points every agent to.
 !.claude/skills/
@@ -89,8 +88,11 @@ skills-lock.json
 .codex/
 .firecrawl/
 AGENTS.md
-# The root AGENTS.md is shared: it tells agents how to use Resume Matcher.
+# These three are shared: the root guide and the guide for each app.
+# `next dev` keeps its own marked blocks at the end of the frontend one.
 !/AGENTS.md
+!/apps/backend/AGENTS.md
+!/apps/frontend/AGENTS.md
 GEMINI.md
 CODEX.md
 
