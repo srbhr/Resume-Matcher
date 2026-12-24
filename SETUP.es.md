@@ -30,6 +30,7 @@
 ---
 
 <a id="prerequisites"></a>
+
 ## Requisitos previos
 
 Antes de empezar, asegúrate de tener lo siguiente instalado en tu sistema:
@@ -60,6 +61,7 @@ pip install uv
 ---
 
 <a id="quick-start"></a>
+
 ## Inicio rápido
 
 Si ya estás familiarizado con herramientas de desarrollo y quieres arrancar rápido:
@@ -88,6 +90,7 @@ Abre **<http://localhost:3000>** en el navegador y listo.
 ---
 
 <a id="windows-11-setup"></a>
+
 ## Configuración en Windows 11
 
 Los comandos anteriores y los del resto de esta guía usan sintaxis de shell de macOS/Linux. En Windows 11, usa en su lugar los comandos de **PowerShell** (o Windows Terminal) de esta sección.
@@ -148,9 +151,11 @@ Abre **<http://localhost:3000>** en el navegador.
 ---
 
 <a id="step-by-step-setup"></a>
+
 ## Configuración paso a paso
 
 <a id="1-clone-the-repository"></a>
+
 ### 1. Clonar el repositorio
 
 Primero, trae el código a tu máquina:
@@ -161,6 +166,7 @@ cd Resume-Matcher
 ```
 
 <a id="2-backend-setup"></a>
+
 ### 2. Configurar el backend
 
 El backend es una aplicación Python (FastAPI) que gestiona el procesamiento de IA, el parseo del currículum y el almacenamiento de datos.
@@ -217,7 +223,7 @@ RELOAD=true uv run app
 
 Deberías ver una salida como:
 
-```
+```text
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 INFO:     Started reloader process
 ```
@@ -225,6 +231,7 @@ INFO:     Started reloader process
 **Deja este terminal ejecutándose** y abre un nuevo terminal para el frontend.
 
 <a id="3-frontend-setup"></a>
+
 ### 3. Configurar el frontend
 
 El frontend es una aplicación Next.js que proporciona la interfaz de usuario.
@@ -257,7 +264,7 @@ npm run dev
 
 Deberías ver:
 
-```
+```text
 ▲ Next.js 16.x.x (Turbopack)
 - Local:        http://localhost:3000
 ```
@@ -267,11 +274,13 @@ Abre **<http://localhost:3000>** en el navegador. Deberías ver el panel de Resu
 ---
 
 <a id="configuring-your-ai-provider"></a>
+
 ## Configurar tu proveedor de IA
 
 Resume Matcher admite múltiples proveedores de IA. Puedes configurarlo desde la página de Settings en la app o editando el archivo `.env` del backend.
 
 <a id="option-a-cloud-providers"></a>
+
 ### Opción A: Proveedores en la nube
 
 | Proveedor | Configuración | Obtener API key |
@@ -295,6 +304,7 @@ LLM_API_KEY=sk-ant-your-key-here
 ```
 
 <a id="option-b-local-ai-with-ollama-free"></a>
+
 ### Opción B: IA local con Ollama (gratis)
 
 ¿Quieres ejecutar modelos localmente sin costes de API? Usa Ollama.
@@ -329,6 +339,7 @@ ollama serve
 Normalmente Ollama se inicia automáticamente tras la instalación.
 
 <a id="option-c-your-chatgpt-plan-sign-in-with-chatgpt"></a>
+
 ### Opción C: Tu plan de ChatGPT (Sign in with ChatGPT)
 
 Un proveedor creado por la comunidad que usa el [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) oficial de OpenAI (una versión preliminar, por lo que puede cambiar). Funciona con ChatGPT Plus y Pro, no necesita API key y envía las solicitudes desde tu máquina directamente a la Responses API de OpenAI. El uso cuenta para los límites de tu plan de ChatGPT: en Plus, el límite de cinco horas se comparte con tus otras apps que usan tu plan; Pro no tiene límite de cinco horas. Para tener acceso garantizado, usa una API key de OpenAI.
@@ -352,6 +363,7 @@ LLM_MODEL=gpt-6.1-sol  # sustituye por un modelo de la lista de tu cuenta en Set
 ---
 
 <a id="docker-deployment"></a>
+
 ## Despliegue con Docker
 
 ¿Prefieres un despliegue en contenedor? Resume Matcher incluye soporte para Docker.
@@ -370,6 +382,7 @@ docker-compose down
 ```
 
 <a id="optional-postgresql"></a>
+
 ### Opcional: PostgreSQL
 
 SQLite es la opción por defecto y no requiere configuración. Para copias de seguridad, o para mantener la base de datos en otro servidor que controles, puedes usar PostgreSQL en su lugar.
@@ -410,6 +423,7 @@ Como alternativa, copia el archivo fuera del contenedor detenido (`docker cp res
 ---
 
 <a id="accessing-the-application"></a>
+
 ## Acceder a la aplicación
 
 Cuando ambos servidores estén ejecutándose, abre el navegador:
@@ -434,6 +448,7 @@ Cuando ambos servidores estén ejecutándose, abre el navegador:
 ---
 
 <a id="use-resume-matcher-from-claude-code-or-claude-desktop-mcp"></a>
+
 ## Usar Resume Matcher desde Claude Code o Claude Desktop (MCP)
 
 Resume Matcher incluye un servidor [MCP](https://modelcontextprotocol.io) que permite que Claude Code, Claude Desktop, Cursor o Codex lo controlen directamente. Funciona por stdio y **no necesita ninguna API key de LLM**: Claude escribe el contenido, y Resume Matcher lo almacena, valida, puntúa y renderiza. Comparte la base de datos con la app web, así que todo lo que Claude guarde aparece en la UI.
@@ -478,6 +493,7 @@ El servidor expone herramientas para listar y leer currículums y descripciones 
 ---
 
 <a id="common-commands-reference"></a>
+
 ## Referencia de comandos comunes
 
 ### Comandos del backend
@@ -547,6 +563,7 @@ rm -rf apps/backend/data
 ---
 
 <a id="troubleshooting"></a>
+
 ## Solución de problemas
 
 ### El backend no arranca
@@ -610,6 +627,7 @@ CORS_ORIGINS=["http://localhost:3001", "http://127.0.0.1:3001"]
 ---
 
 <a id="project-structure-overview"></a>
+
 ## Estructura del proyecto
 
 ```text
@@ -642,6 +660,7 @@ Resume-Matcher/
 ---
 
 <a id="getting-help"></a>
+
 ## Obtener ayuda
 
 ¿Atascado? Estas son tus opciones:
@@ -653,4 +672,3 @@ Resume-Matcher/
 ---
 
 ¡Feliz creación de currículums! Si Resume Matcher te resulta útil, considera [darle una estrella al repo](https://github.com/srbhr/Resume-Matcher) y [unirte a nuestro Discord](https://dsc.gg/resume-matcher).
-

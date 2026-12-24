@@ -984,9 +984,10 @@ def resolve_api_key(stored: dict, provider: str) -> str:
 
     Priority: top-level ``api_key`` > ``api_keys[provider]`` > env/settings
     default — EXCEPT for providers in ``_PROVIDERS_WITHOUT_ENV_KEY_FALLBACK``
-    (``openai_compatible`` / ``ollama``), where the env-level default is
-    skipped so a paid OpenAI key in ``LLM_API_KEY`` cannot leak to a local
-    self-hosted server when the user leaves the provider key blank.
+    (``openai_compatible``, ``ollama``, ``claude_cli``, ``chatgpt`` and
+    ``agent``), where the env-level default is skipped so a paid OpenAI key in
+    ``LLM_API_KEY`` cannot leak to a local self-hosted server when the user
+    leaves the provider key blank, nor to a mode that never uses that key.
 
     This is the single source of truth for key resolution. Every code path
     that needs an API key (runtime, config display, health check, test

@@ -83,6 +83,7 @@ On Windows: `Invoke-RestMethod -Method Put -Uri http://localhost:3000/api/v1/con
 Run `get_status`. If `master_resumes` is 0, ask the user for their resume file (PDF, DOCX, Markdown or text). If they have none, interview them: contact details, each role with dates and achievements, education, skills. Degree dates are optional: ask, and leave `years` empty for any degree they'd rather not date.
 
 1. `extract_document_text file_path=/abs/path/resume.pdf` turns the file into Markdown.
+
 2. Build `resume_data` from the Markdown **faithfully**: copy names, employers, titles, dates and bullets as written; do not improve or invent anything yet. An entry without a date in the source (often a degree) keeps `"years": ""`; never add one. `get_resume_schema` has the full structure; most resumes need only this much (leave out `sectionMeta` and `customSections` on a new master, and the app fills them in):
 
    ```json
@@ -95,7 +96,9 @@ Run `get_status`. If `master_resumes` is 0, ask the user for their resume file (
     "personalProjects": [],
     "additional": {"technicalSkills": ["Python"], "languages": [], "certificationsTraining": [], "awards": []}}
    ```
+
 3. `create_master_resume resume_data:=@/abs/path/jobs/.work/master.json` (optionally `title=…`).
+
 4. Ask the user to check it at `http://localhost:3000/resumes/<resume_id>` and fix anything in the editor.
 
 With several masters (up to 5, e.g. one per career track), `list_resumes` shows them; tailor from the one that fits the job, or the default.
@@ -107,12 +110,16 @@ Job descriptions come pasted in chat, or as `.md`/`.txt` files in `jobs/` (ignor
 1. **Add the job.** Read it and extract the keywords, then:
    `add_job job_description=@/abs/path/jobs/acme.md company="Acme" role="Platform Engineer" keywords:=@/abs/path/jobs/.work/acme-keywords.json`
    The keywords object has `required_skills`, `preferred_skills`, `experience_requirements`, `education_requirements`, `key_responsibilities` and `keywords` (lists of short strings); company and role go in the `company` and `role` arguments. A job pasted in chat is saved to `jobs/.work/<company>.md` first (scratch, not the batch); files the user saved in `jobs/` are the batch.
+
 2. **Read the source.** `get_resume resume_id=<master id>`. Start from its `resume_data` exactly as returned, including `sectionMeta` and `customSections`; a copy from anywhere else fails validation.
+
 3. **Write the tailored version** by the rules below.
+
 4. **Save and check:** `tailor_and_verify @/abs/path/jobs/.work/acme-tailor.json` with `{"source_resume_id", "job_id", "resume_data", "title": "<Role> @ <Company>"}`. It validates, saves a new resume (the master is untouched), renders the PDF, parse-checks it, scores it and adds an Applied card to the tracker. Call it **once per job**: every successful call adds another resume and tracker card, so fix things afterwards with `update_resume`.
    - The result is long. The fields you need: `saved`, `resume.resume_id`, `score.overall_score`, `score.missing_keywords`, `page_count` and `issues` (`verify_resume` returns the same `score`, `page_count` and `issues`).
    - `saved: false`: nothing was written. Read `validation.violations`, fix them (or adopt `validation.repaired_resume_data`) and call it again.
    - `validation.grounding_warnings` are advisory: check each one against the source and fix anything unsupported.
+
 5. **Fix `issues`**, then re-check with `verify_resume resume_id=<id>`. Stop after two or three rounds and tell the user what is left.
 
    | Issue | What to do |
@@ -126,10 +133,12 @@ Job descriptions come pasted in chat, or as `.md`/`.txt` files in `jobs/` (ignor
    | `render_failed` | The web app is not running at the URL in `render_error`: start it |
 
    Edit with `update_resume resume_id=<id> resume_data:=@…` (it replaces the whole resume, so start from `get_resume`), then `recalculate_ats_score resume_id=<id>`.
+
 6. **Run two writing rounds.** The app's own tailoring critiques and rewrites once; you have no API cost, so do it twice. Each round:
    1. Critique the summary and every bullet against the writing rubric below, together with the `writing.findings` that `verify_resume` returned.
    2. Rewrite only the lines that break the rubric. Every number, name, tool and skill of the original line stays; add none. A line with no number gets its outcome or scope from what the line already says; if a real number would help, ask the user instead of guessing.
    3. `update_resume`, then `verify_resume`. `writing.score` should rise and `weak_writing` should clear.
+
 7. **Batch from `jobs/`:** after each job, move its file to `jobs/done/` so a rerun skips it.
 
 ### Writing rubric

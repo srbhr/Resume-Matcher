@@ -35,15 +35,15 @@ copilot:summary
 3.
 
 ## Checklist
-<!-- Put an "x" in the brackets for the items that apply to this pull request -->
+<!-- Put an "x" in the brackets. A maintainer should be able to merge this without fixing it first. The rules are in AGENTS.md, under "Pull requests". -->
 
-- [ ] The code compiles successfully without any errors or warnings
-- [ ] The changes have been tested and verified
-- [ ] The documentation has been updated (if applicable)
-- [ ] The changes follow the project's coding guidelines and best practices
-- [ ] The commit messages are descriptive and follow the project's guidelines
-- [ ] All tests (if applicable) pass successfully
-- [ ] This pull request has been linked to the related issue (if applicable)
+- [ ] This pull request does one thing, and every changed file is needed for it
+- [ ] It has no unrelated formatting, renames, moved code, comment rewrites, dependency or lockfile changes
+- [ ] Anything new (feature, provider, language, template, dependency) links the issue where a maintainer agreed to it
+- [ ] The same fault is fixed everywhere it occurs, or I listed the places I left
+- [ ] A test fails without this change and passes with it (not needed when only documentation or comments change)
+- [ ] I ran the checks for each directory I changed and pasted the commands and results under "How to Test"
+- [ ] A visible change has a screenshot
 
 ## Additional Information
 <!-- Add any other information about the pull request that you think might be helpful -->

@@ -24,19 +24,19 @@ The shared job: take an existing resume and a job description, and produce a tai
 
 - Runs on the user's own machine, with a hosted model or a local server such as Ollama.
 - A coding agent can do the AI work instead, with no API key, through the `resume-matcher` command, skill and MCP server *(from the code: AGENTS.md)*.
-- In the tailor review, the user decides what the AI changes: each change can be kept or undone before saving *(from the code, 2026-12-14)*.
+- In the tailor review, the user sees every change before saving. Changes are kept by default. A summary edit, an added skill and an edit to a work, education or project description can each be undone; for anything else the user keeps the change or rejects the preview *(from the code, 2026-12-25)*.
 
 ## Operating Context
 
 - Usually a desktop or laptop browser, in focused sessions of 30 to 60 minutes, often in the evening. Rarely on a phone, since resume editing is desktop work, but the landing page must still read on a phone.
-- The flow *(from the code)*: a master resume, a pasted job description, a preview of the changes with Keep or Undo for each, then the saved tailored resume, its PDF, a cover letter and an outreach message. A queue tailors several jobs one at a time, and a Kanban tracker follows each application.
+- The flow *(from the code)*: a master resume (uploaded, or built with the guided wizard), a pasted job description, a preview of the changes with Undo on the ones that can be undone alone, then the saved tailored resume and its PDF. A cover letter, an outreach message and interview prep are optional and off by default. A queue tailors several jobs one at a time and saves each result without a review, and a Kanban tracker follows each application.
 
 ## Capabilities and Constraints
 
 - **Stack:** Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript; FastAPI backend with SQLite.
 - **Languages:** eight interface languages: `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh` and `ar`. Arabic reads right to left; the resume and its PDF stay left to right. The language the AI writes in is a separate setting. Text length varies (Spanish, French and Brazilian Portuguese run longest), so layouts must fit longer translations.
-- **PDF:** the resume preview must render exactly like the printed PDF (headless Chromium renders the `/print` pages).
-- **Performance:** first-load JS under 250 KB gzip per route. Every route meets it; `/builder` is the closest at 249.6 KB (2026-12-14).
+- **PDF:** the resume preview must render exactly like the printed PDF (headless Chromium renders the `/print` pages). One known difference: from page two on, the PDF prints the name, when the resume has one, and a page count at the top of the page, where the preview shows page numbers under each sheet.
+- **Performance:** first-load JS under 250 KB gzip per route. Every route meets it; `/builder` is the closest at 255,990 bytes of the 256,000 allowed, which is 249.99 KB (measured 2026-12-22, recorded in commit 303d6258). The first-load report rounds that to 250.0.
 - **Personal data:** resumes, jobs and keys are stored on the user's machine by default (SQLite in `apps/backend/data/`, gitignored; keys encrypted at rest; PostgreSQL is optional through `DATABASE_URL`). Resume and job text goes to whichever model provider the user configures.
 
 ## Brand Commitments

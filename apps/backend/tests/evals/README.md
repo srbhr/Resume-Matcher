@@ -1,4 +1,4 @@
-# Eval harness — "did the prompt change make tailoring _better_?"
+# Eval harness — "did the prompt change make tailoring *better*?"
 
 Deterministic tests answer *"is the plumbing correct?"* They can't answer
 *"did this prompt edit make the tailored resume better or worse?"* — that needs
@@ -87,7 +87,6 @@ Guidelines:
   proving detection works.
 - Keep positive cases grounded; correct unsupported positive claims when found. The parametrized tests in
   `test_scorers.py` pick up new cases automatically.
-
 
 Generation and judging can each retry according to application policy, so a paid case can make several calls. The judge uses freeform `keywords` JSON handling followed by explicit finite score normalization (1–5; booleans, junk and non-finite values fail). The normalization deliberately accepts numeric strings and rounds fractional values as the monitor did. It no longer uses the unrelated enrichment schema. Original evidence is mandatory in the shared judge prompt; JD requirements do not prove candidate experience.
 

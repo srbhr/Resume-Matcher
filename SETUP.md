@@ -213,7 +213,7 @@ RELOAD=true uv run app
 
 You should see output like:
 
-```
+```text
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 INFO:     Started reloader process
 ```
@@ -252,7 +252,7 @@ npm run dev
 
 You should see:
 
-```
+```text
 ▲ Next.js 16.x.x (Turbopack)
 - Local:        http://localhost:3000
 ```
@@ -559,8 +559,6 @@ docker build \
 - The Settings UI configuration is stored in the volume and persists across restarts
 - App and API share the same origin: frontend on `/`, API on `/api`
 
-
-
 ## Accessing the Application
 
 Once the container is running, open your browser:
@@ -814,7 +812,7 @@ Restart the backend afterwards so Chromium picks up the new font cache.
 
 ## Project Structure Overview
 
-```
+```text
 Resume-Matcher/
 ├── apps/
 │   ├── backend/                 # Python FastAPI backend

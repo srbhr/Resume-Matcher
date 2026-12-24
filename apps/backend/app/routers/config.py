@@ -180,7 +180,7 @@ async def update_llm_config(
     if request.model is not None:
         stored["model"] = request.model
     # NOTE: API keys are NOT written here anymore. They live in the encrypted
-    # per-provider store (PUT /config/api-keys). Writing the legacy single
+    # per-provider store (POST /config/api-keys). Writing the legacy single
     # ``api_key`` slot here is what caused providers to overwrite each other and
     # shadow the per-provider map in resolve_api_key. request.api_key is never
     # persisted; it only proves the caller knows a key that would move to a new
