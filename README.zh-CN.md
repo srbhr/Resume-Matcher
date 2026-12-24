@@ -238,7 +238,7 @@ Resume Matcher 会根据职位描述和你的简历撰写求职信。默认写�
 
 <a id="前置条件"></a>
 
-你需要 Python 3.14+、Node.js 26.13.1（在 `.nvmrc` 中固定）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。完整的安装步骤、Windows 11 与故障排查请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
+你需要 Python 3.14+、Node.js 26.15.1（在 `.nvmrc` 中固定）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。完整的安装步骤、Windows 11 与故障排查请查看 **[安装文档](SETUP.zh-CN.md)**（也提供 [English](SETUP.md) / [Español](SETUP.es.md) / [日本語](SETUP.ja.md) / [Português (BR)](SETUP.pt-BR.md)）。
 
 ### 快速开始
 

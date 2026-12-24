@@ -238,7 +238,7 @@ O [blog do Resume Matcher](https://resumematcher.fyi/blog/) tem guias de escrita
 
 <a id="pré-requisitos"></a>
 
-Você precisa de Python 3.14+, Node.js 26.13.1 (fixada em `.nvmrc`) e [uv](https://docs.astral.sh/uv/getting-started/installation/). Para a instalação completa, o Windows 11 e a solução de problemas, veja **[SETUP.pt-BR.md](SETUP.pt-BR.md)**. Também disponível em [English](SETUP.md), [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md) e [日本語](SETUP.ja.md).
+Você precisa de Python 3.14+, Node.js 26.15.1 (fixada em `.nvmrc`) e [uv](https://docs.astral.sh/uv/getting-started/installation/). Para a instalação completa, o Windows 11 e a solução de problemas, veja **[SETUP.pt-BR.md](SETUP.pt-BR.md)**. Também disponível em [English](SETUP.md), [Español](SETUP.es.md), [简体中文](SETUP.zh-CN.md) e [日本語](SETUP.ja.md).
 
 ### Início rápido
 

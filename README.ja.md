@@ -238,7 +238,7 @@ Resume Matcher は求人票と履歴書からカバーレターを書きます�
 
 <a id="前提条件"></a>
 
-Python 3.14+、Node.js 26.13.1（`.nvmrc` で固定）、[uv](https://docs.astral.sh/uv/getting-started/installation/) が必要です。セットアップの全手順、Windows 11、トラブルシューティングは **[SETUP.ja.md](SETUP.ja.md)** を参照してください（[English](SETUP.md) / [Español](SETUP.es.md) / [简体中文](SETUP.zh-CN.md) / [Português (BR)](SETUP.pt-BR.md) も利用できます）。
+Python 3.14+、Node.js 26.15.1（`.nvmrc` で固定）、[uv](https://docs.astral.sh/uv/getting-started/installation/) が必要です。セットアップの全手順、Windows 11、トラブルシューティングは **[SETUP.ja.md](SETUP.ja.md)** を参照してください（[English](SETUP.md) / [Español](SETUP.es.md) / [简体中文](SETUP.zh-CN.md) / [Português (BR)](SETUP.pt-BR.md) も利用できます）。
 
 ### クイックスタート
 
