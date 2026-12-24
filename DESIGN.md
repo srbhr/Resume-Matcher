@@ -145,7 +145,7 @@ These files hold the values, so this document doesn't repeat them:
 - `apps/frontend/CLAUDE.md` ("Styling"): the working conventions.
 - The Swiss pack in `docs/portable/swiss-design-system/`: kept on the owner's machine only, because `docs/portable/` is gitignored.
 
-`npm run guard` flags drift. `apps/frontend/tests/swiss-contrast.test.ts` fails when a colour pairing drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token changes.
+`npm run guard` flags drift in the app's TSX; it skips the print pages and the resume templates. `apps/frontend/tests/swiss-contrast.test.ts` fails when one of the pairings it lists drops below WCAG AA, and `apps/frontend/tests/swiss-shadows.test.ts` fails when a shadow token leaves its role: five tokens, a short blur, translucent ink, and a wider offset the higher a surface floats. Neither test covers a pairing or an exact offset it doesn't list.
 
 **References:** a printed monograph (Lars Müller, Phaidon), a 1970s technical manual cover, a museum exhibit caption, a linen book jacket, and teenage-engineering hardware.
 
@@ -186,7 +186,7 @@ Semantic colours carry meaning only:
 
 - **No stripe bands, anywhere** (owner ruling, 2026-12-14).
 - **One primary action per region.** If a screen has two blue keys, one of them is wrong.
-- **No gradients on surfaces or text.** The only gradients are the lighting on keys, key rows, the switch and the fader in `hardware.css`.
+- **No gradients on surfaces or text.** The only gradients are the lighting on keys, key rows, the switch, the fader and a picked chip in `hardware.css`.
 - **Semantic tokens only.** Raw hex, `rgba()` and Tailwind palette scales are banned outside `globals.css`.
 
 ## Typography
@@ -209,10 +209,10 @@ Hierarchy comes from weight and size, not from colour or boxes. A section header
 
 ## Layout
 
-- **Page shell:** every page is a `PageFrame`: canvas, a 1px ink border and a `shadow-sw-lg`, standing on the plus field.
+- **Page shell:** a page is a `PageFrame`: canvas, a 1px ink border and a `shadow-sw-lg`, standing on the plus field. Home and the builder draw their own frame instead: the hero under `shadow-sw-xl`, the builder at full height.
   - The plus field is drawn by `Crosses` at a 24px pitch with 5px arms, in `shade`, from the `md` breakpoint up.
-  - The frame comes in three widths: `narrow` (`max-w-4xl`) for single-column forms, `default` and `wide`.
-  - Pages open with `PageHeader`. The builder and the tracker use a compact single-row header on purpose (owner decision), because the work area needs the height.
+  - The frame comes in four widths: `card` (42rem) for one focused task (Tailor), `narrow` (`max-w-4xl`) for single-column forms, `default` (86rem) and `wide` (104rem).
+  - Pages open with `PageHeader`. The builder and the tracker use a compact single-row header on purpose (owner decision), because the work area needs the height. Tailor, the queue and Settings use the same compact row.
 - **Spacing** follows a 4px scale: `1 2 3 4 6 8 12 16`.
 - **Composition is asymmetric.** Text aligns to the start of the line, and whitespace varies to show hierarchy. Not everything needs a card.
 - **Right to left.** Arabic mirrors the interface:
@@ -257,8 +257,8 @@ All of these live in `apps/frontend/components/ui/`. Use them as they are; don't
 
 A button is a raised key (`Button`, or `buttonClass` for a link):
 
-- **Variants:** primary (blue), outline (white), secondary (grey), success, warning, destructive, ghost and link.
-- **Sizes:** `sm` is 32px, the default 40px, `lg` 48px. The `icon` and `icon-sm` sizes reach a hit area of at least 44px.
+- **Variants:** `default` (the blue primary key), outline (white), secondary (grey), success, warning, destructive, `outline-destructive`, ghost and link.
+- **Sizes:** `sm` is 32px, the default 40px, `lg` 48px. The `icon` and `icon-sm` sizes reach a hit area of at least 44px; `icon-xs` is 24px with a 32px hit area.
 - **States:**
   - Press, latch and disable follow `:active`, `aria-checked`/`aria-pressed` and `:disabled`, so the look can't drift from the state.
   - Focus is a 2px blue outline, never a ring, because a ring is a box-shadow and would replace the key's edge.
@@ -272,7 +272,7 @@ A button is a raised key (`Button`, or `buttonClass` for a link):
 
 ### Cards / Containers
 
-- **Cards** are white and square, with a 1px ink border and `shadow-sw-nested`.
+- **Cards** (`Card`) are square. The default is plain canvas; `variant="raised"` is the white card with a 1px ink border and `shadow-sw-nested`.
 - **Clickable tiles** fill with `primary` and white text on hover and keyboard focus, with no ink outline. Keyboard focus adds a 2px inset white ring (owner decision, round 2).
 
 ### Inputs / Fields
@@ -308,7 +308,6 @@ Motion is feedback, never decoration:
   - 120ms for an exit, and for a menu opening (80ms closing)
   - 150ms for list items
   - 200ms for surfaces such as dialogs and alerts
-  - 200 then 250ms for the one route transition, from Home to the dashboard
   - 600ms for a score counting to its new value
 - **Curve and spring:** one curve (`ease-out-expo`) and one critically damped spring.
 - **Rules:**
@@ -325,7 +324,7 @@ Motion is feedback, never decoration:
 - **Do** keep one primary action per region.
 - **Do** write start and end, and keep the printed sheet left to right.
 - **Do** run `npm run guard -- <path>` on what you touched.
-- **Do** keep every text pairing at WCAG 2.2 AA; the contrast test enforces it.
+- **Do** keep every text pairing at WCAG 2.2 AA; the contrast test enforces the pairings it lists.
 
 ### Don't:
 
