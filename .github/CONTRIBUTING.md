@@ -34,7 +34,7 @@ Please test your changes before submitting the PR. See [Running the tests](#runn
 
 ## Pull Requests
 
-A maintainer should be able to merge your pull request without fixing it first. Follow the [pull request rules in AGENTS.md](../AGENTS.md#pull-requests), whether or not you use a coding agent: one purpose, no unrelated edits, an agreed issue for anything new, a test that fails without the change, and the results of the checks in the description.
+A maintainer should be able to merge your pull request without fixing it first. Follow the [pull request rules in AGENTS.md](../AGENTS.md#pull-requests), whether or not you use a coding agent: one purpose, no unrelated edits, an agreed issue for anything new, a test that fails without the change when behavior changes, and the results of the checks in the description.
 
 ## Good First Issues
 

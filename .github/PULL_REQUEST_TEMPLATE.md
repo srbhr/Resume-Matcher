@@ -38,9 +38,10 @@ copilot:summary
 <!-- Put an "x" in the brackets. A maintainer should be able to merge this without fixing it first. The rules are in AGENTS.md, under "Pull requests". -->
 
 - [ ] This pull request does one thing, and every changed file is needed for it
-- [ ] It has no unrelated formatting, renames, dependency or lockfile changes
+- [ ] It has no unrelated formatting, renames, moved code, comment rewrites, dependency or lockfile changes
 - [ ] Anything new (feature, provider, language, template, dependency) links the issue where a maintainer agreed to it
-- [ ] A test fails without this change and passes with it
+- [ ] The same fault is fixed everywhere it occurs, or I listed the places I left
+- [ ] A test fails without this change and passes with it (not needed when only documentation or comments change)
 - [ ] I ran the checks for each directory I changed and pasted the commands and results under "How to Test"
 - [ ] A visible change has a screenshot
 
