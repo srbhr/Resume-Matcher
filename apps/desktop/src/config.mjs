@@ -14,14 +14,19 @@ export function frontendOrigin(port) {
   return `http://127.0.0.1:${port}`;
 }
 
-/** Environment of the backend: its data folder and the address its PDF renderer opens. */
-export function backendEnv(baseEnv, { dataDir, frontendPort }) {
+/**
+ * Environment of the backend: its data folder, the address of the print pages,
+ * and where the app prints them (`pdfRenderer`: `{ url, token }`).
+ */
+export function backendEnv(baseEnv, { dataDir, frontendPort, pdfRenderer }) {
   return {
     ...baseEnv,
     DATA_DIR: dataDir,
     FRONTEND_BASE_URL: frontendOrigin(frontendPort),
     HOST: '127.0.0.1',
     PORT: String(BACKEND_PORT),
+    PDF_RENDER_URL: pdfRenderer.url,
+    PDF_RENDER_TOKEN: pdfRenderer.token,
   };
 }
 

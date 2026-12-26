@@ -9,6 +9,7 @@ import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 import { isAppUrl, isExternalUrl, isPermissionAllowed } from './config.mjs';
 import { forkFrontend } from './frontend-process.mjs';
 import { menuTemplate } from './menu.mjs';
+import { startPdfRenderer } from './pdf-renderer.mjs';
 import { startServers } from './servers.mjs';
 
 // Settles with the running servers, or with null when they could not start.
@@ -71,6 +72,7 @@ async function launch() {
     dataDir: join(app.getPath('userData'), 'data'),
     logsDir: app.getPath('logs'),
     forkFrontend,
+    startPdfRenderer,
   }).catch((error) => {
     dialog.showErrorBox('Resume Matcher could not start', error.message);
     return null;

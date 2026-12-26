@@ -140,10 +140,18 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
  * ends both.
  *
  * `forkFrontend(serverPath, { cwd, env, logPath })` runs the Next.js server and
- * returns `{ isRunning, stop }`. Electron supplies it (src/frontend-process.mjs),
- * which keeps this module free of Electron.
+ * returns `{ isRunning, stop }`. `startPdfRenderer(appOrigin)` starts the address
+ * the backend sends print jobs to and returns `{ url, token, stop }`. Electron
+ * supplies both (src/frontend-process.mjs, src/pdf-renderer.mjs), which keeps
+ * this module free of Electron.
  */
-export async function startServers({ dataDir, logsDir, forkFrontend, env = process.env }) {
+export async function startServers({
+  dataDir,
+  logsDir,
+  forkFrontend,
+  startPdfRenderer,
+  env = process.env,
+}) {
   if (!existsSync(BACKEND_PYTHON)) {
     throw new Error(`No backend environment at ${BACKEND_PYTHON}. Run "uv sync" in apps/backend.`);
   }
@@ -164,6 +172,10 @@ export async function startServers({ dataDir, logsDir, forkFrontend, env = proce
   const stops = [];
   const stop = () => Promise.all(stops.map((stopOne) => stopOne()));
   try {
+    // First, so the backend is told the address when it starts.
+    const pdfRenderer = await startPdfRenderer(frontendOrigin(frontendPort));
+    stops.push(pdfRenderer.stop);
+
     const backendLog = join(logsDir, 'backend.log');
     const backend = startProcess(
       BACKEND_PYTHON,
@@ -178,7 +190,11 @@ export async function startServers({ dataDir, logsDir, forkFrontend, env = proce
       ],
       // Not apps/backend: the backend reads `.env` from its working folder, and the
       // desktop app is configured from its Settings page, not a developer's `.env`.
-      { cwd: dataDir, env: backendEnv(env, { dataDir, frontendPort }), logPath: backendLog }
+      {
+        cwd: dataDir,
+        env: backendEnv(env, { dataDir, frontendPort, pdfRenderer }),
+        logPath: backendLog,
+      }
     );
     stops.push(() => stopProcess(backend));
 

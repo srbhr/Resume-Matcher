@@ -211,6 +211,11 @@ class Settings(BaseSettings):
     reload: bool = False
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
     frontend_base_url: str = "http://localhost:3000"
+    # Set by the desktop app, which prints PDFs with its own browser: exports go
+    # to this address and no Playwright browser is started. The token shows the
+    # app that the request comes from the backend it started. Unset elsewhere.
+    pdf_render_url: str | None = None
+    pdf_render_token: str = ""
 
     # Total timeout for AI operations, including validation, database preloads,
     # model attempts and persistence. Nested stages share one deadline. It MUST be

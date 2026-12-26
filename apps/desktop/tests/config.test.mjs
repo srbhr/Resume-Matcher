@@ -12,9 +12,16 @@ import {
   isPermissionAllowed,
 } from '../src/config.mjs';
 
-test('the backend gets its data folder, its port and the frontend address', () => {
+test('the backend gets its data folder, its port, the frontend address and where PDFs are printed', () => {
   const base = { PATH: '/usr/bin', DATA_DIR: '/elsewhere', PORT: '3000' };
-  const env = backendEnv(base, { dataDir: '/data', frontendPort: 5123 });
+  const env = backendEnv(base, {
+    dataDir: '/data',
+    frontendPort: 5123,
+    pdfRenderer: { url: 'http://127.0.0.1:6001/render', token: 'synthetic-token' },
+  });
+
+  assert.equal(env.PDF_RENDER_URL, 'http://127.0.0.1:6001/render');
+  assert.equal(env.PDF_RENDER_TOKEN, 'synthetic-token');
 
   assert.equal(env.DATA_DIR, '/data');
   assert.equal(env.FRONTEND_BASE_URL, 'http://127.0.0.1:5123');

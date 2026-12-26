@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, NoReturn, Optional, TypeVar
 from urllib.parse import urljoin, urlsplit
 
+import httpx
 from playwright.async_api import (
     Browser,
     Page,
@@ -31,6 +32,8 @@ from playwright.async_api import (
     TimeoutError as PlaywrightTimeoutError,
 )
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
@@ -43,6 +46,12 @@ _NAV_TIMEOUT_MS = 60_000
 # Rendered by a print page that could not load its data (e.g. an expired draft).
 PRINT_ERROR_ATTRIBUTE = "data-print-error"
 PRINT_ERROR_SELECTOR = f"[{PRINT_ERROR_ATTRIBUTE}]"
+_PRINT_PAGE_ERROR_MESSAGE = "The print page could not load the resume."
+# Says nothing about the cause: the details are logged, not shown.
+_RENDER_FAILED_MESSAGE = (
+    "PDF rendering failed. Please try again, or try a simpler resume or a "
+    "different template."
+)
 
 
 def _bounded_env_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -308,15 +317,20 @@ def _resolve_pdf_format(page_size: str) -> str:
     return format_map.get(page_size, "A4")
 
 
+def _margins_mm(margins: Optional[dict]) -> dict[str, float]:
+    """Each side's margin in millimetres; a side that is not given gets 10."""
+    given = margins or {}
+    return {side: given.get(side, 10) for side in ("top", "right", "bottom", "left")}
+
+
 def _resolve_pdf_margins(margins: Optional[dict]) -> PdfMargins:
-    if margins:
-        return {
-            "top": f"{margins.get('top', 10)}mm",
-            "right": f"{margins.get('right', 10)}mm",
-            "bottom": f"{margins.get('bottom', 10)}mm",
-            "left": f"{margins.get('left', 10)}mm",
-        }
-    return {"top": "10mm", "right": "10mm", "bottom": "10mm", "left": "10mm"}
+    mm = _margins_mm(margins)
+    return {
+        "top": f"{mm['top']}mm",
+        "right": f"{mm['right']}mm",
+        "bottom": f"{mm['bottom']}mm",
+        "left": f"{mm['left']}mm",
+    }
 
 
 def _find_chromium_executable() -> Optional[str]:
@@ -469,7 +483,7 @@ async def _render_page_to_pdf(
             logger.warning(
                 "Print page reported %r for %s", print_error, _redact_draft_token(url)
             )
-            raise PDFRenderError("The print page could not load the resume.")
+            raise PDFRenderError(_PRINT_PAGE_ERROR_MESSAGE)
     # Bound the fonts wait too — plain page.evaluate has no timeout, so a stuck
     # font load could otherwise hang the render past _NAV_TIMEOUT_MS.
     await _await_before_deadline(
@@ -798,10 +812,7 @@ def _raise_playwright_error(error: PlaywrightError, url: str) -> NoReturn:
         _redact_draft_token(url),
         _redact_draft_token(error_msg),
     )
-    raise PDFRenderError(
-        "PDF rendering failed. Please try again, or try a simpler resume or a "
-        "different template."
-    ) from error
+    raise PDFRenderError(_RENDER_FAILED_MESSAGE) from error
 
 
 def _loop_supports_subprocess() -> bool:
@@ -1109,6 +1120,73 @@ async def _render_on_shared_browser(
         _restart_idle_countdown()
 
 
+async def _render_with_desktop_app(
+    render_url: str,
+    url: str,
+    selector: str,
+    pdf_format: str,
+    margins_mm: dict[str, float],
+    work_deadline: float,
+) -> bytes:
+    """Have the desktop app print ``url`` with its own browser.
+
+    The app answers with the PDF, or with a JSON object whose ``error`` says why
+    there is none. Its address and the token are neither logged nor shown.
+    """
+    remaining = max(0.0, work_deadline - asyncio.get_running_loop().time())
+    shown_url = _redact_draft_token(url)
+    try:
+        # The caller's deadline bounds the whole exchange. No proxy settings:
+        # the address is on this machine.
+        async with httpx.AsyncClient(timeout=None, trust_env=False) as client:
+            response = await client.post(
+                render_url,
+                headers={"Authorization": f"Bearer {settings.pdf_render_token}"},
+                json={
+                    "url": url,
+                    "pageSize": pdf_format,
+                    "selector": selector,
+                    "marginsMm": margins_mm,
+                    # Lets the app free its window when this side stops waiting.
+                    "timeoutMs": int(remaining * 1000),
+                },
+            )
+    except httpx.HTTPError as error:
+        logger.error(
+            "The desktop app's PDF renderer did not answer for %s: %s",
+            shown_url,
+            type(error).__name__,
+        )
+        raise PDFRenderError(_RENDER_FAILED_MESSAGE) from error
+
+    if response.status_code == 200 and response.content.startswith(b"%PDF"):
+        return response.content
+    try:
+        reported = response.json()
+    except ValueError:
+        reported = None
+    code = reported.get("error") if isinstance(reported, dict) else None
+    if code == "timeout":
+        raise _PDFDeadlineExceeded("desktop renderer")
+    if code == "page_status" and isinstance(reported.get("status"), int):
+        logger.warning(
+            "Print page returned HTTP %d for %s", reported["status"], shown_url
+        )
+        raise PDFRenderError(
+            f"The print page failed to load (HTTP {reported['status']})."
+        )
+    if code == "print_error":
+        logger.warning("Print page reported an error for %s", shown_url)
+        raise PDFRenderError(_PRINT_PAGE_ERROR_MESSAGE)
+    logger.error(
+        "The desktop app's PDF renderer answered HTTP %d (%s) for %s",
+        response.status_code,
+        code if isinstance(code, str) else "no error code",
+        shown_url,
+    )
+    raise PDFRenderError(_RENDER_FAILED_MESSAGE)
+
+
 async def render_resume_pdf(
     url: str,
     page_size: str = "A4",
@@ -1127,6 +1205,10 @@ async def render_resume_pdf(
     Note:
         Margins are applied via Playwright's PDF margins, ensuring they appear
         on every page (not just the first page like HTML padding would).
+
+        Under the desktop app (``PDF_RENDER_URL`` is set) the app prints the page
+        and Playwright is not started. The limit on concurrent renders and the
+        deadline apply to both.
     """
     global _subprocess_supported
 
@@ -1136,6 +1218,20 @@ async def render_resume_pdf(
     release_slot = True
     work_deadline, total_deadline = _render_deadlines()
     try:
+        if settings.pdf_render_url:
+            return await _await_before_deadline(
+                _render_with_desktop_app(
+                    settings.pdf_render_url,
+                    url,
+                    selector,
+                    pdf_format,
+                    _margins_mm(margins),
+                    work_deadline,
+                ),
+                work_deadline,
+                "desktop renderer",
+            )
+
         subprocess_supported = True
         if not _browser_is_connected(_browser):
             with _subprocess_lock:
