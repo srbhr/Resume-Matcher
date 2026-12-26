@@ -1,0 +1,17 @@
+{
+  "name": "resume-matcher-desktop",
+  "productName": "Resume Matcher",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Resume Matcher desktop shell (Electron)",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "build:frontend": "node scripts/build-frontend.mjs",
+    "start": "electron .",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}
