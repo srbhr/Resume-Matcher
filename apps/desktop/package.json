@@ -8,6 +8,7 @@
   "main": "src/main.mjs",
   "scripts": {
     "build:frontend": "node scripts/build-frontend.mjs",
+    "build:icon": "electron scripts/build-icon.mjs",
     "start": "electron .",
     "package": "electron-forge package",
     "make": "electron-forge make",

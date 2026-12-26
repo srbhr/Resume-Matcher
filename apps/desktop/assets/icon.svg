@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    The Resume Matcher app icon. `npm run build:icon` draws it into icon.png and icon.icns.
+
+    The tile is Apple's macOS icon shape: 824 px in a 1024 px canvas, with room for its shadow.
+    The mark is the logo of apps/frontend/public/logo.svg, drawn as the three round bars it is
+    made of, so that the light it casts can be drawn from the same three bars.
+  -->
+  <defs>
+    <path id="tile" d="M 383.4 100 L 640.6 100 C 722.2 100 763 100 806.9 113.9 C 854.9 131.3 892.7 169.1 910.1 217.1 C 924 261 924 301.8 924 383.4 L 924 640.6 C 924 722.2 924 763 910.1 806.9 C 892.7 854.9 854.9 892.7 806.9 910.1 C 763 924 722.2 924 640.6 924 L 383.4 924 C 301.8 924 261 924 217.1 910.1 C 169.1 892.7 131.3 854.9 113.9 806.9 C 100 763 100 722.2 100 640.6 L 100 383.4 C 100 301.8 100 261 113.9 217.1 C 131.3 169.1 169.1 131.3 217.1 113.9 C 261 100 301.8 100 383.4 100 Z"/>
+    <clipPath id="inside-tile"><use href="#tile"/></clipPath>
+
+    <g id="mark" fill="none" stroke-width="118" stroke-linecap="round">
+      <line x1="370.56" y1="222.02" x2="617.86" y2="777.45"/>
+      <line x1="678.08" y1="248.88" x2="312.18" y2="734.45"/>
+      <line x1="200.01" y1="456.82" x2="800.52" y2="551.94"/>
+    </g>
+    <!-- Each bar, swept 900 units down and to the right. -->
+    <mask id="cast-shape" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <g transform="translate(500 498) scale(0.74) translate(-500 -500)" fill="#fff" stroke="#fff" stroke-width="118" stroke-linejoin="round">
+        <polygon points="370.56,222.02 617.86,777.45 1517.86,1677.45 1270.56,1122.02"/>
+        <polygon points="678.08,248.88 312.18,734.45 1212.18,1634.45 1578.08,1148.88"/>
+        <polygon points="200.01,456.82 800.52,551.94 1700.52,1451.94 1100.01,1356.82"/>
+      </g>
+    </mask>
+    <!-- The mark's lit edge: what is left of it when a copy moved down and right is taken away. -->
+    <mask id="lit-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#fff"/>
+      <g transform="translate(2 2.5)">
+        <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#000"/>
+      </g>
+    </mask>
+    <!-- Its shaded edge, the same way round, soft. -->
+    <mask id="shaded-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#fff"/>
+      <g transform="translate(-4 -5)" filter="url(#soften-edge)">
+        <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#000"/>
+      </g>
+    </mask>
+
+    <linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="100" y1="100" x2="924" y2="924">
+      <stop offset="0" stop-color="#3F80FF"/>
+      <stop offset="0.42" stop-color="#1D4ED8"/>
+      <stop offset="1" stop-color="#1533A8"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="230" cy="190" r="560">
+      <stop offset="0" stop-color="#9CC4FF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9CC4FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cast" gradientUnits="userSpaceOnUse" x1="400" y1="400" x2="924" y2="924">
+      <stop offset="0" stop-color="#3D78F5" stop-opacity="0.35"/>
+      <stop offset="0.45" stop-color="#5E96FF" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#B2D5FF"/>
+    </linearGradient>
+    <linearGradient id="mark-fill" gradientUnits="userSpaceOnUse" x1="250" y1="200" x2="780" y2="800">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#BAD8FF"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="512" y1="100" x2="512" y2="924">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.7"/>
+      <stop offset="0.22" stop-color="#fff" stop-opacity="0.08"/>
+      <stop offset="0.7" stop-color="#061A66" stop-opacity="0"/>
+      <stop offset="1" stop-color="#061A66" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#04103D" flood-opacity="0.32"/>
+    </filter>
+    <filter id="soften" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="soften-near" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+    <filter id="soften-edge" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+  </defs>
+
+  <use href="#tile" fill="#1D4ED8" filter="url(#tile-shadow)"/>
+
+  <g clip-path="url(#inside-tile)">
+    <rect width="1024" height="1024" fill="url(#ground)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+    <rect width="1024" height="1024" fill="url(#cast)" mask="url(#cast-shape)"/>
+    <!-- The mark's own shadow on the tile: a wide soft one, and a close sharp one. -->
+    <g transform="translate(8 12)" opacity="0.3" filter="url(#soften)">
+      <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#04134F"/>
+    </g>
+    <g transform="translate(2 3)" opacity="0.4" filter="url(#soften-near)">
+      <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="#04134F"/>
+    </g>
+    <!-- The mark: its face, then a soft shade along the edges away from the light and a
+         fine white line along the edges that face it. -->
+    <use href="#mark" transform="translate(500 498) scale(0.74) translate(-500 -500)" stroke="url(#mark-fill)"/>
+    <rect width="1024" height="1024" fill="#6FA0F2" opacity="0.6" mask="url(#shaded-edge)"/>
+    <rect width="1024" height="1024" fill="#fff" mask="url(#lit-edge)"/>
+    <use href="#tile" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  </g>
+</svg>

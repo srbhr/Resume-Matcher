@@ -22,6 +22,8 @@ export function outsideTheArchive(path) {
 const config = {
   packagerConfig: {
     asar: true,
+    // Without an extension: the packager adds the one its platform uses (.icns on macOS).
+    icon: 'assets/icon',
     ignore: outsideTheArchive,
     extraResource: ['build/frontend', `.${BACKEND_LAUNCHER}`],
   },

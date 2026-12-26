@@ -12,6 +12,8 @@ import { menuTemplate } from './menu.mjs';
 import { startPdfRenderer } from './pdf-renderer.mjs';
 import { startServers } from './servers.mjs';
 
+const DEV_DOCK_ICON = join(import.meta.dirname, '..', 'assets', 'icon.png');
+
 // Settles with the running servers, or with null when they could not start.
 let serversStarted = null;
 let stopping = false;
@@ -63,6 +65,8 @@ function createWindow(appOrigin) {
 }
 
 async function launch() {
+  // A packaged app carries its icon. From a checkout the Dock would show Electron's.
+  if (!app.isPackaged) app.dock?.setIcon(DEV_DOCK_ICON);
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
       menuTemplate({ isMac: process.platform === 'darwin', isPackaged: app.isPackaged })
