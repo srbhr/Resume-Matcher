@@ -4,10 +4,11 @@
 
 import { join } from 'node:path';
 
-import { app, BrowserWindow, dialog, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 
 import { isAppUrl, isExternalUrl, isPermissionAllowed } from './config.mjs';
 import { forkFrontend } from './frontend-process.mjs';
+import { menuTemplate } from './menu.mjs';
 import { startServers } from './servers.mjs';
 
 // Settles with the running servers, or with null when they could not start.
@@ -51,11 +52,21 @@ function createWindow(appOrigin) {
   };
   window.webContents.on('will-navigate', keepInApp);
   window.webContents.on('will-redirect', keepInApp);
+  // A script can send the window to the empty page without either event above
+  // firing, so it cannot be stopped; bring the app back instead.
+  window.webContents.on('did-navigate', (_event, url) => {
+    if (url === 'about:blank') void window.loadURL(appOrigin);
+  });
   void window.loadURL(appOrigin);
   return window;
 }
 
 async function launch() {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      menuTemplate({ isMac: process.platform === 'darwin', isPackaged: app.isPackaged })
+    )
+  );
   serversStarted = startServers({
     dataDir: join(app.getPath('userData'), 'data'),
     logsDir: app.getPath('logs'),
