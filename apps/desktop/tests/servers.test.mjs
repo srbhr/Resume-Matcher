@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
+  BACKEND_LAUNCHER,
   findFreePort,
   isRunning,
   portIsFree,
@@ -125,3 +128,47 @@ test('stopping a process that already exited returns', async () => {
   await stopProcess(child, 200);
   assert.equal(isRunning(child), false);
 });
+
+const hasPython = spawnSync('python3', ['--version']).status === 0;
+
+test(
+  'a backend started through the launcher stops when the app that started it is killed',
+  { skip: process.platform === 'win32' || !hasPython },
+  async () => {
+    const port = await findFreePort();
+    // Stands in for the app: starts a server the way the shell starts the backend,
+    // reports its pid, then stays alive until it is killed.
+    const appScript = `
+    import { startProcess } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../src/servers.mjs')).href)};
+    const child = startProcess(
+      'python3',
+      [${JSON.stringify(BACKEND_LAUNCHER)}, 'http.server', '${port}', '--bind', '127.0.0.1'],
+      { cwd: ${JSON.stringify(scratch)}, env: process.env, logPath: ${JSON.stringify(join(scratch, 'launcher.log'))} }
+    );
+    console.log('server ' + child.pid);
+    setInterval(() => {}, 1000);
+  `;
+    const app = spawn(process.execPath, ['--input-type=module', '-e', appScript], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    let serverPid;
+    try {
+      const output = await new Promise((resolve) => app.stdout.once('data', resolve));
+      serverPid = Number(String(output).match(/server (\d+)/)[1]);
+      const url = `http://127.0.0.1:${port}/`;
+      assert.equal(await waitForHttp(url, { timeoutMs: 10_000, intervalMs: 50 }), true);
+
+      // A crash or a force-quit: the app gets no chance to stop anything.
+      app.kill('SIGKILL');
+
+      for (let attempt = 0; attempt < 100 && processExists(serverPid); attempt += 1) {
+        await sleep(50);
+      }
+      assert.equal(processExists(serverPid), false);
+      assert.equal(await portIsFree(port), true);
+    } finally {
+      app.kill('SIGKILL');
+      if (serverPid && processExists(serverPid)) process.kill(serverPid, 'SIGKILL');
+    }
+  }
+);

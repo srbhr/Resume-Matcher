@@ -25,6 +25,7 @@ const BACKEND_PYTHON =
     : join(BACKEND_DIR, '.venv', 'bin', 'python');
 export const FRONTEND_BUILD_DIR = join(DESKTOP_DIR, 'build', 'frontend');
 const FRONTEND_SERVER = join(FRONTEND_BUILD_DIR, 'server.js');
+export const BACKEND_LAUNCHER = join(import.meta.dirname, 'backend_launcher.py');
 
 const STOP_GRACE_MS = 8000;
 
@@ -64,14 +65,18 @@ export async function waitForHttp(url, { timeoutMs, intervalMs = 200, isAlive = 
   return false;
 }
 
-/** Start a child in its own process group, with its output in `logPath`. */
+/**
+ * Start a child in its own process group, with its output in `logPath`. Its
+ * standard input is a pipe that closes when this process exits, which is how
+ * the backend launcher learns that the app is gone.
+ */
 export function startProcess(command, args, { cwd, env, logPath }) {
   const log = openSync(logPath, 'w', 0o600);
   try {
     const child = spawn(command, args, {
       cwd,
       env,
-      stdio: ['ignore', log, log],
+      stdio: ['pipe', log, log],
       detached: process.platform !== 'win32',
       windowsHide: true,
     });
@@ -156,7 +161,15 @@ export async function startServers({ dataDir, logsDir, forkFrontend, env = proce
     const backendLog = join(logsDir, 'backend.log');
     const backend = startProcess(
       BACKEND_PYTHON,
-      ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(BACKEND_PORT)],
+      [
+        BACKEND_LAUNCHER,
+        'uvicorn',
+        'app.main:app',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        String(BACKEND_PORT),
+      ],
       // Not apps/backend: the backend reads `.env` from its working folder, and the
       // desktop app is configured from its Settings page, not a developer's `.env`.
       { cwd: dataDir, env: backendEnv(env, { dataDir, frontendPort }), logPath: backendLog }
