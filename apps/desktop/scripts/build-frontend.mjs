@@ -35,7 +35,10 @@ if (!manifest.includes(`${BACKEND_ORIGIN}/api/`)) {
 }
 
 rmSync(FRONTEND_BUILD_DIR, { recursive: true, force: true });
-const copy = { recursive: true, verbatimSymlinks: true };
+// Real files, not links: Next.js links `.next/node_modules/<package>-<hash>` to
+// `node_modules/<package>`, and the packager's copy turns a link into an absolute
+// path on the build machine, which breaks on any other and cannot be signed.
+const copy = { recursive: true, dereference: true };
 cpSync(join(NEXT_DIR, 'standalone'), FRONTEND_BUILD_DIR, copy);
 cpSync(join(NEXT_DIR, 'static'), join(FRONTEND_BUILD_DIR, '.next', 'static'), copy);
 cpSync(join(FRONTEND_DIR, 'public'), join(FRONTEND_BUILD_DIR, 'public'), copy);
