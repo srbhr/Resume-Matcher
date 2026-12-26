@@ -559,12 +559,12 @@ def _canonical_date(value: str) -> str:
 # "January 2020 - Current", and single dates like "Jun 2023".
 _MD_DATE_RE = re.compile(
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
-    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
+    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?"
     r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4})"
-    r"(?:\s*[-–—]\s*"
+    r"(?:\s*(?:[-–—]|\bto\b)\s*"
     r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
-    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
+    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?"
     r"|Dec(?:ember)?|" + _AR_MONTHS + r")"
     r"\.?\s+\d{4}"
     r"|Present|Current|Now|Ongoing|" + _AR_PRESENT + r"))?",
@@ -572,7 +572,7 @@ _MD_DATE_RE = re.compile(
 )
 _MONTH_RE = re.compile(
     r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?"
-    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?"
+    r"|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?"
     r"|Dec(?:ember)?|" + _AR_MONTHS + r")",
     re.IGNORECASE,
 )
@@ -617,7 +617,10 @@ def restore_dates_from_markdown(
         line_context = " ".join(line.casefold().split())
         for match in _MD_DATE_RE.finditer(line):
             full_date = " - ".join(
-                part.strip() for part in re.split(r"[-–—]", match.group(0).strip())
+                part.strip()
+                for part in re.split(
+                    r"[-–—]|\bto\b", match.group(0).strip(), flags=re.IGNORECASE
+                )
             )
             key = date_key(full_date)
             if key:

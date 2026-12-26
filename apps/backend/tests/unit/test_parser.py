@@ -46,6 +46,20 @@ class TestExtractMarkdownDates:
         # Year-only "2020 - 2021" has no month token → not captured.
         assert _extract_markdown_dates("2020 - 2021") == []
 
+    def test_finds_sept_abbreviation(self):
+        assert _extract_markdown_dates("Jan 2021 - Sept 2021") == [
+            "Jan 2021 - Sept 2021"
+        ]
+        assert _extract_markdown_dates("Sept. 2020 - Present") == [
+            "Sept. 2020 - Present"
+        ]
+
+    def test_finds_to_separator(self):
+        assert _extract_markdown_dates("Jan 2020 to Dec 2023") == [
+            "Jan 2020 to Dec 2023"
+        ]
+        assert _extract_markdown_dates("May 2021 to Present") == ["May 2021 to Present"]
+
 
 class TestRestoreDatesFromMarkdown:
     def test_restores_months_in_work_experience(self):
@@ -104,6 +118,24 @@ class TestRestoreDatesFromMarkdown:
         markdown = "Jun 2020 - Aug 2021"
         result = restore_dates_from_markdown(parsed, markdown)
         assert result["workExperience"][1]["years"] == "Jun 2020 - Aug 2021"
+
+    def test_restores_sept_abbreviation(self):
+        parsed = {"workExperience": [{"title": "Dev", "years": "2021"}]}
+        markdown = "Dev, Jan 2021 - Sept 2021"
+        result = restore_dates_from_markdown(parsed, markdown)
+        assert result["workExperience"][0]["years"] == "Jan 2021 - Sept 2021"
+
+    def test_restores_to_separator(self):
+        parsed = {
+            "workExperience": [
+                {"title": "Dev", "years": "2020 - 2023"},
+                {"title": "Lead", "years": "2024 - Present"},
+            ]
+        }
+        markdown = "Dev, Jan 2020 to Dec 2023\nLead, May 2024 to Present"
+        result = restore_dates_from_markdown(parsed, markdown)
+        assert result["workExperience"][0]["years"] == "Jan 2020 - Dec 2023"
+        assert result["workExperience"][1]["years"] == "May 2024 - Present"
 
 
 class TestMeaningfulResumeContent:
