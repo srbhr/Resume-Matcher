@@ -35,11 +35,14 @@ Checked on 2026-12-26 by driving the real window with Playwright and by calling 
 - [x] Own menu (`P8`): application, File, Edit, View and Window. Developer tools only in a checkout; that branch is covered by a unit test, not by a packaged build, because there is none yet.
 - [x] Electron is the current stable release (`S16`).
 - [x] The build fetches no fonts or scripts from the internet at run time (`P6`).
-- [x] No splash screen and no parallel start: at 1.1 s they would not be noticed (`P2`).
+- [x] The two servers start together and are asked every 25 ms whether they answer (`P2`). Launch to the largest paint went from 1,155 ms to about 0.8 s. No splash screen: under a second it would not be noticed.
+- [x] PDFs are printed by Electron's own browser, so an export starts no second browser. See "PDF printing through the app" below.
+- [x] App icon: the logo in white on a blue tile, drawn in `assets/icon.svg` and built by `npm run build:icon`. macOS only so far; Windows needs an `.ico` (item 17).
+- [x] `npm run package` builds the app with Electron Forge, shell code in an archive and the fuses set. See "Packaging". The packaged app cannot start yet: it has no Python.
 
 ## Next, in the app
 
-1. [ ] **Print PDFs with Electron's own browser.** The spike below says yes; what is left is a decision and the work.
+1. [x] **Print PDFs with Electron's own browser.** Done on 2026-12-26; what is left is listed under "PDF printing through the app".
 2. [ ] **Content-Security-Policy** (`S7`). Neither the web app nor the desktop app sends one. Next.js inline scripts need nonces, so this belongs in `apps/frontend` and helps both.
 3. [ ] **Loopback exposure** (`S1`). Decide whether the shell should give the backend a per-launch secret that every request must carry.
 4. [ ] **ChatGPT sign-in returns to the app.** Today it finishes in the system browser and the app window has to be reloaded.
@@ -65,23 +68,73 @@ Page fit needs nothing more from the renderer: it counts the pages of the PDF th
 
 What it would remove from a packaged app: the `playwright` package (163 MB of the 695 MB environment) and the need for either an installed Chrome or Playwright's own Chromium download (about 210 MB). Today a machine without Chrome cannot export a PDF unless that download is shipped.
 
-Not covered by the spike: the cover-letter print page, a resume with a photo, graphics compared pixel by pixel (only text was compared), Windows and Linux.
+Not covered by the spike: the cover-letter print page and a resume with a photo (both checked since, below), graphics compared pixel by pixel (only text was compared), Windows and Linux.
 
-What the spike cannot decide:
+### PDF printing through the app (2026-12-26)
 
-- **A seam in the backend.** The web app, Docker, the CLI and the MCP server keep Playwright. One way: when an environment variable names a render address, `render_resume_pdf` posts the URL, page size, selector and margins there and gets the PDF back; the shell serves that address on loopback, accepts only its own origin's print URLs, and requires a per-launch secret. This changes `apps/backend`, so it needs the owner's yes.
-- **Deadlines and the limit of four renders at once** live in `pdf.py` today and have to hold on the new path too.
-- **CLI and MCP export on a desktop install.** They run outside the app. Either they keep needing Playwright, or they call the running app.
+The shell listens on a loopback port of its own and gives the backend that address and a token for this launch (`PDF_RENDER_URL`, `PDF_RENDER_TOKEN`). With the address set, `render_resume_pdf` in `apps/backend/app/pdf.py` posts the page address, page size, selector and margins there and gets the PDF back. Without it, as in the web app, Docker, the CLI and the MCP server, nothing changes: Playwright renders.
+
+- **What the shell accepts** ([src/pdf-request.mjs](src/pdf-request.mjs)): the token, a `/print/` page of the app's own origin, one of the two selectors the backend sends, A4 or Letter, margins from 0 to 100 mm, and at most 75 s.
+- **How it prints** ([src/pdf-renderer.mjs](src/pdf-renderer.mjs)): a hidden sandboxed window in a session of its own, with no permissions and no requests outside the app. It waits for the page's HTTP status, the content or the print-error element, and the fonts, as Playwright does. The window is destroyed when the job ends, times out, or the backend hangs up.
+- **What stays in the backend**: the limit of four renders at once and the 75 s deadline. Eight exports sent at once gave four PDFs and four "busy" answers, as before.
+- **Nothing with the page address is logged by the shell**, because a page-fit address carries a draft token. The backend logs it with the token removed.
+
+| Measured, through the real `/pdf` routes | Result |
+|---|---|
+| The 60 pairs of the spike, against the Playwright PDFs kept from it | 60 of 60 the same in page count, page size, text and the position of 4,770 lines |
+| A resume with a photo, three templates, photo left and right | 6 of 6 the same, image box included |
+| Resumes set in the mono font, five templates | 5 of 5 the same, fonts included |
+| Cover letter, A4 and Letter | the same after the font fix below |
+| ATS check of a rendered resume (`/resumes/{id}/parse-check`) | answered in 178 ms, no browser started |
+| One export, median | 162 to 167 ms (Playwright: 181 to 194 ms) |
+| Memory of all processes after an export | 813 MB (Playwright: 1,345 MB, held for five minutes) |
+| Processes the backend starts for an export | none |
+
+**The font fix.** The cover letter sets its contact line and date in the generic `monospace` family. Headless Chrome prints that in Courier on macOS and Electron in Menlo, which moved three lines by up to 0.26 pt. The print window now asks for Courier on macOS. This was measured on macOS only: on Windows and Linux the generic families have to be compared before the first release there (item 17).
+
+Left open:
+
+- **CLI and MCP export on a desktop install** run outside the app, so they still need Playwright and a browser. Either they keep that, or they call the running app.
+- **Playwright is still installed.** Dropping it from a packaged app (163 MB, and the need for Chrome or a 210 MB download) is part of item 9, and depends on the line above.
+- **Not exercised in the running app**: page fit (it reaches the same function with the resume selector; its route needs a model). Graphics were compared by position, not pixel by pixel.
+- **No test in the repository starts the print window.** `tests/pdf-request.test.mjs` covers what a job may ask for, and the backend's tests cover its side against a stand-in. The window itself was checked by hand, as above; it belongs with the window tests of item 8.
+
+## Performance check (2026-12-26)
+
+Of the desktop app as it runs from a checkout on an Apple Silicon Mac, disk cache warm. Medians, timed from the creation of the process.
+
+| Launch | Before (5 launches) | Servers start together (5 launches) | With PDF printing too (3 launches) |
+|---|---|---|---|
+| Window created | 1,034 ms | 667 ms | 710 ms |
+| Page loaded | 1,128 ms | 756 ms | 807 ms |
+| Largest paint | 1,155 ms | 787 ms | 839 ms |
+
+The last column was measured later, on another data folder. The print listener takes 7 ms to start and the servers come up as fast as before it (482 to 503 ms), so the 50 ms between the last two columns was not traced to the change; it may be the difference between two runs.
+
+A first run on an empty data folder took the same time as a later one (1,126 ms against 1,128 ms before the change).
+
+What the numbers showed, largest first:
+
+1. **The window waited 830 ms for the servers** (fixed). They started one after the other, each polled every 200 ms: backend 612 ms, then frontend 217 ms. Neither needs the other to start. Together, polled every 25 ms: 495 ms. A start where one of them never answers still stops the other and the print listener.
+2. **An export left 615 MB behind for five minutes** (fixed by printing through the app): Chrome 397 MB and Playwright's driver 147 MB.
+3. **The backend is now what the launch waits for**, and its start is import time: 421 ms for 1,456 modules. SQLAlchemy 74 ms, the app's own modules 64 ms, FastAPI 32 ms. The document readers (`bs4`, `numpy`, `onnxruntime`, `docx`, `mammoth`, `pdfminer`, `markitdown`) take about 85 ms and are only used when a file is uploaded. Not changed: it is `apps/backend` code and would speed up the web app's start too.
+4. **Memory at rest is 730 MB**: shell 186 MB, backend 164 MB, Next.js server 130 MB, page 121 MB, GPU process 77 MB, network and other services 53 MB. Nothing cheap to take out.
+5. **At rest the app uses about 1% of one core** (0.23 CPU-seconds in 20 s, all processes). Nothing to do.
+6. **The page itself is fast**: first byte 43 ms and largest paint 112 ms after the window starts loading.
 
 ## Packaging
 
 9. [ ] **Bundle the Python backend.** Compare PyInstaller (one folder, not one file: a single file unpacks on every start) with a relocatable Python plus the locked packages. The environment is 695 MB before trimming. `src/backend_launcher.py` is the entry script either way.
-10. [ ] **Packager.** Electron Forge is the Electron team's toolchain: `packagerConfig` goes to `@electron/packager`, makers build the installers, publishers upload them. New dependencies (`@electron-forge/cli`, makers, `@electron-forge/plugin-fuses` with `@electron/fuses`): agree first.
-11. [ ] **Layout.** Shell code inside `app.asar`; the frontend build and the Python runtime beside it as extra resources. The ASAR guide rules out the alternative: a working folder cannot be inside an archive, and `spawn` cannot run a binary from one.
-12. [ ] **Fuses at package time**, through the Forge fuses plugin. Off: `runAsNode`, `nodeOptions`, `nodeCliInspect`, `grantFileProtocolExtraPrivileges`. On: `onlyLoadAppFromAsar` and `embeddedAsarIntegrityValidation` together (the second can be bypassed without the first; Forge 7.4.0 and later writes the archive's hash by itself; macOS and Windows only), and `cookieEncryption` (one-way).
+10. [x] **Packager.** Electron Forge 8.1.2 ([forge.config.mjs](forge.config.mjs)): `npm run package` builds `out/Resume Matcher-darwin-arm64/Resume Matcher.app` in about 2 s, 337 MB without Python. `npm run make` zips it (160 MB).
+    - **Installed**: `@electron-forge/cli`, `@electron-forge/maker-zip`, `@electron-forge/plugin-fuses`, `@electron/fuses`. 134 packages in the lock, none with an install script, none with an advisory at OSV.
+    - **Left out: the DMG maker.** It brings `appdmg`, whose `image-size` has a denial-of-service advisory with no fixed release (GHSA-w3rx-r6r6-pgpr), and two native modules that build at install time. A disk image can be made at release time with `hdiutil` instead.
+    - **One override**: `node-gyp` 13.2.0. Forge's `@electron/rebuild` 4.2.1 asks for `node-gyp` 12, whose `tar` 7 has open advisories; 13 uses `tar` 8. The shell has no native modules, so `node-gyp` never runs, and packaging was checked with the override in place. Drop it when `@electron/rebuild` asks for 13 itself.
+    - **Windows and Linux makers** come with item 17.
+11. [ ] **Layout.** Done: `app.asar` holds `package.json` and `src/` only (a test in `tests/forge-config.test.mjs` holds that), and the frontend build and `backend_launcher.py` sit beside it as resources. The ASAR guide rules out the alternative: a working folder cannot be inside an archive, and `spawn` cannot run a binary from one. The frontend build holds real files and no links (`scripts/build-frontend.mjs`): Next.js links `.next/node_modules/jsdom-<hash>` to `node_modules/jsdom`, and the packager's copy turned that into an absolute path into the checkout, which would break on another machine and which `codesign` refuses. Left: the Python runtime (item 9), and `src/servers.mjs` still looks for the build and the environment in the checkout, so a packaged app stops with "No backend environment". It has to read them from `process.resourcesPath` when `app.isPackaged`.
+12. [x] **Fuses at package time**, through the Forge fuses plugin. Off: `runAsNode`, `nodeOptions`, `nodeCliInspect`, `grantFileProtocolExtraPrivileges`. On: `onlyLoadAppFromAsar` and `embeddedAsarIntegrityValidation` together (the second can be bypassed without the first; Forge writes the archive's hash into `Info.plist`), and `cookieEncryption` (one-way). Every fuse is named, so an Electron upgrade that adds one fails the build. Read back from the packaged app with `npx electron-fuses read`. Flipping a fuse breaks the ad-hoc signature that Apple Silicon needs, so the plugin signs again. The app from a checkout was also run on a copy of Electron with the four fuses off: both servers started and a PDF export worked. The package as built is not validly signed: `codesign --verify` reports that `Info.plist` changed, because the archive's hash is written there after the ad-hoc signature. It was not started (it has no backend yet), so whether macOS runs it like that is not known. Signing the whole bundle again makes `codesign --verify --deep --strict` pass, and the Developer ID signature of item 13 does that.
 13. [ ] **Signing, macOS.** Needs an Apple Developer Program membership and a Developer ID Application certificate. In Forge: `packagerConfig.osxSign` and `osxNotarize`, at the package step; notarization signs in with an App Store Connect API key or an app-specific password, from environment variables. Apple's rules apply to every binary in the bundle, so to the Python runtime and each compiled module in it: Developer ID signature, secure timestamp, hardened runtime, no `get-task-allow`. Check with `codesign -vvv --deep --strict`. Whether Python needs a hardened-runtime exception is to be found out on the first signed build.
 14. [ ] **Signing, Windows.** Done at the make step. Azure Trusted Signing is the cheapest, but as of October 2025 it is open only to organizations in the US and Canada with three years of history and to individuals there. Otherwise a certificate from a certificate authority, whose key has had to live on hardware since June 2023.
 15. [ ] **Updates.** `@electron-forge/publisher-github` uploads to GitHub Releases (a token with `contents: write`), and `update-electron-app` reads them through `update.electronjs.org`: free for a public repository, macOS and Windows only, macOS build signed. Needs a rule for schema revisions: an older build cannot open a newer database.
-16. [ ] **Release workflow** per platform in CI.
-17. [ ] **Windows and Linux run.** The Windows paths in `src/servers.mjs` and `src/backend_launcher.py` are untested.
+16. [ ] **Release workflow** per platform in CI. Build releases there and not on a developer's machine: the Next.js build writes the absolute path of the folder it was built in into `server.js` and `.next/required-server-files.json`, and both ship in the app.
+17. [ ] **Windows and Linux run.** The Windows paths in `src/servers.mjs` and `src/backend_launcher.py` are untested, there are no makers for them yet, and the print window's generic fonts have to be compared with Chrome's there.
 18. [ ] **Electron upgrades.** Stay on a supported major, one major at a time, under the 48-hour rule.
