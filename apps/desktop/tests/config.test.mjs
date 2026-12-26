@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  BACKEND_ORIGIN,
+  BACKEND_PORT,
+  backendEnv,
+  frontendEnv,
+  frontendOrigin,
+  isAppUrl,
+  isExternalUrl,
+  isPermissionAllowed,
+} from '../src/config.mjs';
+
+test('the backend gets its data folder, its port and the frontend address', () => {
+  const base = { PATH: '/usr/bin', DATA_DIR: '/elsewhere', PORT: '3000' };
+  const env = backendEnv(base, { dataDir: '/data', frontendPort: 5123 });
+
+  assert.equal(env.DATA_DIR, '/data');
+  assert.equal(env.FRONTEND_BASE_URL, 'http://127.0.0.1:5123');
+  assert.equal(env.HOST, '127.0.0.1');
+  assert.equal(env.PORT, String(BACKEND_PORT));
+  assert.equal(env.PATH, '/usr/bin');
+  assert.deepEqual(base, { PATH: '/usr/bin', DATA_DIR: '/elsewhere', PORT: '3000' });
+});
+
+test('the frontend listens on loopback only and reaches the desktop backend', () => {
+  const env = frontendEnv(
+    { HOSTNAME: '0.0.0.0', BACKEND_ORIGIN: 'http://127.0.0.1:8000' },
+    {
+      port: 5123,
+    }
+  );
+
+  assert.equal(env.HOSTNAME, '127.0.0.1');
+  assert.equal(env.PORT, '5123');
+  assert.equal(env.BACKEND_ORIGIN, BACKEND_ORIGIN);
+});
+
+test('only the app origin counts as the app', () => {
+  const origin = frontendOrigin(5123);
+
+  assert.equal(isAppUrl('http://127.0.0.1:5123/', origin), true);
+  assert.equal(isAppUrl('http://127.0.0.1:5123/api/v1/resumes/1/pdf?x=1', origin), true);
+  for (const url of [
+    'http://127.0.0.1:5124/',
+    'http://localhost:5123/',
+    'https://127.0.0.1:5123/',
+    'http://127.0.0.1:5123@evil.example/',
+    'https://auth.openai.com/authorize',
+    'not a url',
+    '',
+  ]) {
+    assert.equal(isAppUrl(url, origin), false, url);
+  }
+});
+
+test('only web and mail links go to the system', () => {
+  for (const url of ['https://example.com/a', 'http://example.com', 'mailto:a@example.com']) {
+    assert.equal(isExternalUrl(url), true, url);
+  }
+  for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'smb://host/share', 'x', '']) {
+    assert.equal(isExternalUrl(url), false, url);
+  }
+});
+
+test('the app may use the clipboard and nothing else', () => {
+  const origin = frontendOrigin(5123);
+  const page = 'http://127.0.0.1:5123/tailor';
+
+  assert.equal(isPermissionAllowed('clipboard-read', page, origin), true);
+  assert.equal(isPermissionAllowed('clipboard-sanitized-write', page, origin), true);
+  for (const permission of ['media', 'geolocation', 'notifications', 'openExternal', '']) {
+    assert.equal(isPermissionAllowed(permission, page, origin), false, permission);
+  }
+  assert.equal(isPermissionAllowed('clipboard-read', 'https://example.com/', origin), false);
+  assert.equal(isPermissionAllowed('clipboard-read', '', origin), false);
+});

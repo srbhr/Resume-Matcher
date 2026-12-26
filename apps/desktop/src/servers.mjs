@@ -1,0 +1,189 @@
+/**
+ * Starts and stops the two local servers the window needs: the Python backend
+ * and the Next.js server. Runs under plain Node too, so the tests need no Electron.
+ */
+
+import { spawn, spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import {
+  BACKEND_HEALTH_URL,
+  BACKEND_PORT,
+  backendEnv,
+  frontendEnv,
+  frontendOrigin,
+} from './config.mjs';
+
+const DESKTOP_DIR = resolve(import.meta.dirname, '..');
+const BACKEND_DIR = resolve(DESKTOP_DIR, '..', 'backend');
+const BACKEND_PYTHON =
+  process.platform === 'win32'
+    ? join(BACKEND_DIR, '.venv', 'Scripts', 'python.exe')
+    : join(BACKEND_DIR, '.venv', 'bin', 'python');
+export const FRONTEND_BUILD_DIR = join(DESKTOP_DIR, 'build', 'frontend');
+const FRONTEND_SERVER = join(FRONTEND_BUILD_DIR, 'server.js');
+
+const STOP_GRACE_MS = 8000;
+
+/** A port on loopback that was free a moment ago. */
+export function findFreePort() {
+  return new Promise((resolvePort, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolvePort(port));
+    });
+  });
+}
+
+export function portIsFree(port) {
+  return new Promise((resolveFree) => {
+    const server = createServer();
+    server.once('error', () => resolveFree(false));
+    server.listen(port, '127.0.0.1', () => server.close(() => resolveFree(true)));
+  });
+}
+
+/** Poll `url` until it answers 200. False on timeout, or as soon as `isAlive` says no. */
+export async function waitForHttp(url, { timeoutMs, intervalMs = 200, isAlive = () => true }) {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
+    if (!isAlive()) return false;
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.status === 200) return true;
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(intervalMs);
+  }
+  return false;
+}
+
+/** Start a child in its own process group, with its output in `logPath`. */
+export function startProcess(command, args, { cwd, env, logPath }) {
+  const log = openSync(logPath, 'w', 0o600);
+  try {
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ['ignore', log, log],
+      detached: process.platform !== 'win32',
+      windowsHide: true,
+    });
+    child.once('error', (error) => {
+      child.spawnError = error;
+    });
+    return child;
+  } finally {
+    closeSync(log);
+  }
+}
+
+export function isRunning(child) {
+  return (
+    child.pid !== undefined &&
+    !child.spawnError &&
+    child.exitCode === null &&
+    child.signalCode === null
+  );
+}
+
+function signalTree(child, signal) {
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+    return;
+  }
+  try {
+    process.kill(-child.pid, signal);
+  } catch (error) {
+    // ESRCH: the whole group has already gone.
+    if (error.code !== 'ESRCH') throw error;
+  }
+}
+
+/** Stop a child and everything it started. Resolves once the child has exited. */
+export function stopProcess(child, graceMs = STOP_GRACE_MS) {
+  return new Promise((resolveStopped) => {
+    if (!isRunning(child)) {
+      resolveStopped();
+      return;
+    }
+    const timer = setTimeout(() => signalTree(child, 'SIGKILL'), graceMs);
+    child.once('exit', () => {
+      clearTimeout(timer);
+      // A descendant that ignored the first signal must not outlive the app.
+      signalTree(child, 'SIGKILL');
+      resolveStopped();
+    });
+    signalTree(child, 'SIGTERM');
+  });
+}
+
+/**
+ * Start the backend, then the frontend, and wait until both answer.
+ * Returns the address the window loads and a `stop` that ends both.
+ *
+ * `forkFrontend(serverPath, { cwd, env, logPath })` runs the Next.js server and
+ * returns `{ isRunning, stop }`. Electron supplies it (src/frontend-process.mjs),
+ * which keeps this module free of Electron.
+ */
+export async function startServers({ dataDir, logsDir, forkFrontend, env = process.env }) {
+  if (!existsSync(BACKEND_PYTHON)) {
+    throw new Error(`No backend environment at ${BACKEND_PYTHON}. Run "uv sync" in apps/backend.`);
+  }
+  if (!existsSync(FRONTEND_SERVER)) {
+    throw new Error(
+      `No frontend build at ${FRONTEND_SERVER}. Run "npm run build:frontend" in apps/desktop.`
+    );
+  }
+  if (!(await portIsFree(BACKEND_PORT))) {
+    throw new Error(
+      `Port ${BACKEND_PORT} is in use by another program. Close it, then start Resume Matcher again.`
+    );
+  }
+  mkdirSync(dataDir, { recursive: true });
+  mkdirSync(logsDir, { recursive: true });
+
+  const frontendPort = await findFreePort();
+  const stops = [];
+  const stop = () => Promise.all(stops.map((stopOne) => stopOne()));
+  try {
+    const backendLog = join(logsDir, 'backend.log');
+    const backend = startProcess(
+      BACKEND_PYTHON,
+      ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(BACKEND_PORT)],
+      // Not apps/backend: the backend reads `.env` from its working folder, and the
+      // desktop app is configured from its Settings page, not a developer's `.env`.
+      { cwd: dataDir, env: backendEnv(env, { dataDir, frontendPort }), logPath: backendLog }
+    );
+    stops.push(() => stopProcess(backend));
+    const backendUp = await waitForHttp(BACKEND_HEALTH_URL, {
+      timeoutMs: 60_000,
+      isAlive: () => isRunning(backend),
+    });
+    if (!backendUp) throw new Error(`The backend did not start. See ${backendLog}`);
+
+    const frontendLog = join(logsDir, 'frontend.log');
+    const frontend = forkFrontend(FRONTEND_SERVER, {
+      cwd: dirname(FRONTEND_SERVER),
+      env: frontendEnv(env, { port: frontendPort }),
+      logPath: frontendLog,
+    });
+    stops.push(frontend.stop);
+    const url = frontendOrigin(frontendPort);
+    const frontendUp = await waitForHttp(url, {
+      timeoutMs: 60_000,
+      isAlive: frontend.isRunning,
+    });
+    if (!frontendUp) throw new Error(`The interface did not start. See ${frontendLog}`);
+    return { url, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}

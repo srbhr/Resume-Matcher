@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import {
+  findFreePort,
+  isRunning,
+  portIsFree,
+  startProcess,
+  stopProcess,
+  waitForHttp,
+} from '../src/servers.mjs';
+
+const scratch = mkdtempSync(join(tmpdir(), 'rm-desktop-'));
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+function listen(handler) {
+  return new Promise((resolve) => {
+    const server = createServer(handler);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+function processExists(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test('a free port is free, and an occupied one is not', async () => {
+  const port = await findFreePort();
+  assert.equal(await portIsFree(port), true);
+
+  const server = await listen((_request, response) => response.end());
+  try {
+    assert.equal(await portIsFree(server.address().port), false);
+  } finally {
+    server.close();
+  }
+});
+
+test('waiting ends when the server answers 200', async () => {
+  let calls = 0;
+  const server = await listen((_request, response) => {
+    calls += 1;
+    response.statusCode = calls < 3 ? 503 : 200;
+    response.end();
+  });
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    assert.equal(await waitForHttp(url, { timeoutMs: 5000, intervalMs: 10 }), true);
+    assert.equal(calls, 3);
+  } finally {
+    server.close();
+  }
+});
+
+test('waiting gives up at the timeout when nothing listens', async () => {
+  const url = `http://127.0.0.1:${await findFreePort()}/`;
+  assert.equal(await waitForHttp(url, { timeoutMs: 150, intervalMs: 10 }), false);
+});
+
+test('waiting stops at once when the process has died', async () => {
+  const url = `http://127.0.0.1:${await findFreePort()}/`;
+  const started = Date.now();
+  const up = await waitForHttp(url, { timeoutMs: 60_000, intervalMs: 10, isAlive: () => false });
+  assert.equal(up, false);
+  assert.ok(Date.now() - started < 1000);
+});
+
+test(
+  'a child writes to its log and stops with the processes it started',
+  {
+    skip: process.platform === 'win32',
+  },
+  async () => {
+    const logPath = join(scratch, 'child.log');
+    // The parent ignores SIGTERM, so only the forced stop can end it; its own
+    // child must go too.
+    const script = `
+    const { spawn } = require('node:child_process');
+    const grandchild = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+    process.on('SIGTERM', () => {});
+    console.log('grandchild ' + grandchild.pid);
+    setInterval(() => {}, 1000);
+  `;
+    const child = startProcess(process.execPath, ['-e', script], {
+      cwd: scratch,
+      env: process.env,
+      logPath,
+    });
+    let log = '';
+    for (let attempt = 0; attempt < 100 && !log.includes('grandchild '); attempt += 1) {
+      await sleep(50);
+      log = readFileSync(logPath, 'utf8');
+    }
+    const grandchildPid = Number(log.match(/grandchild (\d+)/)[1]);
+    assert.equal(isRunning(child), true);
+    assert.equal(processExists(grandchildPid), true);
+
+    await stopProcess(child, 200);
+
+    assert.equal(isRunning(child), false);
+    for (let attempt = 0; attempt < 40 && processExists(grandchildPid); attempt += 1) {
+      await sleep(50);
+    }
+    assert.equal(processExists(grandchildPid), false);
+  }
+);
+
+test('stopping a process that already exited returns', async () => {
+  const child = startProcess(process.execPath, ['-e', ''], {
+    cwd: scratch,
+    env: process.env,
+    logPath: join(scratch, 'short.log'),
+  });
+  await new Promise((resolve) => child.once('exit', resolve));
+  await stopProcess(child, 200);
+  assert.equal(isRunning(child), false);
+});
