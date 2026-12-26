@@ -28,6 +28,10 @@ const FRONTEND_SERVER = join(FRONTEND_BUILD_DIR, 'server.js');
 export const BACKEND_LAUNCHER = join(import.meta.dirname, 'backend_launcher.py');
 
 const STOP_GRACE_MS = 8000;
+const START_TIMEOUT_MS = 60_000;
+// How often a starting server is asked whether it answers yet. A refused
+// connection on loopback costs well under a millisecond.
+const READY_POLL_MS = 25;
 
 /** A port on loopback that was free a moment ago. */
 export function findFreePort() {
@@ -130,8 +134,10 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
 }
 
 /**
- * Start the backend, then the frontend, and wait until both answer.
- * Returns the address the window loads and a `stop` that ends both.
+ * Start the backend and the frontend together, and wait until both answer.
+ * Neither needs the other to start: the frontend only calls the backend when a
+ * page asks for data. Returns the address the window loads and a `stop` that
+ * ends both.
  *
  * `forkFrontend(serverPath, { cwd, env, logPath })` runs the Next.js server and
  * returns `{ isRunning, stop }`. Electron supplies it (src/frontend-process.mjs),
@@ -175,11 +181,6 @@ export async function startServers({ dataDir, logsDir, forkFrontend, env = proce
       { cwd: dataDir, env: backendEnv(env, { dataDir, frontendPort }), logPath: backendLog }
     );
     stops.push(() => stopProcess(backend));
-    const backendUp = await waitForHttp(BACKEND_HEALTH_URL, {
-      timeoutMs: 60_000,
-      isAlive: () => isRunning(backend),
-    });
-    if (!backendUp) throw new Error(`The backend did not start. See ${backendLog}`);
 
     const frontendLog = join(logsDir, 'frontend.log');
     const frontend = forkFrontend(FRONTEND_SERVER, {
@@ -189,11 +190,24 @@ export async function startServers({ dataDir, logsDir, forkFrontend, env = proce
     });
     stops.push(frontend.stop);
     const url = frontendOrigin(frontendPort);
-    const frontendUp = await waitForHttp(url, {
-      timeoutMs: 60_000,
-      isAlive: frontend.isRunning,
-    });
-    if (!frontendUp) throw new Error(`The interface did not start. See ${frontendLog}`);
+
+    // The first server that fails ends the wait for the other one.
+    const answers = async (address, isAlive, failure) => {
+      const up = await waitForHttp(address, {
+        timeoutMs: START_TIMEOUT_MS,
+        intervalMs: READY_POLL_MS,
+        isAlive,
+      });
+      if (!up) throw new Error(failure);
+    };
+    await Promise.all([
+      answers(
+        BACKEND_HEALTH_URL,
+        () => isRunning(backend),
+        `The backend did not start. See ${backendLog}`
+      ),
+      answers(url, frontend.isRunning, `The interface did not start. See ${frontendLog}`),
+    ]);
     return { url, stop };
   } catch (error) {
     await stop();
