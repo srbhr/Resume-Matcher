@@ -16,7 +16,7 @@ Run `npm run build:frontend` again after a frontend change. It builds `apps/fron
 
 ## How it works
 
-- **Backend.** `apps/backend/.venv` runs uvicorn on `127.0.0.1:47821`. The port is fixed because the frontend build writes its `/api` proxy target into the build output. [src/config.mjs](src/config.mjs) holds it for the build script and the launcher.
+- **Backend.** `apps/backend/.venv` runs uvicorn on `127.0.0.1:47821`. The port is fixed because the frontend build writes its `/api` proxy target into the build output. [src/config.mjs](src/config.mjs) holds it for the build script and the shell. The backend starts through [src/backend_launcher.py](src/backend_launcher.py), which stops it if the app crashes or is force-quit.
 - **Frontend.** The Next.js standalone server runs in an Electron utility process on a free loopback port.
 - **Data.** Resumes, settings and keys live in the app's user data folder (`~/Library/Application Support/Resume Matcher/data` on macOS), not in `apps/backend/data`. The backend does not read `apps/backend/.env`: configure the app from its Settings page.
 - **Logs.** `backend.log` and `frontend.log` are in the system log folder (`~/Library/Logs/Resume Matcher` on macOS).
