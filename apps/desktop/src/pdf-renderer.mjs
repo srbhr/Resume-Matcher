@@ -27,6 +27,8 @@ function printSession(appOrigin) {
   printing.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   printing.setPermissionCheckHandler(() => false);
   printing.webRequest.onBeforeRequest((details, callback) => {
+    // `data:` and `blob:` addresses hold their content themselves or point into
+    // the page's own memory. Loading one sends nothing to any server.
     const inline = details.url.startsWith('data:') || details.url.startsWith('blob:');
     callback({ cancel: !inline && !isAppUrl(details.url, appOrigin) });
   });
