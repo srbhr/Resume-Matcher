@@ -3,33 +3,20 @@
  * backend. Without this the backend starts a second browser for every export.
  *
  * The backend posts a print job to an address on loopback that only it knows
- * the token for; each job gets a hidden window that is destroyed when the job
- * ends, however it ends.
+ * the token for (src/pdf-listener.mjs); each job gets a hidden window that is
+ * destroyed when the job ends, however it ends.
  */
-
-import { randomBytes } from 'node:crypto';
-import { createServer } from 'node:http';
 
 import { BrowserWindow, session } from 'electron';
 
 import { isAppUrl } from './config.mjs';
-import { isAuthorized, parseRenderRequest } from './pdf-request.mjs';
+import { RenderFailure, startPdfListener } from './pdf-listener.mjs';
+import { PRINT_ERROR_ATTRIBUTE } from './pdf-request.mjs';
 
-const MAX_BODY_BYTES = 16 * 1024;
-const PRINT_ERROR_ATTRIBUTE = 'data-print-error';
 // The cover letter sets two lines in the generic `monospace` family. Chrome,
 // which prints for the web app, resolves it to Courier on macOS and Electron to
 // Menlo. Measured on macOS only; other systems keep Electron's choice (PLAN.md).
 const GENERIC_FONTS = process.platform === 'darwin' ? { monospace: 'Courier' } : {};
-
-/** Why a job produced no PDF. `code` is what the backend is told. */
-class RenderFailure extends Error {
-  constructor(code, details = {}) {
-    super(code);
-    this.code = code;
-    this.details = details;
-  }
-}
 
 /**
  * A session of its own for print windows: no cookies or storage of the main
@@ -119,97 +106,11 @@ async function render(job, printing, signal) {
   }
 }
 
-function readJson(request) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    request.on('data', (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(new RangeError('body is too large'));
-        request.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    request.on('end', () => {
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-      } catch {
-        reject(new RangeError('body is not JSON'));
-      }
-    });
-    request.on('error', reject);
-  });
-}
-
-function answer(response, status, body) {
-  if (response.destroyed) return;
-  const pdf = Buffer.isBuffer(body);
-  const payload = pdf ? body : Buffer.from(JSON.stringify(body));
-  response.writeHead(status, {
-    'Content-Type': pdf ? 'application/pdf' : 'application/json',
-    'Content-Length': payload.length,
-  });
-  response.end(payload);
-}
-
-async function handle(request, response, { token, appOrigin, printing }) {
-  if (request.method !== 'POST' || request.url !== '/render') {
-    answer(response, 404, { error: 'not_found' });
-    return;
-  }
-  if (!isAuthorized(request.headers.authorization, token)) {
-    answer(response, 401, { error: 'unauthorized' });
-    return;
-  }
-  let job;
-  try {
-    job = parseRenderRequest(await readJson(request), appOrigin);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    answer(response, 400, { error: 'bad_request', detail: error.message });
-    return;
-  }
-  const abandoned = new AbortController();
-  response.once('close', () => abandoned.abort());
-  try {
-    answer(response, 200, await render(job, printing, abandoned.signal));
-  } catch (error) {
-    // The page address can carry a draft token, so only the code is logged.
-    const code = error instanceof RenderFailure ? error.code : 'render_failed';
-    if (code === 'render_failed') console.error('PDF render failed:', error?.name ?? 'Error');
-    answer(response, code === 'timeout' ? 504 : 502, { error: code, ...error?.details });
-  }
-}
-
 /**
  * Listen on loopback for print jobs for pages of `appOrigin`. Returns the
  * address and token the backend needs, and a `stop`.
  */
 export function startPdfRenderer(appOrigin) {
-  const context = {
-    token: randomBytes(32).toString('hex'),
-    appOrigin,
-    printing: printSession(appOrigin),
-  };
-  const server = createServer((request, response) => {
-    handle(request, response, context).catch(() =>
-      answer(response, 500, { error: 'render_failed' })
-    );
-  });
-  return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      resolve({
-        url: `http://127.0.0.1:${server.address().port}/render`,
-        token: context.token,
-        stop: () =>
-          new Promise((resolveStopped) => {
-            server.close(() => resolveStopped());
-            server.closeAllConnections();
-          }),
-      });
-    });
-  });
+  const printing = printSession(appOrigin);
+  return startPdfListener({ appOrigin, render: (job, signal) => render(job, printing, signal) });
 }
