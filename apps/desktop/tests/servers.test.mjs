@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { createServer } from 'node:http';
 import { closeSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -366,6 +366,94 @@ test(
     } finally {
       app.kill('SIGKILL');
       if (serverPid && processExists(serverPid)) process.kill(serverPid, 'SIGKILL');
+    }
+  }
+);
+
+/** A Python module in the scratch folder, for the launcher to run by name. */
+function scratchModule(name, source) {
+  writeFileSync(join(scratch, `${name}.py`), source);
+  return { ...process.env, PYTHONPATH: scratch };
+}
+
+test(
+  'a backend that ends by itself ends the launcher at once, with its exit code',
+  { skip: !hasPython, timeout: 10_000 },
+  async () => {
+    // A start that fails: a database this build cannot open, an import error.
+    const env = scratchModule('rm_exits_with_three', 'import sys\n\nsys.exit(3)\n');
+    // Standard input is a pipe nobody writes to or closes, as the app holds it.
+    const launcher = spawn('python3', [BACKEND_LAUNCHER, 'rm_exits_with_three'], {
+      env,
+      stdio: ['pipe', 'ignore', 'pipe'],
+    });
+    let errors = '';
+    launcher.stderr.on('data', (chunk) => {
+      errors += chunk;
+    });
+
+    const [code, signal] = await once(launcher, 'exit');
+
+    assert.deepEqual({ code, signal, errors }, { code: 3, signal: null, errors: '' });
+  }
+);
+
+test(
+  'what the backend started is gone after the app is killed, even when it ignores the polite signal',
+  { skip: process.platform === 'win32' || !hasPython, timeout: 20_000 },
+  async () => {
+    const logPath = join(scratch, 'descendant.log');
+    const env = scratchModule(
+      'rm_keeps_a_child',
+      [
+        'import subprocess',
+        'import sys',
+        'import time',
+        '',
+        'IGNORES_SIGTERM = (',
+        '    "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "',
+        '    "print(1, flush=True); time.sleep(600)"',
+        ')',
+        'child = subprocess.Popen([sys.executable, "-c", IGNORES_SIGTERM], stdout=subprocess.PIPE)',
+        'child.stdout.readline()',
+        'print(f"descendant {child.pid}", flush=True)',
+        'time.sleep(600)',
+        '',
+      ].join('\n')
+    );
+    // Stands in for the app, as in the test above.
+    const appScript = `
+    import { startProcess } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../src/servers.mjs')).href)};
+    const child = startProcess(
+      'python3',
+      [${JSON.stringify(BACKEND_LAUNCHER)}, 'rm_keeps_a_child'],
+      { cwd: ${JSON.stringify(scratch)}, env: process.env, logPath: ${JSON.stringify(logPath)} }
+    );
+    console.log('server ' + child.pid);
+    setInterval(() => {}, 1000);
+  `;
+    const app = spawn(process.execPath, ['--input-type=module', '-e', appScript], {
+      env,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    let serverPid;
+    let descendantPid;
+    try {
+      const output = await new Promise((resolve) => app.stdout.once('data', resolve));
+      serverPid = Number(String(output).match(/server (\d+)/)[1]);
+      for (let attempt = 0; attempt < 100 && !descendantPid; attempt += 1) {
+        await sleep(50);
+        descendantPid = Number(readFileSync(logPath, 'utf8').match(/descendant (\d+)/)?.[1]) || 0;
+      }
+      assert.equal(processExists(descendantPid), true);
+
+      app.kill('SIGKILL');
+
+      assert.equal(await isGoneSoon(serverPid), true);
+      assert.equal(await isGoneSoon(descendantPid), true);
+    } finally {
+      app.kill('SIGKILL');
+      endLeftovers(serverPid, descendantPid);
     }
   }
 );

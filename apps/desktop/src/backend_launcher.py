@@ -12,25 +12,26 @@ import runpy
 import signal
 import sys
 import threading
-import time
-
-STOP_GRACE_SECONDS = 5.0
 
 
 def _stop_when_the_app_is_gone() -> None:
-    while sys.stdin.buffer.read(4096):
+    # os.read, not sys.stdin: a thread waiting in sys.stdin.buffer.read() holds
+    # that reader's lock. When the module ends by itself, the interpreter's
+    # shutdown waits a second for the lock and then aborts, and the module's
+    # exit code is lost.
+    try:
+        while os.read(0, 4096):
+            pass
+    except OSError:
+        # The pipe broke without a clean end. The app is gone all the same.
         pass
-    if sys.platform == "win32":
-        os._exit(1)
     # The app starts this process as the leader of its own group, so the group
-    # is the backend and everything it started (the PDF browser).
-    own_group = os.getpgid(0) == os.getpid()
-    if own_group:
-        os.killpg(0, signal.SIGTERM)
-    else:
-        os.kill(os.getpid(), signal.SIGTERM)
-    time.sleep(STOP_GRACE_SECONDS)
-    if own_group:
+    # is the backend and everything it started. It is killed outright: SIGTERM
+    # to the group would end this process as well, before it could follow up
+    # on a descendant that ignores the signal, and with the app gone nobody is
+    # waiting for an answer. Windows has no process groups; what the backend
+    # started is left running there (apps/desktop/PLAN.md, item 17).
+    if sys.platform != "win32" and os.getpgid(0) == os.getpid():
         os.killpg(0, signal.SIGKILL)
     os._exit(1)
 
