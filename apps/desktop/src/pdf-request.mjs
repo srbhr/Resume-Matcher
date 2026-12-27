@@ -7,14 +7,25 @@ import { timingSafeEqual } from 'node:crypto';
 
 import { isAppUrl } from './config.mjs';
 
-/** The backend's deadline for one export. A request cannot ask for longer. */
-export const MAX_RENDER_MS = 75_000;
+// The next three are the backend's values, written out again because the shell
+// cannot read Python: PDF_RENDER_TIMEOUT_MAX_SECONDS, PRINT_ERROR_ATTRIBUTE and
+// PRINT_SELECTORS in apps/backend/app/pdf.py. tests/backend-contract.test.mjs
+// fails when the two sides differ.
 
-// The selector is run in the print page, so only the ones the backend is
-// known to send are accepted (apps/backend/app/pdf.py and its callers).
-const SELECTORS = new Set([
-  '.resume-print, [data-print-error]',
-  '.cover-letter-print, [data-print-error]',
+/**
+ * The longest deadline the backend can be set to for one export (the default
+ * is 75 s). A request cannot ask for longer.
+ */
+export const MAX_RENDER_MS = 600_000;
+
+/** Set by a print page that could not load its data, with the reason as its value. */
+export const PRINT_ERROR_ATTRIBUTE = 'data-print-error';
+
+// The selector is run in the print page, so only the ones the backend sends
+// are accepted.
+export const SELECTORS = new Set([
+  `.resume-print, [${PRINT_ERROR_ATTRIBUTE}]`,
+  `.cover-letter-print, [${PRINT_ERROR_ATTRIBUTE}]`,
 ]);
 const PAGE_SIZES = new Set(['A4', 'Letter']);
 const SIDES = ['top', 'right', 'bottom', 'left'];

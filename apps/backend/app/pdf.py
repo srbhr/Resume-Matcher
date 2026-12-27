@@ -46,6 +46,12 @@ _NAV_TIMEOUT_MS = 60_000
 # Rendered by a print page that could not load its data (e.g. an expired draft).
 PRINT_ERROR_ATTRIBUTE = "data-print-error"
 PRINT_ERROR_SELECTOR = f"[{PRINT_ERROR_ATTRIBUTE}]"
+# What a render waits for: the page's content, or the marker above. The desktop
+# app prints a page only for a selector in PRINT_SELECTORS; a test in
+# apps/desktop/tests/backend-contract.test.mjs compares the two lists.
+RESUME_PRINT_SELECTOR = f".resume-print, {PRINT_ERROR_SELECTOR}"
+COVER_LETTER_PRINT_SELECTOR = f".cover-letter-print, {PRINT_ERROR_SELECTOR}"
+PRINT_SELECTORS = (RESUME_PRINT_SELECTOR, COVER_LETTER_PRINT_SELECTOR)
 _PRINT_PAGE_ERROR_MESSAGE = "The print page could not load the resume."
 # Says nothing about the cause: the details are logged, not shown.
 _RENDER_FAILED_MESSAGE = (
@@ -106,8 +112,11 @@ def _bounded_env_float(
 # Real Chromium measurement on a representative synthetic resume showed most
 # throughput at four pages (18.73/s) with little gain at eight (20.14/s).
 _PDF_MAX_CONCURRENCY = _bounded_env_int("PDF_MAX_CONCURRENCY", 4, 1, 16)
+# The longest deadline that can be set. The desktop app accepts a print job
+# that asks for up to this long (the same contract test checks it).
+PDF_RENDER_TIMEOUT_MAX_SECONDS = 600.0
 _PDF_RENDER_TIMEOUT_SECONDS = _bounded_env_float(
-    "PDF_RENDER_TIMEOUT_SECONDS", 75.0, 1.0, 600.0
+    "PDF_RENDER_TIMEOUT_SECONDS", 75.0, 1.0, PDF_RENDER_TIMEOUT_MAX_SECONDS
 )
 _PDF_CLEANUP_RESERVE_SECONDS = _bounded_env_float(
     "PDF_CLEANUP_RESERVE_SECONDS", 5.0, 0.1, 30.0
@@ -1199,7 +1208,7 @@ async def _render_with_desktop_app(
 async def render_resume_pdf(
     url: str,
     page_size: str = "A4",
-    selector: str = f".resume-print, {PRINT_ERROR_SELECTOR}",
+    selector: str = RESUME_PRINT_SELECTOR,
     margins: Optional[dict] = None,
 ) -> bytes:
     """Render a URL to PDF bytes.

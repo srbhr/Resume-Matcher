@@ -47,7 +47,7 @@ test('a print job keeps its page and gets margins in inches', () => {
 });
 
 test('a job cannot wait longer than one export may take', () => {
-  assert.equal(parseRenderRequest(job({ timeoutMs: 10 * 60_000 }), APP).timeoutMs, MAX_RENDER_MS);
+  assert.equal(parseRenderRequest(job({ timeoutMs: 11 * 60_000 }), APP).timeoutMs, MAX_RENDER_MS);
   assert.equal(parseRenderRequest(job({ timeoutMs: 1 }), APP).timeoutMs, 1);
 });
 
