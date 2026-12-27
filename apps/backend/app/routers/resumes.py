@@ -41,7 +41,7 @@ from app.database import (
     ResumeNotFoundError,
     db,
 )
-from app.pdf import PRINT_ERROR_SELECTOR, PDFRenderError, render_resume_pdf
+from app.pdf import COVER_LETTER_PRINT_SELECTOR, PDFRenderError, render_resume_pdf
 from app.preview import (
     PreviewBusyError,
     PreviewClaim,
@@ -2063,7 +2063,7 @@ async def download_cover_letter_pdf(
     # Render PDF with cover letter selector
     try:
         pdf_bytes = await render_resume_pdf(
-            url, pageSize, selector=f".cover-letter-print, {PRINT_ERROR_SELECTOR}"
+            url, pageSize, selector=COVER_LETTER_PRINT_SELECTOR
         )
     except PDFRenderError as e:
         raise HTTPException(status_code=503, detail=str(e))

@@ -13,7 +13,7 @@ from pdfminer.pdfpage import PDFPage
 
 from app.ai_budget import AIOperationDeadlineExceeded
 from app.config import settings
-from app.pdf import PRINT_ERROR_SELECTOR, render_resume_pdf
+from app.pdf import RESUME_PRINT_SELECTOR, render_resume_pdf
 from app.schemas.models import PageFitSettings, PrintSettings
 from app.services.bullet_selector import PageMeasureError
 
@@ -104,7 +104,7 @@ async def measure_page_count(
         pdf_bytes = await render_resume_pdf(
             url,
             fit.pageSize,
-            selector=f".resume-print, {PRINT_ERROR_SELECTOR}",
+            selector=RESUME_PRINT_SELECTOR,
             margins=margins,
         )
         return count_pdf_pages(pdf_bytes)

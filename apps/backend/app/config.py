@@ -211,6 +211,43 @@ class Settings(BaseSettings):
     reload: bool = False
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
     frontend_base_url: str = "http://localhost:3000"
+    # Set by the desktop app, which prints PDFs with its own browser: exports go
+    # to this address and no Playwright browser is started. The token shows the
+    # app that the request comes from the backend it started. Unset elsewhere.
+    pdf_render_url: str | None = None
+    pdf_render_token: str = ""
+
+    @field_validator("pdf_render_url", mode="before")
+    @classmethod
+    def parse_pdf_render_url(cls, v: Any) -> str | None:
+        """Blank is unset. A wrong address stops the start, not every export."""
+        if v is None or not str(v).strip():
+            return None
+        url = str(v).strip()
+        try:
+            parts = urlsplit(url)
+            # Reading the port is what checks it.
+            usable = parts.scheme in ("http", "https") and bool(parts.hostname)
+            usable = usable and (parts.port is None or parts.port > 0)
+        except ValueError:
+            usable = False
+        if not usable:
+            raise ValueError(
+                "PDF_RENDER_URL must be an http address with a host, such as "
+                "http://127.0.0.1:51234/render. The desktop app sets it; leave "
+                "it unset anywhere else."
+            )
+        return url
+
+    @model_validator(mode="after")
+    def pdf_render_url_needs_its_token(self) -> "Settings":
+        """The desktop app refuses a print job without the token."""
+        if self.pdf_render_url and not self.pdf_render_token:
+            raise ValueError(
+                "PDF_RENDER_URL is set without PDF_RENDER_TOKEN. The desktop app "
+                "sets both; leave both unset anywhere else."
+            )
+        return self
 
     # Total timeout for AI operations, including validation, database preloads,
     # model attempts and persistence. Nested stages share one deadline. It MUST be
