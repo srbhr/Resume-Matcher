@@ -21,7 +21,11 @@ let stopped = false;
 let mainWindow = null;
 
 function openExternally(url) {
-  if (isExternalUrl(url)) void shell.openExternal(url);
+  if (!isExternalUrl(url)) return;
+  shell.openExternal(url).catch(() => {
+    // No program takes the link. Without the address: a mail link names a person.
+    console.error(`A ${new URL(url).protocol} link could not be opened outside the app.`);
+  });
 }
 
 function limitPermissions(appOrigin) {

@@ -213,3 +213,16 @@ test(
     });
   }
 );
+
+test(
+  'a link that no program opens leaves no error behind',
+  { skip, timeout: 150_000 },
+  async () => {
+    const run = await runApp('outside-link', { profile: join(scratch, 'outside-link') });
+
+    assert.deepEqual(run, {
+      ended: 'exit code 0',
+      findings: { asked: ['https://example.com/outside'], unhandled: [] },
+    });
+  }
+);
