@@ -16,6 +16,7 @@ test('the backend gets its data folder, its port, the frontend address and where
   const base = { PATH: '/usr/bin', DATA_DIR: '/elsewhere', PORT: '3000' };
   const env = backendEnv(base, {
     dataDir: '/data',
+    port: BACKEND_PORT,
     frontendPort: 5123,
     pdfRenderer: { url: 'http://127.0.0.1:6001/render', token: 'synthetic-token' },
   });
@@ -34,9 +35,7 @@ test('the backend gets its data folder, its port, the frontend address and where
 test('the frontend listens on loopback only and reaches the desktop backend', () => {
   const env = frontendEnv(
     { HOSTNAME: '0.0.0.0', BACKEND_ORIGIN: 'http://127.0.0.1:8000' },
-    {
-      port: 5123,
-    }
+    { port: 5123, backendPort: BACKEND_PORT }
   );
 
   assert.equal(env.HOSTNAME, '127.0.0.1');

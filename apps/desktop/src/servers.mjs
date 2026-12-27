@@ -10,9 +10,9 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
-  BACKEND_HEALTH_URL,
   BACKEND_PORT,
   backendEnv,
+  backendHealthUrl,
   frontendEnv,
   frontendOrigin,
 } from './config.mjs';
@@ -166,6 +166,14 @@ export function trackUtilityProcess(child, onExit = () => {}) {
   };
 }
 
+/** How the shell runs the backend: uvicorn through the launcher, on loopback. */
+export function backendCommand(port) {
+  return {
+    command: BACKEND_PYTHON,
+    args: [BACKEND_LAUNCHER, 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', `${port}`],
+  };
+}
+
 /**
  * Start the backend and the frontend together, and wait until both answer.
  * Neither needs the other to start: the frontend only calls the backend when a
@@ -177,6 +185,10 @@ export function trackUtilityProcess(child, onExit = () => {}) {
  * the backend sends print jobs to and returns `{ url, token, stop }`. Electron
  * supplies both (src/frontend-process.mjs, src/pdf-renderer.mjs), which keeps
  * this module free of Electron.
+ *
+ * The rest has the app's own values and is passed in by the tests only: the
+ * two ports, the backend's command line (`backend`: `{ command, args }`) and
+ * the Next.js server's file.
  */
 export async function startServers({
   dataDir,
@@ -184,24 +196,30 @@ export async function startServers({
   forkFrontend,
   startPdfRenderer,
   env = process.env,
+  backendPort = BACKEND_PORT,
+  frontendPort,
+  backend: backendProgram = backendCommand(backendPort),
+  frontendServer = FRONTEND_SERVER,
 }) {
-  if (!existsSync(BACKEND_PYTHON)) {
-    throw new Error(`No backend environment at ${BACKEND_PYTHON}. Run "uv sync" in apps/backend.`);
-  }
-  if (!existsSync(FRONTEND_SERVER)) {
+  if (!existsSync(backendProgram.command)) {
     throw new Error(
-      `No frontend build at ${FRONTEND_SERVER}. Run "npm run build:frontend" in apps/desktop.`
+      `No backend environment at ${backendProgram.command}. Run "uv sync" in apps/backend.`
     );
   }
-  if (!(await portIsFree(BACKEND_PORT))) {
+  if (!existsSync(frontendServer)) {
     throw new Error(
-      `Port ${BACKEND_PORT} is in use by another program. Close it, then start Resume Matcher again.`
+      `No frontend build at ${frontendServer}. Run "npm run build:frontend" in apps/desktop.`
+    );
+  }
+  if (!(await portIsFree(backendPort))) {
+    throw new Error(
+      `Port ${backendPort} is in use by another program. Close it, then start Resume Matcher again.`
     );
   }
   mkdirSync(dataDir, { recursive: true });
   mkdirSync(logsDir, { recursive: true });
 
-  const frontendPort = await findFreePort();
+  frontendPort ??= await findFreePort();
   const stops = [];
   const stop = () => Promise.all(stops.map((stopOne) => stopOne()));
   try {
@@ -211,30 +229,22 @@ export async function startServers({
 
     const backendLog = join(logsDir, 'backend.log');
     const backend = startProcess(
-      BACKEND_PYTHON,
-      [
-        BACKEND_LAUNCHER,
-        'uvicorn',
-        'app.main:app',
-        '--host',
-        '127.0.0.1',
-        '--port',
-        String(BACKEND_PORT),
-      ],
+      backendProgram.command,
+      backendProgram.args,
       // Not apps/backend: the backend reads `.env` from its working folder, and the
       // desktop app is configured from its Settings page, not a developer's `.env`.
       {
         cwd: dataDir,
-        env: backendEnv(env, { dataDir, frontendPort, pdfRenderer }),
+        env: backendEnv(env, { dataDir, port: backendPort, frontendPort, pdfRenderer }),
         logPath: backendLog,
       }
     );
     stops.push(() => stopProcess(backend));
 
     const frontendLog = join(logsDir, 'frontend.log');
-    const frontend = forkFrontend(FRONTEND_SERVER, {
-      cwd: dirname(FRONTEND_SERVER),
-      env: frontendEnv(env, { port: frontendPort }),
+    const frontend = forkFrontend(frontendServer, {
+      cwd: dirname(frontendServer),
+      env: frontendEnv(env, { port: frontendPort, backendPort }),
       logPath: frontendLog,
     });
     stops.push(frontend.stop);
@@ -251,7 +261,7 @@ export async function startServers({
     };
     await Promise.all([
       answers(
-        BACKEND_HEALTH_URL,
+        backendHealthUrl(backendPort),
         () => isRunning(backend),
         `The backend did not start. See ${backendLog}`
       ),

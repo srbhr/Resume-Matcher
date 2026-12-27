@@ -7,31 +7,38 @@
 // so the backend port is fixed when the frontend is built and cannot be chosen at
 // launch. scripts/build-frontend.mjs and the launcher both read it from here.
 export const BACKEND_PORT = 47821;
-export const BACKEND_ORIGIN = `http://127.0.0.1:${BACKEND_PORT}`;
-export const BACKEND_HEALTH_URL = `${BACKEND_ORIGIN}/api/v1/health`;
+export const BACKEND_ORIGIN = backendOrigin(BACKEND_PORT);
+
+function backendOrigin(port) {
+  return `http://127.0.0.1:${port}`;
+}
+
+export function backendHealthUrl(port) {
+  return `${backendOrigin(port)}/api/v1/health`;
+}
 
 export function frontendOrigin(port) {
   return `http://127.0.0.1:${port}`;
 }
 
 /**
- * Environment of the backend: its data folder, the address of the print pages,
- * and where the app prints them (`pdfRenderer`: `{ url, token }`).
+ * Environment of the backend: its data folder, its port, the address of the
+ * print pages, and where the app prints them (`pdfRenderer`: `{ url, token }`).
  */
-export function backendEnv(baseEnv, { dataDir, frontendPort, pdfRenderer }) {
+export function backendEnv(baseEnv, { dataDir, port, frontendPort, pdfRenderer }) {
   return {
     ...baseEnv,
     DATA_DIR: dataDir,
     FRONTEND_BASE_URL: frontendOrigin(frontendPort),
     HOST: '127.0.0.1',
-    PORT: String(BACKEND_PORT),
+    PORT: String(port),
     PDF_RENDER_URL: pdfRenderer.url,
     PDF_RENDER_TOKEN: pdfRenderer.token,
   };
 }
 
 /** Environment of the Next.js server, which listens on loopback only. */
-export function frontendEnv(baseEnv, { port }) {
+export function frontendEnv(baseEnv, { port, backendPort }) {
   return {
     ...baseEnv,
     NODE_ENV: 'production',
@@ -39,7 +46,7 @@ export function frontendEnv(baseEnv, { port }) {
     HOSTNAME: '127.0.0.1',
     PORT: String(port),
     // Read at request time by the print pages, which fetch the backend server-side.
-    BACKEND_ORIGIN,
+    BACKEND_ORIGIN: backendOrigin(backendPort),
   };
 }
 
