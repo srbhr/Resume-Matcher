@@ -43,6 +43,65 @@ test('the frontend listens on loopback only and reaches the desktop backend', ()
   assert.equal(env.BACKEND_ORIGIN, BACKEND_ORIGIN);
 });
 
+// A terminal the app is started from may hold a developer's settings for the web
+// app. None of them may reach the desktop app's servers: DATABASE_URL would move
+// its data to another database.
+const DEVELOPER_SHELL = {
+  PATH: '/usr/bin',
+  HOME: '/Users/synthetic',
+  LANG: 'en_GB.UTF-8',
+  LC_ALL: 'en_GB.UTF-8',
+  https_proxy: 'http://proxy.example:3128',
+  SystemRoot: 'C:\\Windows',
+  DATABASE_URL: 'postgresql://synthetic@db.example/shared',
+  DATABASE_SCHEMA: 'shared',
+  LLM_API_KEY: 'synthetic-key',
+  LLM_PROVIDER: 'anthropic',
+  PDF_RENDER_TIMEOUT_SECONDS: '1',
+  PYTHONPATH: '/elsewhere',
+  NODE_OPTIONS: '--inspect',
+  ELECTRON_RUN_AS_NODE: '1',
+};
+const KEPT_FROM_THE_SHELL = ['HOME', 'LANG', 'LC_ALL', 'PATH', 'SystemRoot', 'https_proxy'];
+
+test('the backend gets nothing from the launching terminal but what a program needs to run', () => {
+  const env = backendEnv(DEVELOPER_SHELL, {
+    dataDir: '/data',
+    port: BACKEND_PORT,
+    frontendPort: 5123,
+    pdfRenderer: { url: 'http://127.0.0.1:6001/render', token: 'synthetic-token' },
+  });
+
+  assert.deepEqual(
+    Object.keys(env).sort(),
+    [
+      ...KEPT_FROM_THE_SHELL,
+      'DATA_DIR',
+      'FRONTEND_BASE_URL',
+      'HOST',
+      'PDF_RENDER_TOKEN',
+      'PDF_RENDER_URL',
+      'PORT',
+    ].sort()
+  );
+});
+
+test('neither does the Next.js server', () => {
+  const env = frontendEnv(DEVELOPER_SHELL, { port: 5123, backendPort: BACKEND_PORT });
+
+  assert.deepEqual(
+    Object.keys(env).sort(),
+    [
+      ...KEPT_FROM_THE_SHELL,
+      'BACKEND_ORIGIN',
+      'HOSTNAME',
+      'NEXT_TELEMETRY_DISABLED',
+      'NODE_ENV',
+      'PORT',
+    ].sort()
+  );
+});
+
 test('only the app origin counts as the app', () => {
   const origin = frontendOrigin(5123);
 

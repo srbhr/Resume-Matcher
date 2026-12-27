@@ -25,13 +25,73 @@ export function frontendOrigin(port) {
   return `http://127.0.0.1:${port}`;
 }
 
+// What a server takes over from the environment the app was started in: where
+// programs, the home folder and temporary files are, the language, and how to
+// reach the network. Compared in upper case, because Windows spells `Path` and
+// `SystemRoot` and proxies are usually set in lower case.
+const INHERITED = new Set([
+  'PATH',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'SHELL',
+  'TMPDIR',
+  'TMP',
+  'TEMP',
+  'LANG',
+  'LANGUAGE',
+  'TZ',
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'NO_PROXY',
+  'SSL_CERT_FILE',
+  'SSL_CERT_DIR',
+  'REQUESTS_CA_BUNDLE',
+  'NODE_EXTRA_CA_CERTS',
+  // Windows. Python cannot open a socket without SystemRoot.
+  'SYSTEMROOT',
+  'SYSTEMDRIVE',
+  'WINDIR',
+  'COMSPEC',
+  'PATHEXT',
+  'USERPROFILE',
+  'USERNAME',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PROGRAMDATA',
+  'PROGRAMFILES',
+  'PROGRAMFILES(X86)',
+]);
+const INHERITED_PREFIXES = ['LC_', 'XDG_'];
+
+/**
+ * The part of the launching environment that is handed on to a server.
+ *
+ * Everything else stays behind. A terminal the app is started from may hold a
+ * developer's settings for the web app, and the backend reads its settings from
+ * the environment: DATABASE_URL would move the desktop app's data to that
+ * database, LLM_API_KEY would spend that key. The desktop app is set up on its
+ * Settings page. A `.env` file in its data folder is still read by the backend.
+ */
+function inheritedEnv(baseEnv) {
+  return Object.fromEntries(
+    Object.entries(baseEnv).filter(([name]) => {
+      const upper = name.toUpperCase();
+      return INHERITED.has(upper) || INHERITED_PREFIXES.some((prefix) => upper.startsWith(prefix));
+    })
+  );
+}
+
 /**
  * Environment of the backend: its data folder, its port, the address of the
  * print pages, and where the app prints them (`pdfRenderer`: `{ url, token }`).
  */
 export function backendEnv(baseEnv, { dataDir, port, frontendPort, pdfRenderer }) {
   return {
-    ...baseEnv,
+    ...inheritedEnv(baseEnv),
     DATA_DIR: dataDir,
     FRONTEND_BASE_URL: frontendOrigin(frontendPort),
     HOST: '127.0.0.1',
@@ -44,7 +104,7 @@ export function backendEnv(baseEnv, { dataDir, port, frontendPort, pdfRenderer }
 /** Environment of the Next.js server, which listens on loopback only. */
 export function frontendEnv(baseEnv, { port, backendPort }) {
   return {
-    ...baseEnv,
+    ...inheritedEnv(baseEnv),
     NODE_ENV: 'production',
     NEXT_TELEMETRY_DISABLED: '1',
     HOSTNAME: '127.0.0.1',

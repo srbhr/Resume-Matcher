@@ -161,3 +161,28 @@ test(
     assert.match(log, /Application startup complete/);
   }
 );
+
+test(
+  'a database address in the launching terminal does not move the app to that database',
+  { skip: NO_BACKEND, timeout: 60_000 },
+  async () => {
+    const options = await standIns('own-database', { backend: undefined });
+    // Nothing listens there: a backend that used it would fail, not reach a real database.
+    options.env = {
+      ...options.env,
+      DATABASE_URL: 'postgresql://synthetic:synthetic@127.0.0.1:9/shared',
+      DATABASE_SCHEMA: 'shared',
+    };
+
+    const servers = await startServers(options);
+    try {
+      // Listing resumes opens the database.
+      const response = await fetch(`http://127.0.0.1:${options.backendPort}/api/v1/resumes/list`);
+      assert.equal(response.status, 200);
+    } finally {
+      await servers.stop();
+    }
+
+    assert.equal(existsSync(join(options.dataDir, 'resume_matcher.db')), true);
+  }
+);
