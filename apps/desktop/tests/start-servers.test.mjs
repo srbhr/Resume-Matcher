@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
-import { frontendOrigin } from '../src/config.mjs';
-import { findFreePort, portIsFree, startServers } from '../src/servers.mjs';
+import { FRONTEND_PORT, frontendOrigin } from '../src/config.mjs';
+import { portIsFree, startServers } from '../src/servers.mjs';
+import { findFreePort } from './support/free-port.mjs';
 
 const scratch = mkdtempSync(join(tmpdir(), 'rm-desktop-start-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -71,6 +72,17 @@ async function standIns(name, overrides = {}) {
   };
 }
 
+/** Why the start failed, or 'started' (and then stopped again) when it did not fail. */
+function outcomeOf(options) {
+  return startServers(options).then(
+    async (servers) => {
+      await servers.stop();
+      return 'started';
+    },
+    (error) => error.message
+  );
+}
+
 async function status(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
   return response.status;
@@ -92,5 +104,29 @@ test(
 
     assert.equal(await portIsFree(options.backendPort), true);
     assert.equal(await portIsFree(options.frontendPort), true);
+  }
+);
+
+test(
+  'the window keeps one address: when its port is taken the start stops and no other port is tried',
+  { timeout: TEST_MS },
+  async () => {
+    const options = await standIns('fixed-address');
+    delete options.frontendPort;
+    // Whoever holds the port, this test or a running copy of the app, the start has to refuse.
+    const holder = createServer();
+    const held = await new Promise((resolve) => {
+      holder.once('error', () => resolve(false));
+      holder.listen(FRONTEND_PORT, '127.0.0.1', () => resolve(true));
+    });
+    try {
+      assert.match(
+        await outcomeOf(options),
+        new RegExp(`Port ${FRONTEND_PORT} is in use by another program`)
+      );
+      assert.equal(await portIsFree(options.backendPort), true);
+    } finally {
+      if (held) holder.close();
+    }
   }
 );

@@ -11,6 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   BACKEND_PORT,
+  FRONTEND_PORT,
   backendEnv,
   backendHealthUrl,
   frontendEnv,
@@ -32,18 +33,6 @@ const START_TIMEOUT_MS = 60_000;
 // How often a starting server is asked whether it answers yet. A refused
 // connection on loopback costs well under a millisecond.
 const READY_POLL_MS = 25;
-
-/** A port on loopback that was free a moment ago. */
-export function findFreePort() {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(() => resolvePort(port));
-    });
-  });
-}
 
 export function portIsFree(port) {
   return new Promise((resolveFree) => {
@@ -197,7 +186,7 @@ export async function startServers({
   startPdfRenderer,
   env = process.env,
   backendPort = BACKEND_PORT,
-  frontendPort,
+  frontendPort = FRONTEND_PORT,
   backend: backendProgram = backendCommand(backendPort),
   frontendServer = FRONTEND_SERVER,
 }) {
@@ -211,15 +200,18 @@ export async function startServers({
       `No frontend build at ${frontendServer}. Run "npm run build:frontend" in apps/desktop.`
     );
   }
-  if (!(await portIsFree(backendPort))) {
-    throw new Error(
-      `Port ${backendPort} is in use by another program. Close it, then start Resume Matcher again.`
-    );
+  // Both ports are fixed (src/config.mjs), so a taken one stops the start:
+  // another port would give the window another address.
+  for (const port of [backendPort, frontendPort]) {
+    if (!(await portIsFree(port))) {
+      throw new Error(
+        `Port ${port} is in use by another program. Close it, then start Resume Matcher again.`
+      );
+    }
   }
   mkdirSync(dataDir, { recursive: true });
   mkdirSync(logsDir, { recursive: true });
 
-  frontendPort ??= await findFreePort();
   const stops = [];
   const stop = () => Promise.all(stops.map((stopOne) => stopOne()));
   try {

@@ -11,7 +11,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   BACKEND_LAUNCHER,
-  findFreePort,
   isRunning,
   portIsFree,
   startProcess,
@@ -19,6 +18,7 @@ import {
   trackUtilityProcess,
   waitForHttp,
 } from '../src/servers.mjs';
+import { findFreePort } from './support/free-port.mjs';
 
 const scratch = mkdtempSync(join(tmpdir(), 'rm-desktop-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));

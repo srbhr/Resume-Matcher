@@ -8,6 +8,10 @@
 // launch. scripts/build-frontend.mjs and the launcher both read it from here.
 export const BACKEND_PORT = 47821;
 export const BACKEND_ORIGIN = backendOrigin(BACKEND_PORT);
+// The window's address is fixed too. What the interface keeps in the browser's
+// storage (drafts, notes, the interface language) belongs to that address, and a
+// port chosen afresh at each launch left all of it behind.
+export const FRONTEND_PORT = 47822;
 
 function backendOrigin(port) {
   return `http://127.0.0.1:${port}`;
