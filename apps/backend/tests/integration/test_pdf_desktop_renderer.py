@@ -259,6 +259,22 @@ async def test_what_the_app_reports_becomes_a_render_error(
     assert pdf._active_renders == 0
 
 
+async def test_an_answer_longer_than_the_limit_is_refused(
+    renderer: _Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pdf, "_DESKTOP_ANSWER_MAX_BYTES", 1024, raising=False)
+    at_the_limit = b"%PDF" + b"x" * 1020
+    renderer.body = at_the_limit
+    assert await render_resume_pdf(PRINT_URL) == at_the_limit
+
+    renderer.body = at_the_limit + b"x"
+    with pytest.raises(PDFRenderError) as raised:
+        await render_resume_pdf(PRINT_URL)
+
+    assert str(raised.value).startswith("PDF rendering failed.")
+    assert pdf._active_renders == 0
+
+
 async def test_a_render_the_app_gave_up_on_is_a_timeout(renderer: _Renderer) -> None:
     renderer.fail(504, {"error": "timeout"})
     with pytest.raises(PDFRenderTimeoutError):

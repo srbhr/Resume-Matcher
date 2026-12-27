@@ -1129,6 +1129,11 @@ async def _render_on_shared_browser(
         _restart_idle_countdown()
 
 
+# The desktop app answers with a PDF or a short JSON object, and states the
+# length. A longer answer is not read into memory. No resume comes near this.
+_DESKTOP_ANSWER_MAX_BYTES = 64 * 1024 * 1024
+
+
 def _pdf_from_desktop_app(response: httpx.Response, shown_url: str) -> bytes:
     """The PDF in the desktop app's answer, or the error the answer reports.
 
@@ -1179,8 +1184,10 @@ async def _render_with_desktop_app(
     try:
         # The caller's deadline bounds the whole exchange. No proxy settings:
         # the address is on this machine.
-        async with httpx.AsyncClient(timeout=None, trust_env=False) as client:
-            response = await client.post(
+        async with (
+            httpx.AsyncClient(timeout=None, trust_env=False) as client,
+            client.stream(
+                "POST",
                 render_url,
                 headers={"Authorization": f"Bearer {settings.pdf_render_token}"},
                 json={
@@ -1191,7 +1198,20 @@ async def _render_with_desktop_app(
                     # Lets the app free its window when this side stops waiting.
                     "timeoutMs": int(remaining * 1000),
                 },
-            )
+            ) as response,
+        ):
+            try:
+                length = int(response.headers["content-length"])
+            except (KeyError, ValueError):
+                length = None
+            if length is None or length > _DESKTOP_ANSWER_MAX_BYTES:
+                logger.error(
+                    "The desktop app's PDF renderer announced an answer of %s bytes for %s",
+                    "unstated" if length is None else length,
+                    shown_url,
+                )
+                raise PDFRenderError(_RENDER_FAILED_MESSAGE)
+            await response.aread()
     # InvalidURL is not one of httpx's transport errors: an address it refuses
     # when it builds the request (PDF_RENDER_URL is checked when the backend
     # starts, but not by httpx).
