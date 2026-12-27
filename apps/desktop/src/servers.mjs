@@ -155,11 +155,27 @@ export function trackUtilityProcess(child, onExit = () => {}) {
   };
 }
 
-/** How the shell runs the backend: uvicorn through the launcher, on loopback. */
+/**
+ * How the shell runs the backend: uvicorn through the launcher, on loopback.
+ *
+ * Without its access log, which would put every requested address into
+ * backend.log, and two of them carry a secret: the sign-in callback
+ * (`/auth/callback?code=...&state=...`) and a page-fit draft
+ * (`/api/v1/resumes/render-drafts/<token>`). The backend's own log lines stay.
+ */
 export function backendCommand(port) {
   return {
     command: BACKEND_PYTHON,
-    args: [BACKEND_LAUNCHER, 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', `${port}`],
+    args: [
+      BACKEND_LAUNCHER,
+      'uvicorn',
+      'app.main:app',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      `${port}`,
+      '--no-access-log',
+    ],
   };
 }
 

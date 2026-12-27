@@ -4,14 +4,14 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { FRONTEND_PORT, frontendOrigin } from '../src/config.mjs';
-import { portIsFree, startServers } from '../src/servers.mjs';
+import { backendCommand, portIsFree, startServers } from '../src/servers.mjs';
 import { findFreePort } from './support/free-port.mjs';
 
 const scratch = mkdtempSync(join(tmpdir(), 'rm-desktop-start-'));
@@ -63,7 +63,7 @@ async function standIns(name, overrides = {}) {
     logsDir: join(scratch, name, 'logs'),
     forkFrontend: forkStandInFrontend,
     startPdfRenderer: startPdfRendererStandIn,
-    env: { PATH: process.env.PATH },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME },
     backendPort: await findFreePort(),
     frontendPort: await findFreePort(),
     backend: nodeProgram(HEALTHY_BACKEND),
@@ -128,5 +128,36 @@ test(
     } finally {
       if (held) holder.close();
     }
+  }
+);
+
+// The tests below start the real backend, with the command line the shell uses.
+const NO_BACKEND =
+  !existsSync(backendCommand(0).command) &&
+  'needs apps/backend/.venv: run "uv sync" in apps/backend';
+
+test(
+  'the backend keeps the addresses it was asked for out of its log',
+  { skip: NO_BACKEND, timeout: 60_000 },
+  async () => {
+    const options = await standIns('backend-log', { backend: undefined });
+    const backend = `http://127.0.0.1:${options.backendPort}`;
+    // The two addresses that carry a secret: the sign-in callback and a page-fit draft.
+    const markers = ['SYNTHETIC-SIGN-IN-CODE', 'SYNTHETIC-SIGN-IN-STATE', 'SYNTHETIC-DRAFT-TOKEN'];
+
+    const servers = await startServers(options);
+    try {
+      await fetch(`${backend}/auth/callback?code=${markers[0]}&state=${markers[1]}`, {
+        redirect: 'manual',
+      });
+      await fetch(`${backend}/api/v1/resumes/render-drafts/${markers[2]}`);
+    } finally {
+      await servers.stop();
+    }
+
+    const log = readFileSync(join(options.logsDir, 'backend.log'), 'utf8');
+    for (const marker of markers) assert.equal(log.includes(marker), false, marker);
+    // What the backend says about itself is still there to diagnose a failure.
+    assert.match(log, /Application startup complete/);
   }
 );
