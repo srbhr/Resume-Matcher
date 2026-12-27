@@ -1120,6 +1120,38 @@ async def _render_on_shared_browser(
         _restart_idle_countdown()
 
 
+def _pdf_from_desktop_app(response: httpx.Response, shown_url: str) -> bytes:
+    """The PDF in the desktop app's answer, or the error the answer reports.
+
+    ``shown_url`` is the print page's address with its draft token removed, for
+    the log.
+    """
+    if response.status_code == 200 and response.content.startswith(b"%PDF"):
+        return response.content
+    try:
+        reported = response.json()
+    except ValueError:
+        reported = None
+    details: dict[str, Any] = reported if isinstance(reported, dict) else {}
+    code = details.get("error")
+    status = details.get("status")
+    if code == "timeout":
+        raise _PDFDeadlineExceeded("desktop renderer")
+    if code == "page_status" and isinstance(status, int):
+        logger.warning("Print page returned HTTP %d for %s", status, shown_url)
+        raise PDFRenderError(f"The print page failed to load (HTTP {status}).")
+    if code == "print_error":
+        logger.warning("Print page reported an error for %s", shown_url)
+        raise PDFRenderError(_PRINT_PAGE_ERROR_MESSAGE)
+    logger.error(
+        "The desktop app's PDF renderer answered HTTP %d (%s) for %s",
+        response.status_code,
+        code if isinstance(code, str) else "no error code",
+        shown_url,
+    )
+    raise PDFRenderError(_RENDER_FAILED_MESSAGE)
+
+
 async def _render_with_desktop_app(
     render_url: str,
     url: str,
@@ -1158,33 +1190,7 @@ async def _render_with_desktop_app(
             type(error).__name__,
         )
         raise PDFRenderError(_RENDER_FAILED_MESSAGE) from error
-
-    if response.status_code == 200 and response.content.startswith(b"%PDF"):
-        return response.content
-    try:
-        reported = response.json()
-    except ValueError:
-        reported = None
-    code = reported.get("error") if isinstance(reported, dict) else None
-    if code == "timeout":
-        raise _PDFDeadlineExceeded("desktop renderer")
-    if code == "page_status" and isinstance(reported.get("status"), int):
-        logger.warning(
-            "Print page returned HTTP %d for %s", reported["status"], shown_url
-        )
-        raise PDFRenderError(
-            f"The print page failed to load (HTTP {reported['status']})."
-        )
-    if code == "print_error":
-        logger.warning("Print page reported an error for %s", shown_url)
-        raise PDFRenderError(_PRINT_PAGE_ERROR_MESSAGE)
-    logger.error(
-        "The desktop app's PDF renderer answered HTTP %d (%s) for %s",
-        response.status_code,
-        code if isinstance(code, str) else "no error code",
-        shown_url,
-    )
-    raise PDFRenderError(_RENDER_FAILED_MESSAGE)
+    return _pdf_from_desktop_app(response, shown_url)
 
 
 async def render_resume_pdf(
