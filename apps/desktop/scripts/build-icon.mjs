@@ -10,6 +10,12 @@ import { join } from 'node:path';
 
 import { app, BrowserWindow } from 'electron';
 
+// Before anything is written: icon.png alone would leave the two files out of step.
+if (process.platform !== 'darwin') {
+  console.error('build:icon needs macOS: icon.icns is written with iconutil.');
+  process.exit(1);
+}
+
 const ASSETS = join(import.meta.dirname, '..', 'assets');
 // What an .icns holds: each size once, and once at twice the density.
 const ICONSET = [16, 32, 128, 256, 512].flatMap((points) => [
