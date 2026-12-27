@@ -104,6 +104,13 @@ async function launch() {
   if (stopping) return;
   limitPermissions(servers.url);
   mainWindow = createWindow(servers.url);
+  // The servers exist for this window, so closing it ends the app on every
+  // platform. Not `window-all-closed`: a print under way has a hidden window
+  // of its own, which would keep the app running with nothing to see.
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+    app.quit();
+  });
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -115,8 +122,6 @@ if (!app.requestSingleInstanceLock()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   });
-  // The servers exist for the window, so closing it ends the app on every platform.
-  app.on('window-all-closed', () => app.quit());
   // The servers are stopped once every window has closed, and not when the quit
   // is asked for: a page with unsaved changes can still refuse it, and must
   // then find them running. Before there is a window this comes at once, and

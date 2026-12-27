@@ -155,3 +155,30 @@ test(
     assert.equal(await portsAreFree(), true);
   }
 );
+
+test(
+  'closing the window during a print ends the app and the print',
+  { skip, timeout: 150_000 },
+  async () => {
+    const { profile, resumeId } = profileWithResume('print');
+
+    const run = await runApp('close-during-print', {
+      profile,
+      input: { resumeId },
+      // Well under the 75 s a print may take.
+      timeoutMs: 30_000,
+    });
+
+    assert.equal(run.ended, 'exit code 0');
+    const { quitAfterMs, ...findings } = run.findings;
+    assert.deepEqual(findings, {
+      windowsWhilePrinting: 2,
+      secondInstance: 'ignored',
+      // The backend reports the export as failed.
+      export: 503,
+      windowsAtQuit: 0,
+    });
+    assert.equal(quitAfterMs < 2000, true, `${quitAfterMs} ms`);
+    assert.equal(await portsAreFree(), true);
+  }
+);
