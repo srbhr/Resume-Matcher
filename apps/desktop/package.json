@@ -12,7 +12,8 @@
     "start": "electron .",
     "package": "npm run build:frontend && electron-forge package",
     "make": "npm run build:frontend && electron-forge make",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "test:app": "node --test app-tests/"
   },
   "devDependencies": {
     "@electron-forge/cli": "8.1.2",

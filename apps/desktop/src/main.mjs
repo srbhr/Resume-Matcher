@@ -60,6 +60,20 @@ function createWindow(appOrigin) {
   window.webContents.on('did-navigate', (_event, url) => {
     if (url === 'about:blank') void window.loadURL(appOrigin);
   });
+  // The Builder refuses to be left while it holds unsaved changes. A browser
+  // then asks; Electron asks nothing, and closing or quitting would do nothing.
+  window.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'question',
+      buttons: ['Leave', 'Stay'],
+      defaultId: 1,
+      cancelId: 1,
+      message: 'Leave without saving?',
+      detail: 'Changes you made may not be saved.',
+    });
+    // Preventing this event is what lets the page go.
+    if (choice === 0) event.preventDefault();
+  });
   void window.loadURL(appOrigin);
   return window;
 }
@@ -103,9 +117,12 @@ if (!app.requestSingleInstanceLock()) {
   });
   // The servers exist for the window, so closing it ends the app on every platform.
   app.on('window-all-closed', () => app.quit());
-  // Quitting waits for a start that is still under way, so a server that is
-  // just coming up is stopped too and does not keep the backend port.
-  app.on('before-quit', (event) => {
+  // The servers are stopped once every window has closed, and not when the quit
+  // is asked for: a page with unsaved changes can still refuse it, and must
+  // then find them running. Before there is a window this comes at once, and
+  // waits for a start that is still under way, so a server that is just coming
+  // up is stopped too and does not keep its port.
+  app.on('will-quit', (event) => {
     if (!serversStarted || stopped) return;
     event.preventDefault();
     if (stopping) return;
