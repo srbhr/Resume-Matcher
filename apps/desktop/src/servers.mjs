@@ -137,7 +137,7 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
  * Electron, so the tests can drive it. `onExit` runs once the process has
  * ended, and `exited` resolves then.
  */
-export function trackUtilityProcess(child, onExit = () => {}) {
+export function trackUtilityProcess(child, { onExit = () => {}, graceMs = STOP_GRACE_MS } = {}) {
   let running = true;
   const exited = new Promise((resolveExited) => {
     child.once('exit', () => {
@@ -157,8 +157,15 @@ export function trackUtilityProcess(child, onExit = () => {}) {
       if (child.pid === undefined) child.once('spawn', () => child.kill());
       else child.kill();
       const timer = setTimeout(() => {
-        if (running && child.pid !== undefined) process.kill(child.pid, 'SIGKILL');
-      }, STOP_GRACE_MS);
+        if (!running || child.pid === undefined) return;
+        try {
+          process.kill(child.pid, 'SIGKILL');
+        } catch (error) {
+          // ESRCH: it went between the check and the signal. Thrown from a
+          // timer, the error would take the whole app down.
+          if (error.code !== 'ESRCH') throw error;
+        }
+      }, graceMs);
       void exited.then(() => clearTimeout(timer));
       return exited;
     },

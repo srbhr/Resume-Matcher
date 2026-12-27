@@ -234,8 +234,10 @@ test(
   async () => {
     const child = fakeUtilityProcess();
     let ended = 0;
-    const handle = trackUtilityProcess(child, () => {
-      ended += 1;
+    const handle = trackUtilityProcess(child, {
+      onExit: () => {
+        ended += 1;
+      },
     });
     assert.equal(handle.isRunning(), true);
 
@@ -260,6 +262,24 @@ test('a running utility process stops, and a stopped one stays stopped', async (
 
   assert.equal(handle.isRunning(), false);
 });
+
+test(
+  'the forced stop of a utility process that has just gone does not throw',
+  { timeout: STOP_TEST_MS },
+  async () => {
+    const child = fakeUtilityProcess();
+    // Told to stop, it does not report its end, and by the time it would be
+    // killed no process has its id any more.
+    child.kill = () => true;
+    const handle = trackUtilityProcess(child, { graceMs: 20 });
+    child.spawn();
+
+    void handle.stop();
+    await sleep(100);
+
+    assert.equal(handle.isRunning(), true);
+  }
+);
 
 const hasPython = spawnSync('python3', ['--version']).status === 0;
 

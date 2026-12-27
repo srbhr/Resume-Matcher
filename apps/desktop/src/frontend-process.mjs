@@ -20,5 +20,5 @@ export function forkFrontend(serverPath, { cwd, env, logPath }) {
   });
   child.stdout.pipe(log, { end: false });
   child.stderr.pipe(log, { end: false });
-  return trackUtilityProcess(child, () => log.end());
+  return trackUtilityProcess(child, { onExit: () => log.end() });
 }
