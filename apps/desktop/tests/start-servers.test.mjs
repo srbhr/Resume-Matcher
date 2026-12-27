@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { FRONTEND_PORT, frontendOrigin } from '../src/config.mjs';
 import { backendCommand, portIsFree, startServers } from '../src/servers.mjs';
@@ -127,6 +128,54 @@ test(
       assert.equal(await portIsFree(options.backendPort), true);
     } finally {
       if (held) holder.close();
+    }
+  }
+);
+
+test(
+  'a start that fails says why, even when stopping what had started fails too',
+  { timeout: TEST_MS },
+  async () => {
+    const options = await standIns('failed-start', {
+      backend: nodeProgram('process.exit(3)'),
+      startPdfRenderer: async () => ({
+        url: 'http://127.0.0.1:9/render',
+        token: 'synthetic-token',
+        stop: async () => {
+          throw new Error('the print listener would not close');
+        },
+      }),
+    });
+
+    assert.match(await outcomeOf(options), /The backend did not start/);
+  }
+);
+
+test(
+  'a server that never reports its end does not hold up the quit',
+  { timeout: TEST_MS },
+  async () => {
+    let frontend;
+    const options = await standIns('stuck-stop', {
+      stopDeadlineMs: 300,
+      forkFrontend(serverPath, forkOptions) {
+        frontend = forkStandInFrontend(serverPath, forkOptions);
+        return { ...frontend, stop: () => new Promise(() => {}) };
+      },
+    });
+
+    const servers = await startServers(options);
+    try {
+      const outcome = await Promise.race([
+        servers.stop().then(() => 'stopped'),
+        sleep(3000).then(() => 'still stopping'),
+      ]);
+
+      assert.equal(outcome, 'stopped');
+      // The others were stopped all the same.
+      assert.equal(await portIsFree(options.backendPort), true);
+    } finally {
+      await frontend.stop();
     }
   }
 );

@@ -29,6 +29,9 @@ const FRONTEND_SERVER = join(FRONTEND_BUILD_DIR, 'server.js');
 export const BACKEND_LAUNCHER = join(import.meta.dirname, 'backend_launcher.py');
 
 const STOP_GRACE_MS = 8000;
+// A server has STOP_GRACE_MS to end before it is killed. This is for one that
+// even then does not report its end, so that quitting always finishes.
+const STOP_DEADLINE_MS = 10_000;
 const START_TIMEOUT_MS = 60_000;
 // How often a starting server is asked whether it answers yet. A refused
 // connection on loopback costs well under a millisecond.
@@ -156,6 +159,28 @@ export function trackUtilityProcess(child, onExit = () => {}) {
 }
 
 /**
+ * Run every stop. Never rejects: resolves when each has ended or failed, and at
+ * the deadline at the latest. Whatever is still running then ends with the app:
+ * the backend through its launcher, the Next.js server as a child of Electron.
+ */
+async function stopAll(stops, deadlineMs) {
+  let timer;
+  const deadline = new Promise((resolveLate) => {
+    timer = setTimeout(resolveLate, deadlineMs, null);
+  });
+  const settled = Promise.allSettled(stops.map(async (stopOne) => stopOne()));
+  const results = await Promise.race([settled, deadline]);
+  clearTimeout(timer);
+  if (results === null) {
+    console.error(`A server had not stopped after ${deadlineMs} ms.`);
+    return;
+  }
+  for (const result of results) {
+    if (result.status === 'rejected') console.error('A server failed to stop:', result.reason);
+  }
+}
+
+/**
  * How the shell runs the backend: uvicorn through the launcher, on loopback.
  *
  * Without its access log, which would put every requested address into
@@ -192,8 +217,8 @@ export function backendCommand(port) {
  * this module free of Electron.
  *
  * The rest has the app's own values and is passed in by the tests only: the
- * two ports, the backend's command line (`backend`: `{ command, args }`) and
- * the Next.js server's file.
+ * two ports, the backend's command line (`backend`: `{ command, args }`), the
+ * Next.js server's file and how long `stop` waits at most.
  */
 export async function startServers({
   dataDir,
@@ -205,6 +230,7 @@ export async function startServers({
   frontendPort = FRONTEND_PORT,
   backend: backendProgram = backendCommand(backendPort),
   frontendServer = FRONTEND_SERVER,
+  stopDeadlineMs = STOP_DEADLINE_MS,
 }) {
   if (!existsSync(backendProgram.command)) {
     throw new Error(
@@ -229,7 +255,7 @@ export async function startServers({
   mkdirSync(logsDir, { recursive: true });
 
   const stops = [];
-  const stop = () => Promise.all(stops.map((stopOne) => stopOne()));
+  const stop = () => stopAll(stops, stopDeadlineMs);
   try {
     // First, so the backend is told the address when it starts.
     const pdfRenderer = await startPdfRenderer(frontendOrigin(frontendPort));
