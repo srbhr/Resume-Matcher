@@ -110,8 +110,10 @@ function signalTree(child, signal) {
   try {
     process.kill(-child.pid, signal);
   } catch (error) {
-    // ESRCH: the whole group has already gone.
-    if (error.code !== 'ESRCH') throw error;
+    // ESRCH: the whole group has already gone. EPERM: what macOS sometimes
+    // answers instead for a moment after the group's leader has exited; asked
+    // again, it answered ESRCH. Either way nothing is left to stop.
+    if (error.code !== 'ESRCH' && error.code !== 'EPERM') throw error;
   }
 }
 

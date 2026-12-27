@@ -129,6 +129,37 @@ test('stopping a process that already exited returns', async () => {
   assert.equal(isRunning(child), false);
 });
 
+// A stop that goes wrong never returns, so these tests end themselves.
+const STOP_TEST_MS = 5000;
+
+test(
+  'a stop finishes when the system refuses the last signal to the group',
+  { skip: process.platform === 'win32', timeout: STOP_TEST_MS },
+  async (t) => {
+    const child = startProcess(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      cwd: scratch,
+      env: process.env,
+      logPath: join(scratch, 'refused.log'),
+    });
+    // Just after a group's leader has exited, macOS sometimes answers EPERM
+    // where ESRCH is expected: 2 of 1,500 stops of a child with a child of its own.
+    const kill = process.kill;
+    let refused = 0;
+    t.mock.method(process, 'kill', (pid, signal) => {
+      if (pid === -child.pid && !isRunning(child)) {
+        refused += 1;
+        throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' });
+      }
+      return kill.call(process, pid, signal);
+    });
+
+    await stopProcess(child, 200);
+
+    assert.equal(isRunning(child), false);
+    assert.equal(refused, 1);
+  }
+);
+
 const hasPython = spawnSync('python3', ['--version']).status === 0;
 
 test(
