@@ -49,7 +49,7 @@ Checked on 2026-12-26 by driving the real window with Playwright and by calling 
 5. [ ] **Claude CLI provider.** An app started from Finder does not get the shell's `PATH`, so `claude` is not found.
 6. [ ] **One data folder or two.** The CLI, MCP server and skill use `apps/backend/data`; the desktop app uses its own folder.
 7. [ ] **Own frontend build folder.** `npm run build:frontend` leaves `apps/frontend/.next` proxying to the desktop port until the next normal build.
-8. [ ] **Window tests in the repository.** The window's rules (permissions, links, pop-ups, the blank-page return, the menu) were checked with Playwright scripts kept outside the repository. `npm test` covers the helpers behind them, not the window. Playwright can drive Electron; the tests need the frontend build and the backend environment, so they need their own command.
+8. [ ] **Window tests in the repository.** The window's rules (permissions, links, pop-ups, the blank-page return, the menu) were checked with Playwright scripts kept outside the repository. `npm test` covers the helpers behind them, not the window. Playwright can drive Electron; the tests need the frontend build and the backend environment, so they need their own command. `startServers` has no test either: it reads the backend environment and the frontend build from fixed paths, so a test needs those passed in. Both faults fixed in the recheck were in paths it runs.
 
 ### PDF spike (2026-12-26)
 
@@ -138,3 +138,28 @@ What the numbers showed, largest first:
 16. [ ] **Release workflow** per platform in CI. Build releases there and not on a developer's machine: the Next.js build writes the absolute path of the folder it was built in into `server.js` and `.next/required-server-files.json`, and both ship in the app.
 17. [ ] **Windows and Linux run.** The Windows paths in `src/servers.mjs` and `src/backend_launcher.py` are untested, there are no makers for them yet, and the print window's generic fonts have to be compared with Chrome's there.
 18. [ ] **Electron upgrades.** Stay on a supported major, one major at a time, under the 48-hour rule.
+
+## Recheck (2026-12-27)
+
+A second pass over the shell, with the open items it found numbered on from the list above.
+
+**What ran.** The two test suites. In an Electron process without a window: the Next.js process wrapper (a server that prints and dies, a stop straight after the start, a server that ignores the stop, a missing file), and `startServers` with a backend that dies at once, dies after 0.6 s, and cannot be spawned. On launches of the real app with a scratch data folder and one synthetic resume: the start, a PDF export, the print listener's refusals, a quit by `SIGTERM`, a `kill -9` of the app, and a `kill -9` of the backend alone.
+
+**What held.** Both servers answer 0.75 s after launch. The export prints one page through the app. The print listener refuses a request with no token, with a wrong token, for another origin, for a page outside `/print/` and for `/print/../settings`, and answers `print_error` for a missing resume and `page_status` 404 for a missing route. A quit took 0.2 to 0.4 s and a `kill -9` 0.3 s, and neither left a process or a listener. A server that prints 3,000 lines and dies has all of them in its log.
+
+**Not run.** A quit while the servers are starting, a busy backend port, a second copy of the app, and the window's own rules (navigation, pop-ups, permissions, the blank-page return, the menu). The harness called `startServers` directly, so what `main.mjs` does with a start that never finishes is read from the code.
+
+Fixed, each with a test in `tests/servers.test.mjs` that failed before:
+
+- [x] **A backend that could not be spawned left the start hanging.** A stop of the Next.js process did nothing when it came before the process had spawned, so `startServers` never finished and the Next.js server kept running. Read from `main.mjs`: no error box, no window, and Quit waits for that start forever. The stop now waits for the spawn (`trackUtilityProcess` in [src/servers.mjs](src/servers.mjs)).
+- [x] **A stop could throw and never finish on macOS.** After the backend's process has exited, the last signal to its group was answered with `EPERM` instead of `ESRCH` in 2 of 1,500 stops of a child with a child of its own; the stop threw and never returned. `signalTree` now reads both as "nothing left to stop": 1,500 of 1,500 stops finished.
+
+Open:
+
+19. [ ] **Nothing watches the servers after the start.** With the backend killed under a running app, the app stayed up, every request got "Internal Server Error" (HTTP 500), and nothing told the user or started it again.
+20. [ ] **A stop has no deadline.** Quit (`before-quit` in `main.mjs`) and a failed start both wait for `stop()` with no limit, which is why the two faults above hung the app instead of costing a few seconds. A utility process that never spawns and never exits would still hang it.
+21. [ ] **A backend that cannot be spawned says "See backend.log", and that log is empty.** The reason is kept in `spawnError` ([src/servers.mjs](src/servers.mjs)) and never shown or logged. Checked with a program that does not exist: 0 bytes in the log, and `ENOENT` only on the child object.
+22. [ ] **Each launch overwrites `backend.log` and `frontend.log`.** Starting the app again after a failure erases the log that explains it. After three launches the log held one start.
+23. [ ] **A second start can call a closed window.** `mainWindow` is never cleared, and `isMinimized()` on a destroyed window throws (checked in Electron). Reachable while the servers stop after the window has closed. The second start itself was not run.
+24. [ ] **`will-navigate` and `will-redirect` read a deprecated argument.** Electron 45's type file marks the `url` passed after the event as deprecated; `event.url` replaces it. Once it is removed, the shell would refuse every full navigation.
+25. [ ] **The backend inherits the environment of whatever started the app.** `backendEnv` passes all of it on, so from a terminal that exports `DATABASE_URL`, `LLM_API_KEY` or another settings name the desktop backend uses it. The README says the app is configured from its Settings page. Read from the code.
