@@ -50,4 +50,4 @@ npm run test:app
 
 `npm test` runs under plain Node and opens no window. The tests that start the real backend are skipped without `apps/backend/.venv`.
 
-`npm run test:app` starts the app itself seven times, for a second or two each, so windows appear on the screen. Each start has a profile and a log folder of its own, with synthetic data, and touches nothing of an installed app. It needs what `npm start` needs and both ports free, so close the app first. Without one of these, every test is skipped and says why.
+`npm run test:app` starts the app itself eight times, for a second or two each, so windows appear on the screen. Each start has a profile and a log folder of its own, with synthetic data, and touches nothing of an installed app. It needs what `npm start` needs and both ports free, so close the app first. Without one of these, every test is skipped and says why.

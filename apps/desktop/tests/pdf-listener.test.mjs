@@ -69,6 +69,20 @@ test('a job from the backend is printed and the PDF sent back', async () => {
   ]);
 });
 
+test('every answer states its length', async () => {
+  // The backend reads an answer only when its length is stated and within its
+  // limit (_DESKTOP_ANSWER_MAX_BYTES in apps/backend/app/pdf.py).
+  const printedPdf = await post(JOB);
+  const refusal = await post(JOB, { token: 'not-the-token' });
+
+  assert.equal(printedPdf.headers.get('content-length'), String(PDF.length));
+  assert.equal(refusal.status, 401);
+  assert.equal(
+    refusal.headers.get('content-length'),
+    String((await refusal.arrayBuffer()).byteLength)
+  );
+});
+
 test('only POST /render is an address', async () => {
   printed.length = 0;
 

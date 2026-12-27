@@ -156,6 +156,23 @@ test(
   }
 );
 
+test('a resume is exported as a PDF that the app printed', { skip, timeout: 150_000 }, async () => {
+  const { profile, resumeId } = profileWithResume('export');
+
+  const run = await runApp('export-pdf', { profile, input: { resumeId } });
+
+  assert.deepEqual(run, {
+    ended: 'exit code 0',
+    findings: {
+      status: 200,
+      type: 'application/pdf',
+      startsWith: '%PDF-',
+      overAKilobyte: true,
+      windowsAfterwards: 1,
+    },
+  });
+});
+
 test(
   'closing the window during a print ends the app and the print',
   { skip, timeout: 150_000 },
