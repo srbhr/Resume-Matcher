@@ -10,7 +10,7 @@ Read on 2026-12-26, for Electron 45.8.2:
 
 - For packaging: [application packaging](https://www.electronjs.org/docs/latest/tutorial/application-distribution), [ASAR archives](https://www.electronjs.org/docs/latest/tutorial/asar-archives), [ASAR integrity](https://www.electronjs.org/docs/latest/tutorial/asar-integrity), and from Electron Forge the [configuration](https://www.electronforge.io/config/configuration), [fuses plugin](https://www.electronforge.io/config/plugins/fuses), [macOS signing](https://www.electronforge.io/guides/code-signing/code-signing-macos), [Windows signing](https://www.electronforge.io/guides/code-signing/code-signing-windows) and [GitHub publisher](https://www.electronforge.io/config/publishers/github) pages. From Apple, [resolving common notarization issues](https://developer.apple.com/documentation/security/resolving-common-notarization-issues).
 
-Not read yet: the packager's option reference (`extraResource`, `osxSign.optionsForFile`) and the page of each maker (DMG, ZIP, Squirrel). Read them when writing the Forge configuration.
+The Forge configuration is written ([forge.config.mjs](forge.config.mjs)) and uses `extraResource` and the ZIP maker. Still to read before a release: `osxSign.optionsForFile` in the packager's option reference, for signing (item 13), and the pages of the makers that Windows and Linux need (item 17).
 
 ## How the guides fit this app
 
@@ -30,15 +30,15 @@ Checked on 2026-12-26 by driving the real window with Playwright and by calling 
 - [x] Navigation, redirects and new windows stay inside the app. Other links open in the system browser, and only `http`, `https` and `mailto` (`S13`, `S14`, `S15`). The empty page `about:blank` cannot be stopped (no cancellable event fires for it), so the window reloads the app when it lands there.
 - [x] Permissions are refused unless listed; the app gets clipboard read and write only (`S5`).
 - [x] Next.js server runs in a utility process, so the `runAsNode` fuse can be off (`S19`).
-- [x] Both servers listen on loopback only; a second copy of the app does not start; quitting ends every process, including the PDF browser, and waits for a start that is still under way.
-- [x] A crash or force-quit of the app leaves nothing running. The backend starts through `src/backend_launcher.py`, which watches a pipe the app holds and stops the backend's process group when it closes. Checked with `kill -9` after a PDF export: backend, Next.js server and PDF browser gone in 0.5 s, port free, next launch healthy. Limit: the forced kill that follows the polite one only runs if the backend is still alive after 5 s, so a child process that ignored the polite signal would survive a crash. The backend's only children are the PDF browser, which does not.
+- [x] Both servers listen on loopback only; a second copy of the app does not start; quitting ends every process, including the PDF browser, and waits for a start that is still under way. A server has 8 s to end before it is killed, and the quit goes on after 10 s whatever a stop reports (`stopAll` in `src/servers.mjs`). What still runs then ends with the app: the backend through its launcher, the Next.js server as a child of Electron. That last step has not been seen: the test for the deadline uses a stand-in stop that never returns.
+- [x] A crash or force-quit of the app leaves nothing running. The backend starts through `src/backend_launcher.py`, which watches a pipe the app holds and stops the backend's process group when it closes. Checked with `kill -9` after a PDF export: backend, Next.js server and PDF browser gone in 0.5 s, port free, next launch healthy. Since the review round (below) the launcher kills its process group outright when the pipe closes, so a child process that ignores the polite signal no longer survives a crash; a test in `tests/servers.test.mjs` starts one. Not on Windows, which has no process groups (item 17).
 - [x] Own menu (`P8`): application, File, Edit, View and Window. Developer tools only in a checkout; that branch is covered by a unit test, not by a packaged build, because there is none yet.
 - [x] Electron is the current stable release (`S16`).
 - [x] The build fetches no fonts or scripts from the internet at run time (`P6`).
 - [x] The two servers start together and are asked every 25 ms whether they answer (`P2`). Launch to the largest paint went from 1,155 ms to about 0.8 s. No splash screen: under a second it would not be noticed.
 - [x] PDFs are printed by Electron's own browser, so an export starts no second browser. See "PDF printing through the app" below.
 - [x] App icon: the logo in white on a blue tile, drawn in `assets/icon.svg` and built by `npm run build:icon`. macOS only so far; Windows needs an `.ico` (item 17).
-- [x] `npm run package` builds the app with Electron Forge, shell code in an archive and the fuses set. See "Packaging". The packaged app cannot start yet: it has no Python.
+- [x] `npm run package` builds the app with Electron Forge, shell code in an archive and the fuses set. See "Packaging". The packaged app cannot start yet: it has no Python (item 9) and looks for its servers in the checkout (item 11).
 
 ## Next, in the app
 
@@ -49,7 +49,7 @@ Checked on 2026-12-26 by driving the real window with Playwright and by calling 
 5. [ ] **Claude CLI provider.** An app started from Finder does not get the shell's `PATH`, so `claude` is not found.
 6. [ ] **One data folder or two.** The CLI, MCP server and skill use `apps/backend/data`; the desktop app uses its own folder.
 7. [ ] **Own frontend build folder.** `npm run build:frontend` leaves `apps/frontend/.next` proxying to the desktop port until the next normal build.
-8. [ ] **Window tests in the repository.** The window's rules (permissions, links, pop-ups, the blank-page return, the menu) were checked with Playwright scripts kept outside the repository. `npm test` covers the helpers behind them, not the window. Playwright can drive Electron; the tests need the frontend build and the backend environment, so they need their own command. `startServers` has no test either: it reads the backend environment and the frontend build from fixed paths, so a test needs those passed in. Both faults fixed in the recheck were in paths it runs.
+8. [ ] **Window tests in the repository.** Partly done. `npm run test:app` ([app-tests/](app-tests/)) starts the app itself in Electron, with the real backend and the built interface, and runs a scenario in its main process. It needs no Playwright and no new package. Six tests: storage across a restart, a quit with unsaved changes, closing during a print, a server that ends, a launch that throws, and a link no program opens. `startServers` has tests too ([tests/start-servers.test.mjs](tests/start-servers.test.mjs)), now that its ports and commands can be passed in. Left: the window's rules (permissions, links that stay inside, pop-ups, the blank-page return, the menu) were checked with Playwright scripts kept outside the repository and have no test here yet, and no test looks at a printed PDF.
 
 ### PDF spike (2026-12-26)
 
@@ -74,7 +74,7 @@ Not covered by the spike: the cover-letter print page and a resume with a photo 
 
 The shell listens on a loopback port of its own and gives the backend that address and a token for this launch (`PDF_RENDER_URL`, `PDF_RENDER_TOKEN`). With the address set, `render_resume_pdf` in `apps/backend/app/pdf.py` posts the page address, page size, selector and margins there and gets the PDF back. Without it, as in the web app, Docker, the CLI and the MCP server, nothing changes: Playwright renders.
 
-- **What the shell accepts** ([src/pdf-request.mjs](src/pdf-request.mjs)): the token, a `/print/` page of the app's own origin, one of the two selectors the backend sends, A4 or Letter, margins from 0 to 100 mm, and at most 75 s.
+- **What the shell accepts** ([src/pdf-listener.mjs](src/pdf-listener.mjs) takes the request, [src/pdf-request.mjs](src/pdf-request.mjs) checks the job): the token, a body of at most 16 KiB, a `/print/` page of the app's own origin, one of the two selectors the backend sends, A4 or Letter, margins from 0 to 100 mm, and at most 600 s, the longest deadline the backend can be set to (its default is 75 s). The selectors, the print-error marker and that longest deadline repeat the backend's values; `tests/backend-contract.test.mjs` reads them from `apps/backend/app/pdf.py` and fails when the two sides differ.
 - **How it prints** ([src/pdf-renderer.mjs](src/pdf-renderer.mjs)): a hidden sandboxed window in a session of its own, with no permissions and no requests outside the app. It waits for the page's HTTP status, the content or the print-error element, and the fonts, as Playwright does. The window is destroyed when the job ends, times out, or the backend hangs up.
 - **What stays in the backend**: the limit of four renders at once and the 75 s deadline. Eight exports sent at once gave four PDFs and four "busy" answers, as before.
 - **Nothing with the page address is logged by the shell**, because a page-fit address carries a draft token. The backend logs it with the token removed.
@@ -97,7 +97,7 @@ Left open:
 - **CLI and MCP export on a desktop install** run outside the app, so they still need Playwright and a browser. Either they keep that, or they call the running app.
 - **Playwright is still installed.** Dropping it from a packaged app (163 MB, and the need for Chrome or a 210 MB download) is part of item 9, and depends on the line above.
 - **Not exercised in the running app**: page fit (it reaches the same function with the resume selector; its route needs a model). Graphics were compared by position, not pixel by pixel.
-- **No test in the repository starts the print window.** `tests/pdf-request.test.mjs` covers what a job may ask for, and the backend's tests cover its side against a stand-in. The window itself was checked by hand, as above; it belongs with the window tests of item 8.
+- **No test in the repository looks at a printed PDF.** `tests/pdf-request.test.mjs` covers what a job may ask for, `tests/pdf-listener.test.mjs` the listener with a stand-in printer, and the backend's tests its side against a stand-in. One window test starts a real print and closes the app during it. The printed pages were checked by hand, as above; the rest belongs with item 8.
 
 ## Performance check (2026-12-26)
 
@@ -133,10 +133,14 @@ What the numbers showed, largest first:
 11. [ ] **Layout.** Done: `app.asar` holds `package.json` and `src/` only (a test in `tests/forge-config.test.mjs` holds that), and the frontend build and `backend_launcher.py` sit beside it as resources. The ASAR guide rules out the alternative: a working folder cannot be inside an archive, and `spawn` cannot run a binary from one. The frontend build holds real files and no links (`scripts/build-frontend.mjs`): Next.js links `.next/node_modules/jsdom-<hash>` to `node_modules/jsdom`, and the packager's copy turned that into an absolute path into the checkout, which would break on another machine and which `codesign` refuses. Left: the Python runtime (item 9), and `src/servers.mjs` still looks for the build and the environment in the checkout, so a packaged app stops with "No backend environment". It has to read them from `process.resourcesPath` when `app.isPackaged`.
 12. [x] **Fuses at package time**, through the Forge fuses plugin. Off: `runAsNode`, `nodeOptions`, `nodeCliInspect`, `grantFileProtocolExtraPrivileges`. On: `onlyLoadAppFromAsar` and `embeddedAsarIntegrityValidation` together (the second can be bypassed without the first; Forge writes the archive's hash into `Info.plist`), and `cookieEncryption` (one-way). Every fuse is named, so an Electron upgrade that adds one fails the build. Read back from the packaged app with `npx electron-fuses read`. Flipping a fuse breaks the ad-hoc signature that Apple Silicon needs, so the plugin signs again. The app from a checkout was also run on a copy of Electron with the four fuses off: both servers started and a PDF export worked. The package as built is not validly signed: `codesign --verify` reports that `Info.plist` changed, because the archive's hash is written there after the ad-hoc signature. It was not started (it has no backend yet), so whether macOS runs it like that is not known. Signing the whole bundle again makes `codesign --verify --deep --strict` pass, and the Developer ID signature of item 13 does that.
 13. [ ] **Signing, macOS.** Needs an Apple Developer Program membership and a Developer ID Application certificate. In Forge: `packagerConfig.osxSign` and `osxNotarize`, at the package step; notarization signs in with an App Store Connect API key or an app-specific password, from environment variables. Apple's rules apply to every binary in the bundle, so to the Python runtime and each compiled module in it: Developer ID signature, secure timestamp, hardened runtime, no `get-task-allow`. Check with `codesign -vvv --deep --strict`. Whether Python needs a hardened-runtime exception is to be found out on the first signed build.
-14. [ ] **Signing, Windows.** Done at the make step. Azure Trusted Signing is the cheapest, but as of October 2025 it is open only to organizations in the US and Canada with three years of history and to individuals there. Otherwise a certificate from a certificate authority, whose key has had to live on hardware since June 2023.
+14. [ ] **Signing, Windows.** Not started: there is no Windows maker and no signing set up. It will happen at the make step. Azure Trusted Signing is the cheapest, but as of October 2025 it is open only to organizations in the US and Canada with three years of history and to individuals there. Otherwise a certificate from a certificate authority, whose key has had to live on hardware since June 2023.
 15. [ ] **Updates.** `@electron-forge/publisher-github` uploads to GitHub Releases (a token with `contents: write`), and `update-electron-app` reads them through `update.electronjs.org`: free for a public repository, macOS and Windows only, macOS build signed. Needs a rule for schema revisions: an older build cannot open a newer database.
 16. [ ] **Release workflow** per platform in CI. Build releases there and not on a developer's machine: the Next.js build writes the absolute path of the folder it was built in into `server.js` and `.next/required-server-files.json`, and both ship in the app.
-17. [ ] **Windows and Linux run.** The Windows paths in `src/servers.mjs` and `src/backend_launcher.py` are untested, there are no makers for them yet, and the print window's generic fonts have to be compared with Chrome's there.
+17. [ ] **Windows and Linux run.** The Windows paths in `src/servers.mjs` and `src/backend_launcher.py` are untested, there are no makers for them yet, and the print window's generic fonts have to be compared with Chrome's there. Read from the code, and none of it run:
+    - **Windows has no process group to signal.** When the app is gone, the launcher ends itself and the backend but not what the backend started (the Claude CLI, or a PDF browser outside the desktop path). A server that ends by itself leaves its children too. A Job Object would cover both.
+    - **A stop calls `taskkill` and waits for it** (`signalTree`), which holds up the main process for as long as `taskkill` takes.
+    - **The variables handed to the servers** (`src/config.mjs`) were chosen for Windows from documentation: `SystemRoot`, `Path`, `APPDATA` and the like.
+    - **One window test finds the backend with `pgrep`** and is skipped on Windows.
 18. [ ] **Electron upgrades.** Stay on a supported major, one major at a time, under the 48-hour rule.
 
 ## Recheck (2026-12-27)
@@ -156,10 +160,37 @@ Fixed, each with a test in `tests/servers.test.mjs` that failed before:
 
 Open:
 
-19. [ ] **Nothing watches the servers after the start.** With the backend killed under a running app, the app stayed up, every request got "Internal Server Error" (HTTP 500), and nothing told the user or started it again.
-20. [ ] **A stop has no deadline.** Quit (`before-quit` in `main.mjs`) and a failed start both wait for `stop()` with no limit, which is why the two faults above hung the app instead of costing a few seconds. A utility process that never spawns and never exits would still hang it.
-21. [ ] **A backend that cannot be spawned says "See backend.log", and that log is empty.** The reason is kept in `spawnError` ([src/servers.mjs](src/servers.mjs)) and never shown or logged. Checked with a program that does not exist: 0 bytes in the log, and `ENOENT` only on the child object.
-22. [ ] **Each launch overwrites `backend.log` and `frontend.log`.** Starting the app again after a failure erases the log that explains it. After three launches the log held one start.
-23. [ ] **A second start can call a closed window.** `mainWindow` is never cleared, and `isMinimized()` on a destroyed window throws (checked in Electron). Reachable while the servers stop after the window has closed. The second start itself was not run.
+19. [x] **Nothing watches the servers after the start.** With the backend killed under a running app, the app stayed up, every request got "Internal Server Error" (HTTP 500), and nothing told the user or started it again. Now `startServers` returns `died`, and the shell names the server that ended and its log, then quits. It does not start the server again.
+20. [x] **A stop has no deadline.** Quit (`before-quit` in `main.mjs`) and a failed start both wait for `stop()` with no limit, which is why the two faults above hung the app instead of costing a few seconds. A utility process that never spawns and never exits would still hang it. Now `stop()` ends after 10 s at the latest and never throws; a stop that failed or ran out of time is logged.
+21. [x] **A backend that cannot be spawned says "See backend.log", and that log is empty.** The reason is kept in `spawnError` ([src/servers.mjs](src/servers.mjs)) and never shown or logged. Checked with a program that does not exist: 0 bytes in the log, and `ENOENT` only on the child object. Now the error box carries the system's reason.
+22. [x] **Each launch overwrites `backend.log` and `frontend.log`.** Starting the app again after a failure erases the log that explains it. After three launches the log held one start. Now each start adds to the log under a line with the time, and a log over 1 MB is set aside as `<name>.1` at the next start.
+23. [x] **A second start can call a closed window.** `mainWindow` is never cleared, and `isMinimized()` on a destroyed window throws (checked in Electron). Reachable while the servers stop after the window has closed. The second start itself was not run. Now the reference is cleared when the window closes. A window test sends `second-instance` after the close; a real second copy of the app has still not been started.
 24. [ ] **`will-navigate` and `will-redirect` read a deprecated argument.** Electron 45's type file marks the `url` passed after the event as deprecated; `event.url` replaces it. Once it is removed, the shell would refuse every full navigation.
-25. [ ] **The backend inherits the environment of whatever started the app.** `backendEnv` passes all of it on, so from a terminal that exports `DATABASE_URL`, `LLM_API_KEY` or another settings name the desktop backend uses it. The README says the app is configured from its Settings page. Read from the code.
+25. [x] **The backend inherits the environment of whatever started the app.** `backendEnv` passes all of it on, so from a terminal that exports `DATABASE_URL`, `LLM_API_KEY` or another settings name the desktop backend uses it. The README says the app is configured from its Settings page. Read from the code. Now both servers get a short list only (`inheritedEnv` in [src/config.mjs](src/config.mjs)). What a developer loses: a setting exported in the terminal no longer reaches the desktop app. A `.env` file in the app's data folder is still read.
+26. [ ] **The "Leave without saving?" question is in English only.** The interface has eight languages. The shell does not know which one is chosen: that is kept in the page's storage and in the backend's settings.
+
+## Review round (2026-12-27)
+
+The review of the pull request found the faults below. Each was fixed with a test that failed before, except where the line says otherwise.
+
+**The app as a whole**, in `npm run test:app`:
+
+- **Quit with an unsaved edit in the Builder left the window open over two stopped servers.** The servers were stopped in `before-quit`, and the Builder then refused to be left. They are now stopped in `will-quit`, once every window has closed, and a page that refuses to be left gets a Leave or Stay question.
+- **Closing the window during a print left the app running with nothing to see**, until the print ended or ran out of time. The main window's close now quits, and the quit abandons the print.
+- **The window had a new address at every launch**, and what the interface keeps in the browser's storage stayed behind at the old one. The interface now has a fixed port, 47822.
+- Items 19 and 23 above, a launch that throws (it left the app running without a window), and a link that no program opens (an unhandled rejection).
+
+**The servers**, in `npm test`:
+
+- Items 20, 21, 22 and 25 above.
+- **The backend's log held every requested address**, and two carry a secret: the sign-in callback and a page-fit draft. The backend now runs without uvicorn's access log.
+- **A backend that ended by itself made Python abort** one second later, and its exit code was lost. The launcher read the pipe in a way that held a lock the interpreter needs to shut down.
+- **A server that ended by itself left the processes it had started.** Its process group is now killed at its exit, however that came about.
+- **The forced stop of a utility process that had just gone threw**, from a timer, which would have ended the app.
+- **`PDF_RENDER_URL` without `PDF_RENDER_TOKEN`, or with an address that is no address, turned every export into an error.** The backend now refuses to start with such a pair.
+- **The backend read an answer of any length from the app.** It now reads one only when its length is stated and at most 64 MiB.
+
+**Left as it is**, for the owner to decide:
+
+- **The backend answers any program on this machine** (item 3), and the print listener's token travels over plain HTTP on loopback. A per-launch secret for the backend would close the first; the second needs a certificate the backend trusts, or another transport.
+- **The print window may load `data:` and `blob:` addresses.** Neither leaves the machine. Whether the web app's renderer refuses them was not checked.
