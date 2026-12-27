@@ -5,7 +5,15 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  renameSync,
+  statSync,
+  writeSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -62,13 +70,33 @@ export async function waitForHttp(url, { timeoutMs, intervalMs = 200, isAlive = 
   return false;
 }
 
+// A log is kept from one start to the next. Past this size it is set aside as
+// `<name>.1` at the next start, in place of the one set aside before, so a
+// server's logs stay under about twice this.
+export const LOG_ROTATE_BYTES = 1024 * 1024;
+
+/**
+ * Open a server's log for appending, readable by its owner only, mark the
+ * start in it and return the descriptor. What an earlier run wrote stays: the
+ * reason a run failed is still there after the restart. Throws when the file
+ * cannot be opened.
+ */
+export function openLog(logPath) {
+  if (statSync(logPath, { throwIfNoEntry: false })?.size > LOG_ROTATE_BYTES) {
+    renameSync(logPath, `${logPath}.1`);
+  }
+  const log = openSync(logPath, 'a', 0o600);
+  writeSync(log, `--- started ${new Date().toISOString()} ---\n`);
+  return log;
+}
+
 /**
  * Start a child in its own process group, with its output in `logPath`. Its
  * standard input is a pipe that closes when this process exits, which is how
  * the backend launcher learns that the app is gone.
  */
 export function startProcess(command, args, { cwd, env, logPath }) {
-  const log = openSync(logPath, 'w', 0o600);
+  const log = openLog(logPath);
   try {
     const child = spawn(command, args, {
       cwd,

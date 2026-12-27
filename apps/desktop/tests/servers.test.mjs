@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,7 +11,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   BACKEND_LAUNCHER,
+  LOG_ROTATE_BYTES,
   isRunning,
+  openLog,
   portIsFree,
   startProcess,
   stopProcess,
@@ -167,6 +169,49 @@ test(
     }
   }
 );
+
+async function runAndLog(line, logPath) {
+  const child = startProcess(process.execPath, ['-e', `console.log('${line}')`], {
+    cwd: scratch,
+    env: process.env,
+    logPath,
+  });
+  await new Promise((resolve) => child.once('exit', resolve));
+}
+
+test('a second start keeps what the first one logged', async () => {
+  const logPath = join(scratch, 'kept.log');
+
+  // The run that failed, then the restart after it.
+  await runAndLog('why the first run failed', logPath);
+  await runAndLog('the second run', logPath);
+
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /why the first run failed[\s\S]*--- started .* ---[\s\S]*the second run/);
+});
+
+test('a log that has grown past the limit is set aside at the next start', async () => {
+  const logPath = join(scratch, 'grown.log');
+  writeFileSync(`${logPath}.1`, 'the log before the last one');
+  writeFileSync(logPath, 'x'.repeat(LOG_ROTATE_BYTES + 1));
+
+  await runAndLog('after the limit', logPath);
+
+  assert.equal(statSync(`${logPath}.1`).size, LOG_ROTATE_BYTES + 1);
+  const log = readFileSync(logPath, 'utf8');
+  assert.match(log, /after the limit/);
+  assert.equal(log.length < 200, true);
+});
+
+test('a log is opened for its owner only, and one that cannot be opened says so at once', () => {
+  const logPath = join(scratch, 'private.log');
+
+  const log = openLog(logPath);
+  closeSync(log);
+
+  if (process.platform !== 'win32') assert.equal(statSync(logPath).mode & 0o777, 0o600);
+  assert.throws(() => openLog(join(scratch, 'no-such-folder', 'x.log')), { code: 'ENOENT' });
+});
 
 test('stopping a process that already exited returns', async () => {
   const child = startProcess(process.execPath, ['-e', ''], {
