@@ -21,12 +21,14 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 // A start or a stop that goes wrong may never return, so these tests end themselves.
 const TEST_MS = 20_000;
 
-/** A backend that answers its health address on the port it is given. */
+/** A backend that answers its health address on the port it is given, and ends when asked at /end. */
 const HEALTHY_BACKEND = `
   require('node:http')
     .createServer((request, response) => {
       response.statusCode = request.url === '/api/v1/health' ? 200 : 404;
-      response.end();
+      response.end(() => {
+        if (request.url === '/end') process.exit(7);
+      });
     })
     .listen(Number(process.env.PORT), '127.0.0.1');
 `;
@@ -45,12 +47,18 @@ function forkStandInFrontend(_serverPath, { env }) {
   });
   return {
     isRunning: () => running,
+    exited,
     stop() {
       server.close();
       server.closeAllConnections();
       return exited;
     },
   };
+}
+
+/** What `servers.died` reports within a moment, or 'nothing' when it stays silent. */
+function reportOf(servers, waitMs) {
+  return Promise.race([servers.died, sleep(waitMs).then(() => 'nothing')]);
 }
 
 async function startPdfRendererStandIn() {
@@ -148,6 +156,50 @@ test(
     });
 
     assert.match(await outcomeOf(options), /The backend did not start/);
+  }
+);
+
+test('a backend that ends while the app runs is reported', { timeout: TEST_MS }, async () => {
+  const options = await standIns('backend-ends');
+
+  const servers = await startServers(options);
+  try {
+    await fetch(`http://127.0.0.1:${options.backendPort}/end`).catch(() => {});
+
+    assert.match(await reportOf(servers, 3000), /^The backend stopped\. See .*backend\.log$/);
+  } finally {
+    await servers.stop();
+  }
+});
+
+test('so is an interface that ends', { timeout: TEST_MS }, async () => {
+  let frontend;
+  const options = await standIns('interface-ends', {
+    forkFrontend(serverPath, forkOptions) {
+      frontend = forkStandInFrontend(serverPath, forkOptions);
+      return frontend;
+    },
+  });
+
+  const servers = await startServers(options);
+  try {
+    await frontend.stop();
+
+    assert.match(await reportOf(servers, 3000), /^The interface stopped\. See .*frontend\.log$/);
+  } finally {
+    await servers.stop();
+  }
+});
+
+test(
+  'stopping the servers is not reported as one of them ending',
+  { timeout: TEST_MS },
+  async () => {
+    const servers = await startServers(await standIns('asked-to-stop'));
+
+    await servers.stop();
+
+    assert.equal(await reportOf(servers, 200), 'nothing');
   }
 );
 

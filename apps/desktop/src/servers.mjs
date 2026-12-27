@@ -129,8 +129,9 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
 }
 
 /**
- * `{ isRunning, stop }` for an Electron utility process. Free of Electron, so
- * the tests can drive it. `onExit` runs once the process has ended.
+ * `{ isRunning, stop, exited }` for an Electron utility process. Free of
+ * Electron, so the tests can drive it. `onExit` runs once the process has
+ * ended, and `exited` resolves then.
  */
 export function trackUtilityProcess(child, onExit = () => {}) {
   let running = true;
@@ -144,6 +145,7 @@ export function trackUtilityProcess(child, onExit = () => {}) {
 
   return {
     isRunning: () => running,
+    exited,
     stop() {
       if (!running) return exited;
       // Until the process has spawned it has no pid and kill() does nothing,
@@ -208,11 +210,12 @@ export function backendCommand(port) {
 /**
  * Start the backend and the frontend together, and wait until both answer.
  * Neither needs the other to start: the frontend only calls the backend when a
- * page asks for data. Returns the address the window loads and a `stop` that
- * ends both.
+ * page asks for data. Returns the address the window loads, a `stop` that ends
+ * both, and `died`: a promise that resolves with a message for the user when a
+ * server ends that nobody asked to stop (and never resolves otherwise).
  *
  * `forkFrontend(serverPath, { cwd, env, logPath })` runs the Next.js server and
- * returns `{ isRunning, stop }`. `startPdfRenderer(appOrigin)` starts the address
+ * returns `{ isRunning, stop, exited }`. `startPdfRenderer(appOrigin)` starts the address
  * the backend sends print jobs to and returns `{ url, token, stop }`. Electron
  * supplies both (src/frontend-process.mjs, src/pdf-renderer.mjs), which keeps
  * this module free of Electron.
@@ -256,7 +259,11 @@ export async function startServers({
   mkdirSync(logsDir, { recursive: true });
 
   const stops = [];
-  const stop = () => stopAll(stops, stopDeadlineMs);
+  let stopping = false;
+  const stop = () => {
+    stopping = true;
+    return stopAll(stops, stopDeadlineMs);
+  };
   try {
     // First, so the backend is told the address when it starts.
     const pdfRenderer = await startPdfRenderer(frontendOrigin(frontendPort));
@@ -309,7 +316,16 @@ export async function startServers({
       ),
       answers(url, frontend.isRunning, () => `The interface did not start. See ${frontendLog}`),
     ]);
-    return { url, stop };
+    const died = new Promise((resolveDied) => {
+      const report = (message) => {
+        if (!stopping) resolveDied(message);
+      };
+      const backendStopped = () => report(`The backend stopped. See ${backendLog}`);
+      if (isRunning(backend)) backend.once('exit', backendStopped);
+      else backendStopped();
+      void frontend.exited.then(() => report(`The interface stopped. See ${frontendLog}`));
+    });
+    return { url, stop, died };
   } catch (error) {
     await stop();
     throw error;
