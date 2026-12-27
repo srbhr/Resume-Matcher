@@ -200,3 +200,16 @@ test(
     assert.equal(await portsAreFree(), true);
   }
 );
+
+test(
+  'a launch that throws is reported, and the app quits',
+  { skip, timeout: 150_000 },
+  async () => {
+    const run = await runApp('launch-fails', { profile: join(scratch, 'launch-fails') });
+
+    assert.deepEqual(run, {
+      ended: 'exit code 0',
+      findings: { errorBox: 'Resume Matcher could not start: synthetic failure in the launch' },
+    });
+  }
+);

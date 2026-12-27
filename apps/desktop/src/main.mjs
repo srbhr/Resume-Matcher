@@ -147,5 +147,11 @@ if (!app.requestSingleInstanceLock()) {
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => app.quit());
   }
-  void app.whenReady().then(launch);
+  void app
+    .whenReady()
+    .then(launch)
+    .catch((error) => {
+      dialog.showErrorBox('Resume Matcher could not start', error.message);
+      app.quit();
+    });
 }
