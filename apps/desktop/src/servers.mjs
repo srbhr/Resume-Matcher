@@ -4,6 +4,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -291,15 +292,22 @@ export async function startServers({
         intervalMs: READY_POLL_MS,
         isAlive,
       });
-      if (!up) throw new Error(failure);
+      if (!up) throw new Error(await failure());
     };
     await Promise.all([
       answers(
         backendHealthUrl(backendPort),
         () => isRunning(backend),
-        `The backend did not start. See ${backendLog}`
+        async () => {
+          // A program that could not be run at all has no pid and has written
+          // nothing to its log. The reason arrives a moment after the spawn.
+          if (backend.pid === undefined && !backend.spawnError) await once(backend, 'error');
+          return backend.spawnError
+            ? `The backend could not be started: ${backend.spawnError.message}`
+            : `The backend did not start. See ${backendLog}`;
+        }
       ),
-      answers(url, frontend.isRunning, `The interface did not start. See ${frontendLog}`),
+      answers(url, frontend.isRunning, () => `The interface did not start. See ${frontendLog}`),
     ]);
     return { url, stop };
   } catch (error) {

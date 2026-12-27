@@ -152,6 +152,19 @@ test(
 );
 
 test(
+  "a backend that cannot be run says so, with the system's reason",
+  { timeout: TEST_MS },
+  async () => {
+    // This file exists and is not a program. Nothing reaches the log in that case.
+    const options = await standIns('not-a-program', {
+      backend: { command: import.meta.filename, args: [] },
+    });
+
+    assert.match(await outcomeOf(options), /The backend could not be started: .*EACCES/);
+  }
+);
+
+test(
   'a server that never reports its end does not hold up the quit',
   { timeout: TEST_MS },
   async () => {
