@@ -10,8 +10,8 @@
     "build:frontend": "node scripts/build-frontend.mjs",
     "build:icon": "electron scripts/build-icon.mjs",
     "start": "electron .",
-    "package": "electron-forge package",
-    "make": "electron-forge make",
+    "package": "npm run build:frontend && electron-forge package",
+    "make": "npm run build:frontend && electron-forge make",
     "test": "node --test tests/"
   },
   "devDependencies": {
