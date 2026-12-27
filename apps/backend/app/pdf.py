@@ -1183,7 +1183,10 @@ async def _render_with_desktop_app(
                     "timeoutMs": int(remaining * 1000),
                 },
             )
-    except httpx.HTTPError as error:
+    # InvalidURL is not one of httpx's transport errors: an address it refuses
+    # when it builds the request (PDF_RENDER_URL is checked when the backend
+    # starts, but not by httpx).
+    except (httpx.HTTPError, httpx.InvalidURL) as error:
         logger.error(
             "The desktop app's PDF renderer did not answer for %s: %s",
             shown_url,

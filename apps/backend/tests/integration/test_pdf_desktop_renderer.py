@@ -200,6 +200,27 @@ async def test_a_renderer_that_is_gone_is_a_503_that_names_nothing_internal(
     assert pdf._active_renders == 0
 
 
+async def test_an_address_the_client_refuses_is_a_503_too(
+    isolated_db: Database,
+    sample_resume: dict[str, Any],
+    renderer: _Renderer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    resume = await isolated_db.create_resume(
+        content=json.dumps(sample_resume), content_type="json"
+    )
+    # httpx refuses this when it builds the request, with an error that is not
+    # one of its transport errors.
+    monkeypatch.setattr(settings, "pdf_render_url", "http://127.0.0.1:1/ren\x00der")
+    async with _client() as client:
+        response = await client.get(f"/api/v1/resumes/{resume['resume_id']}/pdf")
+
+    assert response.status_code == 503
+    assert response.json()["detail"].startswith("PDF rendering failed.")
+    assert renderer.requests == []
+    assert pdf._active_renders == 0
+
+
 @pytest.mark.parametrize(
     ("status", "error", "message"),
     [
