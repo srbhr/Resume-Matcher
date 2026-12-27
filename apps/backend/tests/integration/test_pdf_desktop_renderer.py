@@ -281,6 +281,27 @@ async def test_a_render_that_never_answers_ends_at_the_deadline(
     assert pdf._active_renders == 0
 
 
+async def test_after_a_timeout_four_renders_run_at_once_again(
+    renderer: _Renderer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as short:
+        short.setattr(pdf, "_PDF_RENDER_TIMEOUT_SECONDS", 0.6)
+        short.setattr(pdf, "_PDF_CLEANUP_RESERVE_SECONDS", 0.1)
+        renderer.hold.clear()
+        with pytest.raises(PDFRenderTimeoutError):
+            await render_resume_pdf(PRINT_URL)
+    assert await asyncio.to_thread(renderer.started.acquire, timeout=10)
+
+    # Four is the documented default, written out: a test sized from
+    # _PDF_MAX_CONCURRENCY would follow a changed limit without failing.
+    running = [asyncio.create_task(render_resume_pdf(PRINT_URL)) for _ in range(4)]
+    for _ in running:
+        assert await asyncio.to_thread(renderer.started.acquire, timeout=10)
+    renderer.hold.set()
+
+    assert await asyncio.gather(*running) == [FAKE_PDF] * 4
+
+
 async def test_no_more_renders_run_at_once_than_the_limit(
     renderer: _Renderer,
 ) -> None:
