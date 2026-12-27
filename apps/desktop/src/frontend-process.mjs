@@ -8,7 +8,7 @@ import { createWriteStream } from 'node:fs';
 
 import { utilityProcess } from 'electron';
 
-const STOP_GRACE_MS = 8000;
+import { trackUtilityProcess } from './servers.mjs';
 
 export function forkFrontend(serverPath, { cwd, env, logPath }) {
   const log = createWriteStream(logPath, { mode: 0o600 });
@@ -20,27 +20,5 @@ export function forkFrontend(serverPath, { cwd, env, logPath }) {
   });
   child.stdout.pipe(log, { end: false });
   child.stderr.pipe(log, { end: false });
-
-  let running = true;
-  const exited = new Promise((resolve) => {
-    child.once('exit', () => {
-      running = false;
-      log.end();
-      resolve();
-    });
-  });
-
-  return {
-    isRunning: () => running,
-    stop() {
-      if (!running) return exited;
-      const pid = child.pid;
-      const timer = setTimeout(() => {
-        if (running && pid !== undefined) process.kill(pid, 'SIGKILL');
-      }, STOP_GRACE_MS);
-      void exited.then(() => clearTimeout(timer));
-      child.kill();
-      return exited;
-    },
-  };
+  return trackUtilityProcess(child, () => log.end());
 }

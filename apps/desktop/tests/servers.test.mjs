@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,6 +16,7 @@ import {
   portIsFree,
   startProcess,
   stopProcess,
+  trackUtilityProcess,
   waitForHttp,
 } from '../src/servers.mjs';
 
@@ -159,6 +161,57 @@ test(
     assert.equal(refused, 1);
   }
 );
+
+// Electron's utility process as the shell sees it: no pid until it has spawned,
+// and until then kill() does nothing (measured on Electron 45.8.2).
+function fakeUtilityProcess() {
+  const child = new EventEmitter();
+  child.pid = undefined;
+  child.kill = () => {
+    if (child.pid === undefined) return false;
+    setImmediate(() => child.emit('exit', 0));
+    return true;
+  };
+  child.spawn = () => {
+    // No process has this id, so a forced stop that went wrong would hit nothing.
+    child.pid = 2 ** 31 - 1;
+    child.emit('spawn');
+  };
+  return child;
+}
+
+test(
+  'a utility process told to stop before it has spawned stops once it has',
+  { timeout: STOP_TEST_MS },
+  async () => {
+    const child = fakeUtilityProcess();
+    let ended = 0;
+    const handle = trackUtilityProcess(child, () => {
+      ended += 1;
+    });
+    assert.equal(handle.isRunning(), true);
+
+    // What a failed start does: the backend could not be spawned, so the
+    // frontend is stopped in the same moment it was forked.
+    const stopped = handle.stop();
+    child.spawn();
+    await stopped;
+
+    assert.equal(handle.isRunning(), false);
+    assert.equal(ended, 1);
+  }
+);
+
+test('a running utility process stops, and a stopped one stays stopped', async () => {
+  const child = fakeUtilityProcess();
+  const handle = trackUtilityProcess(child);
+  child.spawn();
+
+  await handle.stop();
+  await handle.stop();
+
+  assert.equal(handle.isRunning(), false);
+});
 
 const hasPython = spawnSync('python3', ['--version']).status === 0;
 

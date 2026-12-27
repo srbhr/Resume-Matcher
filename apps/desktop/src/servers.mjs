@@ -136,6 +136,37 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
 }
 
 /**
+ * `{ isRunning, stop }` for an Electron utility process. Free of Electron, so
+ * the tests can drive it. `onExit` runs once the process has ended.
+ */
+export function trackUtilityProcess(child, onExit = () => {}) {
+  let running = true;
+  const exited = new Promise((resolveExited) => {
+    child.once('exit', () => {
+      running = false;
+      onExit();
+      resolveExited();
+    });
+  });
+
+  return {
+    isRunning: () => running,
+    stop() {
+      if (!running) return exited;
+      // Until the process has spawned it has no pid and kill() does nothing,
+      // so a stop that comes first waits for the spawn.
+      if (child.pid === undefined) child.once('spawn', () => child.kill());
+      else child.kill();
+      const timer = setTimeout(() => {
+        if (running && child.pid !== undefined) process.kill(child.pid, 'SIGKILL');
+      }, STOP_GRACE_MS);
+      void exited.then(() => clearTimeout(timer));
+      return exited;
+    },
+  };
+}
+
+/**
  * Start the backend and the frontend together, and wait until both answer.
  * Neither needs the other to start: the frontend only calls the backend when a
  * page asks for data. Returns the address the window loads and a `stop` that
