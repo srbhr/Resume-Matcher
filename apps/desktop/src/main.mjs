@@ -111,6 +111,11 @@ async function launch() {
     mainWindow = null;
     app.quit();
   });
+  void servers.died.then((message) => {
+    if (stopping) return;
+    dialog.showErrorBox('Resume Matcher has stopped working', message);
+    app.quit();
+  });
 }
 
 if (!app.requestSingleInstanceLock()) {

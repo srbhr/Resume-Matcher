@@ -182,3 +182,21 @@ test(
     assert.equal(await portsAreFree(), true);
   }
 );
+
+test(
+  'a server that ends while the app is open is reported, and the app quits',
+  {
+    skip: skip || (process.platform === 'win32' && 'finds the backend with pgrep'),
+    timeout: 150_000,
+  },
+  async () => {
+    const run = await runApp('server-ends', { profile: join(scratch, 'server-ends') });
+
+    assert.equal(run.ended, 'exit code 0');
+    assert.match(
+      run.findings?.errorBox,
+      /^Resume Matcher has stopped working: The backend stopped\. See .*backend\.log$/
+    );
+    assert.equal(await portsAreFree(), true);
+  }
+);
