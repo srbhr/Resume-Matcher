@@ -32,7 +32,9 @@ function listen(handler) {
   });
 }
 
+/** True when `pid` is one running process. Never true for 0 or below: that is a process group. */
 function processExists(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
     return true;
@@ -52,9 +54,18 @@ async function isGoneSoon(pid) {
 /** End what a failed test left running. Only processes the test itself started. */
 function endLeftovers(...pids) {
   for (const pid of pids) {
-    if (Number.isInteger(pid) && processExists(pid)) process.kill(pid, 'SIGKILL');
+    if (processExists(pid)) process.kill(pid, 'SIGKILL');
   }
 }
+
+test('the process helpers take one process only, never a group', () => {
+  assert.equal(processExists(process.pid), true);
+  // To the system, 0 is the caller's own process group and a negative number
+  // another one. A check or a kill aimed there would reach the test run itself.
+  for (const group of [0, -1, -process.pid, Number.NaN]) {
+    assert.equal(processExists(group), false, `${group}`);
+  }
+});
 
 test('a free port is free, and an occupied one is not', async () => {
   const port = await findFreePort();
@@ -443,8 +454,9 @@ test(
       serverPid = Number(String(output).match(/server (\d+)/)[1]);
       for (let attempt = 0; attempt < 100 && !descendantPid; attempt += 1) {
         await sleep(50);
-        descendantPid = Number(readFileSync(logPath, 'utf8').match(/descendant (\d+)/)?.[1]) || 0;
+        descendantPid = Number(readFileSync(logPath, 'utf8').match(/descendant (\d+)/)?.[1]);
       }
+      assert.equal(descendantPid > 0, true, 'the log names the descendant');
       assert.equal(processExists(descendantPid), true);
 
       app.kill('SIGKILL');
