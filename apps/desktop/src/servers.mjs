@@ -80,6 +80,10 @@ export function startProcess(command, args, { cwd, env, logPath }) {
     child.once('error', (error) => {
       child.spawnError = error;
     });
+    // However the child ends, by a stop or by itself, nothing it started may
+    // run on. Not on Windows, where the tree cannot be found once its root has
+    // gone (PLAN.md, item 17).
+    if (process.platform !== 'win32') child.once('exit', () => signalTree(child, 'SIGKILL'));
     return child;
   } finally {
     closeSync(log);
@@ -118,10 +122,10 @@ export function stopProcess(child, graceMs = STOP_GRACE_MS) {
       return;
     }
     const timer = setTimeout(() => signalTree(child, 'SIGKILL'), graceMs);
+    // A descendant that ignored the first signal is ended by startProcess,
+    // whose listener for the exit runs before this one.
     child.once('exit', () => {
       clearTimeout(timer);
-      // A descendant that ignored the first signal must not outlive the app.
-      signalTree(child, 'SIGKILL');
       resolveStopped();
     });
     signalTree(child, 'SIGTERM');

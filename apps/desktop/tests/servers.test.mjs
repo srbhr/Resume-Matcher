@@ -39,6 +39,21 @@ function processExists(pid) {
   }
 }
 
+/** True once the process is gone, false when it is still there after two seconds. */
+async function isGoneSoon(pid) {
+  for (let attempt = 0; attempt < 40 && processExists(pid); attempt += 1) {
+    await sleep(50);
+  }
+  return !processExists(pid);
+}
+
+/** End what a failed test left running. Only processes the test itself started. */
+function endLeftovers(...pids) {
+  for (const pid of pids) {
+    if (Number.isInteger(pid) && processExists(pid)) process.kill(pid, 'SIGKILL');
+  }
+}
+
 test('a free port is free, and an occupied one is not', async () => {
   const port = await findFreePort();
   assert.equal(await portIsFree(port), true);
@@ -106,17 +121,50 @@ test(
       await sleep(50);
       log = readFileSync(logPath, 'utf8');
     }
-    const grandchildPid = Number(log.match(/grandchild (\d+)/)[1]);
-    assert.equal(isRunning(child), true);
-    assert.equal(processExists(grandchildPid), true);
+    const grandchildPid = Number(log.match(/grandchild (\d+)/)?.[1]);
+    try {
+      assert.equal(isRunning(child), true);
+      assert.equal(processExists(grandchildPid), true);
 
-    await stopProcess(child, 200);
+      await stopProcess(child, 200);
 
-    assert.equal(isRunning(child), false);
-    for (let attempt = 0; attempt < 40 && processExists(grandchildPid); attempt += 1) {
-      await sleep(50);
+      assert.equal(isRunning(child), false);
+      assert.equal(await isGoneSoon(grandchildPid), true);
+    } finally {
+      endLeftovers(child.pid, grandchildPid);
     }
-    assert.equal(processExists(grandchildPid), false);
+  }
+);
+
+test(
+  'when a child ends by itself, the processes it started end with it',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const logPath = join(scratch, 'ended-by-itself.log');
+    // The grandchild ignores SIGTERM and would run on after its parent's exit.
+    const script = `
+    const { spawn } = require('node:child_process');
+    const grandchild = spawn(
+      process.execPath,
+      ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"],
+      { stdio: 'ignore' }
+    );
+    console.log('grandchild ' + grandchild.pid);
+    setTimeout(() => process.exit(1), 300);
+  `;
+    const child = startProcess(process.execPath, ['-e', script], {
+      cwd: scratch,
+      env: process.env,
+      logPath,
+    });
+    await new Promise((resolve) => child.once('exit', resolve));
+    const grandchildPid = Number(readFileSync(logPath, 'utf8').match(/grandchild (\d+)/)?.[1]);
+    try {
+      assert.equal(Number.isInteger(grandchildPid), true);
+      assert.equal(await isGoneSoon(grandchildPid), true);
+    } finally {
+      endLeftovers(grandchildPid);
+    }
   }
 );
 
