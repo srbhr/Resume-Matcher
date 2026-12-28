@@ -8,6 +8,8 @@ from qdrant_client import QdrantClient
 
 from scripts.utils.logger import init_logging_config
 
+MODEL_NAME = "BAAI/bge-base-en"
+
 init_logging_config(basic_log_level=logging.INFO)
 # Get the logger
 logger = logging.getLogger(__name__)
@@ -125,7 +127,7 @@ def get_score(resume_string, job_description_string):
 
     documents: List[str] = [resume_string]
     client = QdrantClient(":memory:")
-    client.set_model("BAAI/bge-base-en")
+    client.set_model(MODEL_NAME)
 
     client.add(
         collection_name="demo_collection",
