@@ -2,14 +2,16 @@
 
 [![Resume Matcher](Assets/img/Resume_Matcher_GitHub_Banner.png)](https://www.resumematcher.fyi)
 
-# Resume Matcher
+# Resume Matcher Classic
+
+**This branch restores the 0.1.2 Python and Streamlit app for local research.** [Run the examples, reproduce the published scores and review the limitations](LEGACY.md). Use only trusted PDFs. For the current app, see [main](https://github.com/srbhr/Resume-Matcher/tree/main).
 
 [𝙹𝚘𝚒𝚗 𝙳𝚒𝚜𝚌𝚘𝚛𝚍](https://dsc.gg/resume-matcher) ✦ [𝚆𝚎𝚋𝚜𝚒𝚝𝚎](https://resumematcher.fyi) ✦ [𝙳𝚎𝚖𝚘](https://resume-matcher.streamlit.app/) ✦ [𝙷𝚘𝚠 𝚝𝚘 𝙸𝚗𝚜𝚝𝚊𝚕𝚕 ](#how-to-install) ✦ [𝙲𝚘𝚗𝚝𝚛𝚒𝚋𝚞𝚝𝚎](#join-us-contribute) ✦ [𝙳𝚘𝚗𝚊𝚝𝚎](#please-support-the-development-by-donating) ✦ [𝚃𝚠𝚒𝚝𝚝𝚎𝚛](https://twitter.com/_srbhr_)
 
 ---
 
 
-### Resume Matcher is an AI Based Free & Open Source Tool. To tailor your resume to a job description. Find the matching keywords, improve the readability  and gain deep insights into your resume.
+### Compare a resume with a job description and inspect the words behind the score.
 
 </div>
 
@@ -39,164 +41,11 @@ Upvote us on [ProductHunt 🚀](https://www.producthunt.com/products/resume-matc
 
 </div>
 
-The Resume Matcher takes your resume and job descriptions as input, parses them using Python, and mimics the functionalities of an ATS, providing you with insights and suggestions to make your resume ATS-friendly.
-
-The process is as follows:
-
-1. **Parsing**: The system uses Python to parse both your resume and the provided job description, just like an ATS would.
-
-2. **Keyword Extraction**: The tool uses advanced machine learning algorithms to extract the most relevant keywords from the job description. These keywords represent the skills, qualifications, and experiences the employer seeks.
-
-3. **Key Terms Extraction**: Beyond keyword extraction, the tool uses textacy to identify the main key terms or themes in the job description. This step helps in understanding the broader context of what the resume is about.
-
-4. **Vector Similarity Using FastEmbed**: The tool uses [FastEmbed](https://github.com/qdrant/fastembed), a highly efficient embedding system, to measure how closely your resume matches the job description. The more similar they are, the higher the likelihood that your resume will pass the ATS screening.
-
-<br/>
-
-<div align="center">
+The app reads a resume PDF and a job description PDF. It uses spaCy to select nouns and proper nouns, then compares the two lists with FastEmbed and an in-memory Qdrant collection. The score measures text similarity. It cannot predict whether an employer will accept an application.
 
 ## How to install
 
-</div>
-
-Follow these steps to set up the environment and run the application.
-
-1. Fork the repository [here](https://github.com/srbhr/Resume-Matcher/fork).
-
-2. Clone the forked repository.
-
-   ```bash
-   git clone https://github.com/<YOUR-USERNAME>/Resume-Matcher.git
-   cd Resume-Matcher
-   ```
-
-3. Create a Python Virtual Environment:
-
-   - Using [virtualenv](https://learnpython.com/blog/how-to-use-virtualenv-python/):
-
-     _Note_: Check how to install virtualenv on your system here [link](https://learnpython.com/blog/how-to-use-virtualenv-python/).
-
-     ```bash
-     virtualenv env
-     ```
-
-   **OR**
-
-   - Create a Python Virtual Environment:
-
-     ```bash
-     python -m venv env
-     ```
-
-4. Activate the Virtual Environment.
-
-   - On Windows.
-
-     ```bash
-     env\Scripts\activate
-     ```
-
-   - On macOS and Linux.
-
-     ```bash
-     source env/bin/activate
-     ```
-
-    **OPTIONAL (For pyenv users)**
-
-   Run the application with pyenv (Refer this [article](https://realpython.com/intro-to-pyenv/#installing-pyenv))
-
-   - Build dependencies (on ubuntu)
-      ```
-      sudo apt-get install -y make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm libncurses5-dev libncursesw5-dev xz-utils tk-dev libffi-dev liblzma-dev python openssl
-      ```
-      ```
-
-      sudo apt-get install build-essential zlib1g-dev libffi-dev libssl-dev libbz2-dev libreadline-dev libsqlite3-dev liblzma-dev libncurses-dev
-
-      sudo apt-get install python-tk python3-tk tk-dev
-
-      sudo apt-get install build-essential zlib1g-dev libffi-dev libssl-dev libbz2-dev libreadline-dev libsqlite3-dev liblzma-dev
-
-      ```
-   - pyenv installer
-     ```
-        curl https://pyenv.run | bash
-     ```
-   - Install desired python version
-     ```
-       pyenv install -v 3.11.0
-     ```
-
-   - pyenv with virtual environment
-     ```
-        pyenv virtualenv 3.11.0 venv
-     ```
-
-   - Activate virtualenv with pyenv
-     ```
-        pyenv activate venv
-     ```
-
-5. Install Dependencies:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-6. Prepare Data:
-
-   - Resumes: Place your resumes in PDF format in the `Data/Resumes` folder. Remove any existing contents in this folder.
-   - Job Descriptions: Place your job descriptions in PDF format in the `Data/JobDescription` folder. Remove any existing contents in this folder.
-
-7. Parse Resumes to JSON:
-
-   ```python
-   python run_first.py
-   ```
-
-8. Run the Application:
-
-   ```python
-   streamlit run streamlit_app.py
-   ```
-
-**Note**: For local versions, you do not need to run "streamlit_second.py" as it is specifically for deploying to Streamlit servers.
-
-**Additional Note**: The Vector Similarity part is precomputed to optimize performance due to the resource-intensive nature of sentence encoders that require significant GPU and RAM resources. If you are interested in leveraging this feature in a Google Colab environment for free, refer to the upcoming blog (link to be provided) for further guidance.
-
-<br/>
-
-### Docker
-
-1. Build the image and start application
-
-   ```bash
-       docker-compose up
-   ```
-
-2. Open `localhost:80` on your browser
-
-<br/>
-
-### Running the Web Application
-
-The full stack Next.js (React and FastAPI) web application allows users to interact with the Resume Matcher tool interactively via a web browser.
-
-> [!WARNING]
-> The results returned from through the web app are currently entirely mocked / faked. This means that the results returned are not real and are just for demonstration purposes. This will be implemented with real data results in a future release.
-
-To run the full stack web application (frontend client and backend api servers), follow the instructions over on the [webapp README](/webapp/README.md) file.
-
-<br/>
-
-### Google Colab
-1. Create an account in ngrok and get you token
-2. ![img_1.png](img_1.png)
-3. Go to archive/resume_matcher_colab.ipynb and run the notebook.
-4. Enter your ngrok token and run the notebook.
-5. Copy the url and open it in your browser.
-6. ![img_2.png](img_2.png)
+Follow the [Python 3.11 setup](LEGACY.md#run-the-example) or the [Docker instructions](LEGACY.md#docker). Both use the restored model download. The [original setup notes](https://github.com/srbhr/Resume-Matcher/blob/0.1.2-old-resume-matcher/README.md) describe the historical release.
 
 ## Code Formatting
 

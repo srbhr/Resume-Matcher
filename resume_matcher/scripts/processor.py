@@ -4,15 +4,13 @@ import os.path
 import pathlib
 
 from .parser import ParseDocumentToJson
-from .utils import read_single_pdf, find_path
+from .utils import PROJECT_ROOT, read_single_pdf
 
-cwd = find_path("Resume-Matcher")
+READ_RESUME_FROM = os.path.join(PROJECT_ROOT, "Data", "Resumes/")
+SAVE_RESUME_TO = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
 
-READ_RESUME_FROM = os.path.join(cwd, "Data", "Resumes/")
-SAVE_RESUME_TO = os.path.join(cwd, "Data", "Processed", "Resumes/")
-
-READ_JOB_DESCRIPTION_FROM = os.path.join(cwd, "Data", "JobDescription/")
-SAVE_JOB_DESCRIPTION_TO = os.path.join(cwd, "Data", "Processed", "JobDescription/")
+READ_JOB_DESCRIPTION_FROM = os.path.join(PROJECT_ROOT, "Data", "JobDescription/")
+SAVE_JOB_DESCRIPTION_TO = os.path.join(PROJECT_ROOT, "Data", "Processed", "JobDescription/")
 
 
 class Processor:

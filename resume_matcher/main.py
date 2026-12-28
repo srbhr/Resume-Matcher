@@ -3,17 +3,15 @@ import os
 from resume_matcher.run_first import run_first
 from resume_matcher.scripts.get_score import get_score
 from resume_matcher.scripts.logger import init_logging_config
-from resume_matcher.scripts.utils import find_path, read_json
+from resume_matcher.scripts.utils import PROJECT_ROOT, read_json
 
 init_logging_config()
 
 run_first()
 
-cwd = find_path("Resume-Matcher")
-
-PROCESSED_RESUMES_PATH = os.path.join(cwd, "Data", "Processed", "Resumes/")
+PROCESSED_RESUMES_PATH = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
 PROCESSED_JOB_DESCRIPTIONS_PATH = os.path.join(
-    cwd, "Data", "Processed", "JobDescription/"
+    PROJECT_ROOT, "Data", "Processed", "JobDescription/"
 )
 
 

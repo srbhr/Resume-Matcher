@@ -4,7 +4,7 @@ from typing import List
 
 from qdrant_client import QdrantClient
 
-from resume_matcher.scripts.utils import find_path, read_json
+from resume_matcher.scripts.utils import PROJECT_ROOT, read_json
 
 # Get the logger
 logger = logging.getLogger(__name__)
@@ -13,9 +13,8 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
-cwd = find_path("Resume-Matcher")
-READ_RESUME_FROM = os.path.join(cwd, "Data", "Processed", "Resumes/")
-READ_JOB_DESCRIPTION_FROM = os.path.join(cwd, "Data", "Processed", "JobDescription/")
+READ_RESUME_FROM = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
+READ_JOB_DESCRIPTION_FROM = os.path.join(PROJECT_ROOT, "Data", "Processed", "JobDescription/")
 
 
 def get_score(resume_string, job_description_string):

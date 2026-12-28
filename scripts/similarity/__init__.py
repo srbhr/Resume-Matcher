@@ -1,1 +1,1 @@
-from .get_similarity_score import find_path, get_similarity_score, read_config
+"""The local scorer lives in get_score. Avoid importing the archived Cohere client here."""

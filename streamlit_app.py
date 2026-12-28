@@ -1,5 +1,4 @@
 import json
-import os
 from typing import List
 
 import networkx as nx
@@ -12,7 +11,7 @@ from annotated_text import annotated_text, parameters
 from streamlit_extras import add_vertical_space as avs
 from streamlit_extras.badges import badge
 
-from scripts.similarity.get_score import *
+from scripts.similarity.get_score import get_score
 from scripts.utils import get_filenames_from_dir
 from scripts.utils.logger import init_logging_config
 
@@ -24,8 +23,6 @@ st.set_page_config(
 )
 
 init_logging_config()
-cwd = os.path.dirname(os.path.abspath(__file__))
-config_path = os.path.join(cwd, "scripts", "similarity")
 
 try:
     nltk.data.find("tokenizers/punkt_tab")

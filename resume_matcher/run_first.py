@@ -3,14 +3,13 @@ import os
 
 from tqdm import tqdm
 from resume_matcher.scripts.processor import Processor
-from resume_matcher.scripts.utils import get_filenames_from_dir, find_path
+from resume_matcher.scripts.utils import PROJECT_ROOT, get_filenames_from_dir
 
-cwd = find_path("Resume-Matcher")
-RESUMES_PATH = os.path.join(cwd, "Data", "Resumes/")
-JOB_DESCRIPTIONS_PATH = os.path.join(cwd, "Data", "JobDescription/")
-PROCESSED_RESUMES_PATH = os.path.join(cwd, "Data", "Processed", "Resumes/")
+RESUMES_PATH = os.path.join(PROJECT_ROOT, "Data", "Resumes/")
+JOB_DESCRIPTIONS_PATH = os.path.join(PROJECT_ROOT, "Data", "JobDescription/")
+PROCESSED_RESUMES_PATH = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
 PROCESSED_JOB_DESCRIPTIONS_PATH = os.path.join(
-    cwd, "Data", "Processed", "JobDescription/"
+    PROJECT_ROOT, "Data", "Processed", "JobDescription/"
 )
 
 logger = logging.getLogger(__name__)

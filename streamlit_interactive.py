@@ -16,7 +16,7 @@ from streamlit_extras.badges import badge
 from scripts import JobDescriptionProcessor, ResumeProcessor
 from scripts.parsers import ParseJobDesc, ParseResume
 from scripts.ReadPdf import read_single_pdf
-from scripts.similarity.get_score import *
+from scripts.similarity.get_score import get_score
 from scripts.utils import get_filenames_from_dir
 
 # Set page configuration
@@ -27,9 +27,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# Find the current working directory and configuration path
 cwd = os.path.dirname(os.path.abspath(__file__))
-config_path = os.path.join(cwd, "scripts", "similarity")
 
 # Check if NLTK punkt_tab data is available, if not, download it
 try:

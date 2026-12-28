@@ -8,6 +8,7 @@ from uuid import uuid4
 from pypdf import PdfReader
 
 logger = logging.getLogger(__name__)
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def find_path(folder_name):
