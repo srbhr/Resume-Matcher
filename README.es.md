@@ -324,6 +324,16 @@ Echa un vistazo al roadmap si te gustaría trabajar en las características que 
   </picture>
 </details>
 
+## Uso en investigación
+
+Equipos de investigación han usado o citado versiones anteriores de Resume Matcher en estudios sobre contratación:
+
+- [Two Tickets are Better than One](https://proceedings.mlr.press/v267/cohen25a.html) (ICML 2025) usó la herramienta para puntuar currículums.
+- [The Value of Non-Traditional Credentials in the Labor Market](https://arxiv.org/abs/2405.00247) (preprint) usó la herramienta para puntuar perfiles de candidatos.
+- [PopResume](https://aclanthology.org/2026.emnlp-main.2/) (EMNLP 2026) cita el método de puntuación de la herramienta.
+
+Para citar Resume Matcher, usa [CITATION.cff](CITATION.cff) o el botón "Cite this repository" de GitHub.
+
 ## Resume Matcher es parte del [Vercel Open Source Program](https://vercel.com/oss)
 
 ![Vercel OSS Program](https://vercel.com/oss/program-badge.svg)
