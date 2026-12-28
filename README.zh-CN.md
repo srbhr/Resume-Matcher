@@ -324,6 +324,16 @@ docker run --name resume-matcher \
   </picture>
 </details>
 
+## 研究中的使用
+
+研究人员在招聘相关研究中使用或引用过 Resume Matcher 的早期版本：
+
+- [Two Tickets are Better than One](https://proceedings.mlr.press/v267/cohen25a.html)（ICML 2025）用它为简历评分。
+- [The Value of Non-Traditional Credentials in the Labor Market](https://arxiv.org/abs/2405.00247)（预印本）用它为候选人档案评分。
+- [PopResume](https://aclanthology.org/2026.emnlp-main.2/)（EMNLP 2026）引用了它的评分方法。
+
+如需引用 Resume Matcher，请使用 [CITATION.cff](CITATION.cff) 或 GitHub 的「Cite this repository」按钮。
+
 ## Resume Matcher 是 [Vercel Open Source Program](https://vercel.com/oss) 的一部分
 
 ![Vercel OSS Program](https://vercel.com/oss/program-badge.svg)

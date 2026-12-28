@@ -324,6 +324,16 @@ docker run --name resume-matcher \
   </picture>
 </details>
 
+## 研究での利用
+
+採用に関する研究で、Resume Matcher の過去のバージョンが使用または引用されています：
+
+- [Two Tickets are Better than One](https://proceedings.mlr.press/v267/cohen25a.html)（ICML 2025）：履歴書のスコア付けに使用。
+- [The Value of Non-Traditional Credentials in the Labor Market](https://arxiv.org/abs/2405.00247)（プレプリント）：候補者プロフィールのスコア付けに使用。
+- [PopResume](https://aclanthology.org/2026.emnlp-main.2/)（EMNLP 2026）：スコア付けの手法を引用。
+
+Resume Matcher を引用する場合は、[CITATION.cff](CITATION.cff) または GitHub の「Cite this repository」ボタンをご利用ください。
+
 ## Resume Matcher は [Vercel Open Source Program](https://vercel.com/oss) の一部です
 
 ![Vercel OSS Program](https://vercel.com/oss/program-badge.svg)

@@ -322,6 +322,16 @@ Check out the roadmap if you would like to work on the features that are planned
   </picture>
 </details>
 
+## Used in Research
+
+Researchers have used or cited earlier versions of Resume Matcher in hiring studies:
+
+- [Two Tickets are Better than One](https://proceedings.mlr.press/v267/cohen25a.html) (ICML 2025) scored resumes with it.
+- [The Value of Non-Traditional Credentials in the Labor Market](https://arxiv.org/abs/2405.00247) (preprint) scored candidate profiles with it.
+- [PopResume](https://aclanthology.org/2026.emnlp-main.2/) (EMNLP 2026) cites its scoring approach.
+
+To cite Resume Matcher, use [CITATION.cff](CITATION.cff) or GitHub's "Cite this repository" button.
+
 ## Resume Matcher is a part of [Vercel Open Source Program](https://vercel.com/oss)
 
 ![Vercel OSS Program](https://vercel.com/oss/program-badge.svg)

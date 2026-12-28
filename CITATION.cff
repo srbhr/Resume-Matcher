@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use Resume Matcher in your research, please cite it as below and include the version you used."
+type: software
+title: "Resume Matcher"
+abstract: "Free, open-source resume builder that tailors your resume (CV) to each job description."
+authors:
+  - family-names: Rai
+    given-names: Saurabh
+    alias: srbhr
+repository-code: "https://github.com/srbhr/Resume-Matcher"
+url: "https://resumematcher.fyi"
+license: Apache-2.0
