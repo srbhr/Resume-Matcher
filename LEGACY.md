@@ -8,7 +8,7 @@ For example, the bundled John Doe resume scores **87.29** against the Java devel
 
 ## Run the example
 
-Start in the root of a clean `classic` checkout or extracted source archive. The directory can have any name. Use Python 3.11 and a separate virtual environment. On macOS or Linux, run
+Start in the root of a clean `Classic` checkout or extracted source archive. The directory can have any name. Use Python 3.11 and a separate virtual environment. On macOS or Linux, run
 
 ```sh
 python3.11 -m venv .venv
