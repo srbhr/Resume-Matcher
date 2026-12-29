@@ -5,10 +5,10 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.documents import from_file
+from resume_matcher import parse_file
 
 
-def main() -> None:
+def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("document", type=Path)
     parser.add_argument(
@@ -16,9 +16,9 @@ def main() -> None:
         action="store_true",
         help="Read scanned PDF pages using local English OCR.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
-        doc = from_file(args.document, ocr=args.ocr)
+        doc = parse_file(args.document, ocr=args.ocr)
     except ValueError as exc:
         parser.error(str(exc))
     print(
@@ -32,7 +32,3 @@ def main() -> None:
             ensure_ascii=False,
         )
     )
-
-
-if __name__ == "__main__":
-    main()

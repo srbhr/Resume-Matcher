@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, replace
 
-from .documents import Document, ParseInfo, Reference
 from .matching import (
     Assessment,
     Check,
@@ -18,8 +17,9 @@ from .metrics import (
     nearest_lines,
     numbered_lines,
     tfidf_similarity,
-    validate_skills,
 )
+from .parsing.documents import Document, ParseInfo, Reference
+from .skills import validate_skills
 
 
 @dataclass(frozen=True)

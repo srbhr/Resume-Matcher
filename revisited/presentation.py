@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass, field
 
-from scripts.comparison import Comparison
-from scripts.documents import Document, Line
-from scripts.matching import Evidence
+from resume_matcher.comparison import Comparison
+from resume_matcher.matching import Evidence
+from resume_matcher.parsing.documents import Document, Line
 
 
 @dataclass(frozen=True)

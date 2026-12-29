@@ -15,8 +15,8 @@ from pypdf import PageObject, PdfWriter
 from pypdf.errors import PdfReadError
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from scripts.comparison import compare
-from scripts.documents import Document, from_bytes
+from resume_matcher.comparison import compare
+from resume_matcher.parsing.documents import Document, from_bytes
 
 
 def columns() -> bytes:
@@ -84,7 +84,7 @@ class ParserTests(unittest.TestCase):
         self.assertIn("columns", doc.info.warnings[0].lower())
 
     def test_failed_layout_keeps_the_text_layer_with_a_warning(self) -> None:
-        from scripts.pdf_reader import extract
+        from resume_matcher.parsing.pdf_reader import extract
 
         plain = PageObject.extract_text
 
@@ -131,7 +131,7 @@ class ParserTests(unittest.TestCase):
             path = Path(folder, "resume.docx")
             path.write_bytes(word_file())
             result = subprocess.run(
-                [sys.executable, "parse_document.py", str(path)],
+                [sys.executable, "-m", "resume_matcher", "parse", str(path)],
                 check=True,
                 capture_output=True,
                 text=True,

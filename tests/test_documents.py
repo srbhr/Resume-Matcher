@@ -6,14 +6,14 @@ from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 
-from scripts.documents import (
+from resume_matcher.parsing.documents import (
     MAX_BYTES,
     MAX_CHARS,
     Document,
     from_bytes,
     from_file,
 )
-from scripts.pdf_reader import MAX_PAGES
+from resume_matcher.parsing.pdf_reader import MAX_PAGES
 
 SAMPLE = Path("Data/Resumes/barry_allen_fe.pdf")
 

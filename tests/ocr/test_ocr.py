@@ -13,7 +13,7 @@ from pypdf.generic import (
     NumberObject,
 )
 
-from scripts.documents import from_bytes
+from resume_matcher.parsing.documents import from_bytes
 
 
 def mixed_pdf() -> bytes:

@@ -7,11 +7,11 @@ from itertools import batched
 
 import numpy as np
 
-from .documents import Document
 from .errors import InferenceError, InputError
 from .matching import Criterion, EvidenceLines, assess_lines, criteria, evidence_lines
 from .metrics import Embeddings, percent
-from .similarity.get_score import DIMENSIONS, text_windows
+from .parsing.documents import Document
+from .similarity.embeddings import DIMENSIONS, text_windows
 from .similarity.model import CHECKSUMS, MODEL_DIR, MODEL_NAME, checked_file
 
 SKILL_WEIGHT = 0.70

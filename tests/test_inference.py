@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts.similarity.get_score import embed, get_score, tokenize
-from scripts.similarity.model import checked_file
+from resume_matcher.similarity.embeddings import embed, get_score, tokenize
+from resume_matcher.similarity.model import checked_file
 
 
 class InferenceTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class InferenceTests(unittest.TestCase):
     def test_a_bad_download_is_never_loaded(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp, "tokenizer.json")
-            with self.assertRaisesRegex(RuntimeError, "download_model"):
+            with self.assertRaisesRegex(RuntimeError, "download-model"):
                 checked_file(path)
             path.write_text("{}")
             with self.assertRaisesRegex(RuntimeError, "checksum"):

@@ -1681,48 +1681,72 @@ wheels = [
 [[package]]
 name = "resume-matcher-classic-revisited"
 version = "0.2.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
+    { name = "pypdf" },
+    { name = "python-docx" },
+]
+
+[package.optional-dependencies]
+app = [
     { name = "en-core-web-md" },
     { name = "en-core-web-sm" },
     { name = "numpy" },
-    { name = "pypdf" },
-    { name = "python-docx" },
     { name = "reflex" },
     { name = "spacy" },
     { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
     { name = "tokenizers", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
-
-[package.optional-dependencies]
+classic = [
+    { name = "en-core-web-md" },
+    { name = "en-core-web-sm" },
+    { name = "numpy" },
+    { name = "spacy" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "tokenizers", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
+]
 fastembed = [
     { name = "fastembed", marker = "python_full_version < '3.15'" },
+    { name = "numpy" },
     { name = "qdrant-client" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "tokenizers", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
 ocr = [
     { name = "pypdfium2" },
 ]
 search = [
+    { name = "numpy" },
     { name = "qdrant-client" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "tokenizers", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
+]
+vectors = [
+    { name = "numpy" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "tokenizers", version = "1.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "en-core-web-md", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" },
-    { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
+    { name = "en-core-web-md", marker = "extra == 'classic'", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" },
+    { name = "en-core-web-sm", marker = "extra == 'classic'", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "fastembed", marker = "python_full_version < '3.15' and extra == 'fastembed'", specifier = "==0.10.0" },
-    { name = "numpy", specifier = "==2.6.0" },
+    { name = "numpy", marker = "extra == 'vectors'", specifier = "==2.6.0" },
     { name = "pypdf", specifier = "==7.4.2" },
     { name = "pypdfium2", marker = "extra == 'ocr'", specifier = "==5.16.1" },
     { name = "python-docx", specifier = "==1.2.0" },
-    { name = "qdrant-client", marker = "extra == 'fastembed'", specifier = "==1.21.0" },
     { name = "qdrant-client", marker = "extra == 'search'", specifier = "==1.21.0" },
-    { name = "reflex", specifier = "==0.12.1.post1" },
-    { name = "spacy", specifier = "==3.8.21" },
-    { name = "tokenizers", marker = "python_full_version < '3.15'", specifier = "==0.23.3" },
-    { name = "tokenizers", marker = "python_full_version >= '3.15'", specifier = "==1.0.1" },
+    { name = "reflex", marker = "extra == 'app'", specifier = "==0.12.1.post1" },
+    { name = "resume-matcher-classic-revisited", extras = ["classic"], marker = "extra == 'app'" },
+    { name = "resume-matcher-classic-revisited", extras = ["search"], marker = "extra == 'fastembed'" },
+    { name = "resume-matcher-classic-revisited", extras = ["vectors"], marker = "extra == 'classic'" },
+    { name = "resume-matcher-classic-revisited", extras = ["vectors"], marker = "extra == 'search'" },
+    { name = "spacy", marker = "extra == 'classic'", specifier = "==3.8.21" },
+    { name = "tokenizers", marker = "python_full_version >= '3.15' and extra == 'vectors'", specifier = "==1.0.1" },
+    { name = "tokenizers", marker = "python_full_version < '3.15' and extra == 'vectors'", specifier = "==0.23.3" },
 ]
-provides-extras = ["search", "fastembed", "ocr"]
+provides-extras = ["vectors", "classic", "app", "search", "fastembed", "ocr"]
 
 [[package]]
 name = "rich"

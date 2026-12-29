@@ -6,6 +6,20 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from .errors import InputError
+
+MAX_LINES = 300
+MAX_SKILLS = 40
+
+
+def validate_skills(skills: list[str]) -> None:
+    if len(skills) > MAX_SKILLS or any(
+        not word.strip() or len(word) > 100 for word in skills
+    ):
+        raise InputError(
+            f"Use up to {MAX_SKILLS} non-empty skills of at most 100 characters each."
+        )
+
 
 def normalize(value: str) -> str:
     text = unicodedata.normalize("NFKC", value)

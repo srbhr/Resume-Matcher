@@ -4,7 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from scripts.similarity.get_score import embed
+from resume_matcher.similarity.embeddings import embed
 
 
 def read_column(path: Path, column: str) -> dict[str, str]:

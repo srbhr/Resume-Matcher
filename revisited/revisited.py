@@ -2,8 +2,8 @@
 
 import reflex as rx
 
-from scripts.documents import MAX_BYTES, MAX_CHARS
-from scripts.ranking import SKILL_WEIGHT, Rank
+from resume_matcher.parsing.documents import MAX_BYTES, MAX_CHARS
+from resume_matcher.ranking import SKILL_WEIGHT, Rank
 
 from .presentation import Metric, Row
 from .state import HAS_FASTEMBED, MAX_RESUMES, MODES, SAMPLES, TABS, safe_error

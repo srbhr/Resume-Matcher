@@ -2,25 +2,57 @@
 
 The sample front-end job asks for JavaScript and mentions jQuery on line 22. The parser finds JavaScript in the resume on line 16. It finds no jQuery. Open **Skills** to check both claims and **Parser** to verify the line numbers.
 
+## Python API
+
+The Python package lives in [src/resume_matcher](src/resume_matcher). The Reflex app in [revisited](revisited) and the [CLI](src/resume_matcher/cli) call the same parser and scoring functions. [Research tools](tools) use the bundled sample files from the checkout.
+
+```python
+from pathlib import Path
+from resume_matcher import ResumeMatcher, parse_file
+
+job = parse_file("Data/JobDescription/job_desc_front_end_engineer.pdf")
+matcher = ResumeMatcher(job)
+resume = parse_file("Data/Resumes/barry_allen_fe.pdf")
+print(matcher.match(resume).score)  # 83.33
+print(matcher.compare(resume).classic)  # 85.84 with the classic extra
+files = sorted(Path("Data/Resumes").glob("*.pdf"))
+for row in matcher.rank_files(files, limit=3):  # search extra
+    print(row.resume, row.coverage, row.similarity, row.score)
+```
+
+| Install from the checkout | What it provides |
+| --- | --- |
+| `uv pip install .` | `parse_file`, `parse_bytes`, `Document` and `ResumeMatcher.match` |
+| `uv pip install '.[classic]'` | Full comparison with noun extraction, TF-IDF and semantic evidence |
+| `uv pip install '.[search]'` | Qdrant ranking of parsed documents with `rank` and files with `rank_files` |
+| `uv pip install '.[fastembed]'` | Python 3.14 ranking with `fastembed=True` |
+| `uv pip install '.[ocr]'` | PDF rasterization for local Tesseract OCR |
+
+For semantic features run `resume-matcher download-model` once. An installed wheel uses a revision-specific folder under `~/.cache/resume-matcher`. The editable checkout uses `.models`. Set `RM_MODEL_DIR` before starting Python to share an existing verified model folder.
+
+Full comparison and the default ranking encoder also need Node. Run `npm ci --ignore-scripts` in the checkout. When using a wheel in another project, set `NODE_PATH` to the absolute path of that checkout’s `node_modules` directory. FastEmbed ranking uses the local model directly.
+
+Run `python -m resume_matcher --help` for the same commands as `resume-matcher`. Each command accepts `--help`.
+
 ## From a file to evidence
 
-[The parser](scripts/documents.py) returns a `Document` for either input. Its lines retain their number, section, source and PDF page when available. The matcher consumes that object directly. You can inspect the parsed content before downloading the embedding model.
+[The parser](src/resume_matcher/parsing/documents.py) returns a `Document` for either input. Its lines retain their number, section, source and PDF page when available. The matcher consumes that object directly. You can inspect the parsed content before downloading the embedding model.
 
 ```sh
-python parse_document.py Data/Resumes/barry_allen_fe.pdf
+resume-matcher parse Data/Resumes/barry_allen_fe.pdf
 ```
 
 The command prints **the document text**. Keep the output private. The comparison JSON includes skill names, scores, line numbers, manual criteria and warnings. It omits the source excerpts. The app keeps session data in memory. Clearing a session leaves any downloaded reports on your device.
 
 - PDF extraction uses pypdf. A repeated gap between columns can change the reading order. The parser checks that both readings contain the same non-whitespace characters. Check the flagged pages, especially tables, sidebars and rotated text.
 - DOCX extraction uses python-docx. It keeps paragraphs and tables in document order. Headers and footers appear in the transcript but earn no skill credit.
-- A PDF page without text stops the comparison unless you enable OCR. Install Tesseract with English data locally, then run `uv sync --locked --extra ocr`. Enable OCR before selecting the file or pass `--ocr` on the command line. PDFium renders the page and Tesseract transcribes it. Check the transcript for recognition errors. A page with some selectable text can still contain unread images.
+- A PDF page without text stops the comparison unless you enable OCR. Install Tesseract with English data locally, then run `uv sync --locked --extra app --extra ocr`. Enable OCR before selecting the file or pass `--ocr` on the command line. PDFium renders the page and Tesseract transcribes it. Check the transcript for recognition errors. A page with some selectable text can still contain unread images.
 
 Use trusted files up to 5 MiB and 45,000 characters each. PDFs can have up to 20 pages. Evidence search accepts up to 300 nonempty resume lines. Keep the service on loopback. The file readers run in separate processes with timeouts. These limits provide no guarantee that a hostile file is safe.
 
 ## Why the example scores 83.33%
 
-[The matcher](scripts/matching.py) reads English job requirements and compares them with the [skill vocabulary](scripts/skills.txt). It prefers explicit qualification sections. If the job gives no priorities, it uses the detected list.
+[The matcher](src/resume_matcher/matching.py) reads English job requirements and compares them with the [skill vocabulary](src/resume_matcher/skills.txt). It prefers explicit qualification sections. If the job gives no priorities, it uses the detected list.
 
 | Job criterion | Evidence in the sample resume |
 | --- | --- |
@@ -37,7 +69,7 @@ Only direct matches and accepted aliases earn points. The matcher flags likely d
 Use **Edit job requirements** to replace the detected list. Enter one skill per line and separate alternatives with `or`. Enter up to 40 criteria with at most 100 characters each. The example below uses two required criteria and one preference. The optional `--skill` query looks up a nearby line independently of scoring.
 
 ```sh
-python compare_scores.py Data/Resumes/barry_allen_fe.pdf \
+resume-matcher compare Data/Resumes/barry_allen_fe.pdf \
   Data/JobDescription/job_desc_front_end_engineer.pdf \
   --require JavaScript --require "React or Vue or Angular" \
   --prefer jQuery --skill "responsive design"
@@ -47,9 +79,9 @@ Both required criteria match. The missing preference brings the score to 80%. Th
 
 ## Classic and current similarity
 
-[Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. On Revisited, ONNX Runtime Node runs the [pinned BGE model](scripts/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
+[Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. On Revisited, ONNX Runtime Node runs the [pinned BGE model](src/resume_matcher/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
 
-The [sample archive](scripts/classic_inputs.json) stores historical text and nouns keyed by the SHA-256 digest of each original PDF. The scorer reads no expected scores. The JSON field `classic_inputs` identifies each side separately. The `current` fields always use freshly parsed inputs.
+The [sample archive](src/resume_matcher/parsing/classic_inputs.json) stores historical text and nouns keyed by the SHA-256 digest of each original PDF. The scorer reads no expected scores. The JSON field `classic_inputs` identifies each side separately. The `current` fields always use freshly parsed inputs.
 
 | Measure | Classic inputs | Current inputs | What it measures |
 | --- | ---: | ---: | --- |
@@ -65,14 +97,14 @@ Classic uses the first 512 tokens, including two boundary tokens. Current full-t
 Run after [setup](README.md#run-locally) with the bundled files in their original folders. The first command writes a local noun index to `Data/Processed/revisited.json`. This file can contain personal information if you add your own inputs.
 
 ```sh
-python run_first.py
-python legacy_scores.py --check
-python legacy_scores.py --current
+python -m tools.prepare_samples
+python -m tools.check_scores --check
+python -m tools.check_scores --current
 python -m unittest discover -s tests
-python evaluate_matching.py
+python -m tools.evaluate_matching
 ```
 
-The check reproduced all 20 entries in [legacy_scores.csv](legacy_scores.csv) using the historical nouns. Two fresh runs produced byte-identical indexes and tables for each method. The [research check](https://github.com/srbhr/Resume-Matcher/blob/Classic/LEGACY.md#history-and-research-use) also reproduced 100 of 100 published full-text scores to three decimals on Python 3.14.10 and 3.15.3. These checks measure reproducibility.
+The check reproduced all 20 entries in [classic_scores.csv](tools/classic_scores.csv) using the historical nouns. Two fresh runs produced byte-identical indexes and tables for each method. The [research check](https://github.com/srbhr/Resume-Matcher/blob/Classic/LEGACY.md#history-and-research-use) also reproduced 100 of 100 published full-text scores to three decimals on Python 3.14.10 and 3.15.3. These checks measure reproducibility.
 
 The [20 synthetic pairs](tests/fixtures/skill_pairs.json) test whether a method gives the higher score to the snippet labeled as stronger evidence. The examples informed development. They include terse matches, aliases, copied requirements and denials. The JSON shows both scores for each case, stronger snippet first.
 
@@ -102,17 +134,17 @@ For one job and several resumes, use **Upload** to select up to ten resumes toge
 
 ```sh
 uv sync --locked --python 3.15 --extra search
-python search_jobs.py --rank-resumes Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
+resume-matcher search --rank-resumes Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
 ```
 
-The [ranker](scripts/ranking.py) scores every resume before applying the CLI limit (five by default). It combines **70% skill coverage** with **30% semantic similarity**. The skill score uses the required and preferred priorities above. Similarity uses cosine on the mean of each document’s window vectors, scaled to 0–100 with negative values set to zero. The ranker skips duplicate evidence lines and gives an empty evidence set zero similarity. If the job has no recognized skills, coverage is blank and similarity alone determines the order. Ties retain input order.
+The [ranker](src/resume_matcher/ranking.py) scores every resume before applying the CLI limit (five by default). It combines **70% skill coverage** with **30% semantic similarity**. The skill score uses the required and preferred priorities above. Similarity uses cosine on the mean of each document’s window vectors, scaled to 0–100 with negative values set to zero. The ranker skips duplicate evidence lines and gives an empty evidence set zero similarity. If the job has no recognized skills, coverage is blank and similarity alone determines the order. Ties retain input order.
 
 Qdrant keeps only vectors and numeric IDs in memory during the request. For local FastEmbed, use Python 3.14 with the same BGE files and one additional tokenizer settings file.
 
 ```sh
 uv sync --locked --python 3.14 --extra fastembed
-python download_model.py
-python search_jobs.py --rank-resumes --fastembed Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
+resume-matcher download-model
+resume-matcher search --rank-resumes --fastembed Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
 ```
 
 On the 20 synthetic pairs above, the FastEmbed blend ranked the stronger example first 19 times. In the budgeting pair, both resumes scored zero for skills. Similarity favored a reference to the budgeting lead over evidence of setting spending limits and predicting revenue. These examples helped develop the matcher, so the result only describes this set.
@@ -123,7 +155,7 @@ For the reverse search, pass a folder of jobs. Results show job filenames in sim
 
 ```sh
 uv sync --locked --all-extras
-python search_jobs.py Data/JobDescription Data/Resumes/barry_allen_fe.pdf --limit 2
+resume-matcher search Data/JobDescription Data/Resumes/barry_allen_fe.pdf --limit 2
 python -m unittest discover -s tests/search
 python -m unittest discover -s tests/ocr
 ```
@@ -135,7 +167,7 @@ The OCR tests also require the Tesseract executable. Use `uv sync --locked --ext
 Pass a single directory instead of listing thousands of filenames. The CLI reads PDF, DOCX and UTF-8 TXT files directly inside it in filename order. It skips symlinks, subdirectories and the job file. Each resume keeps its original number even when another file fails.
 
 ```sh
-python search_jobs.py --rank-resumes --fastembed job.pdf ./resumes \
+resume-matcher search --rank-resumes --fastembed job.pdf ./resumes \
   --workers 4 --limit 100 --skip-invalid > ranking.json
 ```
 

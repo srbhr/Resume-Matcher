@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from compare_scores import keyword_coverage, skill_evidence, tfidf_similarity
+from resume_matcher.metrics import keyword_coverage, skill_evidence, tfidf_similarity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +44,9 @@ class ComparisonTests(unittest.TestCase):
         proc = subprocess.run(
             [
                 sys.executable,
-                "compare_scores.py",
+                "-m",
+                "resume_matcher",
+                "compare",
                 "Data/Resumes/barry_allen_fe.pdf",
                 "Data/JobDescription/job_desc_front_end_engineer.pdf",
                 "--skill",

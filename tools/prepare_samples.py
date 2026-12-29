@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.documents import SUPPORTED, from_file
+from resume_matcher.parsing.documents import SUPPORTED, from_file
 
 INDEX = Path("Data/Processed/revisited.json")
 FOLDERS = ("Resumes", "JobDescription")
@@ -41,7 +41,7 @@ def main() -> None:
         candidate.write_text(json.dumps(batches), encoding="utf-8")
         candidate.replace(INDEX)
     print(
-        f"Parsed {sum(map(len, batches.values()))} files. Run python legacy_scores.py --check."
+        f"Parsed {sum(map(len, batches.values()))} files. Run python -m tools.check_scores --check."
     )
 
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import cache, cached_property
 from pathlib import Path
 
-from .errors import InputError
+from ..errors import InputError
 from .pdf_reader import MAX_CHARS
 
 SUPPORTED = (".pdf", ".docx", ".txt")
@@ -221,7 +221,8 @@ def from_bytes(data: bytes, suffix: str, *, ocr: bool = False) -> Document:
     return Document("\n".join(content), digest, kind, tuple(origins))
 
 
-def from_file(path: Path, *, ocr: bool = False) -> Document:
+def from_file(path: str | Path, *, ocr: bool = False) -> Document:
+    path = Path(path)
     try:
         with path.open("rb") as stream:
             return from_bytes(stream.read(MAX_BYTES + 1), path.suffix, ocr=ocr)

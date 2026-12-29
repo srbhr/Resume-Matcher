@@ -9,11 +9,17 @@ from pathlib import Path
 
 import reflex as rx
 
-from scripts.comparison import compare
-from scripts.documents import MAX_BYTES, MAX_CHARS, Document, from_bytes, from_file
-from scripts.errors import InferenceError, InputError
-from scripts.matching import manual_criteria
-from scripts.ranking import Rank, rank_resumes
+from resume_matcher.comparison import compare
+from resume_matcher.errors import InferenceError, InputError
+from resume_matcher.matching import manual_criteria
+from resume_matcher.parsing.documents import (
+    MAX_BYTES,
+    MAX_CHARS,
+    Document,
+    from_bytes,
+    from_file,
+)
+from resume_matcher.ranking import Rank, rank_resumes
 
 from .presentation import View, present
 

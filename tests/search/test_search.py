@@ -8,12 +8,30 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-from scripts.documents import Document
-from scripts.ranking import rank_resumes
-from search_jobs import search
+from resume_matcher.parsing.documents import Document
+from resume_matcher.ranking import rank_resumes
+from resume_matcher.search import search
 
 
 class SearchTests(unittest.TestCase):
+    def test_public_ranking_api_preserves_custom_requirements(self) -> None:
+        from resume_matcher import ResumeMatcher, manual_criteria
+
+        matcher = ResumeMatcher(
+            "Required: Python.", requirements=manual_criteria(["Java"], [])
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [Path(folder, name) for name in ("a.txt", "b.txt")]
+            for path, value in zip(paths, ("Python", "Java"), strict=True):
+                path.write_text(value)
+            rows = matcher.rank_files(iter(paths), limit=1)
+            self.assertEqual((rows[0].resume, rows[0].coverage), (2, 100))
+            self.assertEqual(
+                rows, matcher.rank([matcher.parse_file(p) for p in paths])[:1]
+            )
+            with self.assertRaises(ValueError):
+                matcher.rank_files(paths, workers=0)
+
     def test_folder_top_k_spans_batches_with_stable_source_ids(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -26,7 +44,9 @@ class SearchTests(unittest.TestCase):
             (folder / "129.txt").write_text("Used SQL and Excel.")
             cmd = [
                 sys.executable,
-                "search_jobs.py",
+                "-m",
+                "resume_matcher",
+                "search",
                 "--rank-resumes",
                 str(job),
                 str(folder),
@@ -108,7 +128,9 @@ class SearchTests(unittest.TestCase):
             result = subprocess.run(
                 [
                     sys.executable,
-                    "search_jobs.py",
+                    "-m",
+                    "resume_matcher",
+                    "search",
                     "--rank-resumes",
                     *files,
                     "--limit",
@@ -161,7 +183,14 @@ class SearchTests(unittest.TestCase):
             resume = folder / "applicant.txt"
             resume.write_text("name@example.org\nBuilt reports using SQL.")
             result = subprocess.run(
-                [sys.executable, "search_jobs.py", str(jobs), str(resume)],
+                [
+                    sys.executable,
+                    "-m",
+                    "resume_matcher",
+                    "search",
+                    str(jobs),
+                    str(resume),
+                ],
                 capture_output=True,
                 text=True,
                 timeout=40,

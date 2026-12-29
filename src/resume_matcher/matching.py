@@ -5,10 +5,17 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 
-from .documents import Document
 from .errors import InputError
-from .metrics import MAX_LINES, MAX_SKILLS, validate_skills
-from .skills import ALIASES, Mention, mentions, normalize
+from .parsing.documents import Document
+from .skills import (
+    ALIASES,
+    MAX_LINES,
+    MAX_SKILLS,
+    Mention,
+    mentions,
+    normalize,
+    validate_skills,
+)
 
 REQUIRED_WEIGHT = 0.80
 REQUIRED = r"(?:minimum|basic|required|essential|mandatory|key|core|must[- ]have)s?(?: skills?| qualifications?| requirements?)?|requirements?|qualifications?|what you(?:'ll)? need|what we(?:'re| are) looking for|technical skills"

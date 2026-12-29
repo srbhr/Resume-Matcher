@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
 
-from scripts.comparison import compare
-from scripts.documents import Document
+from resume_matcher.comparison import compare
+from resume_matcher.parsing.documents import Document
 
-CASES = Path(__file__).resolve().parent / "tests/fixtures/skill_pairs.json"
+CASES = Path(__file__).resolve().parents[1] / "tests/fixtures/skill_pairs.json"
 
 
 @dataclass(frozen=True)

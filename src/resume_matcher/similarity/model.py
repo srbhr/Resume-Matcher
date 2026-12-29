@@ -9,9 +9,13 @@ from ..errors import InferenceError
 
 MODEL_NAME = "BAAI/bge-base-en"
 REVISION = "c6080e5aaeee3b64f52aa336e414e74d168ff5a9"
-MODEL_DIR = Path(
-    os.environ.get("RM_MODEL_DIR", Path(__file__).resolve().parents[2] / ".models")
+_ROOT = Path(__file__).resolve().parents[3]
+_DEFAULT = (
+    _ROOT / ".models"
+    if (_ROOT / "src/resume_matcher").is_dir()
+    else Path.home() / ".cache" / "resume-matcher" / REVISION
 )
+MODEL_DIR = Path(os.environ.get("RM_MODEL_DIR", _DEFAULT)).expanduser().resolve()
 MODEL = "model_optimized.onnx"
 TOKENIZER = "tokenizer.json"
 CHECKSUMS = {
@@ -32,9 +36,11 @@ def checked_file(path: Path) -> Path:
     try:
         digest = _digest(path, path.stat())
     except OSError as exc:
-        raise InferenceError("Missing model. Run python download_model.py.") from exc
+        raise InferenceError(
+            "Missing model. Run resume-matcher download-model."
+        ) from exc
     if digest != CHECKSUMS[path.name]:
         raise InferenceError(
-            "Invalid model checksum. Run python download_model.py again."
+            "Invalid model checksum. Run resume-matcher download-model again."
         )
     return path

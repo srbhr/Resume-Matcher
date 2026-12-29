@@ -1,10 +1,11 @@
 """Download the pinned Qdrant copy of Classic's model and tokenizer once."""
 
+import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
-from scripts.similarity.model import CHECKSUMS, MODEL_DIR, REVISION, checked_file
+from resume_matcher.similarity.model import CHECKSUMS, MODEL_DIR, REVISION, checked_file
 
 
 def install(name: str) -> None:
@@ -26,12 +27,9 @@ def install(name: str) -> None:
         checked_file(candidate).replace(target)
 
 
-def main() -> None:
+def main(argv: list[str]) -> None:
+    argparse.ArgumentParser(description=__doc__).parse_args(argv)
     MODEL_DIR.mkdir(exist_ok=True, parents=True)
     for name in CHECKSUMS:
         install(name)
         print(f"Verified {name}")
-
-
-if __name__ == "__main__":
-    main()

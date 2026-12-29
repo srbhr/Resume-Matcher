@@ -5,7 +5,7 @@ from functools import cache
 from threading import Lock
 from typing import TYPE_CHECKING
 
-from .errors import InferenceError
+from ..errors import InferenceError
 
 if TYPE_CHECKING:
     from spacy.language import Language

@@ -17,22 +17,11 @@ class ClassicTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.checkout = Path(temp.name) / "renamed checkout"
-        for folder in ("scripts",):
-            shutil.copytree(
-                ROOT / folder,
-                self.checkout / folder,
-                ignore=shutil.ignore_patterns("*.yml", "__pycache__"),
-            )
-        # Share only the read-only runtime assets with the disposable checkout.
-        for folder in ("node_modules", ".models"):
-            (self.checkout / folder).symlink_to(ROOT / folder, target_is_directory=True)
-        for name in (
-            "run_first.py",
-            "legacy_scores.py",
-            "legacy_scores.csv",
-            "verify_two_tickets.py",
-        ):
-            shutil.copy(ROOT / name, self.checkout)
+        shutil.copytree(
+            ROOT / "tools",
+            self.checkout / "tools",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
 
     def run_python(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -47,9 +36,9 @@ class ClassicTests(unittest.TestCase):
     def test_renamed_checkout(self) -> None:
         result = self.run_python(
             "-c",
-            "import sys; from scripts.similarity.get_score import get_score; "
-            "assert 'scripts.similarity.get_similarity_score' not in sys.modules; "
-            "from scripts.documents import from_file",
+            "import sys; from resume_matcher.similarity.embeddings import get_score; "
+            "assert 'streamlit' not in sys.modules; "
+            "from resume_matcher import parse_file",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -64,12 +53,12 @@ class ClassicTests(unittest.TestCase):
         (base / "JobDescription/job.txt").write_text(
             "Python developer", encoding="utf-8"
         )
-        imported = self.run_python("-c", "import run_first")
+        imported = self.run_python("-c", "import tools.prepare_samples")
         self.assertEqual(imported.returncode, 0, imported.stderr)
         self.assertEqual(list(saved.parent.iterdir()), [saved])
         index = base / "Processed/revisited.json"
         self.assertFalse(index.exists())
-        parsed = self.run_python("run_first.py")
+        parsed = self.run_python("-m", "tools.prepare_samples")
         self.assertEqual(parsed.returncode, 0, parsed.stderr)
         self.assertEqual(saved.read_text(encoding="utf-8"), "prior output")
         self.assertIn(
@@ -80,18 +69,19 @@ class ClassicTests(unittest.TestCase):
         for folder in ("../sample.pdf", "other"):
             with self.subTest(folder=folder):
                 result = self.run_python(
-                    "-c", f"from run_first import inputs; inputs({folder!r})"
+                    "-c",
+                    f"from tools.prepare_samples import inputs; inputs({folder!r})",
                 )
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ValueError", result.stderr)
 
     def test_no_inputs_preserves_baseline(self) -> None:
-        result = self.run_python("legacy_scores.py")
+        result = self.run_python("-m", "tools.check_scores")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("run_first.py", result.stderr)
+        self.assertIn("tools.prepare_samples", result.stderr)
         self.assertEqual(
-            (self.checkout / "legacy_scores.csv").read_bytes(),
-            (ROOT / "legacy_scores.csv").read_bytes(),
+            (self.checkout / "tools/classic_scores.csv").read_bytes(),
+            (ROOT / "tools/classic_scores.csv").read_bytes(),
         )
 
     def test_partial_parse_cannot_pass_as_a_complete_run(self) -> None:
@@ -104,7 +94,7 @@ class ClassicTests(unittest.TestCase):
         (parsed / "Resume-a.pdf123.json").write_text(
             json.dumps({"unique_id": "123", "extracted_keywords": ["Python"]})
         )
-        result = self.run_python("legacy_scores.py", "--check")
+        result = self.run_python("-m", "tools.check_scores", "--check")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Missing or stale data in Resumes", result.stderr)
 
@@ -112,12 +102,12 @@ class ClassicTests(unittest.TestCase):
         folder = self.checkout / "Figure1_100Samples" / "Resumes"
         folder.mkdir(parents=True)
         (folder / "original.csv").write_text("id,CV\n1,Python\n1,Java\n")
-        result = self.run_python("verify_two_tickets.py", ".")
+        result = self.run_python("-m", "tools.verify_two_tickets", ".")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Duplicate ID", result.stderr)
 
     def test_sample_scores(self) -> None:
-        baseline = (ROOT / "legacy_scores.csv").read_text()
+        baseline = (ROOT / "tools/classic_scores.csv").read_text()
         pairs = list(csv.DictReader(baseline.splitlines()))
         self.assertEqual(len(pairs), 20)
         for folder, key in (
@@ -128,8 +118,8 @@ class ClassicTests(unittest.TestCase):
             dest.mkdir(parents=True)
             for pdf in {row[key] for row in pairs}:
                 shutil.copy(ROOT / "Data" / folder / pdf, dest)
-        parsed = self.run_python("run_first.py")
+        parsed = self.run_python("-m", "tools.prepare_samples")
         self.assertEqual(parsed.returncode, 0, parsed.stderr)
-        scores = self.run_python("legacy_scores.py")
+        scores = self.run_python("-m", "tools.check_scores")
         self.assertEqual(scores.returncode, 0, scores.stderr)
         self.assertEqual(scores.stdout, baseline)

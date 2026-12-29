@@ -2,7 +2,7 @@
 
 import unittest
 
-from evaluate_matching import CASES, evaluate, order, read_cases
+from tools.evaluate_matching import CASES, evaluate, order, read_cases
 
 
 class RankingTests(unittest.TestCase):

@@ -9,11 +9,10 @@ from typing import TypedDict
 import numpy as np
 
 from .errors import InputError
-from .similarity.get_score import Vectors, encode, windows
+from .similarity.embeddings import Vectors, encode, windows
+from .skills import MAX_LINES, validate_skills
 
 WORDS = re.compile(r"(?u)\.?\w+(?:\.\w+)*(?:\+\+|#)?")
-MAX_LINES = 300
-MAX_SKILLS = 40
 
 
 def keyword_coverage(resume: list[str], job: list[str]) -> float:
@@ -103,15 +102,6 @@ def nearest_lines(
             )
         )
     return results
-
-
-def validate_skills(skills: list[str]) -> None:
-    if len(skills) > MAX_SKILLS or any(
-        not word.strip() or len(word) > 100 for word in skills
-    ):
-        raise InputError(
-            f"Use up to {MAX_SKILLS} non-empty skills of at most 100 characters each."
-        )
 
 
 def skill_evidence(text: str, skills: list[str]) -> list[SkillEvidence]:

@@ -5,23 +5,10 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.comparison import compare
-from scripts.documents import from_file
-from scripts.matching import manual_criteria
-from scripts.metrics import (
-    keyword_coverage,
-    skill_evidence,
-    tfidf_similarity,
-)
-
-__all__ = ["keyword_coverage", "read_text", "skill_evidence", "tfidf_similarity"]
+from resume_matcher import ResumeMatcher, manual_criteria, parse_file
 
 
-def read_text(path: Path) -> str:
-    return from_file(path).text
-
-
-def main() -> None:
+def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("resume", type=Path)
     parser.add_argument("job", type=Path)
@@ -44,23 +31,17 @@ def main() -> None:
         action="store_true",
         help="Use local English OCR for image-only PDF pages.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         custom = (
             manual_criteria(args.require, args.prefer)
             if args.require or args.prefer
             else None
         )
-        report = compare(
-            from_file(args.resume, ocr=args.ocr),
-            from_file(args.job, ocr=args.ocr),
-            args.skill,
-            custom,
+        matcher = ResumeMatcher(parse_file(args.job, ocr=args.ocr), requirements=custom)
+        report = matcher.compare(
+            parse_file(args.resume, ocr=args.ocr), skills=args.skill
         )
     except (ValueError, RuntimeError) as exc:
         parser.error(str(exc))
     print(json.dumps(asdict(report), indent=2))
-
-
-if __name__ == "__main__":
-    main()

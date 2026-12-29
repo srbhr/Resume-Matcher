@@ -8,9 +8,9 @@ import unittest
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.comparison import compare
-from scripts.documents import Document, from_file
-from scripts.matching import manual_criteria
+from resume_matcher.comparison import compare
+from resume_matcher.matching import manual_criteria
+from resume_matcher.parsing.documents import Document, from_file
 
 
 class ComparisonTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result.assessment.items[0].job_line, None)
 
     def test_manual_review_can_narrow_an_oversized_job(self) -> None:
-        from scripts.skills import ALIASES
+        from resume_matcher.skills import ALIASES
 
         many = ", ".join(dict.fromkeys(ALIASES.values()))
         result = compare(
@@ -87,7 +87,9 @@ class ComparisonTests(unittest.TestCase):
             proc = subprocess.run(
                 [
                     sys.executable,
-                    "compare_scores.py",
+                    "-m",
+                    "resume_matcher",
+                    "compare",
                     str(resume),
                     str(job),
                     "--require",

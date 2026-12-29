@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.matching import assess, criteria, manual_criteria
+from resume_matcher.matching import assess, criteria, manual_criteria
 
 
 def grades(resume: str, job: str) -> dict[str, str]:
@@ -128,7 +128,7 @@ class RequirementsTests(unittest.TestCase):
                 )
 
     def test_qualifications_outside_the_catalog_can_be_reviewed(self) -> None:
-        from scripts.matching import checks
+        from resume_matcher.matching import checks
 
         job = "Requirements\nPython\nExperience with scientific instrumentation.\nBenefits\nTwo years of free training."
         self.assertEqual(
@@ -159,7 +159,7 @@ class RequirementsTests(unittest.TestCase):
                 manual_criteria(values, [])
 
     def test_seniority_and_degree_are_for_review(self) -> None:
-        from scripts.matching import checks
+        from resume_matcher.matching import checks
 
         job = "Requirements\n5+ years of experience with Python\nBachelor’s degree or equivalent\nAWS preferred"
         self.assertEqual(

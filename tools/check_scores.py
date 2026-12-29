@@ -8,13 +8,14 @@ import json
 import sys
 from pathlib import Path
 
-from run_first import INDEX, inputs
-from scripts.documents import reference_for
-from scripts.similarity.get_score import embed
+from resume_matcher.parsing.documents import reference_for
+from resume_matcher.similarity.embeddings import embed
+
+from .prepare_samples import INDEX, inputs
 
 
 def load(folder: str, current: bool) -> dict[str, str]:
-    error = f"Missing or stale data in {folder}. Check the PDFs and run run_first.py."
+    error = f"Missing or stale data in {folder}. Check the PDFs and run python -m tools.prepare_samples."
     try:
         records = json.loads(INDEX.read_text(encoding="utf-8"))[folder]
         paths = inputs(folder)
@@ -47,7 +48,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--check", action="store_true", help="Compare with legacy_scores.csv"
+        "--check", action="store_true", help="Compare with classic_scores.csv"
     )
     mode.add_argument(
         "--current",
@@ -66,11 +67,13 @@ def main() -> None:
             score = float(vectors[index] @ vectors[offset])
             writer.writerow([csv_name(resume), csv_name(job), round(score * 100, 2)])
     if args.check:
-        if output.getvalue() != Path("legacy_scores.csv").read_text(encoding="utf-8"):
+        if output.getvalue() != Path(__file__).with_name(
+            "classic_scores.csv"
+        ).read_text(encoding="utf-8"):
             raise SystemExit(
-                "Scores differ from legacy_scores.csv. Check the sample PDFs and model."
+                "Scores differ from classic_scores.csv. Check the sample PDFs and model."
             )
-        print(f"All {len(resumes) * len(jobs)} scores match legacy_scores.csv.")
+        print(f"All {len(resumes) * len(jobs)} scores match classic_scores.csv.")
     else:
         sys.stdout.write(output.getvalue())
 
