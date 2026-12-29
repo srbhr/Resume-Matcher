@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from .documents import Document
+from .errors import InputError
 from .metrics import MAX_LINES, MAX_SKILLS, validate_skills
 from .skills import ALIASES, Mention, mentions, normalize
 
@@ -119,7 +120,7 @@ def _distinct(rows: list[Criterion]) -> list[Criterion]:
             continue
         selected.setdefault(key, row)
     if len(selected) > MAX_SKILLS:
-        raise ValueError(f"Select at most {MAX_SKILLS} criteria for this comparison.")
+        raise InputError(f"Select at most {MAX_SKILLS} criteria for this comparison.")
     return list(selected.values())
 
 
@@ -185,7 +186,7 @@ def manual_criteria(required: list[str], preferred: list[str]) -> list[Criterion
             ):
                 term = term.strip()
                 if not term or "\n" in term:
-                    raise ValueError("Each alternative needs a skill on the same line.")
+                    raise InputError("Each alternative needs a skill on the same line.")
                 options.append(ALIASES.get(term.casefold(), term))
             rows.append(Criterion(tuple(dict.fromkeys(options)), priority, None))
     return _distinct(rows)
@@ -249,7 +250,7 @@ def _weak(text: str, hit: Mention) -> bool:
 def evidence_lines(resume: Document | str) -> dict[int, tuple[str, str]]:
     document = Document(resume) if isinstance(resume, str) else resume
     if len(document.lines) > MAX_LINES:
-        raise ValueError(f"Use at most {MAX_LINES} non-empty resume lines.")
+        raise InputError(f"Use at most {MAX_LINES} non-empty resume lines.")
     result = {}
     for line in document.lines:
         if line.source in {"header", "footer"} or line.section in {
@@ -290,7 +291,7 @@ def _best(matches: dict[str, list[Evidence]], row: Criterion) -> Evidence:
         row.job_line,
         best.resume_line,
         best.context,
-        best.skill,
+        best.skill if best.status != "review" else None,
     )
 
 

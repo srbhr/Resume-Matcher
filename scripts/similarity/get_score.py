@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 from tokenizers import CompiledTokenizer, Tokenizer
 
+from ..errors import InferenceError, InputError
 from .model import MODEL, MODEL_DIR, TOKENIZER, checked_file
 
 WINDOW = 512
@@ -26,10 +27,10 @@ def _tokenizer() -> CompiledTokenizer:
 def tokenize(text: str) -> list[int]:
     """Return untruncated BERT IDs including the boundary tokens."""
     if not text.strip():
-        raise ValueError("Cannot embed empty text.")
+        raise InputError("Cannot embed empty text.")
     tokens = _tokenizer().encode(text).ids
     if len(tokens) <= 2:
-        raise ValueError("No tokens found in the input.")
+        raise InputError("No tokens found in the input.")
     return tokens
 
 
@@ -57,15 +58,15 @@ def encode(sequences: list[tuple[int, ...]]) -> Vectors:
             check=True,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise RuntimeError(
+        raise InferenceError(
             "Local inference failed. Check Node.js and run npm ci --ignore-scripts."
         ) from exc
     if len(result.stdout) != len(unique) * DIMENSIONS * 4:
-        raise RuntimeError("Unexpected response size from the local model.")
+        raise InferenceError("Unexpected response size from the local model.")
     vectors = np.frombuffer(result.stdout, dtype=np.float32).reshape(-1, DIMENSIONS)
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     if not np.isfinite(norms).all() or (norms == 0).any():
-        raise RuntimeError("The local model returned invalid vectors.")
+        raise InferenceError("The local model returned invalid vectors.")
     indices = {key: i for i, key in enumerate(unique)}
     return (vectors / norms)[[indices[key] for key in sequences]]
 

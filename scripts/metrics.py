@@ -8,6 +8,7 @@ from typing import TypedDict
 
 import numpy as np
 
+from .errors import InputError
 from .similarity.get_score import Vectors, encode, windows
 
 WORDS = re.compile(r"(?u)\.?\w+(?:\.\w+)*(?:\+\+|#)?")
@@ -18,7 +19,7 @@ MAX_SKILLS = 40
 def keyword_coverage(resume: list[str], job: list[str]) -> float:
     required = {word.casefold() for word in job}
     if not required:
-        raise ValueError("No job keywords to compare.")
+        raise InputError("No job keywords to compare.")
     matches = required.intersection(word.casefold() for word in resume)
     return round(100 * len(matches) / len(required), 2)
 
@@ -27,7 +28,7 @@ def tfidf_similarity(resume: str, job: str) -> float:
     """Classic Revisited's two-document TF-IDF, with sklearn's smooth IDF."""
     left, right = (Counter(WORDS.findall(text.lower())) for text in (resume, job))
     if not left or not right:
-        raise ValueError("Both documents need readable words for TF-IDF.")
+        raise InputError("Both documents need readable words for TF-IDF.")
     # With two documents, shared words have IDF 1, unique ones 1 + ln(3/2).
     common = left.keys() & right.keys()
     rare = 1 + math.log(3 / 2)
@@ -81,7 +82,7 @@ def numbered_lines(text: str) -> dict[int, str]:
         i: line.strip() for i, line in enumerate(text.splitlines(), 1) if line.strip()
     }
     if len(lines) > MAX_LINES:
-        raise ValueError(f"Use at most {MAX_LINES} non-empty resume lines.")
+        raise InputError(f"Use at most {MAX_LINES} non-empty resume lines.")
     return lines
 
 
@@ -108,7 +109,7 @@ def validate_skills(skills: list[str]) -> None:
     if len(skills) > MAX_SKILLS or any(
         not word.strip() or len(word) > 100 for word in skills
     ):
-        raise ValueError(
+        raise InputError(
             f"Use up to {MAX_SKILLS} non-empty skills of at most 100 characters each."
         )
 
@@ -120,5 +121,5 @@ def skill_evidence(text: str, skills: list[str]) -> list[SkillEvidence]:
     validate_skills(skills)
     lines = numbered_lines(text)
     if not lines:
-        raise ValueError("Resume text must be non-empty.")
+        raise InputError("Resume text must be non-empty.")
     return nearest_lines(lines, skills, Embeddings([*lines.values(), *skills]))

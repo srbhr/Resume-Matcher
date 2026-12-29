@@ -11,6 +11,7 @@ from functools import cache, cached_property
 from pathlib import Path
 from threading import Lock
 
+from .errors import InputError
 from .pdf_reader import MAX_CHARS
 
 SUPPORTED = (".pdf", ".docx", ".txt")
@@ -97,9 +98,9 @@ class Document:
 
     def __post_init__(self) -> None:
         if not isinstance(self.text, str) or not self.text.strip() or "\0" in self.text:
-            raise ValueError("Both documents need readable text.")
+            raise InputError("Both documents need readable text.")
         if len(self.text) > MAX_CHARS:
-            raise ValueError(f"Use at most {MAX_CHARS} characters per document.")
+            raise InputError(f"Use at most {MAX_CHARS} characters per document.")
 
     @cached_property
     def lines(self) -> tuple[Line, ...]:
@@ -198,31 +199,31 @@ def _read_blocks(
             timeout=90 if ocr else 12,
         )
     except subprocess.TimeoutExpired as exc:
-        raise ValueError("Parsing took too long. Try pasting the text.") from exc
+        raise InputError("Parsing took too long. Try pasting the text.") from exc
     if process.returncode == 2 and process.stdout:
-        raise ValueError(process.stdout.decode())
+        raise InputError(process.stdout.decode())
     if process.returncode:
         logging.getLogger(__name__).warning(
             "%s reader exited with status %d", kind, process.returncode
         )
-        raise ValueError(f"Could not read this {kind.upper()}. Try pasting its text.")
+        raise InputError(f"Could not read this {kind.upper()}. Try pasting its text.")
     return json.loads(process.stdout)
 
 
 def from_bytes(data: bytes, suffix: str, *, ocr: bool = False) -> Document:
     if len(data) > MAX_BYTES:
-        raise ValueError("Maximum file size is 5 MiB.")
+        raise InputError("Maximum file size is 5 MiB.")
     suffix = suffix.lower()
     digest = hashlib.sha256(data).hexdigest()
     if suffix not in SUPPORTED:
-        raise ValueError("Choose a PDF, DOCX or UTF-8 text file.")
+        raise InputError("Choose a PDF, DOCX or UTF-8 text file.")
     if suffix == ".txt":
         try:
             return Document(data.decode("utf-8-sig"), digest)
         except UnicodeDecodeError as exc:
-            raise ValueError("Text files must use UTF-8.") from exc
+            raise InputError("Text files must use UTF-8.") from exc
     if suffix == ".pdf" and not data.startswith(b"%PDF-"):
-        raise ValueError("Expected a PDF document.")
+        raise InputError("Expected a PDF document.")
     kind = suffix[1:]
     content, origins = [], []
     for source, page, text in _read_blocks(data, kind, ocr):
@@ -237,4 +238,4 @@ def from_file(path: Path, *, ocr: bool = False) -> Document:
         with path.open("rb") as stream:
             return from_bytes(stream.read(MAX_BYTES + 1), path.suffix, ocr=ocr)
     except OSError as exc:
-        raise ValueError("Could not open an input document.") from exc
+        raise InputError("Could not open an input document.") from exc

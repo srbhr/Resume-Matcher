@@ -156,4 +156,6 @@ scripts/similarity/config.yml
 /.states/
 /.uploaded_files/
 /reflex.db
+/assets/external/
+/Assets/external/
 /outputs/

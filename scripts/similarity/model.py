@@ -5,6 +5,8 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from ..errors import InferenceError
+
 MODEL_NAME = "BAAI/bge-base-en"
 REVISION = "c6080e5aaeee3b64f52aa336e414e74d168ff5a9"
 MODEL_DIR = Path(
@@ -29,9 +31,9 @@ def checked_file(path: Path) -> Path:
     try:
         digest = _digest(path, path.stat())
     except OSError as exc:
-        raise RuntimeError("Missing model. Run python download_model.py.") from exc
+        raise InferenceError("Missing model. Run python download_model.py.") from exc
     if digest != CHECKSUMS[path.name]:
-        raise RuntimeError(
+        raise InferenceError(
             "Invalid model checksum. Run python download_model.py again."
         )
     return path
