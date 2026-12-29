@@ -47,6 +47,24 @@ class Mention:
     alias: bool
 
 
+_ORDINARY_USE = {
+    "c": re.compile(r"[- ](?:level|suite)\b", re.IGNORECASE),
+    "r": re.compile(r"\s*&\s*d\b", re.IGNORECASE),
+    "excel": re.compile(r"\s+(?:at|in|when)\b", re.IGNORECASE),
+    "react": re.compile(r"\s+to\b", re.IGNORECASE),
+    "rest": re.compile(r"\s+of\b", re.IGNORECASE),
+    "go": re.compile(
+        r"(?:\s+|-)(?:to|on|into|for|with|live|beyond|through|above|out|back)\b",
+        re.IGNORECASE,
+    ),
+}
+
+
+_TOOL_CONTEXT = re.compile(
+    r"\b(?:use|used|using|in|via|with|learned|including)\s+$", re.IGNORECASE
+)
+
+
 def mentions(text: str, custom: dict[str, str] | None = None) -> Iterator[Mention]:
     aliases = ALIASES if not custom else ALIASES | custom
     matcher = _CATALOG_PATTERN if not custom else pattern(list(aliases))
@@ -55,12 +73,11 @@ def mentions(text: str, custom: dict[str, str] | None = None) -> Iterator[Mentio
         key = word.casefold()
         if key not in aliases:
             continue
-        if key == "go" and re.match(
-            r"\s+(to|on|into|for|with|live|beyond|through|above|out|back)\b",
-            text[hit.end() :],
-            re.IGNORECASE,
-        ):
-            continue
+        ordinary = _ORDINARY_USE.get(key)
+        if ordinary and ordinary.match(text, hit.end()):
+            context = text[max(0, hit.start() - 20) : hit.start()]
+            if key not in {"excel", "react", "go"} or not _TOOL_CONTEXT.search(context):
+                continue
         if key in {"r", "c"} and word.islower() and text.strip().casefold() != key:
             continue
         yield Mention(

@@ -89,6 +89,43 @@ class RequirementsTests(unittest.TestCase):
             [("Java", "Python")],
         )
 
+    def test_shared_priority_applies_to_the_entire_list(self) -> None:
+        for text, priority in [
+            ("Python, SQL and AWS are required.", "required"),
+            ("Python, SQL, AWS preferred", "preferred"),
+            ("Python, SQL, and AWS are all mandatory", "required"),
+            ("Preferred: Python, SQL and AWS", "preferred"),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    [(row.options[0], row.priority) for row in criteria(text)],
+                    [(skill, priority) for skill in ("Python", "SQL", "AWS")],
+                )
+
+    def test_alternatives_end_before_a_separate_requirement(self) -> None:
+        for text in (
+            "One of Python or Java and SQL",
+            "Either Python or Java and SQL",
+            "One of Python or Java, plus SQL",
+            "One of Python or Java, and SQL",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    [row.options for row in criteria("Required: " + text)],
+                    [("Python", "Java"), ("SQL",)],
+                )
+
+    def test_qualifications_outside_the_catalog_can_be_reviewed(self) -> None:
+        from scripts.matching import checks
+
+        job = "Requirements\nPython\nExperience with scientific instrumentation.\nBenefits\nTwo years of free training."
+        self.assertEqual(
+            [(check.topic, check.job_line) for check in checks(job)],
+            [("Other requirement", 3)],
+        )
+        self.assertFalse(checks("No Salesforce experience required."))
+        self.assertFalse(checks("Preferred: SQL and Excel."))
+
     def test_ignore_negated_job_and_do_not_invent_requirements(self) -> None:
         job = "Python required. No Java experience required. SQL is not required."
         self.assertEqual(grades("Java SQL", job), {"Python": "missing"})
@@ -137,6 +174,47 @@ class EvidenceTests(unittest.TestCase):
                 result = assess(actual, criteria("Required: " + wanted))
                 self.assertEqual(result.score, 0)
         self.assertEqual(assess("C# C++ .NET", criteria("C# C++ .NET")).score, 100)
+
+    def test_ordinary_phrases_are_not_tools(self) -> None:
+        for word, phrase in [
+            ("R", "Led a large R&D group."),
+            ("C", "Reported to C-level executives."),
+            ("Excel", "I excel at explaining risks."),
+            ("React", "I react to incoming requests."),
+            ("REST", "Worked with the rest of the team."),
+            ("Go", "Owned the go-to-market strategy."),
+        ]:
+            with self.subTest(word=word):
+                self.assertEqual(assess(phrase, criteria(word)).score, 0)
+        self.assertEqual(
+            assess("Built REST APIs in Go.", criteria("REST and Go")).score, 100
+        )
+
+    def test_real_tool_mentions_before_prepositions(self) -> None:
+        for word, phrase in [
+            ("Excel", "Used Excel in financial reporting."),
+            ("React", "Built a dashboard using React to display revenue."),
+            ("Go", "Developed a backend in Go for the support team."),
+            ("Go", "Used Go to write microservices."),
+        ]:
+            with self.subTest(word=word):
+                self.assertEqual(assess(phrase, criteria(word)).score, 100)
+
+    def test_positive_clause_after_a_negative_claim_is_scored(self) -> None:
+        resume = "No Java experience, extensive experience with Python. No R or SQL."
+        self.assertEqual(
+            grades(resume, "Java, Python, R, SQL"),
+            {"Java": "review", "Python": "exact", "R": "review", "SQL": "review"},
+        )
+
+    def test_team_context_is_marked_for_review(self) -> None:
+        self.assertEqual(
+            grades("Prepared reports for the procurement team.", "Procurement"),
+            {"Procurement": "review"},
+        )
+        self.assertEqual(
+            grades("Led the procurement team.", "Procurement"), {"Procurement": "exact"}
+        )
 
     def test_aliases_and_unicode(self) -> None:
         cases = [

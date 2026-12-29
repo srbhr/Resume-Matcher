@@ -1,0 +1,122 @@
+[
+  {
+    "id": "backend",
+    "job": "Required: Node.js and PostgreSQL.",
+    "stronger": "Built a NodeJS service with a Postgres database.",
+    "weaker": "Built a Node.js service with a Redis cache."
+  },
+  {
+    "id": "data",
+    "job": "Data engineer. Required: SQL, Python and Apache Spark.",
+    "stronger": "Used SQL and Python in Spark pipelines at a retailer.",
+    "weaker": "Data engineer using SQL and Python for reports."
+  },
+  {
+    "id": "cloud",
+    "job": "Required: AWS and Kubernetes. Preferred: Terraform.",
+    "stronger": "Deployed services on Amazon Web Services using K8s.",
+    "weaker": "Provisioned AWS infrastructure with Terraform."
+  },
+  {
+    "id": "mobile",
+    "job": "Mobile app development. Required: Java.",
+    "stronger": "Developed mobile apps in Java for Android phones.",
+    "weaker": "Mobile app development in JavaScript for mobile browsers."
+  },
+  {
+    "id": "systems",
+    "job": "Required: C++ and Linux.",
+    "stronger": "Built a C++ application for Linux.",
+    "weaker": "Developed C# desktop tools on Linux."
+  },
+  {
+    "id": "web",
+    "job": "Required: React or Vue or Angular, and CSS.",
+    "stronger": "Styled a Vue.js dashboard with CSS3.",
+    "weaker": "Maintained dashboards using React, Angular and Vue."
+  },
+  {
+    "id": "analytics",
+    "job": "Required: SQL and Power BI.",
+    "stronger": "Ran SQL queries and published PowerBI reports.",
+    "weaker": "No experience with SQL and Power BI. Used spreadsheets."
+  },
+  {
+    "id": "support",
+    "job": "Required: Customer service and Zendesk.",
+    "stronger": "Managed customer support queues in Zendesk.",
+    "weaker": "Worked in customer service. Currently learning Zendesk."
+  },
+  {
+    "id": "retail",
+    "job": "Required: Inventory management and procurement.",
+    "stronger": "Oversaw procurement and inventory management for two stores.",
+    "weaker": "Worked on payroll and bookkeeping for two stores."
+  },
+  {
+    "id": "marketing",
+    "job": "Required: Google Analytics and SEO.",
+    "stronger": "Used GA4 for search engine optimization research.",
+    "weaker": "Managed Google Analytics. Interested in SEO."
+  },
+  {
+    "id": "ux",
+    "job": "Required: Figma and user research.",
+    "stronger": "Conducted UX research and built prototypes in Figma.",
+    "weaker": "Created Figma layouts for the user research team."
+  },
+  {
+    "id": "clinic",
+    "job": "Required: Patient care and electronic health records.",
+    "stronger": "Provided patient care. Updated EHR entries in the clinic.",
+    "weaker": "Handled clinic billing and electronic health records."
+  },
+  {
+    "id": "finance",
+    "job": "Required: Financial reporting and forecasting.",
+    "stronger": "Produced financial reports and led forecasting.",
+    "weaker": "Responsible for financial reporting and budgeting."
+  },
+  {
+    "id": "testing",
+    "job": "Required: Automated testing and Playwright.",
+    "stronger": "Set up test automation with Playwright.",
+    "weaker": "Experienced with Playwright. No automated testing experience."
+  },
+  {
+    "id": "contact",
+    "job": "Required: Python and SQL.",
+    "stronger": "Designed Python services that run SQL queries.",
+    "weaker": "python@example.test\nBuilt SQL reports."
+  },
+  {
+    "id": "writing",
+    "job": "Required: Technical writing. Preferred: Git and Markdown.",
+    "stronger": "Led technical writing for a support team.",
+    "weaker": "Maintained Git projects and wrote Markdown files."
+  },
+  {
+    "id": "paraphrase",
+    "job": "Required: Budgeting and forecasting.",
+    "stronger": "Set annual spending limits and predicted quarterly revenue.",
+    "weaker": "Prepared documents for the budgeting lead."
+  },
+  {
+    "id": "specialist",
+    "job": "Required: KiCad and Altium Designer.",
+    "stronger": "Designed boards in KiCad and Altium Designer.",
+    "weaker": "Designed boards in Eagle."
+  },
+  {
+    "id": "tenure",
+    "job": "Required: 5 years of experience with SQL.",
+    "stronger": "Six years of experience with SQL databases.",
+    "weaker": "One year of experience with SQL databases."
+  },
+  {
+    "id": "copy",
+    "job": "Required: Python, SQL.",
+    "stronger": "Used Python and SQL to reconcile orders.",
+    "weaker": "Requirements:\nPython, SQL."
+  }
+]

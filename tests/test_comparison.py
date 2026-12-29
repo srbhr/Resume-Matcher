@@ -65,6 +65,18 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result.assessment.score, 80)
         self.assertEqual(result.assessment.items[0].job_line, None)
 
+    def test_manual_review_can_narrow_an_oversized_job(self) -> None:
+        from scripts.skills import ALIASES
+
+        many = ", ".join(dict.fromkeys(ALIASES.values()))
+        result = compare(
+            Document("Wrote Python scripts."),
+            Document("Required: " + many),
+            [],
+            manual_criteria(["Python"], []),
+        )
+        self.assertEqual(result.assessment.score, 100)
+
     def test_cli_takes_plain_text_and_custom_requirements(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             resume, job = (Path(folder, item) for item in ("resume.txt", "job.txt"))

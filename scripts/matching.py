@@ -61,16 +61,6 @@ class Check:
     job_line: int
 
 
-def checks(job: str) -> list[Check]:
-    found = {}
-    for number, line in enumerate(normalize(job).splitlines(), 1):
-        for topic, regex in _REVIEW.items():
-            if (hit := regex.search(line)) and not _NOT_NEEDED.search(line):
-                # Prefer the later, typically more detailed qualification bullet.
-                found[topic, hit.group().casefold()] = Check(topic, number)
-    return sorted(found.values(), key=lambda check: check.job_line)
-
-
 _CHOICE = re.compile(
     r"\b(?:at least one|one of|any of|such as|for example|e\.g\.)", re.IGNORECASE
 )
@@ -85,7 +75,9 @@ def _groups(text: str, hits: list[Mention]) -> list[tuple[str, ...]]:
         for left, right in pairwise(hits)
     ]
     # An enumerated example list is one criterion, not a demand for every example.
-    if _CHOICE.search(text[: hits[0].start]):
+    if _CHOICE.search(text[: hits[0].start]) and not any(
+        gap.lstrip(", ") in {"or", "and/or"} for gap in gaps
+    ):
         return [tuple(dict.fromkeys(hit.skill for hit in hits))]
     groups = []
     start = 0
@@ -144,16 +136,18 @@ def _job_lines(job: str) -> Iterator[tuple[int, str]]:
 
 
 _CLAUSE = re.compile(
-    r";|[.!?]\s+|•\s*|,\s*(?:but\s+|(?=(?:required|preferred|nice to have|optional):))"
-    r"|,\s*(?=[^,;.!?]{1,65}\b(?:preferred|required|optional|a plus|mandatory)\b)",
+    r";|[.!?]\s+|•\s*|,\s*(?:but\s+|(?=(?:required|preferred|nice to have|optional):))",
+    re.IGNORECASE,
+)
+_PRIORITY_BREAK = re.compile(
+    r",\s*(?=[^,;.!?]{1,65}\b(?:preferred|required|optional|a plus|mandatory)\b)",
     re.IGNORECASE,
 )
 
 
-def criteria(job: str) -> list[Criterion]:
-    """Prefer explicit qualification sections over incidental mentions elsewhere."""
+def _clauses(job: str) -> Iterator[tuple[int, str, str]]:
+    """Keep a trailing priority on a list unless a previous one was explicit."""
     section = "listed"
-    rows = []
     for number, line in _job_lines(job):
         for clause in _CLAUSE.split(line):
             heading, _, tail = clause.partition(":")
@@ -162,17 +156,63 @@ def criteria(job: str) -> list[Criterion]:
                     section = level
                     clause = tail.strip()
                     break
-            if section == "ignored" or not clause or _NOT_NEEDED.search(clause):
+            if section == "ignored" or not clause.strip():
                 continue
-            priority = section
-            if _BONUS.search(clause):
-                priority = "preferred"
-            elif _NEEDED.search(clause):
-                priority = "required"
-            for options in _groups(clause, list(mentions(clause))):
-                rows.append(Criterion(options, priority, number))
+            start = 0
+            for boundary in _PRIORITY_BREAK.finditer(clause):
+                prefix = clause[start : boundary.start()]
+                if section == "listed" and not (
+                    _BONUS.search(prefix) or _NEEDED.search(prefix)
+                ):
+                    continue
+                yield number, section, prefix
+                start = boundary.end()
+            yield number, section, clause[start:]
+
+
+def inspect_job(
+    job: str, overrides: list[Criterion] | None = None
+) -> tuple[list[Criterion], list[Check]]:
+    """Use the same section boundaries for scored skills and manual checks."""
+    rows = []
+    found = {}
+    for number, section, clause in _clauses(job):
+        if _NOT_NEEDED.search(clause):
+            continue
+        priority = section
+        if _BONUS.search(clause):
+            priority = "preferred"
+        elif _NEEDED.search(clause):
+            priority = "required"
+
+        hits = list(mentions(clause))
+        for options in _groups(clause, hits):
+            rows.append(Criterion(options, priority, number))
+
+        manual = False
+        for topic, regex in _REVIEW.items():
+            if hit := regex.search(clause):
+                found[topic, hit.group().casefold()] = Check(topic, number)
+                manual = True
+        if (
+            not hits
+            and not manual
+            and priority != "listed"
+            and re.search(r"[a-z]", clause, re.IGNORECASE)
+        ):
+            found["other", number] = Check("Other requirement", number)
+
     explicit = [row for row in rows if row.priority != "listed"]
-    return _distinct(explicit or rows)
+    selected = _distinct(explicit or rows) if overrides is None else overrides
+    return selected, sorted(found.values(), key=lambda check: check.job_line)
+
+
+def criteria(job: str) -> list[Criterion]:
+    return inspect_job(job)[0]
+
+
+def checks(job: str) -> list[Check]:
+    return inspect_job(job, [])[1]
 
 
 def manual_criteria(required: list[str], preferred: list[str]) -> list[Criterion]:
@@ -225,11 +265,17 @@ _CONTACT = re.compile(
 
 def _weak(text: str, hit: Mention) -> bool:
     before = re.split(
-        r"[.!?;] |;|\bbut\b|\bhowever\b",
+        r"[.!?;] |;|\bbut\b|\bhowever\b"
+        r"|,\s*(?=(?:(?:extensive|strong|practical|hands-on) )?(?:experience|experienced|built|developed|used)\b)",
         text[max(0, hit.start - 80) : hit.start],
         flags=re.IGNORECASE,
     )[-1]
     after = text[hit.end : hit.end + 60]
+    # Producing work for a team does not establish that team's expertise.
+    if re.search(
+        r"\b(?:for|to) (?:the |a |our )?$", before, re.IGNORECASE
+    ) and re.match(r"\s+(?:team|department|lead|group)\b", after, re.IGNORECASE):
+        return True
     return bool(
         _WEAK.search(
             re.sub(

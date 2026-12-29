@@ -69,7 +69,7 @@ def _row(item: Evidence, resume: dict[int, Line], job: dict[int, Line]) -> Row:
         ),
         "review": (
             "Check wording",
-            "This wording may describe a goal or a lack of experience. It earned no credit.",
+            "This mention may refer to a goal, another team or a lack of experience. It earned no credit.",
         ),
         "related": (
             "Related",

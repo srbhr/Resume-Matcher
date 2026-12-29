@@ -8,9 +8,8 @@ from .matching import (
     Check,
     Criterion,
     assess,
-    checks,
-    criteria,
     evidence_lines,
+    inspect_job,
 )
 from .metrics import (
     Embeddings,
@@ -85,7 +84,7 @@ def compare(
     live = [" ".join(doc.terms) for doc in (resume, job)]
     lines = numbered_lines(resume.text) if skills else {}
     lexical = tfidf_similarity(resume.text, job.text)
-    requirements = criteria(job.body) if overrides is None else overrides
+    requirements, manual_checks = inspect_job(job.body, overrides)
     assessment = assess(resume, requirements)
     missing = [row.skill for row in assessment.items if row.status == "missing"]
     passages = evidence_lines(resume) if missing else {}
@@ -104,7 +103,7 @@ def compare(
     model = Embeddings(text for text in texts if text.strip())
     return Comparison(
         assessment=with_suggestions(assessment, passages, model),
-        checks=checks(job.body),
+        checks=manual_checks,
         parsing={"resume": resume.info, "job": job.info},
         classic=model.first_window(*reference) if all(reference) else None,
         keyword_coverage=keyword_coverage(left.terms, right.terms)
