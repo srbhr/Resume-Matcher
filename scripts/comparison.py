@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from .documents import Document, ParseInfo
+from .documents import Document, ParseInfo, Reference
 from .matching import (
     Assessment,
     Check,
@@ -72,19 +72,16 @@ def with_suggestions(
     return replace(assessment, items=items)
 
 
-def _current_scores(
-    resume: Document, job: Document, model: Embeddings, live: list[str], lexical: float
-) -> Current:
-    return Current(
-        noun_similarity=model.first_window(*live) if all(live) else None,
-        keyword_coverage=keyword_coverage(resume.terms, job.terms)
-        if job.terms
-        else None,
-        tf_idf=lexical,
-        full_document=model.full_document(resume.text, job.text),
-        resume_windows=len(model[resume.text]),
-        job_windows=len(model[job.text]),
-    )
+def _noun_scores(
+    resume: Document | Reference,
+    job: Document | Reference,
+    texts: list[str],
+    model: Embeddings,
+) -> tuple[float | None, float | None]:
+    """The two noun metrics have different minimum input requirements."""
+    cosine = model.first_window(*texts) if all(texts) else None
+    coverage = keyword_coverage(resume.terms, job.terms) if job.terms else None
+    return cosine, coverage
 
 
 def compare(
@@ -116,14 +113,14 @@ def compare(
         *(text for text, _ in passages.values()),
     ]
     model = Embeddings(text for text in texts if text.strip())
+    classic, coverage = _noun_scores(left, right, reference, model)
+    noun_similarity, current_coverage = _noun_scores(resume, job, live, model)
     return Comparison(
         assessment=with_suggestions(assessment, passages, model),
         checks=manual_checks,
         parsing={"resume": resume.info, "job": job.info},
-        classic=model.first_window(*reference) if all(reference) else None,
-        keyword_coverage=keyword_coverage(left.terms, right.terms)
-        if right.terms
-        else None,
+        classic=classic,
+        keyword_coverage=coverage,
         tf_idf=tfidf_similarity(left.text, right.text),
         full_text=model.first_window(left.text, right.text),
         skills=nearest_lines(lines, skills, model),
@@ -131,5 +128,12 @@ def compare(
             key: "archived" if doc.reference else "current"
             for key, doc in (("resume", resume), ("job", job))
         },
-        current=_current_scores(resume, job, model, live, lexical),
+        current=Current(
+            noun_similarity=noun_similarity,
+            keyword_coverage=current_coverage,
+            tf_idf=lexical,
+            full_document=model.full_document(resume.text, job.text),
+            resume_windows=len(model[resume.text]),
+            job_windows=len(model[job.text]),
+        ),
     )
