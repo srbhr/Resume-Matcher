@@ -1,9 +1,10 @@
-"""Reflex session state for a local, single-pair comparison."""
+"""Reflex session state for local comparison and ranking."""
 
 import asyncio
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import asdict
+from importlib.util import find_spec
 from pathlib import Path
 
 import reflex as rx
@@ -12,6 +13,7 @@ from scripts.comparison import compare
 from scripts.documents import MAX_BYTES, MAX_CHARS, Document, from_bytes, from_file
 from scripts.errors import InferenceError, InputError
 from scripts.matching import manual_criteria
+from scripts.ranking import Rank, rank_resumes
 
 from .presentation import View, present
 
@@ -36,7 +38,9 @@ TABS = ("Skills", "Scores", "Parser")
 LOG = logging.getLogger(__name__)
 
 
-UPLOAD_LIMIT = "Select one PDF, DOCX or text file up to 5 MiB."
+MAX_RESUMES = 10
+HAS_FASTEMBED = find_spec("fastembed") is not None
+UPLOAD_LIMIT = f"Select 1 job or up to {MAX_RESUMES} resumes. Each PDF, DOCX or text file must be at most 5 MiB."
 
 
 def safe_error(exception: Exception) -> rx.event.EventSpec:
@@ -67,9 +71,11 @@ class AnalysisState(rx.State):
     job_sample: str = next(iter(SAMPLES["job"]))
     resume_text: str = ""
     job_text: str = ""
-    resume_name: str = ""
     job_name: str = ""
-    _resume_upload: Document | None = None
+    _resumes: list[Document] | None = None
+    resume_names: rx.Field[list[str]] = rx.field(default_factory=list[str])
+    ranking: rx.Field[list[Rank]] = rx.field(default_factory=list[Rank])
+    fastembed: bool = False
     _job_upload: Document | None = None
     required: str = ""
     preferred: str = ""
@@ -82,7 +88,23 @@ class AnalysisState(rx.State):
     tab: str = "Skills"
     download: rx.Field[dict[str, object]] = rx.field(default_factory=dict[str, object])
 
+    @rx.var
+    def resume_name(self) -> str:
+        if len(self.resume_names) > 1:
+            return f"{len(self.resume_names)} resumes"
+        return self.resume_names[0] if self.resume_names else ""
+
+    @rx.var
+    def batch(self) -> bool:
+        return self.resume_mode == "upload" and len(self.resume_names) > 1
+
+    @rx.event
+    def toggle_fastembed(self) -> None:
+        self._invalidate()
+        self.fastembed = not self.fastembed
+
     def _invalidate(self) -> None:
+        self.ranking = []
         self.ready = False
         self.error = ""
         self.view = View()
@@ -92,7 +114,8 @@ class AnalysisState(rx.State):
     def clear_all(self) -> None:
         self.reset()
         self.resume_mode = self.job_mode = "paste"
-        self._resume_upload = self._job_upload = None
+        self._resumes = None
+        self._job_upload = None
 
     @rx.event
     def change_mode(self, side: str, mode: str) -> None:
@@ -157,8 +180,8 @@ class AnalysisState(rx.State):
     def _forget_upload(self, side: str) -> None:
         self._invalidate()
         if side == "resume":
-            self._resume_upload = None
-            self.resume_name = ""
+            self._resumes = None
+            self.resume_names = []
         else:
             self._job_upload = None
             self.job_name = ""
@@ -177,14 +200,14 @@ class AnalysisState(rx.State):
         self.busy = True
         yield
         try:
-            doc = await read_upload(files, ocr=self.ocr)
-            name = files[0].filename or "Uploaded document"
             if side == "resume":
-                self._resume_upload = doc
-                self.resume_name = name
+                if not 1 <= len(files) <= MAX_RESUMES:
+                    raise InputError(UPLOAD_LIMIT)
+                self._resumes = [await read_upload([f], ocr=self.ocr) for f in files]
+                self.resume_names = [f.filename or "Resume" for f in files]
             else:
-                self._job_upload = doc
-                self.job_name = name
+                self._job_upload = await read_upload(files, ocr=self.ocr)
+                self.job_name = files[0].filename or "Job"
         except InputError as exc:
             self.error = str(exc)
         except OSError as exc:
@@ -214,9 +237,9 @@ class AnalysisState(rx.State):
             if text.strip():
                 return Document(text)
         if mode == "upload":
-            doc = self._resume_upload if is_resume else self._job_upload
-            if doc is not None:
-                return doc
+            uploads = self._resumes if is_resume else [self._job_upload]
+            if uploads and uploads[0]:
+                return uploads[0]
         raise InputError(f"Provide the {side} before comparing.")
 
     @rx.event
@@ -227,7 +250,6 @@ class AnalysisState(rx.State):
         self.busy = True
         yield
         try:
-            resume = await self._document("resume")
             job = await self._document("job")
             overrides = None
             if self.custom:
@@ -238,6 +260,18 @@ class AnalysisState(rx.State):
                     raise InputError(
                         "Enter at least one skill or use automatic detection."
                     )
+            if self.batch and self._resumes:
+                self.ranking = await asyncio.to_thread(
+                    rank_resumes,
+                    job,
+                    self._resumes,
+                    fastembed=self.fastembed,
+                    overrides=overrides,
+                )
+                self.download = {"ranking": [asdict(row) for row in self.ranking]}
+                self.ready = True
+                return
+            resume = await self._document("resume")
             result = await asyncio.to_thread(compare, resume, job, [], overrides)
             if not self.custom:
                 rows = result.assessment.items

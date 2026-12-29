@@ -1,17 +1,13 @@
-"""Find related jobs for one or more resumes with an optional in-memory Qdrant index."""
+"""Search jobs or rank resumes against one job using local Qdrant."""
 
 import argparse
 import json
-from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from scripts.documents import SUPPORTED, Document, from_file
 from scripts.matching import assess, criteria
-from scripts.metrics import Embeddings, percent
-from scripts.similarity.get_score import DIMENSIONS
-
-COLLECTION = "jobs"
+from scripts.ranking import rank_resumes, similarities
 
 
 @dataclass(frozen=True)
@@ -22,57 +18,44 @@ class Match:
     coverage: float | None
 
 
-def search(resumes: list[Document], jobs: list[Document], limit: int) -> list[Match]:
-    """Embed once. Only numeric IDs and mean-pooled vectors enter Qdrant."""
-    if limit < 1 or not resumes or not jobs:
-        raise ValueError("Provide resumes, jobs and a positive result limit.")
-    try:
-        from qdrant_client import QdrantClient, models
-    except ModuleNotFoundError as exc:
-        raise RuntimeError("Run this command with uv run --extra search.") from exc
-
-    model = Embeddings(doc.text for doc in [*jobs, *resumes])
-
-    def pooled(doc: Document) -> list[float]:
-        return model[doc.text].mean(axis=0).tolist()
-
-    matches = []
+def search(
+    resumes: list[Document],
+    jobs: list[Document],
+    limit: int,
+    *,
+    fastembed: bool = False,
+) -> list[Match]:
+    hits = similarities(
+        [doc.text for doc in resumes],
+        [doc.text for doc in jobs],
+        limit,
+        fastembed=fastembed,
+    )
     requirements = [criteria(job.body) for job in jobs]
-    with closing(QdrantClient(":memory:")) as client:
-        client.create_collection(
-            collection_name=COLLECTION,
-            vectors_config=models.VectorParams(
-                size=DIMENSIONS, distance=models.Distance.COSINE
-            ),
-        )
-        client.upsert(
-            collection_name=COLLECTION,
-            points=[
-                models.PointStruct(id=i, vector=pooled(job))
-                for i, job in enumerate(jobs)
-            ],
-        )
-        for index, resume in enumerate(resumes):
-            hits = client.query_points(
-                collection_name=COLLECTION,
-                query=pooled(resume),
-                limit=min(limit, len(jobs)),
-                with_payload=False,
-            )
-            for point in hits.points:
-                job_index = int(point.id)
-                coverage = assess(resume, requirements[job_index]).score
-                matches.append(Match(index, job_index, percent(point.score), coverage))
-    return matches
+    return [
+        Match(i, j, score, assess(resumes[i], requirements[j]).score)
+        for i, row in enumerate(hits)
+        for j, score in row
+    ]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "jobs", type=Path, help="Folder containing PDF, DOCX or text jobs"
+        "jobs", type=Path, help="Jobs folder, or a single job file with --rank-resumes"
     )
     parser.add_argument(
         "resumes", type=Path, nargs="+", help="One or more resume paths"
+    )
+    parser.add_argument(
+        "--rank-resumes",
+        action="store_true",
+        help="Rank all resumes by skill coverage and similarity before applying --limit.",
+    )
+    parser.add_argument(
+        "--fastembed",
+        action="store_true",
+        help="Use local FastEmbed instead of Node for vector search.",
     )
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument(
@@ -80,15 +63,24 @@ def main() -> None:
     )
     args = parser.parse_args()
     try:
+        if args.limit < 1:
+            parser.error("Use a positive result limit.")
+        resumes = [from_file(path, ocr=args.ocr) for path in args.resumes]
+        if args.rank_resumes:
+            job = from_file(args.jobs, ocr=args.ocr)
+            rows = rank_resumes(job, resumes, fastembed=args.fastembed)
+            print(json.dumps([asdict(row) for row in rows[: args.limit]], indent=2))
+            return
         paths = sorted(
             path
             for path in args.jobs.iterdir()
             if path.is_file() and path.suffix.lower() in SUPPORTED
         )
         matches = search(
-            [from_file(path, ocr=args.ocr) for path in args.resumes],
+            resumes,
             [from_file(path, ocr=args.ocr) for path in paths],
             args.limit,
+            fastembed=args.fastembed,
         )
     except OSError:
         parser.error("Choose a readable folder of job descriptions.")

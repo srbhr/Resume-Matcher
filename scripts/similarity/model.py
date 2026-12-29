@@ -15,6 +15,7 @@ MODEL_DIR = Path(
 MODEL = "model_optimized.onnx"
 TOKENIZER = "tokenizer.json"
 CHECKSUMS = {
+    "tokenizer_config.json": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3",
     MODEL: "897988473806adc40fae280c676f56dd4e79b402ec237609dbb078e5062c5913",
     TOKENIZER: "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
 }

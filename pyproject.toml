@@ -10,11 +10,13 @@ dependencies = [
     "spacy==3.8.21",
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
     "en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl#sha256=5e6329fe3fecedb1d1a02c3ea2172ee0fede6cea6e4aefb6a02d832dba78a310",
-    "tokenizers==1.0.1",
+    "tokenizers==1.0.1; python_version >= '3.15'",
+    "tokenizers==0.23.3; python_version < '3.15'",
 ]
 
 [project.optional-dependencies]
 search = ["qdrant-client==1.21.0"]
+fastembed = ["qdrant-client==1.21.0", "fastembed==0.10.0; python_version < '3.15'"]
 ocr = ["pypdfium2==5.16.1"]
 
 [tool.uv]

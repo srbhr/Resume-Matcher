@@ -2,13 +2,14 @@
 
 import json
 import subprocess
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
-from tokenizers import CompiledTokenizer, Tokenizer
+from tokenizers import Encoding, Tokenizer
 
 from ..errors import InferenceError, InputError
 from .model import MODEL, MODEL_DIR, TOKENIZER, checked_file
@@ -20,18 +21,36 @@ type Vectors = NDArray[np.float32]
 
 
 @cache
-def _tokenizer() -> CompiledTokenizer:
-    return Tokenizer.from_file(str(checked_file(MODEL_DIR / TOKENIZER))).compile()
+def _tokenizer() -> Callable[[str], Encoding]:
+    tokenizer = Tokenizer.from_file(str(checked_file(MODEL_DIR / TOKENIZER)))
+    # FastEmbed requires the pre-1.0 tokenizer API on Python 3.14.
+    if hasattr(tokenizer, "compile"):
+        tokenizer = tokenizer.compile()
+    return tokenizer.encode
+
+
+def _encoding(text: str) -> Encoding:
+    if not text.strip():
+        raise InputError("Cannot embed empty text.")
+    encoded = _tokenizer()(text)
+    if len(encoded.ids) <= 2:
+        raise InputError("No tokens found in the input.")
+    return encoded
 
 
 def tokenize(text: str) -> list[int]:
     """Return untruncated BERT IDs including the boundary tokens."""
-    if not text.strip():
-        raise InputError("Cannot embed empty text.")
-    tokens = _tokenizer().encode(text).ids
-    if len(tokens) <= 2:
-        raise InputError("No tokens found in the input.")
-    return tokens
+    return _encoding(text).ids
+
+
+def text_windows(text: str) -> list[str]:
+    """FastEmbed accepts text, so split on token boundaries before it truncates."""
+    offsets = _encoding(text).offsets[1:-1]
+    width = WINDOW - 2
+    return [
+        text[offsets[i][0] : offsets[min(i + width, len(offsets)) - 1][1]]
+        for i in range(0, len(offsets), width)
+    ]
 
 
 def windows(text: str) -> list[tuple[int, ...]]:

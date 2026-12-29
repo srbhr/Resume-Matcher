@@ -10,6 +10,18 @@ def grades(resume: str, job: str) -> dict[str, str]:
 
 
 class RequirementsTests(unittest.TestCase):
+    def test_inline_priorities_do_not_leak_across_skills(self) -> None:
+        job = "Python and SQL are essential, Docker is a bonus."
+        self.assertEqual(assess("Python and SQL", criteria(job)).score, 80)
+        self.assertEqual(assess("Docker", criteria(job)).score, 20)
+
+    def test_specialist_tools_and_common_spellings(self) -> None:
+        reqs = criteria("Must have: KiCad, Altium Designer, Markdown and CI / CD.")
+        self.assertEqual(len(reqs), 4)
+        self.assertEqual(
+            assess("KiCad, Altium Designer, Markdown, CICD", reqs).score, 100
+        )
+
     def test_job_sections_and_duplicate_aliases(self) -> None:
         job = (
             "About us\nOur AWS team uses Azure.\nMinimum qualifications\n"

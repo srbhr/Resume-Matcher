@@ -145,7 +145,7 @@ _CLAUSE = re.compile(
     re.IGNORECASE,
 )
 _PRIORITY_BREAK = re.compile(
-    r",\s*(?=[^,;.!?]{1,65}\b(?:preferred|required|optional|a plus|mandatory)\b)",
+    r",\s*(?=[^,;.!?]{1,65}\b(?:preferred|required|optional|a plus|mandatory|essential|bonus|nice[- ]to[- ]have)\b)",
     re.IGNORECASE,
 )
 

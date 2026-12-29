@@ -3,9 +3,10 @@
 import reflex as rx
 
 from scripts.documents import MAX_BYTES, MAX_CHARS
+from scripts.ranking import SKILL_WEIGHT, Rank
 
 from .presentation import Metric, Row
-from .state import MODES, SAMPLES, TABS, safe_error
+from .state import HAS_FASTEMBED, MAX_RESUMES, MODES, SAMPLES, TABS, safe_error
 from .state import AnalysisState as State
 
 el = rx.el
@@ -52,10 +53,16 @@ def document_input(side: str, label: str) -> rx.Component:
                 ),
                 rx.upload.root(
                     el.strong(rx.cond(name, name, "Drop a file or click to browse")),
-                    el.span("PDF, DOCX or TXT · Up to 5 MiB"),
+                    el.span(
+                        f"Up to {MAX_RESUMES} resumes · 5 MiB each"
+                        if resume
+                        else "One job · Up to 5 MiB"
+                    ),
+                    el.span("PDF, DOCX or TXT"),
                     id=side,
                     class_name="upload",
-                    multiple=False,
+                    multiple=resume,
+                    max_files=MAX_RESUMES if resume else 1,
                     disabled=State.busy,
                     max_size=MAX_BYTES,
                     on_drop_rejected=State.reject_upload(side),
@@ -124,9 +131,28 @@ def inputs() -> rx.Component:
                 class_name="ocr",
             ),
         ),
+        rx.cond(
+            State.batch,
+            el.label(
+                el.input(
+                    type="checkbox",
+                    checked=State.fastembed,
+                    on_change=State.toggle_fastembed,
+                    disabled=State.busy | (not HAS_FASTEMBED),
+                ),
+                "Use FastEmbed with Qdrant"
+                if HAS_FASTEMBED
+                else "FastEmbed needs Python 3.14 and the fastembed extra. Leave off for Node.",
+                class_name="ocr",
+            ),
+        ),
         requirements(),
         el.button(
-            rx.cond(State.busy, "Working…", "Compare documents"),
+            rx.cond(
+                State.busy,
+                "Working…",
+                rx.cond(State.batch, "Rank resumes", "Compare documents"),
+            ),
             class_name="primary",
             on_click=State.analyze,
             disabled=State.busy,
@@ -246,6 +272,16 @@ def parser() -> rx.Component:
     )
 
 
+def save_json(filename: str) -> rx.Component:
+    return el.button(
+        "Save JSON",
+        class_name="text-action",
+        on_click=rx.download(
+            data=State.download, filename=filename, mime_type="application/json"
+        ),
+    )
+
+
 def report() -> rx.Component:
     view = State.view
     return el.section(
@@ -286,19 +322,46 @@ def report() -> rx.Component:
                 )
                 for tab in TABS
             ],
-            el.button(
-                "Save JSON",
-                class_name="text-action",
-                on_click=rx.download(
-                    data=State.download,
-                    filename="comparison.json",
-                    mime_type="application/json",
-                ),
-            ),
+            save_json("comparison.json"),
             class_name="tabs",
         ),
         rx.match(State.tab, ("Parser", parser()), ("Scores", scores()), skills()),
         custom_attrs={"aria-label": "Comparison"},
+    )
+
+
+def ranked(row: rx.vars.ObjectVar[Rank]) -> rx.Component:
+    return el.tr(
+        el.th(row.resume, " · ", State.resume_names[row.resume - 1], scope="row"),
+        el.td(rx.cond(row.coverage.is_none(), "—", row.coverage)),
+        el.td(row.similarity),
+        el.td(el.strong(row.score)),
+    )
+
+
+def ranking() -> rx.Component:
+    return el.section(
+        el.h2("Resume ranking"),
+        el.p(
+            rx.cond(
+                State.ranking[0].coverage.is_none(),
+                "No skills detected. Ranked by similarity alone.",
+                f"{SKILL_WEIGHT:.0%} skill coverage and {1 - SKILL_WEIGHT:.0%} similarity. Numbers identify upload order.",
+            ),
+            class_name="hint",
+        ),
+        el.table(
+            el.thead(
+                el.tr(
+                    el.th("Resume"),
+                    el.th("Skills"),
+                    el.th("Similarity"),
+                    el.th("Score"),
+                )
+            ),
+            el.tbody(rx.foreach(State.ranking, ranked)),
+        ),
+        save_json("ranking.json"),
     )
 
 
@@ -320,7 +383,7 @@ def index() -> rx.Component:
             inputs(),
             rx.cond(
                 State.ready,
-                report(),
+                rx.cond(State.batch, ranking(), report()),
                 el.section(
                     el.h2(
                         rx.cond(

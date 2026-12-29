@@ -22,4 +22,5 @@ RESUME MATCHER   /   Classic Revisited   ·   One parser, two measures
   Separate metrics  ·  keyword coverage, TF-IDF and full-text similarity
   Review only  ·  semantic suggestions, years of experience and education
   Classic uses archived nouns for known samples and live nouns otherwise.
-  Qdrant optionally ranks many jobs. Unreadable inputs stop before scoring.
+  Optional Qdrant ranking  ·  Node or FastEmbed  ·  one job, many resumes
+  70% skill coverage + 30% similarity  ·  similarity alone if unscored

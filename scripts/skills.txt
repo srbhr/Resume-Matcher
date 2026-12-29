@@ -71,6 +71,8 @@ Relational databases|relational database|RDBMS
 MongoDB|Mongo DB
 Redis
 Qdrant
+FastEmbed
+ONNX Runtime|ONNXRuntime
 Elasticsearch|Elastic Search
 Snowflake
 BigQuery|Big Query
@@ -122,7 +124,7 @@ Git
 GitHub
 GitHub Actions
 GitLab
-CI/CD|CI-CD|CICD|continuous integration and continuous delivery|continuous integration and continuous deployment
+CI/CD|CI / CD|CI-CD|CICD|continuous integration and continuous delivery|continuous integration and continuous deployment
 Continuous integration
 Test-driven development|TDD|test driven development
 Unit testing|unit tests
@@ -169,6 +171,7 @@ Leadership
 Mentoring|mentored|mentorship
 Public speaking
 Technical writing
+Markdown
 # Business, finance, operations and care
 Salesforce
 HubSpot
@@ -222,6 +225,8 @@ CPR|cardiopulmonary resuscitation
 First aid
 Medical coding
 HIPAA
+KiCad
+Altium Designer
 AutoCAD
 SolidWorks
 Mechanical design

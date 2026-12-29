@@ -5,13 +5,82 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 from scripts.documents import Document
+from scripts.ranking import rank_resumes
 from search_jobs import search
 
 
 class SearchTests(unittest.TestCase):
+    def test_no_credit_for_copied_requirements_or_contact_lines(self) -> None:
+        job = Document("Required: SQL.")
+        rows = rank_resumes(
+            job,
+            [
+                Document("Requirements:\nSQL"),
+                Document("sql@example.org"),
+                Document("Used SQL."),
+            ],
+        )
+        self.assertEqual([r.resume for r in rows], [3, 1, 2])
+        self.assertEqual([r.score for r in rows[1:]], [0, 0])
+
+    @unittest.skipUnless(
+        find_spec("fastembed"), "Requires Python 3.14 and the fastembed extra"
+    )
+    def test_fastembed_includes_later_windows_and_preserves_order(self) -> None:
+        prefix = "yes " * 510
+        job = Document(prefix + "SQL " * 120)
+        other = Document(prefix + "healthcare " * 120)
+        rows = rank_resumes(job, [other, job], fastembed=True)
+        self.assertEqual(rows[0].resume, 2)
+        self.assertEqual(rows[0].score, 100)
+        self.assertLess(rows[1].similarity, 100)
+
+    def test_rank_before_limit_and_keep_private_paths_out_of_json(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            files = [Path(directory, f"private-{i}.txt") for i in range(3)]
+            for path, text in zip(
+                files,
+                (
+                    "Required: SQL. Preferred: Excel.",
+                    "No SQL experience. Preferred: Excel.",
+                    "Built reports using SQL.",
+                ),
+            ):
+                path.write_text(text)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "search_jobs.py",
+                    "--rank-resumes",
+                    *files,
+                    "--limit",
+                    "1",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=40,
+                check=True,
+            )
+            self.assertNotIn("private-", result.stdout + result.stderr)
+            (row,) = json.loads(result.stdout)
+            self.assertEqual((row["resume"], row["coverage"]), (2, 80))
+            self.assertAlmostEqual(
+                row["score"], 56 + 0.3 * row["similarity"], delta=0.006
+            )
+
+    def test_unscored_uses_similarity_and_ties_keep_input_order(self) -> None:
+        doc = Document("Coordinated neighborhood walks.")
+        rows = rank_resumes(doc, [doc, doc])
+        self.assertEqual([r.resume for r in rows], [1, 2])
+        self.assertIsNone(rows[0].coverage)
+        self.assertEqual(rows[0].score, 100)
+        with self.assertRaises(ValueError):
+            rank_resumes(doc, [])
+
     def test_index_is_reused_across_queries_and_payloads_stay_private(self) -> None:
         first = Document("Patient care and clinical documentation.")
         second = Document("Python and SQL data engineering.")

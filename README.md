@@ -20,6 +20,10 @@ REFLEX_USE_NPM=1 NPM_CONFIG_IGNORE_SCRIPTS=true reflex run --env prod --single-p
 
 Open <http://127.0.0.1:8501>. Use a sample, paste text or upload a trusted PDF, DOCX or UTF-8 text file. Select **Clear session** to clear the inputs and results. Stop the server with Ctrl+C. Setup downloads the model and dependencies. Scoring runs locally.
 
+## Rank several resumes
+
+Choose [local Qdrant ranking](METHOD.md#optional-search) during setup with `uv sync --locked --python 3.15 --extra search`. For FastEmbed, use `uv sync --locked --python 3.14 --extra fastembed` and rerun `python download_model.py`. Upload 2–10 resumes together, choose one job and select **Rank resumes**. The optional **Use FastEmbed with Qdrant** checkbox switches the local encoder. For one resume, select **Compare documents** to open the detailed report.
+
 ## Reproduce a score
 
 ```sh

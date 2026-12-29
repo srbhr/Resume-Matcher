@@ -82,9 +82,9 @@ The [20 synthetic pairs](tests/fixtures/skill_pairs.json) test whether a method 
 | Keyword coverage | 5 | 3 | 12 | 0 |
 | TF-IDF | 4 | 2 | 14 | 0 |
 | Full text | 11 | 0 | 9 | 0 |
-| Skill coverage | 17 | 2 | 0 | 1 |
+| Skill coverage | 18 | 2 | 0 | 0 |
 
-Skill coverage tied on a paraphrase and on SQL experience of different durations. The electronics role needed manual criteria because its tools were outside the vocabulary. Inspect those cases before interpreting the totals.
+Skill coverage tied on a paraphrase and on SQL experience of different durations. The vocabulary now recognizes both KiCad and Altium Designer in the electronics example.
 
 On macOS arm64, three fresh processes per command gave these median times. The comparison used the README sample plus `--skill "responsive design" --skill JavaScript`. The baseline was commit `5860191d` on Python 3.11.18. Revisited used `ffc6627d` on Python 3.15.3 and Node 26.15.1.
 
@@ -98,7 +98,28 @@ Revisited skips unused entity extraction and reuses embeddings within a batch. T
 
 ## Optional search
 
-Qdrant ranks a folder of jobs using the mean of each document’s window vectors. The in-memory index holds numeric IDs and vectors. Search returns job filenames and shows skill coverage separately. A single comparison never needs Qdrant.
+For one job and several resumes, use **Upload** to select up to ten resumes together or run the command below after [setup](README.md#run-locally). Each result uses the resume’s position in the input list, starting at 1. The app shows filenames locally. The ranking JSON omits filenames and document text.
+
+```sh
+uv sync --locked --python 3.15 --extra search
+python search_jobs.py --rank-resumes Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
+```
+
+The [ranker](scripts/ranking.py) scores every resume before applying the CLI limit (five by default). It combines **70% skill coverage** with **30% semantic similarity**. The skill score uses the required and preferred priorities above. Similarity uses cosine on the mean of each document’s window vectors, scaled to 0–100 with negative values set to zero. The ranker skips duplicate evidence lines and gives an empty evidence set zero similarity. If the job has no recognized skills, coverage is blank and similarity alone determines the order. Ties retain input order.
+
+Qdrant keeps only vectors and numeric IDs in memory during the request. For local FastEmbed, use Python 3.14 with the same BGE files and one additional tokenizer settings file.
+
+```sh
+uv sync --locked --python 3.14 --extra fastembed
+python download_model.py
+python search_jobs.py --rank-resumes --fastembed Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
+```
+
+On the 20 synthetic pairs above, the FastEmbed blend ranked the stronger example first 19 times. In the budgeting pair, both resumes scored zero for skills. Similarity favored a reference to the budgeting lead over evidence of setting spending limits and predicting revenue. These examples helped develop the matcher, so the result only describes this set.
+
+The FastEmbed extra pulls in Pillow 13.0.0, which has an [ImageMath advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The text ranking path uses no ImageMath operations. The Node search extra omits Pillow.
+
+For the reverse search, pass a folder of jobs. Results show job filenames in similarity order, with skill coverage alongside. A single comparison never needs Qdrant.
 
 ```sh
 uv sync --locked --all-extras

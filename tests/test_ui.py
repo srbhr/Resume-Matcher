@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from importlib.util import find_spec
 from io import BytesIO
 from pathlib import Path
 
@@ -134,6 +135,40 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
             event = safe_error(ValueError("sensitive@example.test"))
         self.assertNotIn("sensitive", str(event))
         self.assertNotIn("sensitive", str(recorded.output))
+
+    @unittest.skipUnless(find_spec("qdrant_client"), "Requires search extra")
+    async def test_batch_ranks_with_custom_skills_and_clears_private_data(self) -> None:
+        self.state.clear_all()
+        self.state.change_mode("resume", "upload")
+        self.state.edit_text("job", "Required: SQL")
+        self.state.toggle_custom()
+        self.state.edit_criteria("required", "Python")
+        files = [
+            rx.UploadFile(file=BytesIO(text), path=Path(f"private-{i}.txt"))
+            for i, text in enumerate([b"Used SQL.", b"Used Python."])
+        ]
+        async for _ in self.state.upload_resume(files):
+            pass
+        await self.run_comparison()
+        self.assertEqual([row.resume for row in self.state.ranking], [2, 1])
+        self.assertNotIn("private", json.dumps(self.state.download))
+        self.state.edit_text("job", "Required: Java")
+        self.assertFalse(self.state.ranking)
+        self.assertFalse(self.state.download)
+        self.state.clear_all()
+        self.assertFalse(self.state.resume_names)
+        self.assertFalse(self.state._resumes)
+
+    async def test_batch_rejects_partial_or_oversize_uploads(self) -> None:
+        self.state.change_mode("resume", "upload")
+        good = rx.UploadFile(file=BytesIO(b"Python"), path=Path("a.txt"))
+        bad = rx.UploadFile(file=BytesIO(b"bad"), path=Path("b.pdf"))
+        for files in ([good, bad], [good] * 11):
+            async for _ in self.state.upload_resume(files):
+                pass
+            self.assertTrue(self.state.error)
+            self.assertFalse(self.state._resumes)
+            self.assertFalse(self.state.resume_names)
 
     async def test_bad_sample_key_cannot_read_local_files(self) -> None:
         self.state.select_sample("resume", "../pyproject.toml")
