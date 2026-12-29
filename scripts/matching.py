@@ -5,7 +5,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 
-from .metrics import MAX_SKILLS, numbered_lines, validate_skills
+from .documents import Document
+from .metrics import MAX_LINES, MAX_SKILLS, validate_skills
 from .skills import ALIASES, Mention, mentions, normalize
 
 REQUIRED_WEIGHT = 0.80
@@ -219,17 +220,6 @@ _WEAK = re.compile(
 _CONTACT = re.compile(
     r"(?<!\S)\S+@\S+|(?:https?://|www\.|(?:linkedin|github)\.com/)\S+", re.IGNORECASE
 )
-_EXCLUDED = re.compile(
-    r"(?:references|requirements|job description|desired skills|preferred qualifications|job requirements)",
-    re.IGNORECASE,
-)
-_HEADINGS = {
-    "Experience": r"(?:work |professional |relevant |employment )?experience|employment history",
-    "Projects": r"(?:personal |selected |professional )?projects?",
-    "Skills": r"(?:technical |core |key )?skills|technologies|toolbox",
-    "Education": r"education|certifications?",
-    "Summary": r"summary|profile|objective",
-}
 
 
 def _weak(text: str, hit: Mention) -> bool:
@@ -256,28 +246,27 @@ def _weak(text: str, hit: Mention) -> bool:
     )
 
 
-def evidence_lines(text: str) -> dict[int, tuple[str, str]]:
-    context = "Resume"
+def evidence_lines(resume: Document | str) -> dict[int, tuple[str, str]]:
+    document = Document(resume) if isinstance(resume, str) else resume
+    if len(document.lines) > MAX_LINES:
+        raise ValueError(f"Use at most {MAX_LINES} non-empty resume lines.")
     result = {}
-    for number, line in numbered_lines(normalize(text)).items():
-        heading, _, remainder = line.partition(":")
-        if _EXCLUDED.fullmatch(heading.strip()):
-            context = "Ignored"
+    for line in document.lines:
+        if line.source in {"header", "footer"} or line.section in {
+            "Requirements",
+            "References",
+        }:
             continue
-        for name, header in _HEADINGS.items():
-            if re.fullmatch(header, heading.strip(), re.IGNORECASE):
-                context = name
-                line = remainder.strip()
-                break
-        if context == "Ignored" or re.search(
+        content = normalize(line.content)
+        if re.search(
             r"\b(looking for someone|seeking (?:a|an)|candidate must|you (?:will|must))\b",
-            line,
+            content,
             re.IGNORECASE,
         ):
             continue
-        cleaned = _CONTACT.sub(" ", line).strip()
+        cleaned = _CONTACT.sub(" ", content).strip()
         if cleaned:
-            result[number] = (cleaned, context)
+            result[line.number] = (cleaned, line.section)
     return result
 
 
@@ -305,7 +294,7 @@ def _best(matches: dict[str, list[Evidence]], row: Criterion) -> Evidence:
     )
 
 
-def assess(resume: str, requirements: list[Criterion]) -> Assessment:
+def assess(resume: Document | str, requirements: list[Criterion]) -> Assessment:
     """Score distinct, non-negated skill mentions. Related lines never earn points."""
     wanted = {term for row in requirements for term in row.options}
     custom = {

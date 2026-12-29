@@ -1,4 +1,4 @@
-"""Compare Classic and Revisited locally on two PDFs or UTF-8 text files."""
+"""Compare Classic and Revisited locally on PDF, DOCX or UTF-8 text."""
 
 import argparse
 import json
@@ -39,6 +39,11 @@ def main() -> None:
             metavar="SKILL",
             help="Replace auto-detection with explicit criteria. Repeat per skill or group with 'or'.",
         )
+    parser.add_argument(
+        "--ocr",
+        action="store_true",
+        help="Use local English OCR for image-only PDF pages.",
+    )
     args = parser.parse_args()
     try:
         custom = (
@@ -47,7 +52,10 @@ def main() -> None:
             else None
         )
         report = compare(
-            from_file(args.resume), from_file(args.job), args.skill, custom
+            from_file(args.resume, ocr=args.ocr),
+            from_file(args.job, ocr=args.ocr),
+            args.skill,
+            custom,
         )
     except (ValueError, RuntimeError) as exc:
         parser.error(str(exc))

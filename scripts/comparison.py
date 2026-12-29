@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from .documents import Document
+from .documents import Document, ParseInfo
 from .matching import (
     Assessment,
     Check,
@@ -44,6 +44,7 @@ class Comparison:
     current: Current
     assessment: Assessment
     checks: list[Check]
+    parsing: dict[str, ParseInfo]
 
 
 # This is a prompt for inspection, not a qualification threshold.
@@ -84,10 +85,10 @@ def compare(
     live = [" ".join(doc.terms) for doc in (resume, job)]
     lines = numbered_lines(resume.text) if skills else {}
     lexical = tfidf_similarity(resume.text, job.text)
-    requirements = criteria(job.text) if overrides is None else overrides
-    assessment = assess(resume.text, requirements)
+    requirements = criteria(job.body) if overrides is None else overrides
+    assessment = assess(resume, requirements)
     missing = [row.skill for row in assessment.items if row.status == "missing"]
-    passages = evidence_lines(resume.text) if missing else {}
+    passages = evidence_lines(resume) if missing else {}
     texts = [
         left.text,
         right.text,
@@ -103,7 +104,8 @@ def compare(
     model = Embeddings(text for text in texts if text.strip())
     return Comparison(
         assessment=with_suggestions(assessment, passages, model),
-        checks=checks(job.text),
+        checks=checks(job.body),
+        parsing={"resume": resume.info, "job": job.info},
         classic=model.first_window(*reference) if all(reference) else None,
         keyword_coverage=keyword_coverage(left.terms, right.terms)
         if right.terms

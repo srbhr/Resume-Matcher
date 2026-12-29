@@ -26,6 +26,7 @@ httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
 huggingface-hub==2.8.0
 idna==3.22
 jinja2==3.1.6
+lxml==6.2.1
 markdown-it-py==4.4.0
 markupsafe==3.0.4
 mdurl==0.1.2
@@ -39,6 +40,7 @@ pydantic==2.14.4
 pydantic-core==2.50.5
 pygments==2.21.1
 pypdf==7.4.2
+python-docx==1.2.0
 python-engineio==4.16.1
 python-multipart==0.0.37
 python-socketio==5.20.0

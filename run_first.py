@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.documents import from_file
+from scripts.documents import SUPPORTED, from_file
 
 INDEX = Path("Data/Processed/revisited.json")
 
@@ -13,7 +13,7 @@ def inputs(folder: str) -> list[Path]:
     return sorted(
         path
         for path in Path("Data", folder).glob("*")
-        if path.is_file() and path.suffix.lower() in {".pdf", ".txt"}
+        if path.is_file() and path.suffix.lower() in SUPPORTED
     )
 
 
@@ -30,7 +30,7 @@ def main() -> None:
                 "terms": doc.terms,
             }
         if not documents:
-            raise ValueError(f"No PDF or text files in Data/{folder}.")
+            raise ValueError(f"No PDF, DOCX or text files in Data/{folder}.")
         batches[folder] = documents
     INDEX.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=INDEX.parent) as tmp:

@@ -6,7 +6,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from scripts.documents import Document, from_file
+from scripts.documents import SUPPORTED, Document, from_file
 from scripts.matching import assess, criteria
 from scripts.metrics import Embeddings, percent
 from scripts.similarity.get_score import DIMENSIONS
@@ -37,7 +37,7 @@ def search(resumes: list[Document], jobs: list[Document], limit: int) -> list[Ma
         return model[doc.text].mean(axis=0).tolist()
 
     matches = []
-    requirements = [criteria(job.text) for job in jobs]
+    requirements = [criteria(job.body) for job in jobs]
     with closing(QdrantClient(":memory:")) as client:
         client.create_collection(
             collection_name=COLLECTION,
@@ -61,7 +61,7 @@ def search(resumes: list[Document], jobs: list[Document], limit: int) -> list[Ma
             )
             for point in hits.points:
                 job_index = int(point.id)
-                coverage = assess(resume.text, requirements[job_index]).score
+                coverage = assess(resume, requirements[job_index]).score
                 matches.append(Match(index, job_index, percent(point.score), coverage))
     return matches
 
@@ -69,22 +69,25 @@ def search(resumes: list[Document], jobs: list[Document], limit: int) -> list[Ma
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "jobs", type=Path, help="Folder containing PDF or UTF-8 .txt jobs"
+        "jobs", type=Path, help="Folder containing PDF, DOCX or text jobs"
     )
     parser.add_argument(
         "resumes", type=Path, nargs="+", help="One or more resume paths"
     )
     parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument(
+        "--ocr", action="store_true", help="Use local OCR for scanned PDF pages."
+    )
     args = parser.parse_args()
     try:
         paths = sorted(
             path
             for path in args.jobs.iterdir()
-            if path.is_file() and path.suffix.lower() in {".pdf", ".txt"}
+            if path.is_file() and path.suffix.lower() in SUPPORTED
         )
         matches = search(
-            [from_file(path) for path in args.resumes],
-            [from_file(path) for path in paths],
+            [from_file(path, ocr=args.ocr) for path in args.resumes],
+            [from_file(path, ocr=args.ocr) for path in paths],
             args.limit,
         )
     except OSError:

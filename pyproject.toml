@@ -5,6 +5,7 @@ requires-python = ">=3.14,<3.16"
 dependencies = [
     "numpy==2.6.0",
     "pypdf==7.4.2",
+    "python-docx==1.2.0",
     "reflex==0.12.1.post1",
     "spacy==3.8.21",
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
@@ -14,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 search = ["qdrant-client==1.21.0"]
+ocr = ["pypdfium2==5.16.1"]
 
 [tool.uv]
 package = false
