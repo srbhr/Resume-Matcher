@@ -1,55 +1,70 @@
-"""Score parsed document pairs without changing the reference CSV. See LEGACY.md."""
+"""Recompute the Classic matrix with reference nouns or the current parser."""
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import sys
 from pathlib import Path
 
-from scripts.similarity.get_score import get_score
-from scripts.utils import get_filenames_from_dir
+from run_first import INDEX, inputs
+from scripts.documents import reference_for
+from scripts.similarity.get_score import embed
 
 
-def load(folder: str, prefix: str) -> dict[str, str]:
-    documents = {}
-    source = Path("Data", folder)
-    for path in sorted(Path("Data/Processed", folder).glob(f"{prefix}*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        # Strip the parser's UUID suffix without splitting on ".pdf" in a filename.
-        name = path.name.removeprefix(prefix).removesuffix(data["unique_id"] + ".json")
-        text = " ".join(data["extracted_keywords"])
-        if not text.strip() or name in documents:
-            raise SystemExit(
-                f"Empty or duplicate input in {folder}. Check the PDFs and run run_first.py."
-            )
-        documents[name] = text
-    inputs = set(get_filenames_from_dir(str(source))) if source.is_dir() else set()
-    if not documents or documents.keys() != inputs:
-        raise SystemExit(
-            f"Missing or stale data in {folder}. Check the PDFs and run run_first.py."
-        )
-    return documents
+def load(folder: str, current: bool) -> dict[str, str]:
+    error = f"Missing or stale data in {folder}. Check the PDFs and run run_first.py."
+    try:
+        records = json.loads(INDEX.read_text(encoding="utf-8"))[folder]
+        paths = inputs(folder)
+        if not paths or {path.name for path in paths} != records.keys():
+            raise SystemExit(error)
+        documents = {}
+        for path in paths:
+            row = records[path.name]
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if digest != row["sha256"] or not row["terms"]:
+                raise SystemExit(error)
+            sample = None if current else reference_for(digest)
+            documents[path.name] = " ".join(sample.terms if sample else row["terms"])
+        return documents
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise SystemExit(error) from exc
+
+
+def csv_name(name: str) -> str:
+    return (
+        "'" + name
+        if name.lstrip().startswith(("=", "+", "-", "@"))
+        or name.startswith(("\t", "\r", "\n"))
+        else name
+    )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--check",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check", action="store_true", help="Compare with legacy_scores.csv"
+    )
+    mode.add_argument(
+        "--current",
         action="store_true",
-        help="Compare the sample scores with legacy_scores.csv",
+        help="Use fresh noun lists even for the bundled samples",
     )
     args = parser.parse_args()
-    resumes = load("Resumes", "Resume-")
-    jobs = load("JobDescription", "JobDescription-")
+    resumes = load("Resumes", args.current)
+    jobs = load("JobDescription", args.current)
+    vectors = embed([*resumes.values(), *jobs.values()])
     output = io.StringIO()
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["resume", "job_description", "score"])
-    for resume, resume_text in resumes.items():
-        for job, job_text in jobs.items():
-            score = get_score(resume_text, job_text)[0].score
-            writer.writerow([resume, job, round(score * 100, 2)])
-
+    for index, resume in enumerate(resumes):
+        for offset, job in enumerate(jobs, len(resumes)):
+            score = float(vectors[index] @ vectors[offset])
+            writer.writerow([csv_name(resume), csv_name(job), round(score * 100, 2)])
     if args.check:
         if output.getvalue() != Path("legacy_scores.csv").read_text(encoding="utf-8"):
             raise SystemExit(

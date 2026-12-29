@@ -4,7 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from scripts.similarity.get_score import get_score
+from scripts.similarity.get_score import embed
 
 
 def read_column(path: Path, column: str) -> dict[str, str]:
@@ -35,9 +35,10 @@ def main() -> None:
     ).read_text(encoding="utf-8")
 
     # The paper's score_cv.py uses full text and rounds to three decimal places.
+    query, *vectors = embed([job, *cvs.values()])
     matches = 0
-    for key, cv in cvs.items():
-        score = round(get_score(cv, job)[0].score * 100, 3)
+    for key, vector in zip(cvs, vectors, strict=True):
+        score = round(float(vector @ query) * 100, 3)
         if score == float(expected[key]):
             matches += 1
     print(f"{matches}/{len(cvs)} original CV scores match at three decimal places.")

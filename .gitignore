@@ -148,3 +148,12 @@ scripts/similarity/config.yml
 /Data/Resumes/*
 /Data/JobDescription/*
 *.local.csv
+
+# Local inference, Reflex build output and session data
+/node_modules/
+/.models/
+/.web/
+/.states/
+/.uploaded_files/
+/reflex.db
+/outputs/

@@ -23,6 +23,9 @@ class ClassicTests(unittest.TestCase):
                 self.checkout / folder,
                 ignore=shutil.ignore_patterns("*.yml", "__pycache__"),
             )
+        # Share only the read-only runtime assets with the disposable checkout.
+        for folder in ("node_modules", ".models"):
+            (self.checkout / folder).symlink_to(ROOT / folder, target_is_directory=True)
         for name in (
             "run_first.py",
             "legacy_scores.py",
