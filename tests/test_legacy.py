@@ -1,4 +1,4 @@
-"""Exercise the original app with the shipped PDFs in a disposable checkout."""
+"""Exercise the reproducibility tools with the shipped PDFs in a disposable checkout."""
 
 import csv
 import json
@@ -17,7 +17,7 @@ class ClassicTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.checkout = Path(temp.name) / "renamed checkout"
-        for folder in ("scripts", "resume_matcher"):
+        for folder in ("scripts",):
             shutil.copytree(
                 ROOT / folder,
                 self.checkout / folder,
@@ -49,7 +49,7 @@ class ClassicTests(unittest.TestCase):
             "-c",
             "import sys; from scripts.similarity.get_score import get_score; "
             "assert 'scripts.similarity.get_similarity_score' not in sys.modules; "
-            "from resume_matcher.scripts import get_score, processor",
+            "from scripts.documents import from_file",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -61,25 +61,26 @@ class ClassicTests(unittest.TestCase):
         saved = base / "Processed/Resumes/keep.json"
         saved.write_text("prior output", encoding="utf-8")
         (base / "Resumes/simple.txt").write_text("Python developer", encoding="utf-8")
-        imported = self.run_python("-c", "import resume_matcher.main")
+        (base / "JobDescription/job.txt").write_text(
+            "Python developer", encoding="utf-8"
+        )
+        imported = self.run_python("-c", "import run_first")
         self.assertEqual(imported.returncode, 0, imported.stderr)
         self.assertEqual(list(saved.parent.iterdir()), [saved])
-        parsed = self.run_python("-m", "resume_matcher.main")
+        index = base / "Processed/revisited.json"
+        self.assertFalse(index.exists())
+        parsed = self.run_python("run_first.py")
         self.assertEqual(parsed.returncode, 0, parsed.stderr)
         self.assertEqual(saved.read_text(encoding="utf-8"), "prior output")
-        (output,) = saved.parent.glob("resume_simple.txt*.json")
         self.assertIn(
-            "Python",
-            json.loads(output.read_text(encoding="utf-8"))["extracted_keywords"],
+            "Python", json.loads(index.read_text())["Resumes"]["simple.txt"]["terms"]
         )
 
     def test_processor_rejects_paths_and_bad_roles(self) -> None:
-        for name, role in [("../sample.pdf", "resume"), ("sample.pdf", "other")]:
-            with self.subTest(name=name, role=role):
+        for folder in ("../sample.pdf", "other"):
+            with self.subTest(folder=folder):
                 result = self.run_python(
-                    "-c",
-                    "from resume_matcher.scripts.processor import Processor; "
-                    f"Processor({name!r}, {role!r})",
+                    "-c", f"from run_first import inputs; inputs({folder!r})"
                 )
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ValueError", result.stderr)

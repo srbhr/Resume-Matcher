@@ -6,12 +6,9 @@ import logging
 import re
 import subprocess
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache, cached_property
 from pathlib import Path
-from threading import Lock
-from typing import cast
 
 from .errors import InputError
 from .pdf_reader import MAX_CHARS
@@ -19,7 +16,6 @@ from .pdf_reader import MAX_CHARS
 SUPPORTED = (".pdf", ".docx", ".txt")
 
 MAX_BYTES = 5 * 1024 * 1024
-_PARSER_LOCK = Lock()
 
 
 @dataclass(frozen=True)
@@ -167,25 +163,9 @@ class Document:
 
     @cached_property
     def terms(self) -> list[str]:
-        # Classic cleans twice, once in ParseResume and again in DataExtractor.
-        # Keep the pipeline order and skip its unrelated NER and n-gram work.
-        from .Extractor import DataExtractor
-        from .Extractor import nlp as small
-        from .utils.Utils import TextCleaner
-        from .utils.Utils import nlp as medium
+        from .nouns import extract_nouns
 
-        stages = ["tok2vec", "tagger", "attribute_ruler"]
-        with (
-            _PARSER_LOCK,
-            medium.memory_zone(),
-            small.memory_zone(),
-            medium.select_pipes(enable=stages),
-            small.select_pipes(enable=stages),
-        ):
-            # The historical class declares this as a one-argument function
-            # without a staticmethod decorator. Use it on the class only.
-            clean = cast(Callable[[str], str], TextCleaner.clean_text)
-            return DataExtractor(clean(self.text)).extract_particular_words()
+        return extract_nouns(self.text)
 
 
 def _read_blocks(

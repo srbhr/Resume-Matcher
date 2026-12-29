@@ -7,19 +7,22 @@ from tempfile import TemporaryDirectory
 from scripts.documents import SUPPORTED, from_file
 
 INDEX = Path("Data/Processed/revisited.json")
+FOLDERS = ("Resumes", "JobDescription")
 
 
 def inputs(folder: str) -> list[Path]:
+    if folder not in FOLDERS or Path("Data", folder).is_symlink():
+        raise ValueError("Choose a local sample folder.")
     return sorted(
         path
         for path in Path("Data", folder).glob("*")
-        if path.is_file() and path.suffix.lower() in SUPPORTED
+        if not path.is_symlink() and path.is_file() and path.suffix.lower() in SUPPORTED
     )
 
 
 def main() -> None:
     batches = {}
-    for folder in ("Resumes", "JobDescription"):
+    for folder in FOLDERS:
         documents = {}
         for path in inputs(folder):
             doc = from_file(path)
