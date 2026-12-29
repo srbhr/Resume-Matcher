@@ -1,6 +1,8 @@
 # Resume Matcher Classic
 
-This branch restores the local Streamlit app from [0.1.2-old-resume-matcher](https://github.com/srbhr/Resume-Matcher/tree/0.1.2-old-resume-matcher) (May 2025, `41e1d0ea`). The app shows which words the parser kept from each PDF and how similar the two lists are.
+> **Historical guide.** Use these instructions on the [Classic branch](https://github.com/srbhr/Resume-Matcher/tree/Classic). For Classic Revisited, follow the [local setup](README.md#run-locally) and [comparison guide](METHOD.md).
+
+Classic restores the local Streamlit app from [0.1.2-old-resume-matcher](https://github.com/srbhr/Resume-Matcher/tree/0.1.2-old-resume-matcher) (May 2025, `41e1d0ea`). The app shows which words the parser kept from each PDF and how similar the two lists are.
 
 For example, the bundled John Doe resume scores **87.29** against the Java developer job and **84.31** against the front-end job. These are cosine similarities multiplied by 100. You cannot read 87.29 as an 87.29% chance of passing a screening system. The app has no employer rules, applicant tracking workflow or hiring outcomes to calibrate against.
 

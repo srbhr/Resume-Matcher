@@ -1,0 +1,25 @@
+RESUME MATCHER   /   Classic Revisited   ·   One parser, two measures
+╭─────────────────────────────────╮    ╭─────────────────────────────────╮
+│  Resume  ·  PDF, DOCX or text   │    │    Job  ·  PDF, DOCX or text    │
+╰─────────────────────────────────╯    ╰─────────────────────────────────╯
+                 └──────────────────┬───────────────────┘
+                                    ▼
+╭────────────────────────────────────────────────────────────────────────╮
+│      Document parser  ·  optional local OCR for scanned PDF pages      │
+│    Ordered text → sections, source lines, page numbers and warnings    │
+╰────────────────────────────────────────────────────────────────────────╯
+                 ┌──────────────────┴───────────────────┐
+                 ▼                                      ▼
+╭─────────────────────────────────╮    ╭─────────────────────────────────╮
+│   CLASSIC  ·  noun similarity   │    │  REVISITED  ·  skill coverage   │
+│   Ordered nouns → BGE vectors   │    │  Required and preferred skills  │
+│   ONNX Runtime Node → cosine    │    │    Direct mentions + aliases    │
+│ Barry Allen × Front end  85.84  │    │ 5 of 6 skills found  ·  83.33%  │
+╰─────────────────────────────────╯    ╰─────────────────────────────────╯
+                 └──────────────────┬───────────────────┘
+                                    ▼
+  Reflex / CLI  ·  evidence by line, missing skills and parser warnings
+  Separate metrics  ·  keyword coverage, TF-IDF and full-text similarity
+  Review only  ·  semantic suggestions, years of experience and education
+  Classic uses archived nouns for known samples and live nouns otherwise.
+  Qdrant optionally ranks many jobs. Unreadable inputs stop before scoring.

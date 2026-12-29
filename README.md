@@ -1,26 +1,31 @@
 # Resume Matcher Classic Revisited
 
-This experiment compares scoring methods on the same two PDFs. It uses the original [Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) requirements and embedding model. The historical reference scores stay in [legacy_scores.csv](legacy_scores.csv).
+Compare a resume with a job description on your computer. Open any skill to see the lines that support it. The bundled front-end example finds **5 of 6 skills**. The missing one is jQuery.
 
-> **Use only trusted samples in an isolated environment.** The original dependencies have known vulnerabilities. This experiment does not address those advisories.
+- [Main](https://github.com/srbhr/Resume-Matcher/tree/main) is the current application. Cite [Resume Matcher](https://github.com/srbhr/Resume-Matcher/blob/main/CITATION.cff) and record your branch, commit and scoring method.
+- [Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) preserves the original Python 3.11 dependencies and Streamlit app for research. Use `git switch Classic` in a clean checkout with a separate environment.
+- **Classic-Revisited** runs the original similarity calculation alongside skill coverage, keyword overlap, TF-IDF and full-text similarity. [See the pipeline](PIPELINE.txt) or run `cat PIPELINE.txt`.
 
-Follow the [Python 3.11 setup](LEGACY.md#run-the-example) through `python download_model.py`, then run
+## Run locally
+
+Use uv, Python 3.14 or 3.15, and Node.js with npm. The tested Node version is in [.nvmrc](.nvmrc). From this branch on macOS or Linux, run
 
 ```sh
-python compare_scores.py Data/Resumes/barry_allen_fe.pdf Data/JobDescription/job_desc_front_end_engineer.pdf --skill "responsive design" --skill "JavaScript"
+uv sync --locked --python 3.15
+source .venv/bin/activate
+npm ci --ignore-scripts
+python download_model.py
+REFLEX_USE_NPM=1 NPM_CONFIG_IGNORE_SCRIPTS=true reflex run --env prod --single-port --backend-host 127.0.0.1
 ```
 
-The command prints JSON. The example produced these results on macOS with Python 3.11.18.
+Open <http://127.0.0.1:8501>. Use a sample, paste text or upload a trusted PDF, DOCX or UTF-8 text file. Select **Clear session** to clear the inputs and results. Stop the server with Ctrl+C. Setup downloads the model and dependencies. Scoring runs locally.
 
-| Field | Result | Calculation |
-| --- | ---: | --- |
-| `classic` | 85.84 | Cosine similarity of the two noun lists, using the original scorer |
-| `keyword_coverage` | 26.00 | Percentage of distinct job nouns found in the resume, ignoring case |
-| `tf_idf` | 40.46 | Cosine similarity of word TF-IDF vectors fitted to the pair |
-| `full_text` | 85.57 | Original scorer applied to the raw extracted text, subject to FastEmbed's 512-token limit |
+## Reproduce a score
 
-Each `--skill` searches the resume lines for the nearest embedding. For responsive design, the best match was line 18 with a similarity of 91.03. Line numbers start at 1 in the extracted text. A nearest line exists even when the applicant lacks the skill. Review the text before drawing conclusions.
+```sh
+python compare_scores.py Data/Resumes/barry_allen_fe.pdf Data/JobDescription/job_desc_front_end_engineer.pdf
+```
 
-Cosine scores are multiplied by 100. Each column answers a different question, so avoid averaging the results. These samples have no hiring outcome labels to establish which method works best.
+The original noun similarity is **85.84**. Fresh extraction gives **87.00**. All 20 sample pairs change with the new parser. For byte-identical samples, Classic uses [archived parser inputs](scripts/classic_inputs.json) and recomputes similarity. New files use fresh extraction throughout.
 
-Run `python -m unittest discover -s tests -v` to check the comparison and the original sample scores. Cite [Resume Matcher](https://github.com/srbhr/Resume-Matcher/blob/main/CITATION.cff) and record the exact commit, metric and requested skills.
+See [Methods and checks](METHOD.md) for local OCR, Qdrant search, tests and score interpretation. The historical Docker and Streamlit instructions apply to Classic. These scores cannot predict hiring outcomes.
