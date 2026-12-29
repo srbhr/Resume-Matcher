@@ -24,6 +24,12 @@ Open <http://127.0.0.1:8501>. Use a sample, paste text or upload a trusted PDF, 
 
 Choose [local Qdrant ranking](METHOD.md#optional-search) during setup with `uv sync --locked --python 3.15 --extra search`. For FastEmbed, use `uv sync --locked --python 3.14 --extra fastembed` and rerun `python download_model.py`. Upload 2–10 resumes together, choose one job and select **Rank resumes**. The optional **Use FastEmbed with Qdrant** checkbox switches the local encoder. For one resume, select **Compare documents** to open the detailed report.
 
+For [bulk ranking](METHOD.md#bulk-ranking), pass a folder to the CLI. After FastEmbed setup, this command scores every resume and returns the best 100.
+
+```sh
+python search_jobs.py --rank-resumes --fastembed job.pdf ./resumes --workers 4 --limit 100 > ranking.json
+```
+
 ## Reproduce a score
 
 ```sh

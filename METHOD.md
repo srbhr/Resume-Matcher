@@ -129,3 +129,20 @@ python -m unittest discover -s tests/ocr
 ```
 
 The OCR tests also require the Tesseract executable. Use `uv sync --locked --extra search` for search alone. To check the locked dependencies, run `uv audit --locked`, `npm audit` and `npm --prefix reflex.lock audit`. The route compiler imports `makeRe`. Its default minimatch 10.2.6 release triggered advisories for [resource use](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4). The tested 11.0.30 release lacked that export. The lock pins version 6.2.3 for this compiler only. Verify the production build when updating that lock.
+
+## Bulk ranking
+
+Pass a single directory instead of listing thousands of filenames. The CLI reads PDF, DOCX and UTF-8 TXT files directly inside it in filename order. It skips symlinks, subdirectories and the job file. Each resume keeps its original number even when another file fails.
+
+```sh
+python search_jobs.py --rank-resumes --fastembed job.pdf ./resumes \
+  --workers 4 --limit 100 --skip-invalid > ranking.json
+```
+
+- Four reader threads parse files by default. Choose 1–16 with `--workers`. PDF and DOCX readers retain their separate processes and timeouts.
+- FastEmbed loads the local model once per command. The ranker reuses the job vector, scores batches of 128 through in-memory Qdrant and keeps the best results across all batches. A higher `--limit` retains more rows. It defaults to five.
+- The first invalid input normally stops the command. With `--skip-invalid`, the CLI reports unreadable resume numbers on standard error. It still fails if no resume is readable.
+- Add `--filenames` to include the original filenames in JSON. These can identify people. Keep reports outside the repository.
+- For Python 3.15, install the search extra and omit `--fastembed` to use Node. Node starts a local encoder for each batch.
+
+In a local Python 3.14.10 FastEmbed run, the top 100 matched the first 100 rows of a complete 10,000-file ranking. Both runs took about 30 seconds on short synthetic text profiles. On 20 PDF inputs (five samples repeated four times), four readers took 2.47 seconds end to end and one reader took 3.55 seconds. Long documents and OCR need separate measurements.

@@ -14,6 +14,60 @@ from search_jobs import search
 
 
 class SearchTests(unittest.TestCase):
+    def test_folder_top_k_spans_batches_with_stable_source_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            job = folder / "job.txt"
+            job.write_text("Required: SQL. Preferred: Excel.")
+            for i in range(130):
+                (folder / f"{i:03}.txt").write_text("Built dashboards.")
+            (folder / "001.txt").write_bytes(b"\xff")
+            (folder / "128.txt").write_text("Used SQL and Excel.")
+            (folder / "129.txt").write_text("Used SQL and Excel.")
+            cmd = [
+                sys.executable,
+                "search_jobs.py",
+                "--rank-resumes",
+                str(job),
+                str(folder),
+                "--limit",
+                "2",
+                "--workers",
+                "3",
+            ]
+            bad = subprocess.run(
+                cmd, check=False, text=True, capture_output=True, timeout=40
+            )
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("resume 2", bad.stderr.lower())
+            result = subprocess.run(
+                [*cmd, "--skip-invalid"],
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=40,
+            )
+            self.assertIn("Skipped resume 2", result.stderr)
+            self.assertNotIn(".txt", result.stdout + result.stderr)
+            rows = json.loads(result.stdout)
+            self.assertEqual([r["resume"] for r in rows], [129, 130])
+            self.assertEqual([r["coverage"] for r in rows], [100, 100])
+
+            cmd[-1] = "1"
+            if find_spec("fastembed"):
+                cmd.append("--fastembed")
+            named = subprocess.run(
+                [*cmd, "--skip-invalid", "--filenames"],
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=40,
+            )
+            self.assertEqual(
+                json.loads(named.stdout),
+                [dict(row, filename=f"{i}.txt") for i, row in enumerate(rows, 128)],
+            )
+
     def test_no_credit_for_copied_requirements_or_contact_lines(self) -> None:
         job = Document("Required: SQL.")
         rows = rank_resumes(

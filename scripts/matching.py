@@ -310,7 +310,10 @@ def _weak(text: str, hit: Mention) -> bool:
     )
 
 
-def evidence_lines(resume: Document | str) -> dict[int, tuple[str, str]]:
+type EvidenceLines = dict[int, tuple[str, str]]
+
+
+def evidence_lines(resume: Document | str) -> EvidenceLines:
     document = Document(resume) if isinstance(resume, str) else resume
     if len(document.lines) > MAX_LINES:
         raise InputError(f"Use at most {MAX_LINES} non-empty resume lines.")
@@ -359,14 +362,14 @@ def _best(matches: dict[str, list[Evidence]], row: Criterion) -> Evidence:
 
 
 def _matches(
-    resume: Document | str, requirements: list[Criterion]
+    lines: EvidenceLines, requirements: list[Criterion]
 ) -> dict[str, list[Evidence]]:
     wanted = {term for row in requirements for term in row.options}
     custom = {
         word.casefold(): word for word in wanted if word.casefold() not in ALIASES
     }
     matches: dict[str, list[Evidence]] = {}
-    for number, (line, context) in evidence_lines(resume).items():
+    for number, (line, context) in lines.items():
         for hit in mentions(line, custom):
             if hit.skill not in wanted:
                 continue
@@ -381,7 +384,11 @@ def _matches(
 
 def assess(resume: Document | str, requirements: list[Criterion]) -> Assessment:
     """Score distinct, non-negated skill mentions. Related lines never earn points."""
-    matches = _matches(resume, requirements)
+    return assess_lines(evidence_lines(resume), requirements)
+
+
+def assess_lines(lines: EvidenceLines, requirements: list[Criterion]) -> Assessment:
+    matches = _matches(lines, requirements)
     items = [_best(matches, row) for row in requirements]
 
     def ratio(group: str) -> float | None:
