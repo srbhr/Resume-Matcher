@@ -72,6 +72,21 @@ def with_suggestions(
     return replace(assessment, items=items)
 
 
+def _current_scores(
+    resume: Document, job: Document, model: Embeddings, live: list[str], lexical: float
+) -> Current:
+    return Current(
+        noun_similarity=model.first_window(*live) if all(live) else None,
+        keyword_coverage=keyword_coverage(resume.terms, job.terms)
+        if job.terms
+        else None,
+        tf_idf=lexical,
+        full_document=model.full_document(resume.text, job.text),
+        resume_windows=len(model[resume.text]),
+        job_windows=len(model[job.text]),
+    )
+
+
 def compare(
     resume: Document,
     job: Document,
@@ -116,14 +131,5 @@ def compare(
             key: "archived" if doc.reference else "current"
             for key, doc in (("resume", resume), ("job", job))
         },
-        current=Current(
-            noun_similarity=model.first_window(*live) if all(live) else None,
-            keyword_coverage=keyword_coverage(resume.terms, job.terms)
-            if job.terms
-            else None,
-            tf_idf=lexical,
-            full_document=model.full_document(resume.text, job.text),
-            resume_windows=len(model[resume.text]),
-            job_windows=len(model[job.text]),
-        ),
+        current=_current_scores(resume, job, model, live, lexical),
     )

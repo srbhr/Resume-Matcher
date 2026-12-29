@@ -75,23 +75,28 @@ def _groups(text: str, hits: list[Mention]) -> list[tuple[str, ...]]:
         for left, right in pairwise(hits)
     ]
     # An enumerated example list is one criterion, not a demand for every example.
-    if _CHOICE.search(text[: hits[0].start]) and not any(
-        gap.lstrip(", ") in {"or", "and/or"} for gap in gaps
-    ):
+    if _CHOICE.search(text[: hits[0].start]) and not any(map(_is_or, gaps)):
         return [tuple(dict.fromkeys(hit.skill for hit in hits))]
+    return _series(hits, gaps)
+
+
+def _is_or(gap: str) -> bool:
+    return gap.lstrip(", ") in {"or", "and/or"}
+
+
+def _series(hits: list[Mention], gaps: list[str]) -> list[tuple[str, ...]]:
     groups = []
     start = 0
     while start < len(hits):
         end = start
         while end < len(gaps) and gaps[end] == ",":
             end += 1
-        if end == len(gaps) or gaps[end].lstrip(", ") not in {"or", "and/or"}:
+        if end == len(gaps) or not _is_or(gaps[end]):
             groups.extend((hit.skill,) for hit in hits[start : end + 1])
             start = end + 1
             continue
-        else:
-            while end < len(gaps) and gaps[end].lstrip(", ") in {"or", "and/or"}:
-                end += 1
+        while end < len(gaps) and _is_or(gaps[end]):
+            end += 1
         groups.append(tuple(dict.fromkeys(hit.skill for hit in hits[start : end + 1])))
         start = end + 1
     return groups
@@ -158,16 +163,39 @@ def _clauses(job: str) -> Iterator[tuple[int, str, str]]:
                     break
             if section == "ignored" or not clause.strip():
                 continue
-            start = 0
-            for boundary in _PRIORITY_BREAK.finditer(clause):
-                prefix = clause[start : boundary.start()]
-                if section == "listed" and not (
-                    _BONUS.search(prefix) or _NEEDED.search(prefix)
-                ):
-                    continue
-                yield number, section, prefix
-                start = boundary.end()
-            yield number, section, clause[start:]
+            for part in _priorities(clause, section):
+                yield number, section, part
+
+
+def _priorities(clause: str, section: str) -> Iterator[str]:
+    start = 0
+    for boundary in _PRIORITY_BREAK.finditer(clause):
+        prefix = clause[start : boundary.start()]
+        if section == "listed" and not (
+            _BONUS.search(prefix) or _NEEDED.search(prefix)
+        ):
+            continue
+        yield prefix
+        start = boundary.end()
+    yield clause[start:]
+
+
+def _manual_checks(
+    number: int, clause: str, priority: str, has_skills: bool
+) -> dict[tuple[str, str | int], Check]:
+    found: dict[tuple[str, str | int], Check] = {}
+    for topic, regex in _REVIEW.items():
+        if hit := regex.search(clause):
+            found[topic, hit.group().casefold()] = Check(topic, number)
+    if (
+        not has_skills
+        and not found
+        and priority != "listed"
+        and re.search(r"[a-z]", clause, re.IGNORECASE)
+    ):
+        found["other", number] = Check("Other requirement", number)
+
+    return found
 
 
 def inspect_job(
@@ -189,18 +217,7 @@ def inspect_job(
         for options in _groups(clause, hits):
             rows.append(Criterion(options, priority, number))
 
-        manual = False
-        for topic, regex in _REVIEW.items():
-            if hit := regex.search(clause):
-                found[topic, hit.group().casefold()] = Check(topic, number)
-                manual = True
-        if (
-            not hits
-            and not manual
-            and priority != "listed"
-            and re.search(r"[a-z]", clause, re.IGNORECASE)
-        ):
-            found["other", number] = Check("Other requirement", number)
+        found.update(_manual_checks(number, clause, priority, bool(hits)))
 
     explicit = [row for row in rows if row.priority != "listed"]
     selected = _distinct(explicit or rows) if overrides is None else overrides
@@ -341,8 +358,9 @@ def _best(matches: dict[str, list[Evidence]], row: Criterion) -> Evidence:
     )
 
 
-def assess(resume: Document | str, requirements: list[Criterion]) -> Assessment:
-    """Score distinct, non-negated skill mentions. Related lines never earn points."""
+def _matches(
+    resume: Document | str, requirements: list[Criterion]
+) -> dict[str, list[Evidence]]:
     wanted = {term for row in requirements for term in row.options}
     custom = {
         word.casefold(): word for word in wanted if word.casefold() not in ALIASES
@@ -358,6 +376,12 @@ def assess(resume: Document | str, requirements: list[Criterion]) -> Assessment:
             matches.setdefault(hit.skill, []).append(
                 Evidence(hit.skill, "", status, None, number, context)
             )
+    return matches
+
+
+def assess(resume: Document | str, requirements: list[Criterion]) -> Assessment:
+    """Score distinct, non-negated skill mentions. Related lines never earn points."""
+    matches = _matches(resume, requirements)
     items = [_best(matches, row) for row in requirements]
 
     def ratio(group: str) -> float | None:

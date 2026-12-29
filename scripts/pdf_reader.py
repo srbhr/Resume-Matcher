@@ -19,9 +19,8 @@ class DocumentError(ValueError):
     """A message safe to show to the reader."""
 
 
-def _columns(layout: str) -> str | None:
+def _gutter(rows: list[str]) -> int | None:
     """Identify a repeated wide gutter, leaving ordinary paragraphs alone."""
-    rows = [line.rstrip() for line in layout.splitlines() if line.strip()]
     width = max(map(len, rows), default=0)
     if len(rows) < 3 or width < 24 or width > 500:
         return None
@@ -36,7 +35,14 @@ def _columns(layout: str) -> str | None:
     best = max(gaps[i] for i in region)
     if best < max(3, math.ceil(len(rows) * 0.4)):
         return None
-    cut = min((i for i in region if gaps[i] == best), key=lambda i: abs(i - width / 2))
+    return min((i for i in region if gaps[i] == best), key=lambda i: abs(i - width / 2))
+
+
+def _columns(layout: str) -> str | None:
+    rows = [line.rstrip() for line in layout.splitlines() if line.strip()]
+    cut = _gutter(rows)
+    if cut is None:
+        return None
     left, right, ordered = [], [], []
     for line in rows:
         if len(line) > cut and line[cut - 1 : cut + 1] != "  ":

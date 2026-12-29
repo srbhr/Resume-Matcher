@@ -102,16 +102,19 @@ def _transcript(doc: Document) -> str:
     return "\n".join(rows).strip("\n")
 
 
-def present(report: Comparison, resume: Document, job: Document) -> View:
-    current = report.current
-    assessment = report.assessment
-    left = {line.number: line for line in resume.lines}
-    right = {line.number: line for line in job.lines}
-    matched = sum(bool(row.matched_option) for row in assessment.items)
+def _count(items: list[Evidence]) -> str:
+    if not items:
+        return "No skills detected"
+    matched = sum(bool(row.matched_option) for row in items)
+    noun = "skill" if len(items) == 1 else "skills"
+    return f"{matched} of {len(items)} {noun} found"
+
+
+def _basis(report: Comparison) -> str:
     archived = [
         name for name, mode in report.classic_inputs.items() if mode == "archived"
     ]
-    basis = (
+    return (
         (
             "Classic uses the original extracted "
             + " and ".join(archived)
@@ -120,13 +123,47 @@ def present(report: Comparison, resume: Document, job: Document) -> View:
         if archived
         else "Both columns use the current parser. Classic applies the original formula."
     )
-    noun = "skill" if len(assessment.items) == 1 else "skills"
+
+
+def _metrics(report: Comparison) -> list[Metric]:
+    current = report.current
+    return [
+        Metric(
+            "Noun similarity",
+            _fmt(report.classic),
+            _fmt(current.noun_similarity),
+            "BGE cosine on ordered nouns, including repeats.",
+        ),
+        Metric(
+            "Keyword coverage",
+            _fmt(report.keyword_coverage),
+            _fmt(current.keyword_coverage),
+            "Share of distinct job nouns in the resume.",
+        ),
+        Metric(
+            "TF-IDF",
+            _fmt(report.tf_idf),
+            _fmt(current.tf_idf),
+            "Word overlap adjusted for frequency in these two documents.",
+        ),
+        Metric(
+            "Full text",
+            _fmt(report.full_text),
+            _fmt(current.full_document),
+            "First 512 tokens versus all windows of the document.",
+        ),
+    ]
+
+
+def present(report: Comparison, resume: Document, job: Document) -> View:
+    current = report.current
+    assessment = report.assessment
+    left = {line.number: line for line in resume.lines}
+    right = {line.number: line for line in job.lines}
     return View(
         score=_fmt(assessment.score),
         classic=_fmt(report.classic),
-        count=f"{matched} of {len(assessment.items)} {noun} found"
-        if assessment.items
-        else "No skills detected",
+        count=_count(assessment.items),
         required=_fmt(assessment.required) if assessment.required is not None else "",
         preferred=_fmt(assessment.preferred)
         if assessment.preferred is not None
@@ -137,33 +174,8 @@ def present(report: Comparison, resume: Document, job: Document) -> View:
             for check in report.checks
             if check.job_line in right
         ],
-        metrics=[
-            Metric(
-                "Noun similarity",
-                _fmt(report.classic),
-                _fmt(current.noun_similarity),
-                "BGE cosine on ordered nouns, including repeats.",
-            ),
-            Metric(
-                "Keyword coverage",
-                _fmt(report.keyword_coverage),
-                _fmt(current.keyword_coverage),
-                "Share of distinct job nouns in the resume.",
-            ),
-            Metric(
-                "TF-IDF",
-                _fmt(report.tf_idf),
-                _fmt(current.tf_idf),
-                "Word overlap adjusted for frequency in these two documents.",
-            ),
-            Metric(
-                "Full text",
-                _fmt(report.full_text),
-                _fmt(current.full_document),
-                "First 512 tokens versus all windows of the document.",
-            ),
-        ],
-        basis=basis,
+        metrics=_metrics(report),
+        basis=_basis(report),
         windows=f"Windows processed · Resume {current.resume_windows} · Job {current.job_windows}",
         warnings=[
             f"{name.title()} · {note}"
