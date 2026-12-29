@@ -141,12 +141,12 @@ def inputs() -> rx.Component:
     )
 
 
-def evidence(row: rx.Var[Row]) -> rx.Component:
+def evidence(row: rx.vars.ObjectVar[Row]) -> rx.Component:
     return el.details(
         el.summary(
             el.strong(row.skill),
             el.span(row.priority, class_name="priority"),
-            el.span(row.label, class_name="status " + row.status),
+            el.span(row.label, class_name=f"status {row.status}"),
         ),
         el.div(
             el.p(row.reason),
@@ -195,7 +195,7 @@ def skills() -> rx.Component:
     )
 
 
-def metric(item: rx.Var[Metric]) -> rx.Component:
+def metric(item: rx.vars.ObjectVar[Metric]) -> rx.Component:
     return el.tr(
         el.th(item.name, el.span(item.note), scope="row"),
         el.td(item.original),

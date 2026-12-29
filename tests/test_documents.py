@@ -22,6 +22,8 @@ class DocumentTests(unittest.TestCase):
     def test_fresh_pdf_and_classic_are_different_sources(self) -> None:
         doc = from_file(SAMPLE)
         self.assertIn("Front-End Developer\nGoogle", doc.text)
+        if doc.reference is None:
+            self.fail("The bundled PDF should have historical input.")
         self.assertIn("Front-End DeveloperGoogle", doc.reference.text)
         self.assertIn("TypeScript", doc.terms)
         self.assertNotEqual(doc.terms, doc.reference.terms)

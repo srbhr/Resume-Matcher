@@ -41,6 +41,8 @@ class ComparisonTests(unittest.TestCase):
         semantic, negative = result.assessment.items
         self.assertEqual(semantic.status, "related")
         self.assertEqual(semantic.resume_line, 1)
+        if semantic.similarity is None:
+            self.fail("The suggested line must carry a similarity value.")
         self.assertGreater(semantic.similarity, 86)
         self.assertEqual(negative.status, "review")
         self.assertEqual(result.classic_inputs["resume"], "current")

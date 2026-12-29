@@ -75,12 +75,12 @@ class AnalysisState(rx.State):
     preferred: str = ""
     custom: bool = False
     ocr: bool = False
-    view: View = rx.field(default_factory=View)
+    view: rx.Field[View] = rx.field(default_factory=View)
     ready: bool = False
     busy: bool = False
     error: str = ""
     tab: str = "Skills"
-    download: dict[str, object] = rx.field(default_factory=dict)
+    download: rx.Field[dict[str, object]] = rx.field(default_factory=dict[str, object])
 
     def _invalidate(self) -> None:
         self.ready = False

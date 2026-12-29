@@ -7,10 +7,12 @@ import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from docx import Document as Word
-from pypdf import PdfWriter
+from pypdf import PageObject, PdfWriter
+from pypdf.errors import PdfReadError
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from scripts.comparison import compare
@@ -80,6 +82,24 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(doc.lines[-1].section, "Projects")
         self.assertEqual(doc.lines[-1].page, 1)
         self.assertIn("columns", doc.info.warnings[0].lower())
+
+    def test_failed_layout_keeps_the_text_layer_with_a_warning(self) -> None:
+        from scripts.pdf_reader import extract
+
+        plain = PageObject.extract_text
+
+        def fail_layout(page: PageObject, **kwargs: str) -> str:
+            if kwargs.get("extraction_mode") == "layout":
+                raise PdfReadError("Layout unavailable")
+            return plain(page)
+
+        with patch.object(PageObject, "extract_text", fail_layout):
+            [(source, number, text)] = extract(columns())
+        self.assertIn("Computer Science", text)
+        doc = Document(
+            text, format="pdf", origins=((source, number),) * len(text.splitlines())
+        )
+        self.assertTrue(any("layout" in note for note in doc.info.warnings))
 
     def test_word_text_tables_and_margins_keep_their_source(self) -> None:
         doc = from_bytes(word_file(), ".docx")

@@ -53,6 +53,14 @@ def mixed_pdf() -> bytes:
 
 
 class OCRTests(unittest.TestCase):
+    def test_overlarge_scans_are_rejected_before_rasterization(self) -> None:
+        writer = PdfWriter()
+        writer.add_blank_page(width=5000, height=5000)
+        buf = BytesIO()
+        writer.write(buf)
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            from_bytes(buf.getvalue(), ".pdf", ocr=True)
+
     def test_only_the_scan_is_transcribed(self) -> None:
         pdf = mixed_pdf()
         with self.assertRaisesRegex(ValueError, "Page 2"):

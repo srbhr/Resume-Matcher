@@ -6,10 +6,12 @@ import logging
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache, cached_property
 from pathlib import Path
 from threading import Lock
+from typing import cast
 
 from .errors import InputError
 from .pdf_reader import MAX_CHARS
@@ -89,6 +91,11 @@ def _section(text: str) -> str | None:
     )
 
 
+def _pages(numbers: list[int]) -> str:
+    label = "page" if len(numbers) == 1 else "pages"
+    return label + " " + ", ".join(map(str, numbers))
+
+
 @dataclass(frozen=True)
 class Document:
     text: str
@@ -132,22 +139,22 @@ class Document:
                 line.section for line in self.lines if line.section != "Resume"
             )
         )
-        ocr = sorted(
-            {page for source, page in self.origins if source == "ocr" and page}
-        )
-        columns = sorted(
-            {page for source, page in self.origins if source == "columns" and page}
-        )
+
+        def pages(source: str) -> list[int]:
+            return sorted(
+                {page for kind, page in self.origins if kind == source and page}
+            )
+
+        ocr = pages("ocr")
+        columns = pages("columns")
         notes = []
         if ocr:
-            notes.append(
-                "Check the OCR text on pages " + ", ".join(map(str, ocr)) + "."
-            )
+            notes.append(f"Check the OCR text on {_pages(ocr)}.")
         if columns:
+            notes.append(f"Check the order of the columns on {_pages(columns)}.")
+        if plain := pages("plain"):
             notes.append(
-                "Check the order of the columns on pages "
-                + ", ".join(map(str, columns))
-                + "."
+                f"Could not verify the layout on {_pages(plain)}. Check the reading order."
             )
         if any(kind in {"header", "footer"} for kind, _ in self.origins):
             notes.append("Word headers and footers are excluded from skill evidence.")
@@ -175,9 +182,10 @@ class Document:
             medium.select_pipes(enable=stages),
             small.select_pipes(enable=stages),
         ):
-            return DataExtractor(
-                TextCleaner.clean_text(self.text)
-            ).extract_particular_words()
+            # The historical class declares this as a one-argument function
+            # without a staticmethod decorator. Use it on the class only.
+            clean = cast(Callable[[str], str], TextCleaner.clean_text)
+            return DataExtractor(clean(self.text)).extract_particular_words()
 
 
 def _read_blocks(

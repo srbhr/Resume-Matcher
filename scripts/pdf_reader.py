@@ -5,10 +5,12 @@ import math
 import re
 import subprocess
 import sys
+from collections import Counter
 from contextlib import closing
 from io import BytesIO
 
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
+from pypdf.errors import PdfReadError
 
 MAX_PAGES = 20
 MAX_CHARS = 45_000
@@ -68,7 +70,13 @@ def _ocr(data: bytes, number: int) -> str:
         width, height = page.get_size()
         if min(width, height) <= 0 or max(width, height) > 10_000:
             raise DocumentError("Page dimensions are outside the OCR limit.")
-        scale = min(3.0, math.sqrt(MAX_PIXELS / (width * height)))
+        # Check the rounded bitmap size before allocating it. A scan that
+        # needs downsampling below 72 dpi is unlikely to yield useful text.
+        for scale in (3, 2, 1):
+            if math.ceil(width * scale) * math.ceil(height * scale) <= MAX_PIXELS:
+                break
+        else:
+            raise DocumentError("Page dimensions are outside the OCR limit.")
         with closing(page.render(scale=scale, grayscale=True)) as bitmap:
             header = f"P5\n{bitmap.width} {bitmap.height}\n255\n".encode()
             pixels = bitmap.to_numpy().tobytes()
@@ -87,6 +95,24 @@ def _ocr(data: bytes, number: int) -> str:
     return result.stdout.decode("utf-8")
 
 
+def _reading_order(page: PageObject, text: str) -> tuple[str, str]:
+    """Recover a reliable gutter when layout mode can retain the whole page."""
+    try:
+        layout = page.extract_text(
+            extraction_mode="layout", layout_mode_space_vertically=False
+        )
+    except PdfReadError, ValueError, IndexError, ArithmeticError:
+        return "plain", text
+
+    columns = _columns(layout)
+    if columns:
+        # Layout mode can omit rotated text. Never silently discard it.
+        if Counter("".join(columns.split())) == Counter("".join(text.split())):
+            return "columns", columns
+        return "plain", text
+    return "pdf", text
+
+
 def extract(data: bytes, *, ocr: bool = False) -> list[tuple[str, int, str]]:
     with PdfReader(BytesIO(data)) as reader:
         if reader.is_encrypted:
@@ -97,26 +123,19 @@ def extract(data: bytes, *, ocr: bool = False) -> list[tuple[str, int, str]]:
         size = 0
         for index, page in enumerate(reader.pages, 1):
             text = page.extract_text()
-            source = "pdf"
             if text.strip():
-                layout = page.extract_text(
-                    extraction_mode="layout", layout_mode_space_vertically=False
-                )
-                columns = _columns(layout)
-                # Layout mode may omit rotated elements. Require the same characters.
-                if columns and sorted("".join(columns.split())) == sorted(
-                    "".join(text.split())
-                ):
-                    text = columns
-                    source = "columns"
+                if size + len(text) > MAX_CHARS:
+                    raise DocumentError(
+                        f"Use at most {MAX_CHARS} characters per document."
+                    )
+                source, text = _reading_order(page, text)
             elif ocr:
                 text = _ocr(data, index)
                 source = "ocr"
+            else:
+                raise DocumentError(f"Page {index}: No text layer. Enable OCR first.")
             if not text.strip():
-                message = (
-                    "OCR found no text." if ocr else "No text layer. Enable OCR first."
-                )
-                raise DocumentError(f"Page {index}: {message}")
+                raise DocumentError(f"Page {index}: OCR found no text.")
             size += len(text)
             if size > MAX_CHARS:
                 raise DocumentError(f"Use at most {MAX_CHARS} characters per document.")

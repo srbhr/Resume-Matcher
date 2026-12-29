@@ -6,13 +6,20 @@ from io import BytesIO
 from pathlib import Path
 
 import reflex as rx
+from reflex.istate.manager.memory import StateManagerMemory
+from reflex_base.state.token import BaseStateToken
 
 from revisited.state import AnalysisState, read_upload
 
 
 class AppTests(unittest.IsolatedAsyncioTestCase):
-    def setUp(self) -> None:
-        self.state = AnalysisState(_reflex_internal_init=True)
+    async def asyncSetUp(self) -> None:
+        manager = StateManagerMemory()
+        self.manager = manager
+        self.addAsyncCleanup(manager.close)
+        token = BaseStateToken(ident="test", cls=rx.State)
+        root = await manager.get_state(token)
+        self.state = await root.get_state(AnalysisState)
 
     async def run_comparison(self) -> None:
         async for _ in self.state.analyze():
@@ -40,14 +47,30 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         self.state.toggle_custom()
         self.state.edit_criteria("required", "KiCad")
         await self.run_comparison()
-        self.assertEqual(self.state.download["assessment"]["score"], 100)
-        self.assertNotIn("@example", json.dumps(self.state.download))
+        download = json.dumps(self.state.download)
+        self.assertEqual(json.loads(download)["assessment"]["score"], 100)
+        self.assertNotIn("@example", download)
         self.assertIn("KiCad", self.state.view.rows[0].resume_excerpt)
         self.state.clear_all()
         self.assertFalse(self.state.ready)
         self.assertEqual(self.state.resume_text + self.state.job_text, "")
         self.assertEqual(self.state.download, {})
         self.assertEqual(self.state.view.rows, [])
+
+    async def test_session_isolation(self) -> None:
+        self.state.clear_all()
+        self.state.edit_text("resume", "confidential@example.test")
+        self.state.edit_text("job", "Required: Python")
+        await self.run_comparison()
+        self.assertIn("confidential", self.state.view.resume)
+        other = await self.manager.get_state(
+            BaseStateToken(ident="other", cls=rx.State)
+        )
+        peer = await other.get_state(AnalysisState)
+        self.assertEqual(peer.resume_text, "")
+        self.assertEqual(peer.download, {})
+        self.assertFalse(peer.ready)
+        self.assertEqual(peer.view.resume, "")
 
     async def test_uploads_do_not_use_client_paths(self) -> None:
         upload = rx.UploadFile(
@@ -68,7 +91,9 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state.view.rows[0].status, "review")
         self.assertEqual(self.state.view.count, "0 of 1 skill found")
         self.assertIsNone(
-            self.state.download["assessment"]["items"][0]["matched_option"]
+            json.loads(json.dumps(self.state.download))["assessment"]["items"][0][
+                "matched_option"
+            ]
         )
 
     async def test_rejected_replacement_clears_previous_upload(self) -> None:
