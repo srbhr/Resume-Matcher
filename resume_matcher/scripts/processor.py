@@ -1,54 +1,49 @@
+"""Compatibility writer for the older package's per-file keyword JSON."""
+
 import json
-import os
-import os.path
-import pathlib
+import logging
+from pathlib import Path
 
 from scripts.documents import from_file
 
 from .utils import PROJECT_ROOT, generate_unique_id
 
-READ_RESUME_FROM = os.path.join(PROJECT_ROOT, "Data", "Resumes/")
-SAVE_RESUME_TO = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
+DATA = Path(PROJECT_ROOT) / "Data"
+FOLDERS = {"resume": "Resumes", "job_description": "JobDescription"}
+LOG = logging.getLogger(__name__)
 
-READ_JOB_DESCRIPTION_FROM = os.path.join(PROJECT_ROOT, "Data", "JobDescription/")
-SAVE_JOB_DESCRIPTION_TO = os.path.join(
-    PROJECT_ROOT, "Data", "Processed", "JobDescription/"
-)
+
+def document_path(root: Path, name: str) -> Path:
+    if not name or name in {".", ".."} or Path(name).name != name or "\\" in name:
+        raise ValueError("Expected one document filename.")
+    path = root / name
+    if path.is_symlink() or not path.resolve().is_relative_to(DATA.resolve()):
+        raise ValueError("Use a local document in the data folder.")
+    return path
 
 
 class Processor:
     def __init__(self, input_file: str, file_type: str) -> None:
-        self.input_file = input_file
+        if file_type not in FOLDERS:
+            raise ValueError("Choose resume or job_description.")
         self.file_type = file_type
-        if file_type == "resume":
-            self.input_file_name = os.path.join(READ_RESUME_FROM + self.input_file)
-        elif file_type == "job_description":
-            self.input_file_name = os.path.join(
-                READ_JOB_DESCRIPTION_FROM + self.input_file
-            )
+        self.source = document_path(DATA / FOLDERS[file_type], input_file)
+        self.destination = DATA / "Processed" / FOLDERS[file_type]
 
     def process(self) -> bool:
         try:
-            data_dict = self._read_data()
-            self._write_json_file(data_dict)
-            return True
-        except ValueError, OSError:
-            print("Could not process the input document.")
+            terms = from_file(self.source).terms
+            identifier = generate_unique_id()
+            output = document_path(
+                self.destination,
+                f"{self.file_type}_{self.source.name}{identifier}.json",
+            )
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as stream:
+                json.dump(
+                    {"unique_id": identifier, "extracted_keywords": terms}, stream
+                )
+        except (OSError, ValueError) as exc:
+            LOG.error("Could not process %s (%s)", self.file_type, type(exc).__name__)
             return False
-
-    def _read_data(self) -> dict:
-        doc = from_file(pathlib.Path(self.input_file_name))
-        return {"unique_id": generate_unique_id(), "extracted_keywords": doc.terms}
-
-    def _write_json_file(self, data_dict: dict) -> None:
-        file_name = str(
-            f"{self.file_type}_" + self.input_file + data_dict["unique_id"] + ".json"
-        )
-        save_directory_name = None
-        if self.file_type == "resume":
-            save_directory_name = pathlib.Path(SAVE_RESUME_TO) / file_name
-        elif self.file_type == "job_description":
-            save_directory_name = pathlib.Path(SAVE_JOB_DESCRIPTION_TO) / file_name
-        json_object = json.dumps(data_dict, sort_keys=True, indent=14)
-        with open(save_directory_name, "w+") as outfile:
-            outfile.write(json_object)
+        return True

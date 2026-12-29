@@ -53,6 +53,37 @@ class ClassicTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_package_import_and_explicit_parse_leave_existing_files_alone(self) -> None:
+        base = self.checkout / "Data"
+        for name in ("Resumes", "JobDescription"):
+            (base / name).mkdir(parents=True)
+            (base / "Processed" / name).mkdir(parents=True)
+        saved = base / "Processed/Resumes/keep.json"
+        saved.write_text("prior output", encoding="utf-8")
+        (base / "Resumes/simple.txt").write_text("Python developer", encoding="utf-8")
+        imported = self.run_python("-c", "import resume_matcher.main")
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertEqual(list(saved.parent.iterdir()), [saved])
+        parsed = self.run_python("-m", "resume_matcher.main")
+        self.assertEqual(parsed.returncode, 0, parsed.stderr)
+        self.assertEqual(saved.read_text(encoding="utf-8"), "prior output")
+        (output,) = saved.parent.glob("resume_simple.txt*.json")
+        self.assertIn(
+            "Python",
+            json.loads(output.read_text(encoding="utf-8"))["extracted_keywords"],
+        )
+
+    def test_processor_rejects_paths_and_bad_roles(self) -> None:
+        for name, role in [("../sample.pdf", "resume"), ("sample.pdf", "other")]:
+            with self.subTest(name=name, role=role):
+                result = self.run_python(
+                    "-c",
+                    "from resume_matcher.scripts.processor import Processor; "
+                    f"Processor({name!r}, {role!r})",
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ValueError", result.stderr)
+
     def test_no_inputs_preserves_baseline(self) -> None:
         result = self.run_python("legacy_scores.py")
         self.assertNotEqual(result.returncode, 0)

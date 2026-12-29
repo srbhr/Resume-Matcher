@@ -1,37 +1,24 @@
-import os
+"""Compatibility entry point. Importing it must not start a parse or touch files."""
 
-from resume_matcher.run_first import run_first
-from resume_matcher.scripts.get_score import get_score
-from resume_matcher.scripts.logger import init_logging_config
-from resume_matcher.scripts.utils import PROJECT_ROOT, read_json
+from .run_first import run_first
+from .scripts.get_score import get_score
+from .scripts.processor import DATA, FOLDERS, document_path
+from .scripts.utils import get_filenames_from_dir, read_json
 
-init_logging_config()
-
-run_first()
-
-PROCESSED_RESUMES_PATH = os.path.join(PROJECT_ROOT, "Data", "Processed", "Resumes/")
-PROCESSED_JOB_DESCRIPTIONS_PATH = os.path.join(
-    PROJECT_ROOT, "Data", "Processed", "JobDescription/"
-)
+__all__ = ["get_filenames_from_dir", "process_files", "run_first"]
 
 
-def get_filenames_from_dir(directory):
-    return [f for f in os.listdir(directory) if os.path.isfile(os.path.join(directory, f))]
+def _nouns(role: str, filename: str) -> str:
+    path = document_path(DATA / "Processed" / FOLDERS[role], filename)
+    return " ".join(read_json(path)["extracted_keywords"])
 
 
-def process_files(resume, job_description):
-    resume_dict = read_json(PROCESSED_RESUMES_PATH + resume)
-    job_dict = read_json(PROCESSED_JOB_DESCRIPTIONS_PATH + job_description)
-    resume_keywords = resume_dict["extracted_keywords"]
-    job_description_keywords = job_dict["extracted_keywords"]
-
-    resume_string = " ".join(resume_keywords)
-    jd_string = " ".join(job_description_keywords)
-    final_result = get_score(resume_string, jd_string)
-    for r in final_result:
-        print(r.score)
-    print(f"Processing resume: {resume}")
-    print(f"Processing job description: {job_description}")
+def process_files(resume: str, job_description: str) -> None:
+    left = _nouns("resume", resume)
+    right = _nouns("job_description", job_description)
+    for hit in get_score(left, right):
+        print(hit.score)
 
 
-
+if __name__ == "__main__":
+    run_first()
