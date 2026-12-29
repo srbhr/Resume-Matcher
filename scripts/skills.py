@@ -1,0 +1,68 @@
+"""A small, editable English skill vocabulary. Preserve technical punctuation."""
+
+import re
+import unicodedata
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def normalize(value: str) -> str:
+    text = unicodedata.normalize("NFKC", value)
+    return re.sub("[‐‑‒–—−]", "-", text).replace("’", "'")
+
+
+def _catalog() -> dict[str, str]:
+    aliases = {}
+    for row in (
+        Path(__file__).with_suffix(".txt").read_text(encoding="utf-8").splitlines()
+    ):
+        if row and not row.startswith("#"):
+            canonical, *variants = row.split("|")
+            for term in (canonical, *variants):
+                alias = normalize(term).casefold()
+                if alias in aliases:
+                    raise ValueError(f"Duplicate skill alias: {alias}")
+                aliases[alias] = canonical
+    return aliases
+
+
+ALIASES = _catalog()
+
+
+def pattern(terms: list[str]) -> re.Pattern[str]:
+    # Consume the longest term first so "Java EE" and "Java" do not both fire.
+    options = "|".join(re.escape(term) for term in sorted(terms, key=len, reverse=True))
+    return re.compile(r"(?<![\w.+#])(?:" + options + r")(?![\w+#]|\.\w)", re.IGNORECASE)
+
+
+_CATALOG_PATTERN = pattern(list(ALIASES))
+
+
+@dataclass(frozen=True)
+class Mention:
+    skill: str
+    start: int
+    end: int
+    alias: bool
+
+
+def mentions(text: str, custom: dict[str, str] | None = None) -> Iterator[Mention]:
+    aliases = ALIASES if not custom else ALIASES | custom
+    matcher = _CATALOG_PATTERN if not custom else pattern(list(aliases))
+    for hit in matcher.finditer(text):
+        word = hit.group()
+        key = word.casefold()
+        if key not in aliases:
+            continue
+        if key == "go" and re.match(
+            r"\s+(to|on|into|for|with|live|beyond|through|above|out|back)\b",
+            text[hit.end() :],
+            re.IGNORECASE,
+        ):
+            continue
+        if key in {"r", "c"} and word.islower() and text.strip().casefold() != key:
+            continue
+        yield Mention(
+            aliases[key], hit.start(), hit.end(), key != aliases[key].casefold()
+        )

@@ -1,8 +1,17 @@
 """Compare the original and current parsers with the same embedding model."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .documents import Document
+from .matching import (
+    Assessment,
+    Check,
+    Criterion,
+    assess,
+    checks,
+    criteria,
+    evidence_lines,
+)
 from .metrics import (
     Embeddings,
     SkillEvidence,
@@ -33,15 +42,52 @@ class Comparison:
     skills: list[SkillEvidence]
     classic_inputs: dict[str, str]
     current: Current
+    assessment: Assessment
+    checks: list[Check]
 
 
-def compare(resume: Document, job: Document, skills: list[str]) -> Comparison:
+# This is a prompt for inspection, not a qualification threshold.
+RELATED_MIN = 86.0
+
+
+def with_suggestions(
+    assessment: Assessment, lines: dict[int, tuple[str, str]], model: Embeddings
+) -> Assessment:
+    missing = [row.skill for row in assessment.items if row.status == "missing"]
+    matches = nearest_lines({i: text for i, (text, _) in lines.items()}, missing, model)
+    by_skill = {
+        hit["skill"]: hit for hit in matches if hit["similarity"] >= RELATED_MIN
+    }
+    items = []
+    for row in assessment.items:
+        if row.status == "missing" and (hit := by_skill.get(row.skill)):
+            row = replace(
+                row,
+                status="related",
+                resume_line=hit["line"],
+                similarity=hit["similarity"],
+                context=lines[hit["line"]][1],
+            )
+        items.append(row)
+    return replace(assessment, items=items)
+
+
+def compare(
+    resume: Document,
+    job: Document,
+    skills: list[str],
+    overrides: list[Criterion] | None = None,
+) -> Comparison:
     validate_skills(skills)
     left, right = resume.reference or resume, job.reference or job
     reference = [" ".join(doc.terms) for doc in (left, right)]
     live = [" ".join(doc.terms) for doc in (resume, job)]
     lines = numbered_lines(resume.text) if skills else {}
     lexical = tfidf_similarity(resume.text, job.text)
+    requirements = criteria(job.text) if overrides is None else overrides
+    assessment = assess(resume.text, requirements)
+    missing = [row.skill for row in assessment.items if row.status == "missing"]
+    passages = evidence_lines(resume.text) if missing else {}
     texts = [
         left.text,
         right.text,
@@ -51,9 +97,13 @@ def compare(resume: Document, job: Document, skills: list[str]) -> Comparison:
         *live,
         *lines.values(),
         *skills,
+        *missing,
+        *(text for text, _ in passages.values()),
     ]
     model = Embeddings(text for text in texts if text.strip())
     return Comparison(
+        assessment=with_suggestions(assessment, passages, model),
+        checks=checks(job.text),
         classic=model.first_window(*reference) if all(reference) else None,
         keyword_coverage=keyword_coverage(left.terms, right.terms)
         if right.terms

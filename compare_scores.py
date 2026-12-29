@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.comparison import compare
 from scripts.documents import from_file
+from scripts.matching import manual_criteria
 from scripts.metrics import (
     keyword_coverage,
     skill_evidence,
@@ -30,9 +31,24 @@ def main() -> None:
         default=[],
         help="Look up the closest resume line for this skill. Repeatable.",
     )
+    for flag in ("--require", "--prefer"):
+        parser.add_argument(
+            flag,
+            action="append",
+            default=[],
+            metavar="SKILL",
+            help="Replace auto-detection with explicit criteria. Repeat per skill or group with 'or'.",
+        )
     args = parser.parse_args()
     try:
-        report = compare(from_file(args.resume), from_file(args.job), args.skill)
+        custom = (
+            manual_criteria(args.require, args.prefer)
+            if args.require or args.prefer
+            else None
+        )
+        report = compare(
+            from_file(args.resume), from_file(args.job), args.skill, custom
+        )
     except (ValueError, RuntimeError) as exc:
         parser.error(str(exc))
     print(json.dumps(asdict(report), indent=2))

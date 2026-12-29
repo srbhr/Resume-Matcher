@@ -1,0 +1,228 @@
+# One canonical skill per line, followed by equivalent spellings separated by |.
+# Languages and web
+Python|Python3|Python 3
+Java
+Java EE|J2EE|JEE|Jakarta EE
+JavaScript|JS|ECMAScript
+TypeScript|TS
+Go|Golang
+C
+C++|CPP
+C#|C sharp
+.NET|dotnet|dot net
+F#
+R
+Rust
+Ruby
+Ruby on Rails|Rails
+Swift
+Kotlin
+Dart
+PHP
+Scala
+Perl
+MATLAB
+Bash
+PowerShell
+HTML|HTML5
+CSS|CSS3
+Sass|SCSS
+React|React.js|ReactJS|React JS
+React Native
+Next.js|NextJS|Next JS
+Vue|Vue.js|VueJS|Vue JS
+Angular|Angular.js|AngularJS
+Node.js|NodeJS|Node JS
+Express.js|ExpressJS|Express JS
+Redux
+jQuery
+Bootstrap
+Tailwind CSS|Tailwind
+Webpack
+Responsive design|responsive web design
+Web accessibility|WCAG
+Django
+Flask
+FastAPI
+Spring Boot
+Spring MVC
+Hibernate
+JPA|JPA2
+JSF
+Wicket
+GWT
+REST|RESTful|REST API|REST APIs|RESTful API|RESTful APIs
+GraphQL
+gRPC
+Microservices|microservice
+Web development|web developer
+Software development|software engineering
+Object-oriented programming|OOP|object oriented programming
+Design patterns
+# Data, analytics and AI
+SQL|Structured Query Language
+NoSQL
+PostgreSQL|Postgres
+MySQL
+SQLite
+SQL Server|MSSQL|Microsoft SQL Server
+Oracle Database|Oracle DB
+Relational databases|relational database|RDBMS
+MongoDB|Mongo DB
+Redis
+Qdrant
+Elasticsearch|Elastic Search
+Snowflake
+BigQuery|Big Query
+Databricks
+Apache Spark|Spark|PySpark
+Apache Kafka|Kafka
+Airflow|Apache Airflow
+dbt
+ETL|extract transform load
+Data engineering
+Data analysis|data analytics
+Data visualization|data visualisation
+Data modeling|data modelling
+Data science
+Statistics|statistical analysis
+Machine learning|ML|machine-learning
+Natural language processing|NLP
+Large language models|large language model|LLMs|LLM
+Deep learning
+Computer vision
+Generative AI|GenAI
+Neural networks
+Predictive modeling|predictive modelling
+TensorFlow|Tensor Flow
+PyTorch
+Scikit-learn|sklearn|scikit learn
+Pandas
+NumPy
+Tableau
+Power BI|PowerBI
+Excel|Microsoft Excel|MS Excel
+Google Sheets
+# Operations, infrastructure and testing
+AWS|Amazon Web Services
+Azure|Microsoft Azure
+Google Cloud|Google Cloud Platform|GCP
+S3|Amazon S3
+EC2|Amazon EC2
+Lambda|AWS Lambda
+Cloud computing
+Linux
+Unix
+Docker
+Kubernetes|K8s
+Terraform
+Ansible
+Jenkins
+Git
+GitHub
+GitHub Actions
+GitLab
+CI/CD|CI-CD|CICD|continuous integration and continuous delivery|continuous integration and continuous deployment
+Continuous integration
+Test-driven development|TDD|test driven development
+Unit testing|unit tests
+Integration testing|integration tests
+Automated testing|test automation
+Playwright
+Selenium
+Cypress
+Pytest
+JUnit
+DevOps
+Site reliability engineering|SRE
+Incident response
+Cybersecurity|cyber security
+Information security
+Network security
+# Product, research and design
+Product management|product manager
+Project management|project manager
+Program management|program manager
+Product strategy
+Product roadmap|product roadmaps|roadmapping
+User research|UX research
+User experience|UX|UX design|user experience design
+User interface design|UI design
+Figma
+Prototyping
+A/B testing|A/B tests|split testing
+Usability testing
+Graphic design
+Adobe Photoshop|Photoshop
+Adobe Illustrator
+Agile
+Scrum
+Kanban
+Jira
+Market research
+Stakeholder management|stakeholder engagement
+Cross-functional collaboration|cross functional collaboration
+Communication|communication skills
+Problem solving|problem-solving
+Teamwork|team work
+Leadership
+Mentoring|mentored|mentorship
+Public speaking
+Technical writing
+# Business, finance, operations and care
+Salesforce
+HubSpot
+Zendesk
+CRM|customer relationship management
+Customer service|customer support
+Customer success
+Account management
+Business development
+Sales operations
+Lead generation
+Negotiation
+Digital marketing
+Content marketing
+Content strategy
+Copywriting
+Email marketing
+SEO|search engine optimization|search engine optimisation
+Google Analytics|GA4
+Social media marketing
+Supply chain management
+Inventory management
+Procurement
+Quality assurance|QA
+Quality control
+Lean Six Sigma
+Budgeting|budget management
+Forecasting
+Accounting
+Bookkeeping
+Accounts payable
+Accounts receivable
+Financial reporting|financial reports
+Financial analysis
+Financial modeling|financial modelling
+Risk management
+Audit|auditing
+Payroll
+QuickBooks
+SAP
+Talent acquisition|recruiting|recruitment
+Human resources|HR
+Workday
+Employee relations
+Training and development
+Patient care
+Clinical documentation
+Electronic health records|EHR
+Medication administration|administered medication
+CPR|cardiopulmonary resuscitation
+First aid
+Medical coding
+HIPAA
+AutoCAD
+SolidWorks
+Mechanical design
+Construction management
