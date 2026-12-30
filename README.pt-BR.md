@@ -94,11 +94,14 @@ A [**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&u
 
 <a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_9f0c0b8c7974b6a0163114c846758c37>)
+
 Patrocinadores e programas anteriores:
 
 - [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): o Resume Matcher faz parte do programa Vercel OSS (Summer 2025).
 - [**Cubic**](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) e [**Kilo Code**](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): revisões de código com IA nos nossos pull requests. A Kilo Code também ofereceu créditos de programação.
-- [**ZanReal**](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors): parceira de tecnologia.
 - **OpenAI** e **Anthropic**: o Resume Matcher participou dos programas de código aberto delas, que deram créditos gratuitos por um tempo limitado.
 
 Esse apoio mantém o Resume Matcher gratuito. Para colocar a sua empresa aqui, leia o [Guia de Patrocínio](https://resumematcher.fyi/docs/sponsoring/).
