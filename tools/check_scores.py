@@ -1,4 +1,4 @@
-"""Recompute the Classic matrix with reference nouns or the current parser."""
+"""Recompute the historical score matrix with reference nouns or the current parser."""
 
 import argparse
 import csv

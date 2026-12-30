@@ -11,7 +11,7 @@ async function encode() {
     interOpNumThreads: 1,
   })
   try {
-    // Single-sequence runs preserve Classic's unpadded inputs and rounding.
+    // Single-sequence runs preserve the original unpadded inputs and rounding.
     const output = []
     for (const ids of sequences) {
       const shape = [1, ids.length]

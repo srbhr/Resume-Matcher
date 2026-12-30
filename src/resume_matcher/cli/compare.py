@@ -1,4 +1,4 @@
-"""Compare Classic and Revisited locally on PDF, DOCX or UTF-8 text."""
+"""Compare a resume with a job description using historical and current scores."""
 
 import argparse
 import json

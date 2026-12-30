@@ -24,7 +24,7 @@ def keyword_coverage(resume: list[str], job: list[str]) -> float:
 
 
 def tfidf_similarity(resume: str, job: str) -> float:
-    """Classic Revisited's two-document TF-IDF, with sklearn's smooth IDF."""
+    """Compute two-document TF-IDF with smoothed inverse document frequency."""
     left, right = (Counter(WORDS.findall(text.lower())) for text in (resume, job))
     if not left or not right:
         raise InputError("Both documents need readable words for TF-IDF.")

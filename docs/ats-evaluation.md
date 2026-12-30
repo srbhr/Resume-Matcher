@@ -1,4 +1,4 @@
-# How resume-matcher-ats (Classic) ranks resumes
+# How Resume Matcher ATS ranks resumes
 
 [Install the app](../README.md#run-locally) · [Run the experiments](../evals/ats/README.md) · [View the metrics](results/metrics.json) · [Check the inputs](results/manifest.json)
 

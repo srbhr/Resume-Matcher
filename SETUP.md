@@ -1,4 +1,4 @@
-# Set up resume-matcher-ats (Classic)
+# Set up Resume Matcher ATS
 
 Choose the smallest installation that covers your work. Each option uses the same parser and skill rules. You can check the result with the bundled [sample documents](Data) before using your own files.
 

@@ -1,4 +1,4 @@
-resume-matcher-ats (Classic)  /  One job, many resumes
+Resume Matcher ATS  /  One job, many resumes
 
     Folder                                     Paste text
     1–20 jobs and 1–100 resumes                 One job and one resume

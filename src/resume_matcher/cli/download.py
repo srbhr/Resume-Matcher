@@ -1,4 +1,4 @@
-"""Download the pinned Qdrant copy of Classic's model and tokenizer once."""
+"""Download and verify the pinned BGE model and tokenizer from Qdrant."""
 
 import argparse
 from pathlib import Path

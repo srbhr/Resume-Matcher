@@ -1,16 +1,12 @@
 cff-version: 1.2.0
-message: "Please cite this edition of Resume Matcher and record the Git commit used in your research."
+message: "If you use Resume Matcher in your research, please cite it as below and include the version you used."
 type: software
-title: "resume-matcher-ats (Classic)"
-version: "0.2.0"
+title: "Resume Matcher"
+abstract: "Free, open-source resume builder that tailors your resume (CV) to each job description."
 authors:
   - family-names: Rai
     given-names: Saurabh
     alias: srbhr
-abstract: >-
-  Local software for ranking resumes against job descriptions using skill
-  coverage and text similarity. The report shows matched and missing skills
-  and highlights shared keywords in both documents.
 repository-code: "https://github.com/srbhr/Resume-Matcher"
-url: "https://github.com/srbhr/Resume-Matcher/tree/Classic-Revisited"
+url: "https://resumematcher.fyi"
 license: Apache-2.0

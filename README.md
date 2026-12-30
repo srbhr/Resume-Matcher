@@ -1,10 +1,10 @@
-[![Resume Matcher ATS Classic. Every score should show its work. See how the sample scored 83.20.](docs/images/resume-matcher-ats.webp)](docs/ats-evaluation.md#why-resume-2-ranks-first-for-the-front-end-job)
+[![Resume Matcher ATS. Every score should show its work. See how the sample scored 83.20.](docs/images/resume-matcher-ats.webp)](docs/ats-evaluation.md#why-resume-2-ranks-first-for-the-front-end-job)
 
-# resume-matcher-ats (Classic)
+# Resume Matcher ATS
 
 This is the local applicant tracking system (ATS) edition of [Resume Matcher](https://github.com/srbhr/Resume-Matcher). Rank up to 100 resumes against a job description on your own computer. Open any row to see which skills matched, which ones are missing and how much each part of the score contributed to its rank.
 
-[Run the app](#run-locally) · [Setup guide](SETUP.md) · [Use Python](#use-python) · [Read the evaluation](docs/ats-evaluation.md) · [Reproduce the experiments](evals/ats/README.md) · [How to cite](#how-to-cite)
+[Run the app](#run-locally) · [Setup guide](SETUP.md) · [Use Python](#use-python) · [Read the evaluation](docs/ats-evaluation.md) · [Reproduce the experiments](evals/ats/README.md) · [Research](#resume-matcher-in-research) · [How to cite](#how-to-cite)
 
 ![Five resumes ranked for the bundled front-end job. Resume 2 leads with 83.20, followed by Resume 5 with 82.75.](docs/images/front-end-ranking.png)
 
@@ -23,7 +23,7 @@ git clone --branch Classic-Revisited --single-branch https://github.com/srbhr/Re
 cd resume-matcher-ats
 ```
 
-The ATS edition lives on the `Classic-Revisited` branch. The installed distribution is named `resume-matcher-classic-revisited`. The [older Classic branch](https://github.com/srbhr/Resume-Matcher/tree/Classic) preserves the Python 3.11 and Streamlit implementation for historical comparisons.
+For historical comparisons, see the [earlier Python 3.11 and Streamlit implementation](https://github.com/srbhr/Resume-Matcher/tree/Classic).
 
 ### 2. Install the app and model
 
@@ -142,27 +142,40 @@ The [evaluation report](docs/ats-evaluation.md) covers the datasets, ranking err
 
 To trace one request, start with the [pipeline diagram](PIPELINE.txt). Use the [reproduction guide](evals/ats/README.md) for the exact commands and data sources.
 
+### Resume Matcher in research
+
+These works use, review or cite Resume Matcher. The links point to the versions that mention the project.
+
+- [Two Tickets are Better than One: Fair and Accurate Hiring Under Strategic LLM Manipulations](https://proceedings.mlr.press/v267/cohen25a.html) · Lee Cohen, Connie Hong, Jack Hsieh and Judy Hanwen Shen · *ICML 2025, PMLR 267*
+- [The Value of Non-Traditional Credentials in the Labor Market](https://arxiv.org/abs/2405.00247v2) · Susan Athey and Emil Palikot · *arXiv preprint, v2 (2025)*
+- [Better Together: Quantifying the Benefits of AI-Assisted Recruitment](https://arxiv.org/abs/2507.08029v1) · Ada Aka, Emil Palikot, Ali Ansari and Nima Yazdani · *arXiv preprint, v1 (2025)*
+- [Uncovering Candidate Potential with Multi-Modal AI Assessments](https://www.researchgate.net/publication/395809850_Uncovering_Candidate_Potential_with_Multi-Modal_AI_Assessments) · Rumi Allbert and Nima Yazdani · *micro1 preprint (2025)*
+- [PopResume: Causal Fairness Evaluation of LLM/VLM Resume Screeners with Population-Representative Dataset](https://aclanthology.org/2026.emnlp-main.2/) · Sumin Yu, Juhyeon Park and Taesup Moon · *EMNLP 2026, ACL Anthology*
+- [Yapay Zekanın İşe Alım Süreçlerinde Kullanımı ve Algoritmik Ayrımcılık](https://dergipark.org.tr/tr/pub/auhfd/article/1403311) · Yeliz Bozkurt Gümrükçüoğlu and Gülnihal Ahter Yakacak · *Ankara Üniversitesi Hukuk Fakültesi Dergisi, 72(4) (2024)*
+- [Ensuring Human Intelligence in AI hiring tools](https://findhr.eu/wp-content/uploads/2024/01/FINDHR-Expert-Report_by-Paksy-Plackis-Cheng-et-al.pdf) · Paksy Plackis-Cheng, Tejo Chalasani, Sabrina Palme et al. · *FINDHR Expert Reports (2023)*
+- [Filtrado automático de currículum vitae usando LLMs](https://rua.ua.es/server/api/core/bitstreams/632293ff-9aae-4d6d-a9b0-43939d8f9b7f/content) · Vicent Caravaca Rostoll · *Universidad de Alicante, undergraduate thesis (2024)*
+- [Semantic Skill Explorer — Relazione Tecnica Estesa](https://github.com/ashenclock/semantic-skill-explorer/blob/6be3dbd441ca373b59b5deb501876b28aec485a0/paper/extended/Relazione_tecnica_estesa.pdf) · Antonio Spedito · *Independent technical report, GitHub (2026)*
+
 ### How to cite
 
-If you use this ATS in your research, cite the version you ran. The [citation file for this edition](CITATION.cff) contains the author, version and source link.
+If you use Resume Matcher in your research, cite the project using [CITATION.cff](CITATION.cff) or the reference below.
 
-> Rai, S. (n.d.). *resume-matcher-ats (Classic)* (Version 0.2.0) [Computer software]. GitHub. [https://github.com/srbhr/Resume-Matcher/tree/Classic-Revisited](https://github.com/srbhr/Resume-Matcher/tree/Classic-Revisited)
+> Rai, S. (n.d.). *Resume Matcher* [Computer software]. GitHub. [https://github.com/srbhr/Resume-Matcher](https://github.com/srbhr/Resume-Matcher)
 
 #### BibTeX
 
-Copy this entry into your `.bib` file and cite it with `\cite{rai_resume_matcher_ats_020}`.
+Copy this entry into your `.bib` file and cite it with `\cite{rai_resume_matcher}`.
 
 ```bibtex
-@misc{rai_resume_matcher_ats_020,
+@misc{rai_resume_matcher,
   author       = {Rai, Saurabh},
-  title        = {{resume-matcher-ats (Classic)}},
+  title        = {{Resume Matcher}},
   howpublished = {GitHub},
-  version      = {0.2.0},
-  note         = {Computer software, version 0.2.0},
-  url          = {https://github.com/srbhr/Resume-Matcher/tree/Classic-Revisited}
+  note         = {Computer software},
+  url          = {https://github.com/srbhr/Resume-Matcher}
 }
 ```
 
-For reproducibility, [record the full Git commit and any local changes](SETUP.md#record-the-version-you-used). In your methods section, state whether you ranked resumes for a job or jobs for a resume. Include the scoring method and model revision where applicable. Cite each dataset separately using the [sources in the evaluation report](docs/ats-evaluation.md#how-we-chose-the-data).
+In your methods section, [record the version, full Git commit and any local changes](SETUP.md#record-the-version-you-used). State whether you ranked resumes for a job or jobs for a resume. Include the scoring method and model revision where applicable. Cite each dataset separately using the [sources in the evaluation report](docs/ats-evaluation.md#how-we-chose-the-data).
 
 [Apache License 2.0](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

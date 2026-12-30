@@ -1,4 +1,4 @@
-"""The two English tagging passes needed for Classic-compatible comparisons."""
+"""The two English tagging passes used in historical comparisons."""
 
 import re
 from functools import cache

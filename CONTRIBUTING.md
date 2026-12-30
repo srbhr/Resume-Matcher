@@ -38,7 +38,7 @@ We have a list of `help wanted` and `good first issue` that contains small featu
 
 ## Development
 
-For Classic Revisited, follow the [local setup](README.md#run-locally) and [run the checks](METHOD.md#reproduce-the-checks). The Python library lives in [src/resume_matcher](src/resume_matcher), the Reflex app in [revisited](revisited) and the sample checks in [tools](tools).
+For Resume Matcher ATS, follow the [local setup](README.md#run-locally) and [run the checks](METHOD.md#reproduce-the-checks). The Python library lives in [src/resume_matcher](src/resume_matcher), the Reflex app in [revisited](revisited) and the sample checks in [tools](tools).
 
 ## Code Formatting
 

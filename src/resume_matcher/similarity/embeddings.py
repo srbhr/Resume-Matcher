@@ -1,4 +1,4 @@
-"""Classic BGE cosine similarity, with one local ONNX session per batch."""
+"""BGE cosine similarity, with one local ONNX session per batch."""
 
 import json
 import subprocess
@@ -91,7 +91,7 @@ def encode(sequences: list[tuple[int, ...]]) -> Vectors:
 
 
 def embed(texts: list[str]) -> Vectors:
-    """Reproduce the 512-token first window used by Classic."""
+    """Reproduce the first 512-token window of the historical scorer."""
     return encode([windows(text)[0] for text in texts])
 
 

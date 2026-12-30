@@ -1,4 +1,4 @@
-# How resume-matcher-ats (Classic) scores a match
+# How Resume Matcher ATS scores a match
 
 [Run the app](README.md#run-locally) · [See the ranking formula](#optional-search) · [Read the evaluation](docs/ats-evaluation.md)
 
@@ -16,7 +16,7 @@ job = parse_file("Data/JobDescription/job_desc_front_end_engineer.pdf")
 matcher = ResumeMatcher(job)
 resume = parse_file("Data/Resumes/barry_allen_fe.pdf")
 print(matcher.match(resume).score)  # 83.33
-print(matcher.compare(resume).classic)  # 85.84 with the classic extra
+print(matcher.compare(resume).classic)  # 85.84 with noun comparison enabled
 files = sorted(Path("Data/Resumes").glob("*.pdf"))
 for row in matcher.rank_files(files, limit=3):  # search extra
     print(row.resume, row.coverage, row.similarity, row.score)
@@ -81,18 +81,18 @@ Both required criteria match. The missing preference brings the score to 80%. Th
 
 ## Historical and current similarity in the compare command
 
-[Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. In this edition, ONNX Runtime Node runs the [pinned BGE model](src/resume_matcher/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
+[The earlier scorer](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. In this edition, ONNX Runtime Node runs the [pinned BGE model](src/resume_matcher/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
 
 The [sample archive](src/resume_matcher/parsing/classic_inputs.json) stores historical text and nouns keyed by the SHA-256 digest of each original PDF. The scorer reads no expected scores. The JSON field `classic_inputs` identifies each side separately. The `current` fields always use freshly parsed inputs.
 
-| Measure | Classic inputs | Current inputs | What it measures |
+| Measure | Historical inputs | Current inputs | What it measures |
 | --- | ---: | ---: | --- |
 | Noun similarity | 85.84 | 87.00 | Similarity of the ordered noun lists |
 | Keyword coverage | 26.00 | 26.47 | Percentage of distinct job nouns present in the resume |
 | TF-IDF | 40.46 | 40.49 | Cosine of word counts weighted by their frequency across the pair |
 | Full text | 85.57 | 85.06 | Similarity of the extracted text |
 
-Classic uses the first 512 tokens, including two boundary tokens. Current full-text scoring splits each document into windows of up to 510 content tokens. It takes each job window’s highest similarity to a resume window, then averages those scores weighted by job window length. Both sample texts fit in one window each. Its full-text difference comes from extraction.
+The earlier scorer uses the first 512 tokens, including two boundary tokens. Current full-text scoring splits each document into windows of up to 510 content tokens. It takes each job window’s highest similarity to a resume window, then averages those scores weighted by job window length. Both sample texts fit in one window each. Its full-text difference comes from extraction.
 
 ## Reproduce the checks
 
@@ -112,7 +112,7 @@ The [20 synthetic pairs](tests/fixtures/skill_pairs.json) test whether a method 
 
 | Measure | Stronger first | Tie | Weaker first | Unscored |
 | --- | ---: | ---: | ---: | ---: |
-| Classic formula on fresh nouns | 9 | 0 | 11 | 0 |
+| Historical formula on fresh nouns | 9 | 0 | 11 | 0 |
 | Keyword coverage | 5 | 3 | 12 | 0 |
 | TF-IDF | 4 | 2 | 14 | 0 |
 | Full text | 11 | 0 | 9 | 0 |

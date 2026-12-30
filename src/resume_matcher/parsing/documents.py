@@ -1,4 +1,4 @@
-"""Bounded inputs and the two different sources for a Classic comparison."""
+"""Bounded inputs and historical reference data for document comparisons."""
 
 import hashlib
 import json

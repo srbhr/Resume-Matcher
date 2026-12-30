@@ -34,7 +34,7 @@ class ResumeMatcher:
     def compare(
         self, resume: Document | str, *, skills: list[str] | None = None
     ) -> Comparison:
-        """Include Classic, TF-IDF and semantic scores with the classic extra."""
+        """Include noun similarity, TF-IDF and semantic scores."""
         try:
             from .comparison import compare
         except ModuleNotFoundError as exc:
