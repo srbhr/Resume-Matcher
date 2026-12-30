@@ -94,11 +94,14 @@
 
 <a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
 
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_9f0c0b8c7974b6a0163114c846758c37>)
+
 过往赞助商与计划：
 
 - [**Vercel**](https://vercel.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：Resume Matcher 是 Vercel OSS 计划（Summer 2025）的一员。
 - [**Cubic**](https://cubic.dev?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) 和 [**Kilo Code**](https://kilo.ai?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：为我们的 Pull Request 提供 AI 代码审查。Kilo Code 还提供了编码积分。
-- [**ZanReal**](https://zanreal.com/?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors)：技术合作伙伴。
 - **OpenAI** 和 **Anthropic**：Resume Matcher 曾加入它们的开源计划，并在限定时间内获得免费额度。
 
 正是这些支持让 Resume Matcher 保持免费。如果希望你的公司出现在这里，请阅读 [Sponsorship Guide](https://resumematcher.fyi/docs/sponsoring/)。
