@@ -36,6 +36,8 @@ Esperamos convertir esto en **el VS Code para crear currículums**.
 
 ![Vercel OSS Program](https://vercel.com/oss/program-badge.svg)
 
+<a href="https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_9f0c0b8c7974b6a0163114c846758c37"><img src="https://exa.imgix.net/site/brand/exa-mark-email.png" alt="Exa" height="56"></a>
+
 </div>
 
 > \[!IMPORTANT]
@@ -92,9 +94,9 @@ Dale una estrella al repositorio para apoyar el desarrollo y recibir notificacio
 
 ![Resume Matcher sponsors](assets/sponsors.webp)
 
-[**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) patrocina Resume Matcher.
+[**Apideck**](https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors) y [**Exa**](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_9f0c0b8c7974b6a0163114c846758c37>) patrocinan Resume Matcher.
 
-<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a>
+<a href="https://apideck.com?utm_source=resumematcher&utm_medium=github&utm_campaign=sponsors"><img src="assets/badges/apideck.webp" alt="Visit Apideck" height="56"></a> <a href="https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_9f0c0b8c7974b6a0163114c846758c37"><img src="assets/badges/exa.webp" alt="Visit Exa" height="56"></a>
 
 ![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
 
