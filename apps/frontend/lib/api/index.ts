@@ -26,6 +26,7 @@ export {
   fetchResumeList,
   updateResume,
   downloadResumePdf,
+  downloadResumeLatex,
   deleteResume,
   type ResumeListItem,
 } from './resume';
