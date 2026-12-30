@@ -1,0 +1,349 @@
+{
+  "human": {
+    "counts": {
+      "raw": 30,
+      "retained": 30,
+      "parse_failures": 0,
+      "complete": 28,
+      "invalid_duplicate_ids": [
+        [
+          9,
+          1
+        ],
+        [
+          28,
+          1
+        ]
+      ],
+      "jobs": 5,
+      "missing_scores": 0,
+      "ats_pairs": 150
+    },
+    "methods": {
+      "TF-IDF": {
+        "rater_1": {
+          "judgments": 28,
+          "ndcg": 0.8859990964556613,
+          "ndcg_undefined": 0,
+          "rho": 0.3321428571428572,
+          "rho_undefined": 0
+        },
+        "rater_2": {
+          "judgments": 30,
+          "ndcg": 0.8131209207061977,
+          "ndcg_undefined": 0,
+          "rho": 0.10333333333333333,
+          "rho_undefined": 0
+        },
+        "pooled": {
+          "judgments": 58,
+          "ndcg": 0.8483034883093871,
+          "ndcg_undefined": 0,
+          "rho": 0.21379310344827587,
+          "rho_undefined": 0
+        },
+        "paired": {
+          "judgments": 56,
+          "ndcg": 0.8481163120997393,
+          "ndcg_undefined": 0,
+          "rho": 0.2125,
+          "rho_undefined": 0
+        }
+      },
+      "BM25": {
+        "rater_1": {
+          "judgments": 28,
+          "ndcg": 0.889520743888729,
+          "ndcg_undefined": 0,
+          "rho": 0.33571428571428574,
+          "rho_undefined": 0
+        },
+        "rater_2": {
+          "judgments": 30,
+          "ndcg": 0.8207796515854829,
+          "ndcg_undefined": 0,
+          "rho": 0.14,
+          "rho_undefined": 0
+        },
+        "pooled": {
+          "judgments": 58,
+          "ndcg": 0.8539650064904983,
+          "ndcg_undefined": 0,
+          "rho": 0.23448275862068965,
+          "rho_undefined": 0
+        },
+        "paired": {
+          "judgments": 56,
+          "ndcg": 0.8540868848219525,
+          "ndcg_undefined": 0,
+          "rho": 0.2357142857142857,
+          "rho_undefined": 0
+        }
+      },
+      "ATS": {
+        "rater_1": {
+          "judgments": 28,
+          "ndcg": 0.7512867731469896,
+          "ndcg_undefined": 0,
+          "rho": -0.19642857142857142,
+          "rho_undefined": 0
+        },
+        "rater_2": {
+          "judgments": 30,
+          "ndcg": 0.7368918796147982,
+          "ndcg_undefined": 0,
+          "rho": -0.25,
+          "rho_undefined": 0
+        },
+        "pooled": {
+          "judgments": 58,
+          "ndcg": 0.7438411385613733,
+          "ndcg_undefined": 0,
+          "rho": -0.22413793103448276,
+          "rho_undefined": 0
+        },
+        "paired": {
+          "judgments": 56,
+          "ndcg": 0.7467731395755498,
+          "ndcg_undefined": 0,
+          "rho": -0.20714285714285713,
+          "rho_undefined": 0
+        }
+      }
+    },
+    "agreement": {
+      "judgments": 28,
+      "ndcg": 0.814395689008106,
+      "ndcg_undefined": 0,
+      "rho": 0.17142857142857143,
+      "rho_undefined": 0
+    },
+    "differences": {
+      "ndcg": {
+        "mean": -0.10731374524640261,
+        "low": -0.1464281006149762,
+        "high": -0.06916647527376424,
+        "queries": 28
+      },
+      "rho": {
+        "mean": -0.4428571428571429,
+        "low": -0.6142857142857142,
+        "high": -0.28928571428571426,
+        "queries": 28
+      }
+    }
+  },
+  "classification": {
+    "counts": {
+      "train": 6241,
+      "test": 1759,
+      "validation_sample": 60,
+      "validation_retained": 60,
+      "test_sample": 100,
+      "test_retained": 100,
+      "input_errors": 0
+    },
+    "overlap": {
+      "pairs": 0,
+      "resumes": 476,
+      "jobs": 0
+    },
+    "thresholds": [
+      25.03,
+      25.54
+    ],
+    "methods": {
+      "ATS": {
+        "matrix": [
+          [
+            13,
+            4,
+            34
+          ],
+          [
+            2,
+            2,
+            17
+          ],
+          [
+            4,
+            3,
+            21
+          ]
+        ],
+        "classes": {
+          "No Fit": {
+            "support": 51,
+            "precision": 0.6842105263157895,
+            "recall": 0.2549019607843137,
+            "f1": 0.37142857142857144
+          },
+          "Potential Fit": {
+            "support": 21,
+            "precision": 0.2222222222222222,
+            "recall": 0.09523809523809523,
+            "f1": 0.13333333333333333
+          },
+          "Good Fit": {
+            "support": 28,
+            "precision": 0.2916666666666667,
+            "recall": 0.75,
+            "f1": 0.42
+          }
+        },
+        "macro_f1": 0.3082539682539683
+      },
+      "Majority": {
+        "matrix": [
+          [
+            51,
+            0,
+            0
+          ],
+          [
+            21,
+            0,
+            0
+          ],
+          [
+            28,
+            0,
+            0
+          ]
+        ],
+        "classes": {
+          "No Fit": {
+            "support": 51,
+            "precision": 0.51,
+            "recall": 1.0,
+            "f1": 0.6754966887417219
+          },
+          "Potential Fit": {
+            "support": 21,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Good Fit": {
+            "support": 28,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "macro_f1": 0.2251655629139073
+      }
+    }
+  },
+  "scale": {
+    "cpu": "Apple M2 Pro",
+    "concurrency": 1,
+    "warmups": 1,
+    "repetitions": 2,
+    "index": {
+      "lexical_seconds": 3.9942515829989134,
+      "lexical_serialized_bytes": 74431305
+    },
+    "counts": {
+      "raw_jobs": 123849,
+      "duplicate_content": 13231,
+      "missing_fields": 7,
+      "retained_jobs": 110611,
+      "raw_pdfs": 2484,
+      "invalid_pdf": 1,
+      "attempted_pdfs": 101,
+      "sample_jobs": 10000,
+      "sample_resumes": 100,
+      "possible_pairs": 1000000
+    },
+    "methods": {
+      "TF-IDF": {
+        "p50_ms": 4.5925000003990135,
+        "p95_ms": 5.90388159971553,
+        "qps": 222.76837477968886,
+        "calls": 200,
+        "failures": 0
+      },
+      "BM25": {
+        "p50_ms": 4.342541500591324,
+        "p95_ms": 5.87022470035663,
+        "qps": 231.01199558840463,
+        "calls": 200,
+        "failures": 0
+      }
+    },
+    "peak_parent_mib": 1085.828125
+  },
+  "dense": {
+    "cpu": "Apple M2 Pro",
+    "concurrency": 1,
+    "warmups": 1,
+    "repetitions": 2,
+    "index": {
+      "lexical_seconds": 0.08042770799875143,
+      "lexical_serialized_bytes": 1356984,
+      "dense_seconds": 60.99908858299932,
+      "vector_payload_bytes": 368640
+    },
+    "counts": {
+      "raw_jobs": 123849,
+      "duplicate_content": 13231,
+      "missing_fields": 7,
+      "retained_jobs": 110611,
+      "raw_pdfs": 2484,
+      "attempted_pdfs": 10,
+      "sample_jobs": 120,
+      "sample_resumes": 10,
+      "possible_pairs": 1200,
+      "ats_pairs": 1000,
+      "ats_warmup_pairs": 50
+    },
+    "methods": {
+      "TF-IDF": {
+        "p50_ms": 0.9956249996321276,
+        "p95_ms": 1.898012200399535,
+        "qps": 945.5799810003455,
+        "calls": 20,
+        "failures": 0
+      },
+      "BM25": {
+        "p50_ms": 0.9278955003537703,
+        "p95_ms": 1.7033103988069342,
+        "qps": 1024.9096608069515,
+        "calls": 20,
+        "failures": 0
+      },
+      "Dense": {
+        "p50_ms": 960.8942500008197,
+        "p95_ms": 1867.0972121504747,
+        "qps": 0.9447284309339546,
+        "calls": 20,
+        "failures": 0
+      },
+      "Hybrid": {
+        "p50_ms": 991.4617704989723,
+        "p95_ms": 1909.7961798000142,
+        "qps": 0.9167764580391476,
+        "calls": 20,
+        "failures": 0
+      },
+      "Hybrid + ATS": {
+        "p50_ms": 1637.1915210002044,
+        "p95_ms": 3202.9022714491475,
+        "qps": 0.5874999824226693,
+        "calls": 20,
+        "failures": 0
+      }
+    },
+    "peak_parent_mib": 958.15625
+  },
+  "replay": {
+    "replayed_pairs_per_method": 150,
+    "selected_jobs": 10000,
+    "selected_resumes": 100,
+    "pdf_preparation_s": 8.354350624998915,
+    "report_s": 54.699656707998656,
+    "detail_median_ms": 4.443541500222636,
+    "detail_p95_ms": 7.5122062499758595
+  }
+}

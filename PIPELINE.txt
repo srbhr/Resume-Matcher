@@ -1,26 +1,52 @@
-RESUME MATCHER   /   Classic Revisited   ·   One parser, two measures
-╭─────────────────────────────────╮    ╭─────────────────────────────────╮
-│  Resume  ·  PDF, DOCX or text   │    │    Job  ·  PDF, DOCX or text    │
-╰─────────────────────────────────╯    ╰─────────────────────────────────╯
-                 └──────────────────┬───────────────────┘
-                                    ▼
-╭────────────────────────────────────────────────────────────────────────╮
-│      Document parser  ·  optional local OCR for scanned PDF pages      │
-│    Ordered text → sections, source lines, page numbers and warnings    │
-╰────────────────────────────────────────────────────────────────────────╯
-                 ┌──────────────────┴───────────────────┐
-                 ▼                                      ▼
-╭─────────────────────────────────╮    ╭─────────────────────────────────╮
-│   CLASSIC  ·  noun similarity   │    │  REVISITED  ·  skill coverage   │
-│   Ordered nouns → BGE vectors   │    │  Required and preferred skills  │
-│   ONNX Runtime Node → cosine    │    │    Direct mentions + aliases    │
-│ Barry Allen × Front end  85.84  │    │ 5 of 6 skills found  ·  83.33%  │
-╰─────────────────────────────────╯    ╰─────────────────────────────────╯
-                 └──────────────────┬───────────────────┘
-                                    ▼
-  Reflex / CLI  ·  evidence by line, missing skills and parser warnings
-  Separate metrics  ·  keyword coverage, TF-IDF and full-text similarity
-  Review only  ·  semantic suggestions, years of experience and education
-  Classic uses archived nouns for known samples and live nouns otherwise.
-  Optional Qdrant ranking  ·  Node or FastEmbed  ·  one job, many resumes
-  70% skill coverage + 30% similarity  ·  similarity alone if unscored
+resume-matcher-ats (Classic)  /  One job, many resumes
+
+    Folder                                     Paste text
+    1–20 jobs and 1–100 resumes                 One job and one resume
+    PDF, DOCX or UTF-8 TXT                      Two text fields
+    Four readers parse the files                |
+             |                                  |
+             +----------------+-----------------+
+                              v
+                  Select a job description
+                              |
+              Is its ranking in this session?
+                  |                         |
+                  no                        yes
+                  |                         |
+                  v                         |
+           ResumeMatcher.rank               |
+           Keep eligible resume lines       |
+                  |                         |
+       +----------+-----------+             |
+       v                      v             |
+    Skill coverage       Similarity         |
+    Direct matches       Full job text      |
+    and aliases          Resume evidence    |
+    80% required         BGE windows        |
+    20% preferred        Qdrant cosine      |
+       |                      |             |
+       +----------+-----------+             |
+                  v                         |
+    70% coverage + 30% similarity            |
+    Sort high to low, keep ties in order    |
+    Count distinct shared keywords          |
+    Save the ranking for this job           |
+                  |                         |
+                  +-----------+-------------+
+                              v
+                   Open the selected row
+                   Compare with the leader
+                   Inspect skill evidence
+                   Highlight shared terms
+                              |
+                              v
+                  Save JSON for this job
+                  Numbers and scores only
+
+One priority group gets the entire skill weight if it is the only group.
+Without recognized criteria the ranking uses similarity alone.
+Keyword highlights add no points.
+
+The bundled front-end job gives Resume 2 a score of 83.20 from 83.33%
+coverage and 82.90 similarity. See METHOD.md for the separate historical
+comparison available through the CLI.

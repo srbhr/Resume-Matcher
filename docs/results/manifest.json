@@ -1,0 +1,174 @@
+{
+  "human": {
+    "seed": 42,
+    "sources": {
+      "human": {
+        "url": "https://codeload.github.com/NataliaVanetik/vacancy-resume-matching-dataset/zip/7ee8f043c6e31ee94cb67f5e60b069901b533adf",
+        "revision": "7ee8f043c6e31ee94cb67f5e60b069901b533adf",
+        "local_copy": false,
+        "sha256": "a30003477335398662c853125df17eae5493f72229225ab8e4becc7dbf7b0bba",
+        "terms": "GPL-3.0 repository"
+      }
+    },
+    "python": "3.15.3",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "model": "BAAI/bge-base-en",
+    "revision": "c6080e5aaeee3b64f52aa336e414e74d168ff5a9",
+    "commit": "30f58f88ab73b2334129455757d58e3cc448972f",
+    "counts": {
+      "raw": 30,
+      "retained": 30,
+      "parse_failures": 0,
+      "complete": 28,
+      "invalid_duplicate_ids": [
+        [
+          9,
+          1
+        ],
+        [
+          28,
+          1
+        ]
+      ],
+      "jobs": 5,
+      "missing_scores": 0,
+      "ats_pairs": 150
+    }
+  },
+  "classification": {
+    "seed": 42,
+    "sources": {
+      "train": {
+        "url": "https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit/resolve/08978e21714984bb417547d2c0f9b477f5298163/train.csv",
+        "revision": "08978e21714984bb417547d2c0f9b477f5298163",
+        "local_copy": false,
+        "sha256": "b86fa488a21258015de1750633a9ac410f701ff96bf533f68978dbe3adec6d40",
+        "terms": "No declared license or verified label provenance",
+        "labels": {
+          "No Fit": 3143,
+          "Potential Fit": 1556,
+          "Good Fit": 1542
+        }
+      },
+      "test": {
+        "url": "https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit/resolve/08978e21714984bb417547d2c0f9b477f5298163/test.csv",
+        "revision": "08978e21714984bb417547d2c0f9b477f5298163",
+        "local_copy": false,
+        "sha256": "f3c48f4cc3559bf192ebb9c241a30c601b5b8b3eee6f1656dd4d26dfd4b0887a",
+        "terms": "No declared license or verified label provenance",
+        "labels": {
+          "No Fit": 857,
+          "Potential Fit": 444,
+          "Good Fit": 458
+        }
+      }
+    },
+    "python": "3.15.3",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "model": "BAAI/bge-base-en",
+    "revision": "c6080e5aaeee3b64f52aa336e414e74d168ff5a9",
+    "commit": "30f58f88ab73b2334129455757d58e3cc448972f",
+    "counts": {
+      "train": 6241,
+      "test": 1759,
+      "validation_sample": 60,
+      "validation_retained": 60,
+      "test_sample": 100,
+      "test_retained": 100,
+      "input_errors": 0
+    }
+  },
+  "scale": {
+    "seed": 42,
+    "sources": {
+      "postings": {
+        "url": "https://huggingface.co/datasets/datastax/linkedin_job_listings/resolve/cb54240684b6ae7c847330765886b6d48e753e6b/postings.csv",
+        "revision": "cb54240684b6ae7c847330765886b6d48e753e6b",
+        "local_copy": true,
+        "sha256": "de33f27c8d1b226014e0cede003404e9b0acb66db718671fda9b3e3538eca6ea",
+        "terms": "No declared license, local checks only"
+      },
+      "resumes": {
+        "url": "https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset",
+        "revision": null,
+        "local_copy": true,
+        "sha256": "b12c4ab34df707ad2cc64312c016509cad9b6c93b0baed7a6a2c7cbd6b2b7aa4",
+        "terms": "Kaggle lists CC0, supplied archive"
+      },
+      "annotations": {
+        "url": "https://raw.githubusercontent.com/paulgreaney/ResumeParsing/2bd34675d22f6ad49fb556db08312f1870e23a7d/ResumeParsingAnnotations.zip",
+        "revision": "2bd34675d22f6ad49fb556db08312f1870e23a7d",
+        "local_copy": false,
+        "sha256": "b5abbfc10315eb259e5b1621a310a2192f95917cdbb016bc3b90040f401033c2",
+        "terms": "No clear license, local checks only",
+        "files": 179,
+        "id_matches": 0,
+        "exact_text_matches": 5
+      }
+    },
+    "python": "3.15.3",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "model": "BAAI/bge-base-en",
+    "revision": "c6080e5aaeee3b64f52aa336e414e74d168ff5a9",
+    "commit": "30f58f88ab73b2334129455757d58e3cc448972f",
+    "counts": {
+      "raw_jobs": 123849,
+      "duplicate_content": 13231,
+      "missing_fields": 7,
+      "retained_jobs": 110611,
+      "raw_pdfs": 2484,
+      "invalid_pdf": 1,
+      "attempted_pdfs": 101,
+      "sample_jobs": 10000,
+      "sample_resumes": 100,
+      "possible_pairs": 1000000
+    }
+  },
+  "dense": {
+    "seed": 42,
+    "sources": {
+      "postings": {
+        "url": "https://huggingface.co/datasets/datastax/linkedin_job_listings/resolve/cb54240684b6ae7c847330765886b6d48e753e6b/postings.csv",
+        "revision": "cb54240684b6ae7c847330765886b6d48e753e6b",
+        "local_copy": true,
+        "sha256": "de33f27c8d1b226014e0cede003404e9b0acb66db718671fda9b3e3538eca6ea",
+        "terms": "No declared license, local checks only"
+      },
+      "resumes": {
+        "url": "https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset",
+        "revision": null,
+        "local_copy": true,
+        "sha256": "b12c4ab34df707ad2cc64312c016509cad9b6c93b0baed7a6a2c7cbd6b2b7aa4",
+        "terms": "Kaggle lists CC0, supplied archive"
+      },
+      "annotations": {
+        "url": "https://raw.githubusercontent.com/paulgreaney/ResumeParsing/2bd34675d22f6ad49fb556db08312f1870e23a7d/ResumeParsingAnnotations.zip",
+        "revision": "2bd34675d22f6ad49fb556db08312f1870e23a7d",
+        "local_copy": false,
+        "sha256": "b5abbfc10315eb259e5b1621a310a2192f95917cdbb016bc3b90040f401033c2",
+        "terms": "No clear license, local checks only",
+        "files": 179,
+        "id_matches": 0,
+        "exact_text_matches": 5
+      }
+    },
+    "python": "3.15.3",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "model": "BAAI/bge-base-en",
+    "revision": "c6080e5aaeee3b64f52aa336e414e74d168ff5a9",
+    "commit": "30f58f88ab73b2334129455757d58e3cc448972f",
+    "counts": {
+      "raw_jobs": 123849,
+      "duplicate_content": 13231,
+      "missing_fields": 7,
+      "retained_jobs": 110611,
+      "raw_pdfs": 2484,
+      "attempted_pdfs": 10,
+      "sample_jobs": 120,
+      "sample_resumes": 10,
+      "possible_pairs": 1200,
+      "ats_pairs": 1000,
+      "ats_warmup_pairs": 50
+    }
+  }
+}

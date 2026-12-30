@@ -1,408 +1,297 @@
-"""Local Reflex interface for Classic Revisited."""
+"""Local applicant tracking reports."""
 
 import reflex as rx
 
-from resume_matcher.parsing.documents import MAX_BYTES, MAX_CHARS
-from resume_matcher.ranking import SKILL_WEIGHT, Rank
+from resume_matcher.parsing.documents import MAX_CHARS
 
-from .presentation import Metric, Row
-from .state import HAS_FASTEMBED, MAX_RESUMES, MODES, SAMPLES, TABS, safe_error
+from .presentation import Row, Span
+from .state import MAX_JOBS, MAX_RESUMES, safe_error
 from .state import AnalysisState as State
 
 el = rx.el
 
 
-def document_input(side: str, label: str) -> rx.Component:
-    resume = side == "resume"
-    mode = State.resume_mode if resume else State.job_mode
-    sample = State.resume_sample if resume else State.job_sample
-    content = State.resume_text if resume else State.job_text
-    name = State.resume_name if resume else State.job_name
-    upload = State.upload_resume if resume else State.upload_job
-    return el.fieldset(
-        el.legend(label),
-        el.div(
-            *[
-                el.button(
-                    item.capitalize(),
-                    type="button",
-                    on_click=State.change_mode(side, item),
-                    custom_attrs={"aria-pressed": mode == item},
-                )
-                for item in MODES
-            ],
-            class_name="choices",
-        ),
-        rx.cond(
-            mode == "sample",
-            el.select(
-                *[el.option(key, value=key) for key in SAMPLES[side]],
-                value=sample,
-                on_change=lambda value: State.select_sample(side, value),
-                custom_attrs={"aria-label": f"Sample {label.lower()}"},
-            ),
-            rx.cond(
-                mode == "paste",
-                el.textarea(
-                    value=content,
-                    on_change=lambda value: State.edit_text(side, value),
-                    placeholder=f"Paste your {label.lower()} here",
-                    max_length=MAX_CHARS,
-                    rows=5,
-                    custom_attrs={"aria-label": label},
-                ),
-                rx.upload.root(
-                    el.strong(rx.cond(name, name, "Drop a file or click to browse")),
-                    el.span(
-                        f"Up to {MAX_RESUMES} resumes · 5 MiB each"
-                        if resume
-                        else "One job · Up to 5 MiB"
-                    ),
-                    el.span("PDF, DOCX or TXT"),
-                    id=side,
-                    class_name="upload",
-                    multiple=resume,
-                    max_files=MAX_RESUMES if resume else 1,
-                    disabled=State.busy,
-                    max_size=MAX_BYTES,
-                    on_drop_rejected=State.reject_upload(side),
-                    on_drop=upload(rx.upload_files(upload_id=side)),
-                ),
-            ),
-        ),
-        id=f"{side}-input",
+def folder_input():
+    picker = rx.upload.root(
+        rx.icon("folder-open", size=36),
+        el.strong("Choose folder", class_name="primary"),
+        el.span("or drop a folder here", class_name="muted"),
+        id="folder",
+        multiple=True,
+        max_files=MAX_JOBS + MAX_RESUMES,
         disabled=State.busy,
+        on_drop=State.upload_folder(rx.upload_files(upload_id="folder")),
+        on_drop_rejected=State.reject_upload,
+        class_name="picker",
+        custom_attrs={"aria-label": "Choose folder"},
     )
-
-
-def requirements() -> rx.Component:
+    # Reflex wraps the dropzone input. Set the directory flag on the actual input.
+    picker.children[0].children[0].custom_attrs["webkitdirectory"] = ""
     return el.div(
-        el.button(
-            rx.cond(State.custom, "Use detected skills", "Edit job requirements"),
-            class_name="text-action",
-            on_click=State.toggle_custom,
-            disabled=State.busy,
-            custom_attrs={"aria-expanded": State.custom},
-        ),
-        rx.cond(
-            State.custom,
-            el.div(
-                el.p(
-                    "Enter one skill per line. Use “or” for alternatives, such as Python or Java."
-                ),
-                *[
-                    el.label(
-                        level.title(),
-                        el.textarea(
-                            value=value,
-                            max_length=4040,
-                            on_change=lambda text, priority=level: State.edit_criteria(
-                                priority, text
-                            ),
-                            rows=3,
-                            disabled=State.busy,
-                        ),
-                    )
-                    for level, value in (
-                        ("required", State.required),
-                        ("preferred", State.preferred),
-                    )
-                ],
-                class_name="criteria",
-            ),
-        ),
-    )
-
-
-def inputs() -> rx.Component:
-    return el.section(
-        document_input("resume", "Resume"),
-        document_input("job", "Job description"),
-        rx.cond(
-            (State.resume_mode == "upload") | (State.job_mode == "upload"),
-            el.label(
-                el.input(
-                    type="checkbox",
-                    checked=State.ocr,
-                    on_change=State.toggle_ocr,
-                    disabled=State.busy,
-                ),
-                "Use local OCR for new scans",
-                class_name="ocr",
-            ),
-        ),
-        rx.cond(
-            State.batch,
-            el.label(
-                el.input(
-                    type="checkbox",
-                    checked=State.fastembed,
-                    on_change=State.toggle_fastembed,
-                    disabled=State.busy | (not HAS_FASTEMBED),
-                ),
-                "Use FastEmbed with Qdrant"
-                if HAS_FASTEMBED
-                else "FastEmbed needs Python 3.14 and the fastembed extra. Leave off for Node.",
-                class_name="ocr",
-            ),
-        ),
-        requirements(),
-        el.button(
-            rx.cond(
-                State.busy,
-                "Working…",
-                rx.cond(State.batch, "Rank resumes", "Compare documents"),
-            ),
-            class_name="primary",
-            on_click=State.analyze,
-            disabled=State.busy,
-        ),
-        rx.cond(State.error, el.p(State.error, role="alert", class_name="warning")),
-        el.p(
-            "Files stay on this device. Clear the session when you’re done.",
-            class_name="hint",
-        ),
-        class_name="inputs",
-        custom_attrs={"aria-label": "Documents"},
-    )
-
-
-def evidence(row: rx.vars.ObjectVar[Row]) -> rx.Component:
-    return el.details(
-        el.summary(
-            el.strong(row.skill),
-            el.span(row.priority, class_name="priority"),
-            el.span(row.label, class_name=f"status {row.status}"),
-        ),
+        picker,
         el.div(
-            el.p(row.reason),
-            el.h4("Job · ", row.job_position),
-            el.p(row.job_excerpt),
-            rx.cond(
-                row.resume_excerpt,
-                rx.fragment(
-                    el.h4("Resume · ", row.resume_position),
-                    el.p(row.resume_excerpt),
-                ),
-            ),
-            class_name="excerpts",
-        ),
-    )
-
-
-def skills() -> rx.Component:
-    return el.div(
-        rx.cond(
-            State.view.rows.length() > 0,
-            rx.fragment(
-                el.p(
-                    "Open a skill to see the evidence. Only direct mentions and recognized alternatives count.",
-                    class_name="hint",
-                ),
-                rx.foreach(State.view.rows, evidence),
-            ),
-            el.p(
-                "No recognized skills in this job. Choose Edit job requirements to add your own.",
-                class_name="empty",
-            ),
-        ),
-        rx.cond(
-            State.view.checks.length() > 0,
+            el.h3("Folder structure"),
+            el.p("Choose one parent folder with these two subfolders."),
             el.div(
-                el.h3("Check separately"),
-                el.p(
-                    "These requirements need your judgment. They carry no points.",
-                    class_name="hint",
-                ),
-                el.ul(rx.foreach(State.view.checks, lambda line: el.li(line))),
-                class_name="checks",
-            ),
-        ),
-    )
-
-
-def metric(item: rx.vars.ObjectVar[Metric]) -> rx.Component:
-    return el.tr(
-        el.th(item.name, el.span(item.note), scope="row"),
-        el.td(item.original),
-        el.td(item.current),
-    )
-
-
-def scores() -> rx.Component:
-    return el.div(
-        el.p(State.view.basis, class_name="hint"),
-        el.table(
-            el.thead(el.tr(el.th("Measure"), el.th("Classic"), el.th("Current"))),
-            el.tbody(rx.foreach(State.view.metrics, metric)),
-        ),
-        el.p(State.view.windows, class_name="hint"),
-        el.h3("How skill coverage works"),
-        el.p(
-            "Required skills carry 80% and preferred skills 20% when both appear. A single group carries the full score. Each alternative group counts once."
-        ),
-        el.p(
-            "Similarity scores are cosine values multiplied by 100. These measures do not predict hiring outcomes."
-        ),
-        class_name="scores",
-    )
-
-
-def parser() -> rx.Component:
-    return el.div(
-        el.p(
-            "Check the extracted wording and reading order. The numbers match the evidence lines in Skills.",
-            class_name="hint",
-        ),
-        *[
-            el.section(
-                el.h3(name),
-                el.pre(
-                    value,
-                    tab_index=0,
-                    custom_attrs={"aria-label": f"Parsed {name.lower()}"},
-                ),
-            )
-            for name, value in (
-                ("Resume", State.view.resume),
-                ("Job description", State.view.job),
-            )
-        ],
-        class_name="transcript",
-    )
-
-
-def save_json(filename: str) -> rx.Component:
-    return el.button(
-        "Save JSON",
-        class_name="text-action",
-        on_click=rx.download(
-            data=State.download, filename=filename, mime_type="application/json"
-        ),
-    )
-
-
-def report() -> rx.Component:
-    view = State.view
-    return el.section(
-        el.div(
-            el.div(
-                el.h2("Skill coverage"),
-                el.strong(view.score, rx.cond(view.score != "—", el.span("%"))),
-                el.p(view.count),
-                class_name="coverage",
+                rx.icon("folder", size=19),
+                el.strong("Jobs"),
+                el.span(f"1–{MAX_JOBS} descriptions"),
+                class_name="tree",
             ),
             el.div(
-                el.h2("Classic"),
-                el.strong(view.classic),
-                el.p("Noun similarity"),
+                rx.icon("folder", size=19),
+                el.strong("Resumes"),
+                el.span(f"1–{MAX_RESUMES} resumes"),
+                class_name="tree",
             ),
-            class_name="display",
+            el.p("PDF, DOCX or TXT · Up to 5 MiB per file", class_name="muted"),
+            class_name="structure",
         ),
-        rx.cond(
-            (view.required != "") | (view.preferred != ""),
-            el.div(
-                rx.cond(
-                    view.required, el.span("Required ", el.strong(view.required, "%"))
-                ),
-                rx.cond(
-                    view.preferred,
-                    el.span("Preferred ", el.strong(view.preferred, "%")),
-                ),
-                class_name="breakdown",
-            ),
-        ),
-        rx.foreach(view.warnings, lambda text: el.p(text, class_name="warning")),
-        el.div(
-            *[
-                el.button(
-                    tab,
-                    on_click=State.select_tab(tab),
-                    custom_attrs={"aria-pressed": State.tab == tab},
-                )
-                for tab in TABS
-            ],
-            save_json("comparison.json"),
-            class_name="tabs",
-        ),
-        rx.match(State.tab, ("Parser", parser()), ("Scores", scores()), skills()),
-        custom_attrs={"aria-label": "Comparison"},
+        class_name="split",
     )
 
 
-def ranked(row: rx.vars.ObjectVar[Rank]) -> rx.Component:
-    return el.tr(
-        el.th(row.resume, " · ", State.resume_names[row.resume - 1], scope="row"),
-        el.td(rx.cond(row.coverage.is_none(), "—", row.coverage)),
-        el.td(row.similarity),
-        el.td(el.strong(row.score)),
-    )
-
-
-def ranking() -> rx.Component:
-    return el.section(
-        el.h2("Resume ranking"),
-        el.p(
-            rx.cond(
-                State.ranking[0].coverage.is_none(),
-                "No skills detected. Ranked by similarity alone.",
-                f"{SKILL_WEIGHT:.0%} skill coverage and {1 - SKILL_WEIGHT:.0%} similarity. Numbers identify upload order.",
-            ),
-            class_name="hint",
-        ),
-        el.table(
-            el.thead(
-                el.tr(
-                    el.th("Resume"),
-                    el.th("Skills"),
-                    el.th("Similarity"),
-                    el.th("Score"),
-                )
-            ),
-            el.tbody(rx.foreach(State.ranking, ranked)),
-        ),
-        save_json("ranking.json"),
-    )
-
-
-def index() -> rx.Component:
-    return el.main(
-        el.header(
-            el.div(
-                el.span("Classic Revisited", class_name="edition"),
-                el.h1("Resume Matcher"),
-            ),
-            el.button(
-                "Clear session",
-                class_name="clear",
-                on_click=State.clear_all,
+def paste_input():
+    def entry(label, key, hint):
+        return el.label(
+            label,
+            el.textarea(
+                name=key,
+                placeholder=hint,
+                required=True,
+                max_length=MAX_CHARS,
+                rows=10,
                 disabled=State.busy,
             ),
+        )
+
+    return el.form(
+        el.div(
+            entry("Job description", "job", "Paste the full job description…"),
+            entry("Resume", "resume", "Paste the resume text…"),
+            class_name="split",
+        ),
+        el.button(
+            "Create report",
+            rx.icon("arrow-right", size=17),
+            type="submit",
+            disabled=State.busy,
+            class_name="primary",
+        ),
+        on_submit=State.compare,
+        reset_on_submit=False,
+    )
+
+
+def start():
+    return el.section(
+        el.h2("Match resumes to a job"),
+        el.p(
+            "Rank a folder of resumes or compare one resume with a job description.",
+            class_name="lede",
         ),
         el.div(
-            inputs(),
+            *[
+                el.button(
+                    rx.icon(icon, size=17),
+                    label,
+                    on_click=State.change_mode(mode),
+                    disabled=State.busy,
+                    custom_attrs={"aria-pressed": State.mode == mode},
+                )
+                for mode, label, icon in [
+                    ("folder", "Folder", "folder"),
+                    ("paste", "Paste text", "clipboard-paste"),
+                ]
+            ],
+            class_name="modes",
+        ),
+        rx.cond(State.mode == "folder", folder_input(), paste_input()),
+        class_name="start",
+    )
+
+
+def row(item: rx.vars.ObjectVar[Row]):
+    return el.tr(
+        el.td(item.position),
+        el.th(
+            el.button(
+                "Resume ",
+                item.resume,
+                el.span(item.name),
+                on_click=State.select_resume(item.position),
+                disabled=State.busy,
+                custom_attrs={"aria-pressed": State.detail.position == item.position},
+            ),
+            scope="row",
+        ),
+        el.td(el.strong(item.weighted)),
+        el.td(item.similarity, custom_attrs={"data-label": "Similarity"}),
+        el.td(item.coverage, custom_attrs={"data-label": "Skills"}),
+        el.td(item.overlap, custom_attrs={"data-label": "Keywords"}),
+        class_name=rx.cond(State.detail.position == item.position, "selected", ""),
+    )
+
+
+def ranking():
+    return el.section(
+        el.h3(
+            "Resume ranking", el.span(State.rows.length(), " total", class_name="muted")
+        ),
+        el.div(
+            el.table(
+                el.thead(
+                    el.tr(
+                        *[
+                            el.th(c, scope="col")
+                            for c in [
+                                "Rank",
+                                "Resume",
+                                "Weighted",
+                                "Similarity",
+                                "Skills",
+                                "Keywords",
+                            ]
+                        ]
+                    )
+                ),
+                el.tbody(rx.foreach(State.rows, row)),
+            ),
+            class_name="scroll",
+            key=State.job,
+            tab_index=0,
+            custom_attrs={"aria-label": "Ranked resumes"},
+        ),
+        el.p(
             rx.cond(
-                State.ready,
-                rx.cond(State.batch, ranking(), report()),
-                el.section(
-                    el.h2(
-                        rx.cond(
-                            State.busy, "Reading your documents…", "Ready to compare"
-                        )
+                State.rows.length() > 1,
+                "Select a resume to see its evidence. Ties follow file order. ",
+                "",
+            ),
+            "Scores are out of 100.",
+            class_name="muted note",
+        ),
+        class_name="ranking",
+    )
+
+
+def transcript(title, parts):
+    def part(s: rx.vars.ObjectVar[Span]):
+        return rx.cond(s.matched, el.mark(s.text), el.span(s.text))
+
+    return el.section(
+        el.h4(title),
+        el.div(
+            rx.foreach(parts, part),
+            class_name="text",
+            key=State.detail.position.to_string() + "-" + State.job.to_string(),
+            tab_index=0,
+        ),
+    )
+
+
+def evidence():
+    d = State.detail
+
+    def line(title, value, style):
+        return rx.cond(value, el.p(el.strong(title, class_name=style), " ", value))
+
+    return el.section(
+        el.div(
+            el.div(el.h3("Resume ", d.resume), el.p(d.name)),
+            el.div(el.strong(d.score), el.span("Weighted score"), class_name="score"),
+            class_name="summary",
+        ),
+        el.div(
+            el.h4("Why this score"),
+            rx.cond(d.reason, el.p(d.reason)),
+            el.p(d.breakdown),
+            line("Matched", d.found, "found"),
+            line("Missing", d.missing, "missing"),
+            line("Needs review · no credit", d.review, "review"),
+            class_name="explain",
+        ),
+        el.div(
+            el.h3(
+                d.overlap,
+                rx.cond(d.overlap == 1, " shared keyword", " shared keywords"),
+            ),
+            el.p(
+                "Highlights show shared wording in the job and resume evidence. Repeated words count once. Overlap adds no extra points.",
+                class_name="muted",
+            ),
+            transcript("Job description", d.job_text),
+            transcript("Resume evidence", d.resume_text),
+            rx.cond(
+                d.resume_text.length() == 0,
+                el.p("No eligible resume text.", class_name="muted"),
+            ),
+            class_name="comparison",
+        ),
+        class_name="evidence",
+        custom_attrs={"aria-live": "polite"},
+    )
+
+
+def report():
+    return el.section(
+        el.div(
+            el.div(
+                el.h2("Match report"),
+                el.label(
+                    "Job description",
+                    el.select(
+                        rx.foreach(
+                            State.jobs,
+                            lambda name, i: el.option(
+                                "Job ", i + 1, " · ", name, value=(i + 1).to_string()
+                            ),
+                        ),
+                        value=State.job.to_string(),
+                        on_change=State.select_job,
+                        disabled=State.busy | (State.jobs.length() == 1),
                     ),
-                    el.p(
-                        rx.cond(
-                            State.busy,
-                            "Processing locally. Your results will appear here.",
-                            "Choose a resume and job description, then compare to see the matching skills.",
-                        )
-                    ),
-                    class_name="notice",
-                    role="status",
                 ),
             ),
-            class_name="workspace",
+            el.button(
+                rx.icon("download", size=16),
+                "Save JSON",
+                on_click=rx.download(
+                    data=State.download,
+                    filename="match-report.json",
+                    mime_type="application/json",
+                ),
+            ),
+            class_name="toolbar",
         ),
+        el.div(ranking(), evidence(), class_name="results"),
+    )
+
+
+def index():
+    return el.main(
+        el.header(
+            el.h1(rx.icon("list-ordered", size=25), "Resume Matcher"),
+            rx.cond(
+                State.rows.length() > 0,
+                el.button("New match", on_click=State.clear_all, disabled=State.busy),
+                el.span(
+                    rx.icon("lock-keyhole", size=15),
+                    "Processed locally",
+                    class_name="privacy",
+                ),
+            ),
+        ),
+        rx.cond(State.error, el.p(State.error, role="alert", class_name="error")),
+        rx.cond(
+            State.busy,
+            el.p(
+                "Reading documents and calculating scores…",
+                role="status",
+                class_name="busy",
+            ),
+        ),
+        rx.cond(State.rows.length() > 0, report(), start()),
     )
 
 
@@ -411,6 +300,4 @@ app = rx.App(
     backend_exception_handler=safe_error,
     stylesheets=[rx.asset("app.css", shared=True)],
 )
-app.add_page(
-    index, route="/", title="Resume Matcher · Classic Revisited", on_load=State.analyze
-)
+app.add_page(index, route="/", title="Resume Matcher")

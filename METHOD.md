@@ -1,10 +1,12 @@
-# How to read the comparison
+# How resume-matcher-ats (Classic) scores a match
 
-The sample front-end job asks for JavaScript and mentions jQuery on line 22. The parser finds JavaScript in the resume on line 16. It finds no jQuery. Open **Skills** to check both claims and **Parser** to verify the line numbers.
+[Run the app](README.md#run-locally) · [See the ranking formula](#optional-search) · [Read the evaluation](docs/ats-evaluation.md)
+
+The sample front-end job mentions JavaScript and jQuery. The parser finds JavaScript on line 16 of `barry_allen_fe.pdf` and finds no jQuery. In the app, select Resume 2 to inspect both terms. Its skill coverage is 83.33% and its weighted score is 83.20. The separate `compare` command includes evidence line numbers and historical similarity measures.
 
 ## Python API
 
-The Python package lives in [src/resume_matcher](src/resume_matcher). The Reflex app in [revisited](revisited) and the [CLI](src/resume_matcher/cli) call the same parser and scoring functions. [Research tools](tools) use the bundled sample files from the checkout.
+The Python package lives in [src/resume_matcher](src/resume_matcher). The Reflex app in [revisited](revisited) and the [CLI](src/resume_matcher/cli) call the same parser and scoring functions. [Sample checks](tools) use the bundled files. The [evaluation guide](evals/ats/README.md) covers experiments with external data.
 
 ```python
 from pathlib import Path
@@ -45,8 +47,8 @@ resume-matcher parse Data/Resumes/barry_allen_fe.pdf
 The command prints **the document text**. Keep the output private. The comparison JSON includes skill names, scores, line numbers, manual criteria and warnings. It omits the source excerpts. The app keeps session data in memory. Clearing a session leaves any downloaded reports on your device.
 
 - PDF extraction uses pypdf. A repeated gap between columns can change the reading order. The parser checks that both readings contain the same non-whitespace characters. Check the flagged pages, especially tables, sidebars and rotated text.
-- DOCX extraction uses python-docx. It keeps paragraphs and tables in document order. Headers and footers appear in the transcript but earn no skill credit.
-- A PDF page without text stops the comparison unless you enable OCR. Install Tesseract with English data locally, then run `uv sync --locked --extra app --extra ocr`. Enable OCR before selecting the file or pass `--ocr` on the command line. PDFium renders the page and Tesseract transcribes it. Check the transcript for recognition errors. A page with some selectable text can still contain unread images.
+- DOCX extraction uses python-docx. It keeps paragraphs and tables in document order. The report excludes Word headers and footers from evidence.
+- A PDF page without text stops the comparison unless you enable OCR. Install Tesseract with English data locally, then run `uv sync --locked --extra app --extra ocr`. Pass `--ocr` on the command line for scans. PDFium renders the page and Tesseract transcribes it. Check the transcript for recognition errors. A page with some selectable text can still contain unread images.
 
 Use trusted files up to 5 MiB and 45,000 characters each. PDFs can have up to 20 pages. Evidence search accepts up to 300 nonempty resume lines. Keep the service on loopback. The file readers run in separate processes with timeouts. These limits provide no guarantee that a hostile file is safe.
 
@@ -66,7 +68,7 @@ Five matches across six required criteria give 100 × 5 ÷ 6 = 83.33%. Repeating
 
 Only direct matches and accepted aliases earn points. The matcher flags likely denials, aspirations and indirect mentions for review. For an unmatched skill, it can suggest a nearby line at a cosine similarity of 86 or more on the 100-point scale. This suggestion earns zero points. Experience length, degrees and credentials also require judgment. The weights and threshold are local heuristics. The examples have no vendor scores or hiring labels for calibration.
 
-Use **Edit job requirements** to replace the detected list. Enter one skill per line and separate alternatives with `or`. Enter up to 40 criteria with at most 100 characters each. The example below uses two required criteria and one preference. The optional `--skill` query looks up a nearby line independently of scoring.
+The app detects the criteria automatically. To replace them in a command-line comparison, repeat `--require` or `--prefer` for each criterion. Separate alternatives with `or`. Use up to 40 criteria with at most 100 characters each. The example below uses two required criteria and one preference. The optional `--skill` query looks up a nearby line independently of scoring.
 
 ```sh
 resume-matcher compare Data/Resumes/barry_allen_fe.pdf \
@@ -77,9 +79,9 @@ resume-matcher compare Data/Resumes/barry_allen_fe.pdf \
 
 Both required criteria match. The missing preference brings the score to 80%. The independent lookup finds a responsive design example on line 19.
 
-## Classic and current similarity
+## Historical and current similarity in the compare command
 
-[Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. On Revisited, ONNX Runtime Node runs the [pinned BGE model](src/resume_matcher/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
+[Classic](https://github.com/srbhr/Resume-Matcher/tree/Classic) keeps nouns and proper nouns in order, including repeats. In this edition, ONNX Runtime Node runs the [pinned BGE model](src/resume_matcher/similarity/model.py) locally. The scorer normalizes the first token’s vector from each input and multiplies their dot product by 100.
 
 The [sample archive](src/resume_matcher/parsing/classic_inputs.json) stores historical text and nouns keyed by the SHA-256 digest of each original PDF. The scorer reads no expected scores. The JSON field `classic_inputs` identifies each side separately. The `current` fields always use freshly parsed inputs.
 
@@ -118,31 +120,33 @@ The [20 synthetic pairs](tests/fixtures/skill_pairs.json) test whether a method 
 
 Skill coverage tied on a paraphrase and on SQL experience of different durations. The vocabulary now recognizes both KiCad and Altium Designer in the electronics example.
 
-On macOS arm64, three fresh processes per command gave these median times. The comparison used the README sample plus `--skill "responsive design" --skill JavaScript`. The baseline was commit `5860191d` on Python 3.11.18. Revisited used `ffc6627d` on Python 3.15.3 and Node 26.15.1.
+On macOS arm64, three fresh processes per command gave these median times. The comparison used the README sample plus `--skill "responsive design" --skill JavaScript`. The baseline was commit `5860191d` on Python 3.11.18. The later comparison used `ffc6627d` on Python 3.15.3 and Node 26.15.1.
 
-| Command | Baseline | Revisited |
+| Command | Baseline | `ffc6627d` |
 | --- | ---: | ---: |
 | Parse nine files | 9.20 s | 2.13 s |
 | Check 20 scores from prepared inputs | 3.73 s | 0.69 s |
 | Compare one pair | 4.33 s | 2.11 s |
 
-Revisited skips unused entity extraction and reuses embeddings within a batch. The parsers do different work, so the times describe these workflows on one machine.
+The later version skips unused entity extraction and reuses embeddings within a batch. The parsers do different work, so the times describe these workflows on one machine.
 
 ## Optional search
 
-For one job and several resumes, use **Upload** to select up to ten resumes together or run the command below after [setup](README.md#run-locally). Each result uses the resume’s position in the input list, starting at 1. The app shows filenames locally. The ranking JSON omits filenames and document text.
+After [setup](README.md#run-locally), choose **Folder** in the app or run the command below. The app parses up to 100 resumes with four readers, scores the first job and caches each additional job’s ranking when you open it. The CLI uses input order. The app numbers files in natural path order starting at 1. The ranking JSON omits filenames and document text.
+
+The Keywords column counts distinct case-insensitive tokens shared by the job body and eligible resume evidence. It preserves technical punctuation such as C++, C# and .NET, excludes numbers and common words, and counts repeated terms once. The highlights show literal mentions. For example, “No experience with Docker” contains the keyword Docker but earns no skill credit. The separate `compare` command uses nouns for its historical keyword metric.
 
 ```sh
-uv sync --locked --python 3.15 --extra search
 resume-matcher search --rank-resumes Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
 ```
 
 The [ranker](src/resume_matcher/ranking.py) scores every resume before applying the CLI limit (five by default). It combines **70% skill coverage** with **30% semantic similarity**. The skill score uses the required and preferred priorities above. Similarity uses cosine on the mean of each document’s window vectors, scaled to 0–100 with negative values set to zero. The ranker skips duplicate evidence lines and gives an empty evidence set zero similarity. If the job has no recognized skills, coverage is blank and similarity alone determines the order. Ties retain input order.
 
-Qdrant keeps only vectors and numeric IDs in memory during the request. For local FastEmbed, use Python 3.14 with the same BGE files and one additional tokenizer settings file.
+Qdrant keeps only vectors and numeric IDs in memory during the request. For local FastEmbed, use a separate Python 3.14 checkout with the same BGE files and one additional tokenizer settings file.
 
 ```sh
 uv sync --locked --python 3.14 --extra fastembed
+source .venv/bin/activate
 resume-matcher download-model
 resume-matcher search --rank-resumes --fastembed Data/JobDescription/job_desc_front_end_engineer.pdf Data/Resumes/*.pdf
 ```

@@ -1,297 +1,185 @@
-"""Reflex session state for local comparison and ranking."""
+"""Session-local inputs and reports. Browser paths are labels, never disk paths."""
 
 import asyncio
 import logging
+import re
 from collections.abc import AsyncIterator
-from dataclasses import asdict
-from importlib.util import find_spec
-from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 import reflex as rx
 
-from resume_matcher.comparison import compare
-from resume_matcher.errors import InferenceError, InputError
-from resume_matcher.matching import manual_criteria
-from resume_matcher.parsing.documents import (
-    MAX_BYTES,
-    MAX_CHARS,
-    Document,
-    from_bytes,
-    from_file,
-)
-from resume_matcher.ranking import Rank, rank_resumes
+from resume_matcher import Document, InferenceError, InputError, parse_bytes
+from resume_matcher.matching import evidence_lines
+from resume_matcher.parsing.documents import MAX_BYTES, SUPPORTED
 
-from .presentation import View, present
+from .presentation import Detail, Report, Row
 
-DATA = Path(__file__).resolve().parents[1] / "Data"
-SAMPLES = {
-    "resume": {
-        "Barry Allen · Front end": "Resumes/barry_allen_fe.pdf",
-        "Alfred Pennyworth · Product": "Resumes/alfred_pennyworth_pm.pdf",
-        "Bruce Wayne · Full stack": "Resumes/bruce_wayne_fullstack.pdf",
-        "Harvey Dent · Machine learning": "Resumes/harvey_dent_mle.pdf",
-        "John Doe · Java": "Resumes/john_doe.pdf",
-    },
-    "job": {
-        "Front-end engineer": "JobDescription/job_desc_front_end_engineer.pdf",
-        "Full-stack engineer": "JobDescription/job_desc_full_stack_engineer.pdf",
-        "Java developer": "JobDescription/job_desc_java_developer.pdf",
-        "Product manager": "JobDescription/job_desc_product_manager.pdf",
-    },
-}
-MODES = ("sample", "paste", "upload")
-TABS = ("Skills", "Scores", "Parser")
 LOG = logging.getLogger(__name__)
-
-
-MAX_RESUMES = 10
-HAS_FASTEMBED = find_spec("fastembed") is not None
-UPLOAD_LIMIT = f"Select 1 job or up to {MAX_RESUMES} resumes. Each PDF, DOCX or text file must be at most 5 MiB."
+MAX_RESUMES = 100
+MAX_JOBS = 20
+LIMIT = f"Choose 1–{MAX_JOBS} jobs and 1–{MAX_RESUMES} resumes. Each file can be up to 5 MiB."
 
 
 def safe_error(exception: Exception) -> rx.event.EventSpec:
-    """The underlying exception may include private file contents."""
-    LOG.error("Unexpected local comparison error (%s)", type(exception).__name__)
-    return rx.toast.error(
-        "Comparison failed. Check the local installation and try again."
+    LOG.error("Unexpected report error (%s)", type(exception).__name__)
+    return rx.toast.error("Could not create the report. Check the local installation.")
+
+
+def _role(file: rx.UploadFile) -> str | None:
+    path = file.path
+    if not path or path.suffix.lower() not in SUPPORTED or path.name.startswith("."):
+        return None
+    for part in reversed(path.parts[:-1]):
+        parent = re.sub(r"[ _-]", "", part.casefold())
+        if parent in {"jobs", "jobdescription", "jobdescriptions"}:
+            return "job"
+        if parent == "resumes":
+            return "resume"
+    return None
+
+
+def folder(files: list[rx.UploadFile]):
+    """Sort relative paths naturally so resume 10 follows resume 9."""
+    jobs, resumes = [], []
+    for file in files:
+        role = _role(file)
+        if role == "job":
+            jobs.append(file)
+        elif role == "resume":
+            resumes.append(file)
+    if not jobs or not resumes:
+        raise InputError(
+            "Choose a folder containing Jobs and Resumes subfolders with PDF, DOCX or TXT files."
+        )
+    if len(resumes) > MAX_RESUMES or len(jobs) > MAX_JOBS:
+        raise InputError(LIMIT)
+
+    def key(file):
+        return [
+            int(s) if s.isdecimal() else s
+            for s in re.split(r"(\d+)", str(file.path).casefold())
+        ]
+
+    def read(indexed):
+        i, file = indexed
+        try:
+            doc = parse_bytes(file.file.read(MAX_BYTES + 1), file.path.suffix)
+            if i >= len(jobs):
+                evidence_lines(doc)
+            return doc
+        except InputError as exc:
+            raise InputError(f"{file.filename}: {exc}") from exc
+
+    jobs.sort(key=key)
+    resumes.sort(key=key)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        docs = list(pool.map(read, enumerate(jobs + resumes)))
+    return (
+        [f.filename for f in jobs],
+        docs[: len(jobs)],
+        [f.filename for f in resumes],
+        docs[len(jobs) :],
     )
 
 
-async def read_upload(files: list[rx.UploadFile], *, ocr: bool = False) -> Document:
-    if len(files) != 1:
-        raise InputError(UPLOAD_LIMIT)
-    file = files[0]
-    suffix = Path(file.filename or "").suffix
-    content = await file.read(MAX_BYTES + 1)
-    return await asyncio.to_thread(from_bytes, content, suffix, ocr=ocr)
-
-
-def _entries(value: str) -> list[str]:
-    return [line.strip() for line in value.splitlines() if line.strip()]
-
-
 class AnalysisState(rx.State):
-    resume_mode: str = "sample"
-    job_mode: str = "sample"
-    resume_sample: str = next(iter(SAMPLES["resume"]))
-    job_sample: str = next(iter(SAMPLES["job"]))
-    resume_text: str = ""
-    job_text: str = ""
-    job_name: str = ""
-    _resumes: list[Document] | None = None
-    resume_names: rx.Field[list[str]] = rx.field(default_factory=list[str])
-    ranking: rx.Field[list[Rank]] = rx.field(default_factory=list[Rank])
-    fastembed: bool = False
-    _job_upload: Document | None = None
-    required: str = ""
-    preferred: str = ""
-    custom: bool = False
-    ocr: bool = False
-    view: rx.Field[View] = rx.field(default_factory=View)
-    ready: bool = False
+    mode: str = "folder"
     busy: bool = False
     error: str = ""
-    tab: str = "Skills"
+    jobs: rx.Field[list[str]] = rx.field(default_factory=list[str])
+    job: int = 1
+    rows: rx.Field[list[Row]] = rx.field(default_factory=list[Row])
+    detail: rx.Field[Detail] = rx.field(default_factory=Detail)
     download: rx.Field[dict[str, object]] = rx.field(default_factory=dict[str, object])
-
-    @rx.var
-    def resume_name(self) -> str:
-        if len(self.resume_names) > 1:
-            return f"{len(self.resume_names)} resumes"
-        return self.resume_names[0] if self.resume_names else ""
-
-    @rx.var
-    def batch(self) -> bool:
-        return self.resume_mode == "upload" and len(self.resume_names) > 1
+    _jobs: rx.Field[list[Document]] = rx.field(default_factory=list[Document])
+    _resumes: rx.Field[list[Document]] = rx.field(default_factory=list[Document])
+    _names: rx.Field[list[str]] = rx.field(default_factory=list[str])
+    _reports: rx.Field[dict[int, Report]] = rx.field(default_factory=dict[int, Report])
 
     @rx.event
-    def toggle_fastembed(self) -> None:
-        self._invalidate()
-        self.fastembed = not self.fastembed
-
-    def _invalidate(self) -> None:
-        self.ranking = []
-        self.ready = False
-        self.error = ""
-        self.view = View()
-        self.download = {}
+    def clear_all(self):
+        if not self.busy:
+            self.reset()
 
     @rx.event
-    def clear_all(self) -> None:
-        self.reset()
-        self.resume_mode = self.job_mode = "paste"
-        self._resumes = None
-        self._job_upload = None
+    def change_mode(self, mode: str):
+        if not self.busy and mode in ("paste", "folder"):
+            self.reset()
+            self.mode = mode
 
     @rx.event
-    def change_mode(self, side: str, mode: str) -> None:
-        if side not in SAMPLES or mode not in MODES or self.busy:
-            return
-        self._invalidate()
-        if side == "resume":
-            self.resume_mode = mode
-        else:
-            self.job_mode = mode
-            self._reset_criteria()
+    def reject_upload(self):
+        self.clear_all()
+        self.error = LIMIT
+
+    def _show(self, report: Report):
+        self.job = report.job
+        self.rows = report.rows
+        self.download = report.export()
+        self.detail = report.detail(1, self._resumes)
+
+    async def _rank(self, job: int):
+        if job not in self._reports:
+            self._reports[job] = await asyncio.to_thread(
+                Report.build, job, self._jobs[job - 1], self._resumes, self._names
+            )
+        self._show(self._reports[job])
 
     @rx.event
-    def select_sample(self, side: str, name: str) -> None:
-        self._invalidate()
-        if side not in SAMPLES or name not in SAMPLES[side]:
-            self.error = "Select a bundled sample."
-        elif side == "resume":
-            self.resume_sample = name
-        else:
-            self.job_sample = name
-            self._reset_criteria()
-
-    def _reset_criteria(self) -> None:
-        self.custom = False
-        self.required = self.preferred = ""
-
-    @rx.event
-    def edit_text(self, side: str, text: str) -> None:
-        self._invalidate()
-        if len(text) > MAX_CHARS:
-            self.error = f"Use at most {MAX_CHARS} characters per document."
-            text = ""
-        if side == "resume":
-            self.resume_text = text
-        elif side == "job":
-            self.job_text = text
-            self._reset_criteria()
-
-    @rx.event
-    def toggle_custom(self) -> None:
-        self._invalidate()
-        self.custom = not self.custom
-
-    @rx.event
-    def edit_criteria(self, priority: str, text: str) -> None:
-        self._invalidate()
-        if priority == "required":
-            self.required = text
-        elif priority == "preferred":
-            self.preferred = text
-
-    @rx.event
-    def toggle_ocr(self) -> None:
-        self.ocr = not self.ocr
-
-    @rx.event
-    def select_tab(self, tab: str) -> None:
-        if tab in TABS:
-            self.tab = tab
-
-    def _forget_upload(self, side: str) -> None:
-        self._invalidate()
-        if side == "resume":
-            self._resumes = None
-            self.resume_names = []
-        else:
-            self._job_upload = None
-            self.job_name = ""
-            self._reset_criteria()
-
-    @rx.event
-    def reject_upload(self, side: str) -> None:
-        if side in SAMPLES:
-            self._forget_upload(side)
-            self.error = UPLOAD_LIMIT
-
-    async def _accept(
-        self, side: str, files: list[rx.UploadFile]
-    ) -> AsyncIterator[None]:
-        self._forget_upload(side)
-        self.busy = True
-        yield
-        try:
-            if side == "resume":
-                if not 1 <= len(files) <= MAX_RESUMES:
-                    raise InputError(UPLOAD_LIMIT)
-                self._resumes = [await read_upload([f], ocr=self.ocr) for f in files]
-                self.resume_names = [f.filename or "Resume" for f in files]
-            else:
-                self._job_upload = await read_upload(files, ocr=self.ocr)
-                self.job_name = files[0].filename or "Job"
-        except InputError as exc:
-            self.error = str(exc)
-        except OSError as exc:
-            LOG.error("Upload failed (%s)", type(exc).__name__)
-            self.error = "Could not read the upload. Try pasting the text."
-        finally:
-            self.busy = False
-
-    @rx.event
-    async def upload_resume(self, files: list[rx.UploadFile]) -> AsyncIterator[None]:
-        async for step in self._accept("resume", files):
-            yield step
-
-    @rx.event
-    async def upload_job(self, files: list[rx.UploadFile]) -> AsyncIterator[None]:
-        async for step in self._accept("job", files):
-            yield step
-
-    async def _document(self, side: str) -> Document:
-        is_resume = side == "resume"
-        mode = self.resume_mode if is_resume else self.job_mode
-        if mode == "sample":
-            name = self.resume_sample if is_resume else self.job_sample
-            return await asyncio.to_thread(from_file, DATA / SAMPLES[side][name])
-        if mode == "paste":
-            text = self.resume_text if is_resume else self.job_text
-            if text.strip():
-                return Document(text)
-        if mode == "upload":
-            uploads = self._resumes if is_resume else [self._job_upload]
-            if uploads and uploads[0]:
-                return uploads[0]
-        raise InputError(f"Provide the {side} before comparing.")
-
-    @rx.event
-    async def analyze(self) -> AsyncIterator[None]:
+    async def upload_folder(self, files: list[rx.UploadFile]) -> AsyncIterator[None]:
         if self.busy:
             return
-        self._invalidate()
+        self.reset()
         self.busy = True
         yield
         try:
-            job = await self._document("job")
-            overrides = None
-            if self.custom:
-                overrides = manual_criteria(
-                    _entries(self.required), _entries(self.preferred)
-                )
-                if not overrides:
-                    raise InputError(
-                        "Enter at least one skill or use automatic detection."
-                    )
-            if self.batch and self._resumes:
-                self.ranking = await asyncio.to_thread(
-                    rank_resumes,
-                    job,
-                    self._resumes,
-                    fastembed=self.fastembed,
-                    overrides=overrides,
-                )
-                self.download = {"ranking": [asdict(row) for row in self.ranking]}
-                self.ready = True
-                return
-            resume = await self._document("resume")
-            result = await asyncio.to_thread(compare, resume, job, [], overrides)
-            if not self.custom:
-                rows = result.assessment.items
-                self.required = "\n".join(
-                    r.skill for r in rows if r.priority != "preferred"
-                )
-                self.preferred = "\n".join(
-                    r.skill for r in rows if r.priority == "preferred"
-                )
-            self.view = present(result, resume, job)
-            self.download = asdict(result)
-            self.tab = "Skills"
-            self.ready = True
-        except (InferenceError, InputError) as exc:
+            self.jobs, self._jobs, self._names, self._resumes = await asyncio.to_thread(
+                folder, files
+            )
+            await self._rank(1)
+        except (InputError, InferenceError) as exc:
+            self.reset()
             self.error = str(exc)
         finally:
             self.busy = False
+
+    @rx.event
+    async def compare(self, fields: dict[str, str]) -> AsyncIterator[None]:
+        if self.busy:
+            return
+        self.change_mode("paste")
+        self.busy = True
+        yield
+        try:
+            if not all(fields.get(k, "").strip() for k in ("job", "resume")):
+                raise InputError("Paste both a job description and a resume.")
+            self.jobs = ["Pasted job description"]
+            self._jobs = [Document(fields["job"])]
+            self._names = ["Pasted resume"]
+            self._resumes = [Document(fields["resume"])]
+            await self._rank(1)
+        except (InputError, InferenceError) as exc:
+            self.reset()
+            self.mode = "paste"
+            self.error = str(exc)
+        finally:
+            self.busy = False
+
+    @rx.event
+    async def select_job(self, value: str) -> AsyncIterator[None]:
+        if self.busy or value not in {str(i + 1) for i in range(len(self.jobs))}:
+            return
+        self.busy = True
+        self.error = ""
+        yield
+        try:
+            await self._rank(int(value))
+        except (InputError, InferenceError) as exc:
+            self.error = str(exc)
+        finally:
+            self.busy = False
+
+    @rx.event
+    def select_resume(self, position: int):
+        if not self.busy and 1 <= position <= len(self.rows):
+            self.detail = self._reports[self.job].detail(position, self._resumes)

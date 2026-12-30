@@ -1,176 +1,148 @@
-"""Session boundaries and evidence rendering for the local Reflex interface."""
+"""Local report behavior with real Reflex session boundaries and synthetic inputs."""
 
 import json
 import unittest
-from importlib.util import find_spec
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 import reflex as rx
 from reflex.istate.manager.memory import StateManagerMemory
 from reflex_base.state.token import BaseStateToken
 
-from revisited.state import AnalysisState, read_upload
+from resume_matcher import InputError
+from revisited.presentation import highlight, keywords
+from revisited.state import AnalysisState, folder, safe_error
+
+
+def upload(name, text):
+    return rx.UploadFile(file=BytesIO(text.encode()), path=Path("Parent") / name)
+
+
+def batch():
+    return [
+        upload("JobDescription/Job 2.txt", "Required: Java"),
+        upload("JobDescription/Job 1.txt", "Required: Python and SQL"),
+        upload("Resumes/10.txt", "Used Python and SQL."),
+        upload("Resumes/2.txt", "Built Java applications."),
+    ]
+
+
+class ReportTests(unittest.TestCase):
+    def test_word_boundaries_case_and_markup(self):
+        job = "C++ C# .NET Java SQL"
+        text = "C++ .Net sql SQL JavaScript <script>"
+        common = keywords(job) & keywords(text)
+        self.assertEqual(common, {"c++", ".net", "sql"})
+        parts = highlight(text, common)
+        self.assertEqual("".join(p.text for p in parts), text)
+        self.assertEqual(
+            [p.text for p in parts if p.matched], ["C++", ".Net", "sql", "SQL"]
+        )
+
+    def test_folder_requires_both_groups_and_rejects_invalid_input(self):
+        for items in (
+            [],
+            batch()[:2],
+            batch()[2:],
+            batch() + [upload("Resumes/broken.pdf", "bad")],
+            batch() + [upload("Resumes/too-many.txt", "text")] * 99,
+        ):
+            with self.assertRaises(InputError):
+                folder(items)
+
+    def test_sort_and_uploaded_paths_are_only_labels(self):
+        names, _, resumes, docs = folder(
+            batch() + [upload("Notes/ignore.txt", "ignored")]
+        )
+        self.assertEqual(names, ["Job 1.txt", "Job 2.txt"])
+        self.assertEqual(resumes, ["2.txt", "10.txt"])
+        self.assertEqual(docs[0].body, "Built Java applications.")
+
+    def test_unexpected_error_omits_private_text(self):
+        with self.assertLogs("revisited.state", level="ERROR") as recorded:
+            event = safe_error(ValueError("sensitive@example.test"))
+        self.assertNotIn("sensitive", str(event) + str(recorded.output))
 
 
 class AppTests(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self) -> None:
-        manager = StateManagerMemory()
-        self.manager = manager
-        self.addAsyncCleanup(manager.close)
-        token = BaseStateToken(ident="test", cls=rx.State)
-        root = await manager.get_state(token)
-        self.state = await root.get_state(AnalysisState)
+    async def asyncSetUp(self):
+        self.manager = StateManagerMemory()
+        self.addAsyncCleanup(self.manager.close)
+        self.state = await self.session("test")
 
-    async def run_comparison(self) -> None:
-        async for _ in self.state.analyze():
+    async def session(self, name):
+        root = await self.manager.get_state(BaseStateToken(ident=name, cls=rx.State))
+        return await root.get_state(AnalysisState)
+
+    async def run_event(self, event):
+        async for _ in event:
             self.assertTrue(self.state.busy)
         self.assertFalse(self.state.busy)
 
-    async def test_default_comparison_and_edit_invalidates_the_result(self) -> None:
-        await self.run_comparison()
-        self.assertFalse(self.state.error)
-        self.assertEqual(self.state.view.classic, "85.84")
-        self.assertEqual(self.state.view.score, "83.33")
-        self.assertEqual(len(self.state.view.rows), 6)
-        self.assertIn("JavaScript", self.state.required)
-        self.state.change_mode("resume", "paste")
-        self.assertFalse(self.state.ready)
-        self.assertEqual(self.state.download, {})
-        await self.run_comparison()
-        self.assertIn("resume", self.state.error)
-        self.assertFalse(self.state.ready)
-
-    async def test_session_clear_and_no_document_content_in_download(self) -> None:
-        self.state.clear_all()
-        self.state.edit_text("resume", "test@example.com\nDesigned circuits in KiCad.")
-        self.state.edit_text("job", "Electrical engineering role")
-        self.state.toggle_custom()
-        self.state.edit_criteria("required", "KiCad")
-        await self.run_comparison()
-        download = json.dumps(self.state.download)
-        self.assertEqual(json.loads(download)["assessment"]["score"], 100)
-        self.assertNotIn("@example", download)
-        self.assertIn("KiCad", self.state.view.rows[0].resume_excerpt)
-        self.state.clear_all()
-        self.assertFalse(self.state.ready)
-        self.assertEqual(self.state.resume_text + self.state.job_text, "")
-        self.assertEqual(self.state.download, {})
-        self.assertEqual(self.state.view.rows, [])
-
-    async def test_session_isolation(self) -> None:
-        self.state.clear_all()
-        self.state.edit_text("resume", "confidential@example.test")
-        self.state.edit_text("job", "Required: Python")
-        await self.run_comparison()
-        self.assertIn("confidential", self.state.view.resume)
-        other = await self.manager.get_state(
-            BaseStateToken(ident="other", cls=rx.State)
+    async def test_folder_select_cache_and_clear(self):
+        s = self.state
+        await self.run_event(s.upload_folder(batch()))
+        self.assertFalse(s.error)
+        self.assertEqual([r.resume for r in s.rows], [2, 1])
+        self.assertEqual(s.detail.overlap, 2)
+        self.assertEqual(
+            [p.text for p in s.detail.job_text if p.matched], ["Python", "SQL"]
         )
-        peer = await other.get_state(AnalysisState)
-        self.assertEqual(peer.resume_text, "")
-        self.assertEqual(peer.download, {})
-        self.assertFalse(peer.ready)
-        self.assertEqual(peer.view.resume, "")
+        self.assertNotIn(".txt", json.dumps(s.download))
+        s.select_resume(2)
+        self.assertIn("behind", s.detail.reason)
+        self.assertIn("SQL", s.detail.missing)
+        await self.run_event(s.select_job("2"))
+        self.assertEqual(s.detail.resume, 1)
+        self.assertEqual(s.download["job"], 2)
+        with patch("revisited.presentation.Report.build", side_effect=AssertionError):
+            await self.run_event(s.select_job("1"))
+            s.select_resume(99)
+            await self.run_event(s.select_job("../other"))
+            self.assertEqual(s.detail.resume, 2)
+        peer = await self.session("other")
+        self.assertEqual(peer._reports, {})
+        self.assertFalse(peer.rows)
+        s.clear_all()
+        for value in [
+            s._jobs,
+            s._resumes,
+            s._names,
+            s._reports,
+            s.rows,
+            s.download,
+            s.detail.job_text,
+        ]:
+            self.assertFalse(value)
 
-    async def test_uploads_do_not_use_client_paths(self) -> None:
-        upload = rx.UploadFile(
-            file=BytesIO(b"Python, C++"), path=Path("../../example.txt")
+    async def test_denied_skill_is_literal_overlap_only(self):
+        s = self.state
+        await self.run_event(
+            s.compare(
+                {"job": "Required: Docker", "resume": "No experience with Docker."}
+            )
         )
-        self.assertEqual((await read_upload([upload])).text, "Python, C++")
-        with self.assertRaises(ValueError):
-            await read_upload([])
-        with self.assertRaises(ValueError):
-            await read_upload([upload, upload])
+        self.assertIn("Docker", s.detail.review)
+        self.assertEqual(s.detail.overlap, 1)
+        self.assertEqual(s.rows[0].coverage, "0.00%")
+        self.assertNotIn("Docker", json.dumps(s.download))
+        await self.run_event(s.compare({"job": "", "resume": "test"}))
+        self.assertTrue(s.error)
+        self.assertFalse(s.rows)
+        self.assertFalse(s.download)
 
-    async def test_denial_is_reviewable_but_does_not_count_as_a_match(self) -> None:
-        self.state.clear_all()
-        self.state.edit_text("resume", "No experience with Kubernetes.")
-        self.state.edit_text("job", "Required: Kubernetes")
-        await self.run_comparison()
-        self.assertEqual(self.state.view.score, "0.00")
-        self.assertEqual(self.state.view.rows[0].status, "review")
-        self.assertEqual(self.state.view.count, "0 of 1 skill found")
-        self.assertIsNone(
-            json.loads(json.dumps(self.state.download))["assessment"]["items"][0][
-                "matched_option"
-            ]
+    async def test_no_skill_fallback_and_rejected_replacement(self):
+        s = self.state
+        await self.run_event(
+            s.compare({"job": "Wood carving", "resume": "Wood carving"})
         )
-
-    async def test_rejected_replacement_clears_previous_upload(self) -> None:
-        self.state.change_mode("resume", "upload")
-        first = rx.UploadFile(
-            file=BytesIO(b"Experience with CSS"), path=Path("valid.txt")
-        )
-        async for _ in self.state.upload_resume([first]):
-            self.assertTrue(self.state.busy)
-        await self.run_comparison()
-        self.assertTrue(self.state.ready)
-        invalid = rx.UploadFile(file=BytesIO(b"invalid"), path=Path("bad.pdf"))
-        async for _ in self.state.upload_resume([invalid]):
-            self.assertTrue(self.state.busy)
-        self.assertFalse(self.state.ready)
-        self.assertTrue(self.state.error)
-        self.assertEqual(self.state.resume_name, "")
-        await self.run_comparison()
-        self.assertIn("Provide the resume", self.state.error)
-
-    async def test_client_rejected_file_drops_old_result(self) -> None:
-        self.state.change_mode("job", "upload")
-        file = rx.UploadFile(file=BytesIO(b"Required: CSS"), path=Path("job.txt"))
-        async for _ in self.state.upload_job([file]):
-            self.assertTrue(self.state.busy)
-        await self.run_comparison()
-        self.assertTrue(self.state.ready)
-        self.state.reject_upload("job")
-        self.assertFalse(self.state.ready)
-        self.assertEqual(self.state.job_name, "")
-        self.assertEqual(self.state.required, "")
-        self.assertIn("5 MiB", self.state.error)
-
-    def test_unexpected_error_omits_private_text(self) -> None:
-        from revisited.state import safe_error
-
-        with self.assertLogs("revisited.state", level="ERROR") as recorded:
-            event = safe_error(ValueError("sensitive@example.test"))
-        self.assertNotIn("sensitive", str(event))
-        self.assertNotIn("sensitive", str(recorded.output))
-
-    @unittest.skipUnless(find_spec("qdrant_client"), "Requires search extra")
-    async def test_batch_ranks_with_custom_skills_and_clears_private_data(self) -> None:
-        self.state.clear_all()
-        self.state.change_mode("resume", "upload")
-        self.state.edit_text("job", "Required: SQL")
-        self.state.toggle_custom()
-        self.state.edit_criteria("required", "Python")
-        files = [
-            rx.UploadFile(file=BytesIO(text), path=Path(f"private-{i}.txt"))
-            for i, text in enumerate([b"Used SQL.", b"Used Python."])
-        ]
-        async for _ in self.state.upload_resume(files):
-            pass
-        await self.run_comparison()
-        self.assertEqual([row.resume for row in self.state.ranking], [2, 1])
-        self.assertNotIn("private", json.dumps(self.state.download))
-        self.state.edit_text("job", "Required: Java")
-        self.assertFalse(self.state.ranking)
-        self.assertFalse(self.state.download)
-        self.state.clear_all()
-        self.assertFalse(self.state.resume_names)
-        self.assertFalse(self.state._resumes)
-
-    async def test_batch_rejects_partial_or_oversize_uploads(self) -> None:
-        self.state.change_mode("resume", "upload")
-        good = rx.UploadFile(file=BytesIO(b"Python"), path=Path("a.txt"))
-        bad = rx.UploadFile(file=BytesIO(b"bad"), path=Path("b.pdf"))
-        for files in ([good, bad], [good] * 11):
-            async for _ in self.state.upload_resume(files):
-                pass
-            self.assertTrue(self.state.error)
-            self.assertFalse(self.state._resumes)
-            self.assertFalse(self.state.resume_names)
-
-    async def test_bad_sample_key_cannot_read_local_files(self) -> None:
-        self.state.select_sample("resume", "../pyproject.toml")
-        self.assertTrue(self.state.error)
-        self.assertFalse(self.state.ready)
+        row = s.rows[0]
+        self.assertEqual(row.weighted, row.similarity)
+        self.assertEqual(row.coverage, "—")
+        self.assertEqual(row.overlap, 2)
+        await self.run_event(s.upload_folder([]))
+        self.assertTrue(s.error)
+        self.assertFalse(s.rows)
+        self.assertFalse(s._reports)
+        self.assertFalse(s._resumes)

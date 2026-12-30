@@ -22,7 +22,7 @@ classic = [
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
     "en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl#sha256=5e6329fe3fecedb1d1a02c3ea2172ee0fede6cea6e4aefb6a02d832dba78a310",
 ]
-app = ["resume-matcher-classic-revisited[classic]", "reflex==0.12.1.post1"]
+app = ["resume-matcher-classic-revisited[classic,search]", "reflex==0.12.1.post1"]
 search = ["resume-matcher-classic-revisited[vectors]", "qdrant-client==1.21.0"]
 fastembed = ["resume-matcher-classic-revisited[search]", "fastembed==0.10.0; python_version < '3.15'"]
 ocr = ["pypdfium2==5.16.1"]
